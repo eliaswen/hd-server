@@ -13,6 +13,9 @@
 //! options.no_dump = true;
 //! let server = hd_server::Server::start(options).await?;
 //! println!("patch the client with {}", server.public_key_hex());
+//! let status = server.status();
+//! println!("open game connections: {}", status.open_connections);
+//! println!("last client activity: {:?}", status.last_client_activity);
 //! server.stop().await?;
 //! # Ok(())
 //! # }
@@ -30,6 +33,7 @@ mod replay;
 mod server;
 mod storage;
 
+pub use net::connection::ServerStatus;
 pub use protocol::messages::LoginOkTail;
 pub use server::{Options, Server, TutorialMode, console_filter, public_key};
 pub use storage::BackendKind;

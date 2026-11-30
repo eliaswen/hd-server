@@ -4,7 +4,12 @@
 //! `-c2s.bin` / `-s2c.bin` (exact raw bytes, preserved even when framing
 //! fails) and `-plain.jsonl` (one decrypted message per line).
 
-use std::{collections::VecDeque, path::Path};
+use std::{
+    collections::VecDeque,
+    path::Path,
+    sync::{Arc, Mutex},
+    time::SystemTime,
+};
 
 use anyhow::Result;
 use serde_json::json;
@@ -22,6 +27,46 @@ use crate::{
 };
 
 pub const MAX_PAYLOAD: usize = 1024 * 1024;
+
+/// A point-in-time snapshot of activity on the game TCP listener.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct ServerStatus {
+    /// Accepted game TCP connections that are still open, including those awaiting login.
+    pub open_connections: usize,
+    /// Wall-clock time when bytes were last received on a game connection.
+    /// Starts at `None` on each server start and is retained after clients disconnect.
+    pub last_client_activity: Option<SystemTime>,
+}
+
+#[derive(Default)]
+pub(crate) struct ConnectionActivity {
+    status: Mutex<ServerStatus>,
+}
+
+impl ConnectionActivity {
+    pub(crate) fn open(self: &Arc<Self>) -> OpenConnection {
+        self.status.lock().unwrap().open_connections += 1;
+        OpenConnection(self.clone())
+    }
+
+    pub(crate) fn status(&self) -> ServerStatus {
+        *self.status.lock().unwrap()
+    }
+}
+
+pub(crate) struct OpenConnection(Arc<ConnectionActivity>);
+
+impl OpenConnection {
+    fn record_read(&self) {
+        self.0.status.lock().unwrap().last_client_activity = Some(SystemTime::now());
+    }
+}
+
+impl Drop for OpenConnection {
+    fn drop(&mut self) {
+        self.0.status.lock().unwrap().open_connections -= 1;
+    }
+}
 
 /// A connection's capture files; [`Dumps::disabled`] records nothing.
 pub struct Dumps {
@@ -131,7 +176,12 @@ impl Dumps {
     }
 }
 
-pub async fn serve(mut stream: TcpStream, mut dumps: Dumps, config: &Config) -> Result<()> {
+pub async fn serve(
+    mut stream: TcpStream,
+    mut dumps: Dumps,
+    config: &Config,
+    connection: &OpenConnection,
+) -> Result<()> {
     let mut session = Session::new(config);
     let mut chunk = [0; 8192];
     let mut pending = Vec::new();
@@ -162,6 +212,7 @@ pub async fn serve(mut stream: TcpStream, mut dumps: Dumps, config: &Config) -> 
             if n == 0 {
                 break;
             }
+            connection.record_read();
             dumps.capture_c2s(&chunk[..n]).await?;
             total += n;
             if framing {
@@ -323,7 +374,8 @@ mod tests {
                 after_ready_delay: Duration::from_secs(60),
                 ..config()
             };
-            serve(stream, dumps, &cfg).await.unwrap();
+            let connection = Arc::new(ConnectionActivity::default()).open();
+            serve(stream, dumps, &cfg, &connection).await.unwrap();
         });
         let test = TestClient::new(&config().secret);
         client
@@ -433,7 +485,10 @@ mod tests {
         let dumps = Dumps::create(&path, "test").await.unwrap();
         let server = tokio::spawn(async move {
             let (stream, _) = listener.accept().await.unwrap();
-            serve(stream, dumps, &config()).await.unwrap();
+            let connection = Arc::new(ConnectionActivity::default()).open();
+            serve(stream, dumps, &config(), &connection)
+                .await
+                .unwrap();
         });
         let test = TestClient::new(&config().secret);
         client
@@ -483,7 +538,10 @@ mod tests {
         let dumps = Dumps::create(&path, "test").await.unwrap();
         let server = tokio::spawn(async move {
             let (stream, _) = listener.accept().await.unwrap();
-            serve(stream, dumps, &config()).await.unwrap();
+            let connection = Arc::new(ConnectionActivity::default()).open();
+            serve(stream, dumps, &config(), &connection)
+                .await
+                .unwrap();
         });
         // Synthetic bytes sent across separate writes, then developer-mode
         // AUTH bytes (which do not frame): neither framing failure nor EOF

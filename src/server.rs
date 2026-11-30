@@ -18,7 +18,10 @@ use tokio::net::TcpListener;
 
 use crate::{
     protocol::{catalogue, messages::AiHomeData},
-    net::session::{Config, Outgoing},
+    net::{
+        connection::{ConnectionActivity, ServerStatus},
+        session::{Config, Outgoing},
+    },
 };
 
 /// Initial tutorial state of new accounts.
@@ -649,6 +652,7 @@ pub struct Server {
     http_addr: std::net::SocketAddr,
     game_addr: std::net::SocketAddr,
     admin_addr: Option<std::net::SocketAddr>,
+    activity: Arc<ConnectionActivity>,
     stop: tokio::sync::watch::Sender<bool>,
     task: Option<tokio::task::JoinHandle<Result<()>>>,
 }
@@ -770,6 +774,8 @@ impl Server {
             .as_nanos();
         let dump_dir = (!args.no_dump).then(|| args.dump_dir.clone());
 
+        let activity = Arc::new(ConnectionActivity::default());
+        let game_activity = activity.clone();
         let (stop, mut stopped) = tokio::sync::watch::channel(false);
         let task = tokio::spawn(async move {
             let mut session = 0u64;
@@ -795,6 +801,7 @@ impl Server {
                     }
                     accepted = game.accept() => {
                         let (stream, peer) = match accepted { Ok(a) => a, Err(e) => break Err(e.into()) };
+                        let connection = game_activity.open();
                         let id = format!("{run}-{session}");
                         let stem = dump_dir.as_ref().map(|dir| dir.join(&id));
                         session += 1;
@@ -809,7 +816,7 @@ impl Server {
                                     None => net::connection::Dumps::disabled(),
                                 };
                                 dumps.event("start", serde_json::json!({ "peer": peer.to_string(), "config": summary })).await?;
-                                net::connection::serve(stream, dumps, &config).await
+                                net::connection::serve(stream, dumps, &config, &connection).await
                             }.await;
                             if let Err(error) = result {
                                 tracing::warn!(%peer, error = format!("{error:#}"), "game connection ended");
@@ -826,6 +833,7 @@ impl Server {
             http_addr,
             game_addr,
             admin_addr,
+            activity,
             stop,
             task: Some(task),
         })
@@ -849,6 +857,11 @@ impl Server {
     /// Where the game listens.
     pub fn game_addr(&self) -> std::net::SocketAddr {
         self.game_addr
+    }
+
+    /// Read a snapshot of the current game TCP connections and last incoming client traffic.
+    pub fn status(&self) -> ServerStatus {
+        self.activity.status()
     }
 
     /// Where the admin API listens, when enabled.

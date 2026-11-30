@@ -4,8 +4,10 @@
 
 use std::io::{Read, Write};
 use std::path::PathBuf;
+use std::time::{Duration, SystemTime};
 
-use hd_server::{Options, Server};
+use hd_server::{Options, Server, ServerStatus};
+use tokio::{io::AsyncWriteExt, net::TcpStream, time};
 
 fn scratch(name: &str) -> PathBuf {
     let dir = std::env::temp_dir().join(format!("hd-server-it-{}-{name}", std::process::id()));
@@ -120,6 +122,60 @@ async fn serves_bootstrap_and_stops_cleanly() {
     assert!(format!("{error:#}").contains("restart the process"), "{error:#}");
     std::fs::remove_dir_all(&dir).unwrap();
     std::fs::remove_dir_all(&other).unwrap();
+}
+
+#[tokio::test]
+async fn reports_game_connections_and_client_activity() {
+    let Some(resources) = std::env::var_os("HD_RESOURCES").map(PathBuf::from) else {
+        eprintln!("HD_RESOURCES not set; skipping");
+        return;
+    };
+    let dir = scratch("status");
+    let mut opts = options(&dir);
+    opts.resources_dir = resources;
+    opts.no_dump = true;
+    let server = Server::start(opts.clone()).await.unwrap();
+    assert_eq!(server.admin_addr(), None);
+    assert_eq!(server.status(), ServerStatus::default());
+
+    let mut first = TcpStream::connect(server.game_addr()).await.unwrap();
+    let second = TcpStream::connect(server.game_addr()).await.unwrap();
+    let status = wait_for_status(&server, |status| status.open_connections == 2).await;
+    assert_eq!(status.last_client_activity, None);
+
+    // Even a partial incoming frame is client activity.
+    let before = SystemTime::now();
+    first.write_all(&[0]).await.unwrap();
+    let active = wait_for_status(&server, |status| status.last_client_activity.is_some()).await;
+    let last_activity = active.last_client_activity.unwrap();
+    assert!(last_activity >= before && last_activity <= SystemTime::now());
+
+    drop(first);
+    let status = wait_for_status(&server, |status| status.open_connections == 1).await;
+    assert_eq!(status.last_client_activity, Some(last_activity));
+    drop(second);
+    let status = wait_for_status(&server, |status| status.open_connections == 0).await;
+    assert_eq!(status.last_client_activity, Some(last_activity));
+
+    server.stop().await.unwrap();
+    let restarted = Server::start(opts).await.unwrap();
+    assert_eq!(restarted.status(), ServerStatus::default());
+    restarted.stop().await.unwrap();
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+async fn wait_for_status(server: &Server, ready: impl Fn(ServerStatus) -> bool) -> ServerStatus {
+    time::timeout(Duration::from_secs(5), async {
+        loop {
+            let status = server.status();
+            if ready(status) {
+                break status;
+            }
+            time::sleep(Duration::from_millis(10)).await;
+        }
+    })
+    .await
+    .unwrap_or_else(|_| panic!("server status did not update: {:?}", server.status()))
 }
 
 fn walk(dir: &std::path::Path) -> Vec<PathBuf> {
