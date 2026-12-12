@@ -129,29 +129,54 @@ applies offline catch-up itself (live-confirmed).
   the client show every server-generated order as "Kindergarten" (row 0)
   (live-observed). The client picks free receivers by `Receiver % 10`, so
   both forms pick the same receivers; only the display is wrong.
-- **Generation (live-tested):** the server's port of the client generator
-  produced the same items, amounts, coins and XP as the client in-session
-  for three completions (28) and one trash followed by a diamond speed-up
-  (27, 29). **The receiver differs**: with seed −1056698259, active
-  receivers {1, 2, 3} and the completed order's receiver 8, the server
-  picked 8 (Frank's Factory) and the client 5 (Mike's Mill). Only receiver
-  exclusion sets such as {0,1,2,3}, {1,2,3,4} or {0,1,2,3,8} reproduce the
-  client's pick, so the client's "available receivers" list (`0x63bacc`)
-  is built differently from the server's (which excludes only the other
-  active orders). Rewards are unaffected, but the receiver shown in-session
-  changes to the server's pick at the next login. Data points (seed before
-  generation → client pick, server pick; other active receivers 1, 2, 3 in
-  both): −1056698259 → 5 vs 8; −1086256922 → 3 vs 6. In the second case the
-  client picked a receiver that was already active, so it does not simply
-  exclude the other active orders. `0x63bacc` reads each slot's receiver
-  from order +0x44 (data pointer, `id % 100000`) for slots whose +0x14 is
-  non-zero; what +0x14 is, and which orders it covers, is the open point.
+- **Generation (live-tested):** ordinary order generation has matched the
+  client for completions (28) and trash followed by diamond speed-up (27,
+  29). The former receiver mismatch is addressed in the generator:
+  `0x63bacc` uses the available-receiver list to bound the random index,
+  then indexes the receiver table directly, rather than selecting that
+  entry from the available list (GDB finding recorded in the code).
+  Receivers can therefore repeat. The 2026-12-12 Waydroid test matched a
+  replacement for School requiring 23 wheat and paying 31 coins / 30 XP;
+  the client and saved order agreed on its receiver, goods and payout.
 - **Pending truck reward:** the client keeps the reward of the last
   completed order until the next completion (28) or collection (41). The
-  server cannot send it in the client's format (key unknown), so a stash
-  from a previous session exists only on the server: the client does not pay
-  it, the server does at the next 28/41, and the HUD jumps to the server's
-  totals on the next login (live-observed: +76 coins, +12 XP).
+  truck (object `200000`, `LogicCar`) saves this payout in `Cash` and `Exp`
+  (native save `0x71ba3a`, load `0xe206e`). Missing reward keys load as zero;
+  loading does not grant the reward. The server mirrors
+  `replay_state.OrderReward` onto this object in the delivered farm.
+- **Truck movement on reconnect:** native state 1 is idle at the farm, 2 is
+  driving out, and 3 is returning. Sending state 3 repeats the return trip
+  on reconnect (live-observed). The server restores pending rewards with
+  `State: 1`, including in older saves that used state 3, so the truck is
+  already at the farm. Travel progress is not modeled: reconnecting during
+  a trip also restores the truck as returned. Live-verified in Waydroid on
+  2026-12-12: the pending reward loaded with the truck parked at the farm,
+  without another return trip or a payout on login.
+- **Collection:** command 28 pays the previous pending reward before
+  consuming the next order's goods and storing its payout. Command 41 pays
+  the pending reward without checking movement state. The native payout
+  clears the ordinary reward fields without changing movement state; the
+  server clears `OrderReward`, removes the truck's `Cash`/`Exp` and leaves
+  it idle. Repeated collection grants nothing. Bonus rewards, voucher items
+  and payout booster modifiers remain unmodeled.
+
+**Live reward checks (2026-12-12, x86 build 1598):** using an isolated copy
+of a level-7 farm, a delivery staged 42 coins / 84 XP while client and
+server stayed at 64 coins / 178 XP. Reconnecting preserved that payout;
+collection brought both to 106 coins / 262 XP. A second tap emitted no
+second collection, and another reconnect retained the cleared reward and
+balances. A later delivery staged 13 coins / 21 XP; submitting the next
+delivery collected that reward, bringing both to 119 coins / 283 XP while
+staging the new 40-coin / 23-XP payout. Trashing a level-7 order started a
+four-minute cooldown; diamond speed-up charged three diamonds on both
+sides and generated the matching replacement described above. A level-6
+order's three-minute cooldown also expired naturally into the same
+Kindergarten order on both sides: four sugarcane and four eggs, paying
+51 coins / 47 XP. Test goods
+were added only to the isolated farm copy for the consecutive deliveries.
+Opening the board also emitted command 26, whose persistent effect remains
+unresolved and is still warned about by replay. These checks do not cover
+mastery, bonus/item rewards, boosters, or level-up transitions.
 
 ## Mirrored objects (command 53)
 

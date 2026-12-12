@@ -267,8 +267,9 @@ fn generate(
 }
 
 /// The client keeps the uncollected truck reward on the truck (object
-/// 200000): `State` 3 with `Cash`/`Exp`; after collection `State` 1 and no
-/// reward keys (live GDB farm dumps).
+/// 200000), in `Cash`/`Exp` (native save/load 0x71ba3a / 0xe206e).
+/// Restore it idle (`State` 1): state 3 replays the return trip on load.
+/// Travel progress is not modeled; after collection the reward keys are removed.
 fn set_truck_reward(objects: &mut Vec<Value>, reward: Option<&Value>) {
     // Stored farms usually lack the truck: the client creates it at load at
     // this position (live dumps). A pending reward needs it present.
@@ -279,7 +280,7 @@ fn set_truck_reward(objects: &mut Vec<Value>, reward: Option<&Value>) {
         let Some(truck) = truck.as_object_mut() else { continue };
         match reward {
             Some(r) => {
-                truck.insert("State".into(), json!(3));
+                truck.insert("State".into(), json!(1));
                 truck.insert("Cash".into(), r["Cash"].clone());
                 truck.insert("Exp".into(), r["Exp"].clone());
             }
@@ -831,7 +832,7 @@ mod tests {
         let truck = |home: &HomeData| {
             home.c["Objects"].as_array().unwrap().iter().find(|o| o["ID"] == 200000).unwrap().clone()
         };
-        assert_eq!(truck(&home)["State"], 3);
+        assert_eq!(truck(&home)["State"], 1);
         assert_eq!(truck(&home)["Cash"], order["Cash"]);
         assert_eq!(truck(&home)["Exp"], order["Exp"]);
         let after = home.clone();
@@ -839,11 +840,21 @@ mod tests {
             state.apply(&mut home, &EndClientTurn::parse(&turn).unwrap(), &turn),
             ["duplicate turn ignored"]
         );
-        // A new session must retain the uncollected reward, not pay it on load.
+        // Older saves used returning state 3. Restore the reward at the farm
+        // without replaying the return trip or paying it on load.
+        home.c["Objects"]
+            .as_array_mut()
+            .unwrap()
+            .iter_mut()
+            .find(|o| o["ID"] == 200000)
+            .unwrap()["State"] = json!(3);
         home =
             prepare(serde_json::from_slice(&serde_json::to_vec(&home).unwrap()).unwrap()).unwrap();
         assert_eq!(home.avatar_stats[&1900000], cash);
+        assert_eq!(home.avatar_stats[&1900003], 0);
+        assert_eq!(truck(&home)["State"], 1);
         assert_eq!(truck(&home)["Cash"], order["Cash"]);
+        assert_eq!(truck(&home)["Exp"], order["Exp"]);
         state = Replay::new(&home).unwrap();
         let collect = crate::replay::tests::turn(11, &[vec![41, 11]]);
         assert!(state

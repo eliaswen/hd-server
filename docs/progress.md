@@ -64,7 +64,7 @@ saved farm. Unsupported commands are logged with a warning and skipped.
 | Trees and bushes | 🟡 | 59–63 | Chop (61) consumes the tool and removes the tree; speed-up, regrow and fruit picking work. Revive (63) only counts the event; its cost and XP are unknown |
 | Rocks and forest obstacles | 🟡 | 18–20 | Clearing consumes the tool (Dynamite and similar), then a timer, speed-up and claim. The timer key the client uses is not confirmed |
 | Random drops | 🟡 | | Level-up goods are granted. Threshold rewards (for example the Axe at `RewardSetML2`) are not modeled. Mine ore, mystery box and collectible rewards are not rolled |
-| Truck orders | 🟡 | 27, 28, 29, 33, 41 | |
+| Truck orders | 🟡 | 27, 28, 29, 33, 41 | Pending payout reconnect/collection, automatic collection on the next delivery, and trash/diamond replacement live-tested in Waydroid. Reconnect restores the truck at the farm. Travel progress and special payout modifiers are not modeled; command 26 effect unresolved |
 | Visitors | 🟡 | 40 and related | Offers are approximated; tutorial visitors priced exactly, see [visitors](technical/visitors.md) |
 | Roadside shop | 🟡 | 30, 31, 32, 36, 37, 52 | AI purchases (47) recognized but not applied |
 | Buying missing goods with diamonds | 🟡 | 39 | Priced as the client does (`OrderValue`, else `DiamondPrice`, at least 1). Goods are credited to storage; special delivery contexts are not modelled |
