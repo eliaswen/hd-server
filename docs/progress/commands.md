@@ -48,7 +48,7 @@ Replay status of every command type the client sends in
 | 25 | Paint building part | ✅ | High | |
 | 26 | order board action (take / complete order) | ❌ | Medium | |
 | 27 | Trash truck order | 🟡 | High | |
-| 28 | Complete truck order | 🟡 | High | Standard-farm travel implemented at 30 Hz with offline catch-up and native return-leg restart on reconnect; live verification pending. Other path lengths and special payout modifiers remain unmodelled |
+| 28 | Complete truck order | 🟡 | High | Standard-farm travel implemented at 30 Hz with offline catch-up and native return-leg restart on reconnect. Other path lengths and special payout modifiers remain unmodelled |
 | 29 | skip order trash wait (diamonds) | 🟡 | High | |
 | 30 | expand roadside shop (new stand) | 🟡 | Medium | |
 | 31 | collect roadside sale | 🟡 | Medium | |
