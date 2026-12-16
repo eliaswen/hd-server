@@ -22,6 +22,9 @@ by hand only to preview:
 
     python3 tools/update_progress.py          # rewrite the outputs
     python3 tools/update_progress.py --check  # exit 1 if any output is stale
+
+The release job in .github/workflows/ci.yml also runs it with --release-notes
+to print a Progress section comparing the release with the previous tag.
 """
 
 from __future__ import annotations
@@ -60,8 +63,8 @@ WIDE_BAR = 20
 # ---------- loading ----------
 
 
-def load(name: str) -> dict:
-    path = DATA / f"{name}.toml"
+def load(name: str, root: Path = ROOT) -> dict:
+    path = root / DATA.relative_to(ROOT) / f"{name}.toml"
     with path.open("rb") as f:
         data = tomllib.load(f)
     return data
@@ -85,8 +88,8 @@ def doc_rows(path: Path, after: str | None = None) -> dict[int, list[str]]:
     return rows
 
 
-def numbered(name: str) -> dict[int, dict]:
-    items = {int(k): v for k, v in load(name).items()}
+def numbered(name: str, root: Path = ROOT) -> dict[int, dict]:
+    items = {int(k): v for k, v in load(name, root).items()}
     for key, item in items.items():
         check_status(f"{name}.toml entry {key}", item.get("status", ""))
     return dict(sorted(items.items()))
@@ -153,15 +156,17 @@ def cells(*values: object) -> str:
 
 
 class Model:
-    def __init__(self) -> None:
-        self.sections = load("features")["section"]
+    def __init__(self, root: Path = ROOT) -> None:
+        """Read the status files of the checkout at `root` (default: this one)."""
+        self.root = root
+        self.sections = load("features", root)["section"]
         for section in self.sections:
             for feature in section["feature"]:
                 check_status(f"features.toml {feature['name']!r}", feature.get("status", ""))
-        self.commands = numbered("commands")
-        self.messages = numbered("messages")
-        self.command_doc = doc_rows(COMMANDS_DOC)
-        self.message_doc = doc_rows(MESSAGES_DOC, "## All message classes")
+        self.commands = numbered("commands", root)
+        self.messages = numbered("messages", root)
+        self.command_doc = doc_rows(root / COMMANDS_DOC.relative_to(ROOT))
+        self.message_doc = doc_rows(root / MESSAGES_DOC.relative_to(ROOT), "## All message classes")
         for missing in sorted(set(self.command_doc) - set(self.commands)):
             sys.exit(f"commands.toml has no entry for command {missing}")
         for missing in sorted(set(self.message_doc) - set(self.messages)):
@@ -169,7 +174,7 @@ class Model:
 
     def parts(self) -> list[tuple[str, str, dict[str, int], float]]:
         """(name, page, counts, weight) for each part of the overall bar."""
-        weights = load("overall")["weights"]
+        weights = load("overall", self.root)["weights"]
         return [
             ("Features", "progress.md", self.feature_counts(), weights["features"]),
             ("Turn commands", "progress/commands.md", self.command_counts(), weights["commands"]),
@@ -217,12 +222,16 @@ class Model:
 # ---------- pages ----------
 
 
+def overall_percent(m: Model) -> int:
+    share = m.overall()
+    return round(100 * (share["done"] + share["partial"] / 2))
+
+
 def summary(m: Model, base: str) -> list[str]:
     """Badges, overall bar and per-area table. `base` prefixes links to docs/."""
     features, commands, messages = m.feature_counts(), m.command_counts(), m.message_counts()
     progress = f"{base}progress.md"
-    share = m.overall()
-    overall = round(100 * (share["done"] + share["partial"] / 2))
+    overall = overall_percent(m)
     alt = (
         f"Overall progress: {overall}% ("
         + ", ".join(f"{name.lower()} {percent(c)}%" for name, _, c, _ in m.parts())
@@ -289,7 +298,7 @@ def overall_svg(m: Model) -> str:
     width, pad = 840, 24
     inner = width - 2 * pad
     share = m.overall()
-    pct = round(100 * (share["done"] + share["partial"] / 2))
+    pct = overall_percent(m)
     parts = m.parts()
     total_weight = sum(w for *_, w in parts)
     out = [
@@ -472,15 +481,127 @@ def messages_page(m: Model) -> str:
     return "\n".join(lines) + "\n"
 
 
+# ---------- release notes ----------
+
+RELEASE_BAR = 20
+FEATURE_CHANGES_SHOWN = 15
+
+
+def delta(old: int, new: int) -> str:
+    diff = new - old
+    if diff > 0:
+        return f"🟢 **+{diff}**"
+    if diff < 0:
+        return f"🔴 **−{-diff}**"
+    return "⚪ ±0"
+
+
+def status_moves(old: dict, new: dict) -> dict[tuple[str, str], int]:
+    """How many tracked items went from one status to another, by item key."""
+    moves: dict[tuple[str, str], int] = {}
+    for key, item in new.items():
+        before = old.get(key, {}).get("status")
+        if before != item["status"] and item["status"] != "na":
+            moves[(before or "new", item["status"])] = moves.get((before or "new", item["status"]), 0) + 1
+    return moves
+
+
+def moves_line(label: str, moves: dict[tuple[str, str], int]) -> str | None:
+    """'Turn commands: 3 newly working, 2 newly partial' style summary."""
+    words = {"done": "now working", "partial": "now partial", "missing": "now missing"}
+    gained = {s: sum(n for (_, after), n in moves.items() if after == s) for s in words}
+    parts = [f"{EMOJI[s]} {n} {words[s]}" for s, n in gained.items() if n]
+    return f"- **{label}:** " + " · ".join(parts) if parts else None
+
+
+def release_notes(
+    m: Model, base: Model | None, label: str, base_label: str | None, report: str | None = None
+) -> str:
+    """The Progress section of a release's notes, compared with `base` if given."""
+    now = overall_percent(m)
+    lines = ["## Progress", ""]
+    if base is None:
+        lines += [f"**Overall: {now}%**", "", bar(m.overall(), RELEASE_BAR), ""]
+        lines += ["| Part | Progress |", "| --- | ---: |"]
+        lines += [f"| {name} | **{percent(c)}%** |" for name, _, c, _ in m.parts()]
+        lines += ["", "_First release with progress tracking._"]
+        if report:
+            lines += ["", f"[Full progress report]({report})"]
+        return "\n".join(lines) + "\n"
+
+    before = overall_percent(base)
+    lines += [
+        f"**Overall: {before}% → {now}%** ({delta(before, now)} points)",
+        "",
+        bar(m.overall(), RELEASE_BAR),
+        "",
+        f"| Part | {base_label} | {label} | Change |",
+        "| --- | ---: | ---: | :---: |",
+        f"| **Overall** | {before}% | **{now}%** | {delta(before, now)} |",
+    ]
+    old_parts = {name: c for name, _, c, _ in base.parts()}
+    for name, _, c, _ in m.parts():
+        old = percent(old_parts[name])
+        lines.append(f"| {name} | {old}% | **{percent(c)}%** | {delta(old, percent(c))} |")
+
+    old_features = {f["name"]: f for s in base.sections for f in s["feature"]}
+    changed = [
+        (f["name"], old_features.get(f["name"], {}).get("status"), f["status"])
+        for s in m.sections
+        for f in s["feature"]
+        if f["status"] != "na" and old_features.get(f["name"], {}).get("status") != f["status"]
+    ]
+    # Gains first, then features new to the tracker, then setbacks.
+    changed.sort(key=lambda x: (0 if x[1] and SCORE[x[2]] > SCORE[x[1]] else 1 if x[1] is None else 2, -SCORE[x[2]]))
+    if changed:
+        lines += ["", "<details>", f"<summary><b>{len(changed)} feature status changes</b></summary>", ""]
+        for name, old, new in changed[:FEATURE_CHANGES_SHOWN]:
+            was = "🆕" if old is None else EMOJI[old]
+            lines.append(f"- {was} → {EMOJI[new]} {name}")
+        if len(changed) > FEATURE_CHANGES_SHOWN:
+            lines.append(f"- … and {len(changed) - FEATURE_CHANGES_SHOWN} more")
+        lines.append("")
+        for line in (
+            moves_line("Turn commands", status_moves(base.commands, m.commands)),
+            moves_line("Messages", status_moves(base.messages, m.messages)),
+        ):
+            if line:
+                lines.append(line)
+        lines += ["", "</details>"]
+    lines += ["", LEGEND + (f" [Full progress report]({report})" if report else "")]
+    return "\n".join(lines) + "\n"
+
+
+def load_base(root: Path) -> Model | None:
+    """The model of an older checkout, or None if it has no usable status files."""
+    try:
+        return Model(root)
+    except (SystemExit, OSError, KeyError, ValueError, tomllib.TOMLDecodeError) as e:
+        print(f"no progress data at {root}: {e}", file=sys.stderr)
+        return None
+
+
 # ---------- main ----------
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--check", action="store_true", help="fail if any output is out of date")
+    parser.add_argument(
+        "--release-notes",
+        metavar="LABEL",
+        help="print the Progress section of release LABEL's notes instead of writing pages",
+    )
+    parser.add_argument("--base", type=Path, help="checkout of the previous release to compare with")
+    parser.add_argument("--base-label", help="name of the previous release, e.g. 0.2.1")
+    parser.add_argument("--report-url", help="absolute link to docs/progress.md for the release notes")
     args = parser.parse_args()
 
     m = Model()
+    if args.release_notes:
+        base = load_base(args.base) if args.base else None
+        print(release_notes(m, base, args.release_notes, args.base_label or "before", args.report_url), end="")
+        return 0
     readme = README.read_text()
     pattern = re.compile(re.escape(START) + r".*?" + re.escape(END), re.S)
     if not pattern.search(readme):

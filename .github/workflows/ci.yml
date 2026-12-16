@@ -269,6 +269,30 @@ jobs:
           done < <(git log --reverse --pretty=tformat:'%H%x09%s' "$range") \
             >> release-notes.md
 
+      # Puts a Progress section above the commit list, comparing the status
+      # files with the previous tag's. A tag from before progress tracking
+      # gives the current figures only; any failure leaves the notes as they are.
+      - name: Add progress change
+        continue-on-error: true
+        env:
+          SERVER_URL: ${{ github.server_url }}
+          REPOSITORY: ${{ github.repository }}
+          VERSION: ${{ needs.release_metadata.outputs.version }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          args=(--release-notes "$VERSION"
+            --report-url "${SERVER_URL}/${REPOSITORY}/blob/${GITHUB_SHA}/docs/progress.md")
+          if [[ "$RELEASE_RANGE" == *..HEAD ]]; then
+            previous_tag="${RELEASE_RANGE%..HEAD}"
+            git worktree add --detach "$RUNNER_TEMP/previous" "$previous_tag"
+            args+=(--base "$RUNNER_TEMP/previous" --base-label "$previous_tag")
+          fi
+
+          python3 tools/update_progress.py "${args[@]}" > "$RUNNER_TEMP/progress.md"
+          { cat "$RUNNER_TEMP/progress.md"; echo; cat release-notes.md; } > "$RUNNER_TEMP/notes.md"
+          mv "$RUNNER_TEMP/notes.md" release-notes.md
+
       # Puts a summary above the commit list, written by a model on the
       # self-hosted LiteLLM proxy (OpenAI-compatible). Skipped when the
       # AI_API_KEY secret or the AI_MODEL variable is unset. If the call fails,
