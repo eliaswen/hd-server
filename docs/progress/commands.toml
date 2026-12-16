@@ -16,19 +16,19 @@
 5 = { name = "buy animal into habitat", status = "done" }
 6 = { name = "Tap animal enclosure", status = "partial", note = "No persistent effect; world RNG not reproduced" }
 7 = { name = "use booster on field", status = "partial", note = "Booster consumed; its timer effect is not traced" }
-8 = { name = "Buy extra field or crop seed", status = "partial", note = "Live reconnect verification of seed purchases pending" }
+8 = { name = "Buy extra field or crop seed", status = "done", note = "Sugarcane and carrot seed purchases live-confirmed across reconnect" }
 9 = { name = "Feed animal", status = "done" }
 10 = { name = "Start production", status = "done" }
-11 = { name = "Upgrade a building", status = "partial", note = "Service-building coin cost unconfirmed" }
+11 = { name = "Upgrade a building", status = "partial", note = "Barn/silo upgrades revert after reconnect; reported XP loss when adding upgrade items needs investigation" }
 12 = { name = "instant-complete production slot and collect", status = "done" }
 13 = { name = "collect finished product", status = "done" }
 14 = { name = "collect animal good", status = "done" }
 15 = { name = "instant-complete animal production", status = "done" }
-16 = { name = "construction speed-up", status = "done" }
+16 = { name = "construction speed-up", status = "partial", note = "Construction completes but diamond deduction is missing; popcorn pot cost 27 diamonds locally" }
 17 = { name = "claim finished construction", status = "done" }
-18 = { name = "start clearing obstacle (tree/stump/rock)", status = "partial", note = "Started state is not sent to the client" }
-19 = { name = "instant-clear obstacle (diamonds)", status = "partial", note = "Instant clear after starting charges nothing (client cost unconfirmed)" }
-20 = { name = "collect cleared obstacle", status = "partial", note = "Not yet retested live" }
+18 = { name = "start clearing obstacle (tree/stump/rock)", status = "done", note = "Tested obstacles clear immediately; tool consumption persists. Pond/lake untested" }
+19 = { name = "instant-clear obstacle (diamonds)", status = "partial", note = "Clearing is immediate in live tests; reported diamond spending bought missing clearing items. This does not independently validate command 19 timer pricing; below-level-3 path untested" }
+20 = { name = "collect cleared obstacle", status = "done", note = "Obstacle removal and XP persist across reconnect; rock yielded 3 XP. Pond/lake untested" }
 21 = { name = "select animal in habitat (UI)", status = "done" }
 22 = { name = "Harvest follow-up", status = "done" }
 23 = { name = "Clear harvested field", status = "done" }
@@ -38,28 +38,28 @@
 27 = { name = "Trash truck order", status = "partial" }
 28 = { name = "Complete truck order", status = "partial", note = "Standard-farm travel implemented at 30 Hz with offline catch-up and native return-leg restart on reconnect. Other path lengths and special payout modifiers remain unmodelled" }
 29 = { name = "skip order trash wait (diamonds)", status = "partial" }
-30 = { name = "expand roadside shop (new stand)", status = "partial" }
+30 = { name = "expand roadside shop (new stand)", status = "partial", note = "One crate purchase appears to unlock five" }
 31 = { name = "collect roadside sale", status = "partial" }
-32 = { name = "put item in roadside stand", status = "partial", note = "Silo listings can be rejected by the unresolved item-source flag" }
+32 = { name = "put item in roadside stand", status = "partial", note = "Listings disappear after reconnect; silo item-source flag unresolved" }
 33 = { name = "level-up unlock acknowledgement", status = "partial" }
 34 = { name = "Complete tutorial row", status = "missing" }
 35 = { name = "Start tutorial row", status = "partial", note = "Tutorial visitors only" }
 36 = { name = "advertise stand in newspaper", status = "partial" }
 37 = { name = "discard roadside stand contents", status = "partial" }
 38 = { name = "speed up / skip timers (client avatar)", status = "missing" }
-39 = { name = "Buy goods with diamonds", status = "partial", note = "Special delivery contexts not modelled" }
+39 = { name = "Buy goods with diamonds", status = "partial", note = "Corn and production ingredient purchases live-tested with persistent balances; special delivery contexts not modeled" }
 40 = { name = "complete visitor (people) deal", status = "partial", note = "Generated deals can differ from the displayed offer" }
 41 = { name = "Collect pending truck reward", status = "partial", note = "Ordinary payout is collected exactly once without resetting travel; arrival does not pay automatically. Special payout modifiers remain unmodelled" }
 42 = { name = "tap ambient animal", status = "done" }
 43 = { name = "Decline visitor deal", status = "partial" }
-44 = { name = "Open mystery box", status = "partial", note = "Grants a reward only when the save records one" }
+44 = { name = "Open mystery box", status = "partial", note = "Mystery-box shovel and XP disappeared after reconnect; only pre-recorded rewards replay" }
 45 = { name = "Discard mystery box", status = "partial" }
 46 = { name = "mystery box action (unnamed)", status = "missing", note = "Recognized; effect unresolved" }
 47 = { name = "Buy from AI roadside shop", status = "missing", note = "Recognized; not applied" }
 48 = { name = "Mystery-box action (probably start opening)", status = "missing", note = "Recognized; effect unresolved" }
 49 = { name = "set app-rating prompt state", status = "partial", note = "Saved as an avatar stat" }
 50 = { name = "spawn ambient animal (butterfly/bird)", status = "partial", note = "Target flags and AI motion not replayed" }
-51 = { name = "claim achievement reward", status = "partial", note = "Base reward only; objective validation and tier rewards missing" }
+51 = { name = "claim achievement reward", status = "partial", note = "Dream Farm reward triggers; completion/farm score and house visual not retained; reward persistence and duplicate-claim protection unverified" }
 52 = { name = "buy ad tokens with diamonds", status = "partial" }
 53 = { name = "Flip (mirror) object", status = "done" }
 54 = { name = "remove object (generic object action)", status = "partial", note = "Ambient animals only" }

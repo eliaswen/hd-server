@@ -74,8 +74,10 @@ ends the session. It then switches on kind:
 ### Showing custom text
 
 Send 20103 with kind 9, the bool false (or omitted), and the message in the
-reason text field. The dialog has one button and reports nothing back. It is
-not yet live-tested.
+reason text field. The dialog has one button and reports nothing back. User live test on
+2026-12-16 confirmed a "Connection failed" dialog with "Live validation custom
+notice", followed by a return to the login menu. Selecting Play without
+Supercell ID repeated the behavior while the notice test remained active.
 
 ### Native dialog types
 
@@ -199,7 +201,7 @@ client.
 
 ## Open questions
 
-- Live-test 20103 kind 9 with custom text.
+- Kind 9 custom text is live-confirmed (2026-12-16); other variants still need separate coverage.
 - Whether kinds 8 and 10 show the reason text.
 - Whether 26279 news text is displayed as-is, and to whom.
 - Which client request 25985 answers, and the format of its last two fields.

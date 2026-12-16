@@ -7,14 +7,14 @@ Replay status of every command type the client sends in
 
 **Legend:** ✅ replayed · 🟡 replayed with gaps · ❌ not replayed · ➖ never sent (not counted)
 
-🟩🟩🟨🟨🟨⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ **16%** of 294 command types (✅ 22 · 🟡 51 · ❌ 221 · ➖ 10)
+🟩🟩🟨🟨🟨⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ **16%** of 294 command types (✅ 24 · 🟡 49 · ❌ 221 · ➖ 10)
 
 ## By research certainty
 
 | Certainty | Progress | | ✅ | 🟡 | ❌ |
 | --- | --- | ---: | :---: | :---: | :---: |
-| High (45) | 🟩🟩🟩🟩🟩🟨🟨🟨🟨🟨 | **71%** | 16 | 18 | 1 |
-| Medium (98) | 🟨🟨🟨⬜⬜⬜⬜⬜⬜⬜ | **20%** | 4 | 31 | 63 |
+| High (45) | 🟩🟩🟩🟩🟩🟩🟨🟨🟨🟨 | **76%** | 19 | 15 | 1 |
+| Medium (98) | 🟨🟨🟨⬜⬜⬜⬜⬜⬜⬜ | **19%** | 3 | 32 | 63 |
 | Low (161) | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **2%** | 2 | 2 | 157 |
 
 ## All commands
@@ -28,19 +28,19 @@ Replay status of every command type the client sends in
 | 5 | buy animal into habitat | ✅ | High | |
 | 6 | Tap animal enclosure | 🟡 | High | No persistent effect; world RNG not reproduced |
 | 7 | use booster on field | 🟡 | Medium | Booster consumed; its timer effect is not traced |
-| 8 | Buy extra field or crop seed | 🟡 | High | Live reconnect verification of seed purchases pending |
+| 8 | Buy extra field or crop seed | ✅ | High | Sugarcane and carrot seed purchases live-confirmed across reconnect |
 | 9 | Feed animal | ✅ | High | |
 | 10 | Start production | ✅ | High | |
-| 11 | Upgrade a building | 🟡 | Medium | Service-building coin cost unconfirmed |
+| 11 | Upgrade a building | 🟡 | Medium | Barn/silo upgrades revert after reconnect; reported XP loss when adding upgrade items needs investigation |
 | 12 | instant-complete production slot and collect | ✅ | High | |
 | 13 | collect finished product | ✅ | High | |
 | 14 | collect animal good | ✅ | High | |
 | 15 | instant-complete animal production | ✅ | High | |
-| 16 | construction speed-up | ✅ | Medium | |
+| 16 | construction speed-up | 🟡 | Medium | Construction completes but diamond deduction is missing; popcorn pot cost 27 diamonds locally |
 | 17 | claim finished construction | ✅ | High | |
-| 18 | start clearing obstacle (tree/stump/rock) | 🟡 | High | Started state is not sent to the client |
-| 19 | instant-clear obstacle (diamonds) | 🟡 | High | Instant clear after starting charges nothing (client cost unconfirmed) |
-| 20 | collect cleared obstacle | 🟡 | High | Not yet retested live |
+| 18 | start clearing obstacle (tree/stump/rock) | ✅ | High | Tested obstacles clear immediately; tool consumption persists. Pond/lake untested |
+| 19 | instant-clear obstacle (diamonds) | 🟡 | High | Clearing is immediate in live tests; reported diamond spending bought missing clearing items. This does not independently validate command 19 timer pricing; below-level-3 path untested |
+| 20 | collect cleared obstacle | ✅ | High | Obstacle removal and XP persist across reconnect; rock yielded 3 XP. Pond/lake untested |
 | 21 | select animal in habitat (UI) | ✅ | High | |
 | 22 | Harvest follow-up | ✅ | High | |
 | 23 | Clear harvested field | ✅ | High | |
@@ -50,28 +50,28 @@ Replay status of every command type the client sends in
 | 27 | Trash truck order | 🟡 | High | |
 | 28 | Complete truck order | 🟡 | High | Standard-farm travel implemented at 30 Hz with offline catch-up and native return-leg restart on reconnect. Other path lengths and special payout modifiers remain unmodelled |
 | 29 | skip order trash wait (diamonds) | 🟡 | High | |
-| 30 | expand roadside shop (new stand) | 🟡 | Medium | |
+| 30 | expand roadside shop (new stand) | 🟡 | Medium | One crate purchase appears to unlock five |
 | 31 | collect roadside sale | 🟡 | Medium | |
-| 32 | put item in roadside stand | 🟡 | Medium | Silo listings can be rejected by the unresolved item-source flag |
+| 32 | put item in roadside stand | 🟡 | Medium | Listings disappear after reconnect; silo item-source flag unresolved |
 | 33 | level-up unlock acknowledgement | 🟡 | High | |
 | 34 | Complete tutorial row | ❌ | High | |
 | 35 | Start tutorial row | 🟡 | High | Tutorial visitors only |
 | 36 | advertise stand in newspaper | 🟡 | Medium | |
 | 37 | discard roadside stand contents | 🟡 | Medium | |
 | 38 | speed up / skip timers (client avatar) | ❌ | Low | |
-| 39 | Buy goods with diamonds | 🟡 | High | Special delivery contexts not modelled |
+| 39 | Buy goods with diamonds | 🟡 | High | Corn and production ingredient purchases live-tested with persistent balances; special delivery contexts not modeled |
 | 40 | complete visitor (people) deal | 🟡 | High | Generated deals can differ from the displayed offer |
 | 41 | Collect pending truck reward | 🟡 | High | Ordinary payout is collected exactly once without resetting travel; arrival does not pay automatically. Special payout modifiers remain unmodelled |
 | 42 | tap ambient animal | ✅ | Medium | |
 | 43 | Decline visitor deal | 🟡 | High | |
-| 44 | Open mystery box | 🟡 | Medium | Grants a reward only when the save records one |
+| 44 | Open mystery box | 🟡 | Medium | Mystery-box shovel and XP disappeared after reconnect; only pre-recorded rewards replay |
 | 45 | Discard mystery box | 🟡 | Medium | |
 | 46 | mystery box action (unnamed) | ❌ | Low | Recognized; effect unresolved |
 | 47 | Buy from AI roadside shop | ❌ | Medium | Recognized; not applied |
 | 48 | Mystery-box action (probably start opening) | ❌ | Low | Recognized; effect unresolved |
 | 49 | set app-rating prompt state | 🟡 | Medium | Saved as an avatar stat |
 | 50 | spawn ambient animal (butterfly/bird) | 🟡 | High | Target flags and AI motion not replayed |
-| 51 | claim achievement reward | 🟡 | Medium | Base reward only; objective validation and tier rewards missing |
+| 51 | claim achievement reward | 🟡 | Medium | Dream Farm reward triggers; completion/farm score and house visual not retained; reward persistence and duplicate-claim protection unverified |
 | 52 | buy ad tokens with diamonds | 🟡 | Medium | |
 | 53 | Flip (mirror) object | ✅ | Medium | |
 | 54 | remove object (generic object action) | 🟡 | Low | Ambient animals only |

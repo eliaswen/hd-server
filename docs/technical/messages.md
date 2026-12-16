@@ -136,7 +136,7 @@ the NameFarm check pass and the client complete 3600017 (Medium–High). It is
 unknown how the `TID_NAME_FARM_WAITING` popup gets closed (Low). It may be a
 virtual +0xcc call on the success path, or the screen may check for itself.
 
-**Server behaviour (implemented, not yet live-tested).**
+**Server behaviour (naming live-confirmed by the user; prior testing reported on 2026-12-16).**
 
 - The 26017 avatar carries `HomeData.farm_name`. It is a null string
   (`ffffffff`) while unset, which is the default for new and existing
@@ -150,7 +150,7 @@ virtual +0xcc call on the success path, or the screen may check for itself.
   that tutorial bit. The step does not re-run for them, but the name can still
   be set from the profile.
 
-To verify on the client, check the following on a fresh account:
+The user confirms naming fully works from prior live testing; the full tutorial was not repeated in this session. Empty, overlong and control-character names are rejected by the implementation, but these rejection paths were not live-tested. The following protocol-level checks remain useful for a targeted capture:
 
 - 3600017 no longer arrives at load.
 - The popup appears at row 17.

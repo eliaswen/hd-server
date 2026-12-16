@@ -8,19 +8,19 @@ The status of each part of the server for Hay Day 1.43.150 (build 1598).
 
 ## Overview
 
-[![Overall progress: 33% (features 52%, turn commands 16%, messages 12%)](progress/overall.svg)](progress.md)
+[![Overall progress: 33% (features 51%, turn commands 16%, messages 12%)](progress/overall.svg)](progress.md)
 
 | Area | Progress | | ✅ | 🟡 | ❌ |
 | --- | --- | ---: | :---: | :---: | :---: |
 | [Connection and login](progress.md#connection-and-login) | 🟩🟩🟩🟩🟩🟩🟩🟨🟨⬜ | **81%** | 9 | 3 | 1 |
 | [Accounts and farm](progress.md#accounts-and-farm) | 🟩🟩🟩🟩🟨🟨🟨🟨⬜⬜ | **62%** | 7 | 6 | 3 |
-| [Gameplay commands](progress.md#gameplay-commands) | 🟩🟩🟩🟨🟨🟨🟨⬜⬜⬜ | **45%** | 8 | 12 | 11 |
+| [Gameplay commands](progress.md#gameplay-commands) | 🟩🟩🟨🟨🟨🟨🟨⬜⬜⬜ | **42%** | 5 | 16 | 10 |
 | [Gameplay progression](progress.md#gameplay-progression) | 🟩🟩🟨🟨🟨🟨🟨🟨🟨⬜ | **50%** | 1 | 5 | 1 |
 | [Social and visits](progress.md#social-and-visits) | 🟨🟨🟨🟨🟨⬜⬜⬜⬜⬜ | **25%** | 0 | 3 | 3 |
 | [Custom server specific features](progress.md#custom-server-specific-features) | 🟩🟩🟨🟨🟨⬜⬜⬜⬜⬜ | **33%** | 1 | 2 | 3 |
 | [Other](progress.md#other) | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **0%** | 0 | 0 | 1 |
-| **[All features](progress.md)** | 🟩🟩🟩🟨🟨🟨🟨⬜⬜⬜ | **52%** | 26 | 31 | 23 |
-| **[Turn commands](progress/commands.md)** (294 types) | 🟩🟨🟨⬜⬜⬜⬜⬜⬜⬜ | **16%** | 22 | 51 | 221 |
+| **[All features](progress.md)** | 🟩🟩🟩🟨🟨🟨🟨⬜⬜⬜ | **51%** | 23 | 35 | 22 |
+| **[Turn commands](progress/commands.md)** (294 types) | 🟩🟨🟨⬜⬜⬜⬜⬜⬜⬜ | **16%** | 24 | 49 | 221 |
 | **[Messages](progress/messages.md)** (236 types) | 🟩⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **12%** | 24 | 7 | 205 |
 
 🟩 working · 🟨 partial · ⬜ not implemented. A partial item counts as half. Research: the effect of **45** command types is known with high certainty and **98** with medium certainty; **81** of 236 message types are named.
@@ -37,7 +37,7 @@ The status of each part of the server for Hay Day 1.43.150 (build 1598).
 | Session encryption in both directions | ✅ | |
 | Decrypt-failure reports from the client (10099) | 🟡 | Logged as an error, no action taken (no info on whether action should be taken) |
 | Idle connection timeout | ✅ | `idle_secs`, default 900 s |
-| Status notices (20103) | 🟡 | Builder exists; never sent automatically |
+| Status notices (20103) | 🟡 | Kind 9 custom text live-confirmed: Connection failed dialog, then return to login menu; repeats after Play without Supercell ID. Never sent automatically |
 | Maintenance warning (20415), chat silence (22220) | 🟡 | `maintenance:SECONDS` and `chat-silence` message specs; never sent automatically |
 | x86 client | ✅ | |
 | arm64-v8a client | ✅ | |
@@ -62,7 +62,7 @@ The status of each part of the server for Hay Day 1.43.150 (build 1598).
 | Multi-device support | ❌ | No way at the moment to authenticate multiple devices for the same account |
 | Disconnect message ("another device is connecting") (25892) | 🟡 | Builder exists; never sent automatically. Unlikely to be implemented soon due to the difficulty of having multi device support for one farm |
 | Flipping objects | ✅ | |
-| Farm name (11489, 21608) | ✅ | Sent in the 26017 avatar (null until set, so the "Name your farm" tutorial step runs). Renames are validated, saved and answered with 21608. See [messages](technical/messages.md#farm-name-changehomename-11489-changehomenameresponse-21608). |
+| Farm name (11489, 21608) | ✅ | Naming live-confirmed by the user from prior testing. Names are saved and answered with 21608; invalid-name rejection was not tested |
 
 ## Gameplay commands
 
@@ -73,30 +73,30 @@ saved farm. Unsupported commands are logged with a warning and skipped.
 | Area | Status | Commands replayed | Notes |
 | --- | :---: | --- | --- |
 | Crops (plant, grow, speed up, harvest) | ✅ | 1, 2, 24 | Growth timer simulated and live-verified in sync across reconnects; speed-up costs diamonds matching the client. Field booster duration modifier not modelled |
-| Buying and placing objects | ✅ | 4, 5 | |
+| Buying and placing objects | 🟡 | 4, 5 | Popcorn placement and panda statue purchase (90 diamonds) live-tested. Returning the statue to inventory fails: it remains placed and no stored item appears; other newly unlocked decorations untested |
 | Moving objects | ✅ | 3 | |
 | Animals (feed, collect, speed up) | ✅ | 9, 14, 15 | |
-| Production buildings | ✅ | 10, 12, 13 | |
-| Construction (speed up, claim) | ✅ | 16, 17 | |
-| Storage and building upgrades | 🟡 | 11 | Includes service building upgrades (slots, coin, XP and time bonuses) |
-| Field boosters, extra fields | 🟡 | 7, 8 | Extra field purchases and planting work. Planting-palette seed purchases replay for all unlocked crops at their table diamond price; replay/save-load tests pass, live reconnect verification pending. Field booster timer effects remain incomplete |
+| Production buildings | 🟡 | 10, 12, 13 | Popcorn placement, production, queues and collection with barn space live-confirmed. Collection is correctly refused when the server sees a full barn. Extra queue-slot purchases fail across buildings; extended queue status is not saved |
+| Construction (speed up, claim) | 🟡 | 16, 17 | Diamond acceleration completes construction, but the diamond charge is not retained: popcorn pot cost 27 diamonds locally without a saved deduction; repeated at level 9 |
+| Storage and building upgrades | 🟡 | 11 | Barn and silo upgrades do not persist and revert after reconnect. User also reports XP being consumed when upgrade items are added; exact accounting needs investigation. Service-building bonuses remain unverified |
+| Field boosters, extra fields | 🟡 | 7, 8 | Extra fields work. Planting-palette sugarcane and carrot purchases live-confirmed: quantities and balances match after reconnect. Other crops have replay/save-load coverage; field booster timer effects remain incomplete |
 | Land expansion | 🟡 | 90 | Expansion bits and pricing from the runtime tables |
 | Painting buildings | ✅ | 25 | |
 | Trees and bushes | 🟡 | 59–63 | Removing a dead tree spends the tool when it starts (60) and grants its XP when it finishes (61); speed-up and fruit picking work. Trees never die on the server, and the regrow after the last fruit is not modelled. Revive (63) only counts the event; its cost and XP are unknown |
-| Rocks and forest obstacles | 🟡 | 18–20 | Clearing spends the tool and can be collected straight away; a started obstacle is sent to the client, so it survives a reconnect. Instant clear needs a started obstacle and costs 1 diamond (free below level 3). Not yet retested live |
-| Random drops | 🟡 | | Level-up goods are granted. Bonus drops are counted for obstacles, animals and production; the item is picked by the client, so the server keeps a pending drop that can cover a missing tool or material. Crop and fruit-tree drops are not counted yet. Threshold rewards (for example the Axe at `RewardSetML2`) are not modeled. Mine ore, mystery box and collectible rewards are not rolled |
+| Rocks and forest obstacles | 🟡 | 18–20 | Rock and other tested obstacles clear immediately; tools, XP and diamond purchases for missing clearing items match after reconnect. Rock awarded 3 XP and consumed one dynamite. Pond/lake was not tested; below-level-3 scenario was skipped |
+| Random drops | 🟡 | | Level-up goods are granted. Obstacle, animal and production bonus drops have pending-drop accounting, but were not live-tested in this report. Crop/fruit-tree drops and threshold rewards are not modeled. A mystery-box shovel and its XP were lost after reconnect; mine, mystery-box and collectible rewards are not rolled |
 | Truck orders | 🟡 | 27, 28, 29, 33, 41 | Pending payout reconnect/collection, automatic collection on the next delivery, and trash/diamond replacement live-tested in Waydroid. Truck travel uses measured standard-farm durations (441 outbound + 576 return ticks at 30 Hz), with offline catch-up; active reconnects restart the return leg as in the native loader. Live verification of travel replay pending; other layouts may have different path lengths. Special payout modifiers are not modeled; command 26 effect unresolved |
-| Visitors | 🟡 | 40 and related | Generated visitor deals can consume different goods and pay a different amount from the displayed offer; reconnect retains the replayed result. Tutorial visitors priced exactly, see [visitors](technical/visitors.md) |
-| Roadside shop | 🟡 | 30, 31, 32, 36, 37, 52 | Crate purchases persist, but initial crate counts can differ across reconnect. Ordinary silo listings can be rejected by the unresolved item-source flag and disappear on reconnect. AI purchases (47) recognized but not applied |
-| Buying missing goods with diamonds | 🟡 | 39 | Priced as the client does (`OrderValue`, else `DiamondPrice`, at least 1). Goods are credited to storage; special delivery contexts are not modelled |
-| Mystery boxes | 🟡 | 44, 45, 46, 48 | 44 grants a reward only when the save records one; 46 and 48 are logged |
+| Visitors | 🟡 | 40 and related | Generated deals can differ from displayed goods and payout; prior mismatch remains unresolved. Latest visitor scenario was not exercised because no visitor was immediately available. Tutorial visitors priced exactly; see [visitors](technical/visitors.md) |
+| Roadside shop | 🟡 | 30, 31, 32, 36, 37, 52 | Buying one crate appears to unlock five; listings do not persist. Greg shop shows one wheat per crate, six unlocked crates and Unlocks at level 1. Silo item-source flag remains unresolved; AI purchases (47) not applied |
+| Buying missing goods with diamonds | 🟡 | 39 | Corn purchases and ingredient purchases during butter/pancake production live-tested; resulting XP and diamond balance survive reconnect. Pricing uses OrderValue, else DiamondPrice, at least 1; special delivery contexts not modeled |
+| Mystery boxes | 🟡 | 44, 45, 46, 48 | Live test: a shovel reward and its XP disappeared after reconnect. Command 44 only grants a reward already recorded in the save; 46 and 48 are logged |
 | Flipping objects | ✅ | 53 | Most likely works for all objects, although only a handful have been tested; marked done for now |
 | Mine | ❌ | 64 | Consumes a tool; ore yields are not applied (they come from the client's shared RNG) |
 | Tom (hire, offers) | ❌ | 68–74 | Actions recorded; prices, timing and collected goods unresolved |
 | Train | ❌ | 90 | |
 | Generic flags | ❌ | 49, 67, 92, 95, 101, 131 | App rating, login reward, ad and leaderboard flags |
 | Ambient animals | 🟡 | 50, 54 | Spawn and removal |
-| Achievements | ❌ | 51 | Truck delivery objective progress is not retained across reconnect; broader objective and reward paths remain partial |
+| Achievements | 🟡 | 51 | Dream Farm reward triggered after statue placement (about 30 XP and 1 diamond, XP recalled approximately). Completion/farm score are not retained: UI shows score 0 and 0/144; house visual stays unupgraded. Reward persistence and repeat-claim protection not established |
 | Boat orders | ❌ | 56, 57 | Crate and streak counters only; crate goods and rewards unavailable |
 | Fishing, lobsters, ducks | ❌ | | Area snapshots can be sent manually for protocol testing |
 | Town and town visitors | ❌ | | |
@@ -113,10 +113,10 @@ This tables tracks the playability of the game. As the level increases, more fea
 | --- | :---: | --- |
 | Level 1 - 4 | ✅ | All tested features appear to work |
 | Level 5 | 🟡 | Visting Greg works, some tree/rock is missing, random drops of removal tools are not implemented |
-| Level 6 | 🟡 | Cows and related features (milk, cream, dairy) work. Achievements are not implemented. Visitor rewards are approximated (see [visitors](technical/visitors.md)). |
+| Level 6 | 🟡 | Cows and dairy work, including butter production. Achievement rewards can trigger, but completion and house appearance do not persist. Visitor offers remain approximate |
 | Level 7 | 🟡 | Crops, milk/feed, production, sugar mill construction catch-up/claim and truck deliveries work across reconnect. Roadside shop initialization/listing and achievement persistence remain incomplete. |
-| Level 8 | 🟡 | Reached through gameplay; level, XP, diamond and saw reward survived reconnect. New popcorn pot/order goods visible; purchase/production not yet exercised. Saw clearing consumed the tool but collection was rejected, losing the displayed XP on reload. |
-| Level 9 | 🟡 | Level and carrot rewards persist; extra fields, carrot growth, harvest and replanting work. Six truck-order slots are available. BBQ Grill purchase/construction, pancakes, butter, Event Board and new decorations remain untested. |
+| Level 8 | 🟡 | Level/rewards persist. Popcorn placement, production and collection with barn space work. Construction acceleration misses diamond deduction; queue-slot purchases and barn upgrades fail. Obstacle tool/XP/diamond accounting now live-confirmed except pond/lake |
+| Level 9 | 🟡 | Carrots and extra fields work. Two butter and two pancakes produced; final 60 XP and 170 diamonds persisted after reconnect, including ingredient purchases. Construction acceleration misses diamond deduction. Panda statue purchased for 90 diamonds; returning it to inventory failed. Event Board reports no events. Other new decorations were not tested |
 | Level 10+ | ❌ | Untested. Some features may work. |
 
 ## Social and visits
@@ -124,7 +124,7 @@ This tables tracks the playability of the game. As the level increases, more fea
 | Feature | Status | Notes |
 | --- | :---: | --- |
 | Friend list request (19838) | 🟡 | Empty list, a JSON file, or development entries |
-| Visiting Greg's AI farm (28383) | 🟡 | Farm loads and returning home retains progress. Roadside shop does not work. Needs `resources/home-greg.json`. |
+| Visiting Greg's AI farm (28383) | 🟡 | Farm loads and returning home retains progress. Shop shows one wheat per crate, six unlocked crates and Unlocks at level 1; purchases do not work. Needs resources/home-greg.json |
 | Visiting another player's farm (29950) | ❌ | Request is decoded; no farm is returned |
 | Neighborhoods, chat, derby | ❌ | Derby opt-in (211) is saved in replay metadata |
 | Push notification registration (19080) | ❌ | Ignored |
