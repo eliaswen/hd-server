@@ -8,7 +8,7 @@ The status of each part of the server for Hay Day 1.43.150 (build 1598).
 
 ## Overview
 
-[![Overall progress: 33% (features 51%, turn commands 16%, messages 12%)](progress/overall.svg)](progress.md)
+[![Overall progress: 33% (features 51%, turn commands 17%, messages 12%)](progress/overall.svg)](progress.md)
 
 | Area | Progress | | ✅ | 🟡 | ❌ |
 | --- | --- | ---: | :---: | :---: | :---: |
@@ -20,7 +20,7 @@ The status of each part of the server for Hay Day 1.43.150 (build 1598).
 | [Custom server specific features](progress.md#custom-server-specific-features) | 🟩🟩🟨🟨🟨⬜⬜⬜⬜⬜ | **33%** | 1 | 2 | 3 |
 | [Other](progress.md#other) | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **0%** | 0 | 0 | 1 |
 | **[All features](progress.md)** | 🟩🟩🟩🟨🟨🟨🟨⬜⬜⬜ | **51%** | 23 | 35 | 22 |
-| **[Turn commands](progress/commands.md)** (294 types) | 🟩🟨🟨⬜⬜⬜⬜⬜⬜⬜ | **16%** | 24 | 49 | 221 |
+| **[Turn commands](progress/commands.md)** (294 types) | 🟩🟨🟨⬜⬜⬜⬜⬜⬜⬜ | **17%** | 24 | 51 | 219 |
 | **[Messages](progress/messages.md)** (236 types) | 🟩⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **12%** | 24 | 7 | 205 |
 
 🟩 working · 🟨 partial · ⬜ not implemented. A partial item counts as half. Research: the effect of **45** command types is known with high certainty and **98** with medium certainty; **81** of 236 message types are named.
@@ -84,7 +84,7 @@ saved farm. Unsupported commands are logged with a warning and skipped.
 | Painting buildings | ✅ | 25 | |
 | Trees and bushes | 🟡 | 59–63 | Removing a dead tree spends the tool when it starts (60) and grants its XP when it finishes (61); speed-up and fruit picking work. Trees never die on the server, and the regrow after the last fruit is not modelled. Revive (63) only counts the event; its cost and XP are unknown |
 | Rocks and forest obstacles | 🟡 | 18–20 | Rock and other tested obstacles clear immediately; tools, XP and diamond purchases for missing clearing items match after reconnect. Rock awarded 3 XP and consumed one dynamite. Pond/lake was not tested; below-level-3 scenario was skipped |
-| Random drops | 🟡 | | Level-up goods are granted. Obstacle, animal and production bonus drops have pending-drop accounting, but were not live-tested in this report. Crop/fruit-tree drops and threshold rewards are not modeled. A mystery-box shovel and its XP were lost after reconnect; mine, mystery-box and collectible rewards are not rolled |
+| Random drops | 🟡 | | Level-up goods are granted. Obstacle, animal and production bonus drops have pending-drop accounting, but were not live-tested in this report. Crop/fruit-tree drops and threshold rewards are not modeled. Home mystery-box rewards now use the private seeded RNG (static/local checks only); exact eligibility and booster/puzzle storage remain partial. Mine and collectible rewards are not rolled |
 | Truck orders | 🟡 | 27, 28, 29, 33, 41 | Pending payout reconnect/collection, automatic collection on the next delivery, and trash/diamond replacement live-tested in Waydroid. Truck travel uses measured standard-farm durations (441 outbound + 576 return ticks at 30 Hz), with offline catch-up; active reconnects restart the return leg as in the native loader. Live verification of travel replay pending; other layouts may have different path lengths. Special payout modifiers are not modeled; command 26 effect unresolved |
 | Visitors | 🟡 | 40 and related | Generated deals can differ from displayed goods and payout; prior mismatch remains unresolved. Latest visitor scenario was not exercised because no visitor was immediately available. Tutorial visitors priced exactly; see [visitors](technical/visitors.md) |
 | Roadside shop | 🟡 | 30, 31, 32, 36, 37, 52 | Buying one crate appears to unlock five; listings do not persist. Greg shop shows one wheat per crate, six unlocked crates and Unlocks at level 1. Silo item-source flag remains unresolved; AI purchases (47) not applied |

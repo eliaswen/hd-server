@@ -7,7 +7,7 @@ Replay status of every command type the client sends in
 
 **Legend:** ✅ replayed · 🟡 replayed with gaps · ❌ not replayed · ➖ never sent (not counted)
 
-🟩🟩🟨🟨🟨⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ **16%** of 294 command types (✅ 24 · 🟡 49 · ❌ 221 · ➖ 10)
+🟩🟩🟨🟨🟨⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ **17%** of 294 command types (✅ 24 · 🟡 51 · ❌ 219 · ➖ 10)
 
 ## By research certainty
 
@@ -15,7 +15,7 @@ Replay status of every command type the client sends in
 | --- | --- | ---: | :---: | :---: | :---: |
 | High (45) | 🟩🟩🟩🟩🟩🟩🟨🟨🟨🟨 | **76%** | 19 | 15 | 1 |
 | Medium (98) | 🟨🟨🟨⬜⬜⬜⬜⬜⬜⬜ | **19%** | 3 | 32 | 63 |
-| Low (161) | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **2%** | 2 | 2 | 157 |
+| Low (161) | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **2%** | 2 | 4 | 155 |
 
 ## All commands
 
@@ -64,11 +64,11 @@ Replay status of every command type the client sends in
 | 41 | Collect pending truck reward | 🟡 | High | Ordinary payout is collected exactly once without resetting travel; arrival does not pay automatically. Special payout modifiers remain unmodelled |
 | 42 | tap ambient animal | ✅ | Medium | |
 | 43 | Decline visitor deal | 🟡 | High | |
-| 44 | Open mystery box | 🟡 | Medium | Mystery-box shovel and XP disappeared after reconnect; only pre-recorded rewards replay |
-| 45 | Discard mystery box | 🟡 | Medium | |
-| 46 | mystery box action (unnamed) | ❌ | Low | Recognized; effect unresolved |
+| 44 | Open mystery box | 🟡 | Medium | Home reward preparation, coin conversion and free-open cooldown replay; static/local checks only, special storage and exact eligibility unresolved |
+| 45 | Discard mystery box | 🟡 | Medium | Home discard updates spawner and removes box; friend/town flow unresolved |
+| 46 | Check mystery box lock | 🟡 | Low | Reconstructs home spawn with private reward RNG; ambiguous world-RNG lock defaults to free with a warning |
 | 47 | Buy from AI roadside shop | ❌ | Medium | Recognized; not applied |
-| 48 | Mystery-box action (probably start opening) | ❌ | Low | Recognized; effect unresolved |
+| 48 | Take mystery box reward | 🟡 | Low | Home diamond spend, ordinary reward delivery and seed advance; booster/puzzle entitlements retained pending client storage format |
 | 49 | set app-rating prompt state | 🟡 | Medium | Saved as an avatar stat |
 | 50 | spawn ambient animal (butterfly/bird) | 🟡 | High | Target flags and AI motion not replayed |
 | 51 | claim achievement reward | 🟡 | Medium | Dream Farm reward triggers; completion/farm score and house visual not retained; reward persistence and duplicate-claim protection unverified |

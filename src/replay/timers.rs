@@ -40,7 +40,16 @@ pub(super) fn advance_state(value: &mut Value, state: &mut Value, elapsed: u64) 
 }
 pub(super) fn advance_object(value: &mut Value, elapsed: u64) {
     let kind = value["ID"].as_u64().unwrap_or(0) / 100000;
-    if kind == 13 || kind == 4 {
+    if kind == 54 {
+        for key in ["OpenedBoxTimer", "OpenedBoxTimerFriend"] {
+            if let Some(timer) = value.get_mut(key) {
+                decrement(timer, elapsed);
+                if timer.is_null() {
+                    value.as_object_mut().unwrap().remove(key);
+                }
+            }
+        }
+    } else if kind == 13 || kind == 4 {
         if let Some(timer) = value.get_mut("Timer") {
             decrement(timer, elapsed);
         }
@@ -105,7 +114,9 @@ pub(super) fn advance_object(value: &mut Value, elapsed: u64) {
     list.insert("FinishedProductions".into(), json!(finished));
 }
 pub(super) fn has_running(value: &Value) -> bool {
-    remaining(&value["Timer"]) > 0
+    remaining(&value["OpenedBoxTimer"]) > 0
+        || remaining(&value["OpenedBoxTimerFriend"]) > 0
+        || remaining(&value["Timer"]) > 0
         || remaining(&value["ConstructionTimer"]) > 0
         || value["Orders"]
             .as_array()

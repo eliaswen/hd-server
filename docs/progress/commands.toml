@@ -52,11 +52,11 @@
 41 = { name = "Collect pending truck reward", status = "partial", note = "Ordinary payout is collected exactly once without resetting travel; arrival does not pay automatically. Special payout modifiers remain unmodelled" }
 42 = { name = "tap ambient animal", status = "done" }
 43 = { name = "Decline visitor deal", status = "partial" }
-44 = { name = "Open mystery box", status = "partial", note = "Mystery-box shovel and XP disappeared after reconnect; only pre-recorded rewards replay" }
-45 = { name = "Discard mystery box", status = "partial" }
-46 = { name = "mystery box action (unnamed)", status = "missing", note = "Recognized; effect unresolved" }
+44 = { name = "Open mystery box", status = "partial", note = "Home reward preparation, coin conversion and free-open cooldown replay; static/local checks only, special storage and exact eligibility unresolved" }
+45 = { name = "Discard mystery box", status = "partial", note = "Home discard updates spawner and removes box; friend/town flow unresolved" }
+46 = { name = "Check mystery box lock", status = "partial", note = "Reconstructs home spawn with private reward RNG; ambiguous world-RNG lock defaults to free with a warning" }
 47 = { name = "Buy from AI roadside shop", status = "missing", note = "Recognized; not applied" }
-48 = { name = "Mystery-box action (probably start opening)", status = "missing", note = "Recognized; effect unresolved" }
+48 = { name = "Take mystery box reward", status = "partial", note = "Home diamond spend, ordinary reward delivery and seed advance; booster/puzzle entitlements retained pending client storage format" }
 49 = { name = "set app-rating prompt state", status = "partial", note = "Saved as an avatar stat" }
 50 = { name = "spawn ambient animal (butterfly/bird)", status = "partial", note = "Target flags and AI motion not replayed" }
 51 = { name = "claim achievement reward", status = "partial", note = "Dream Farm reward triggers; completion/farm score and house visual not retained; reward persistence and duplicate-claim protection unverified" }

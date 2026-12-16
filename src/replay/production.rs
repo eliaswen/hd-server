@@ -57,7 +57,7 @@ fn units(row: &Row) -> Result<u32> {
 /// Basic barn/silo accounting for ordinary items. Vouchers, boosters, currencies
 /// and puzzle pieces use other storage. Missing storage buildings are unlimited
 /// in this development server. Capacity/category parity is not runtime tested.
-fn storage_room(home: &HomeData, id: u32, amount: u32) -> Result<bool> {
+pub(super) fn storage_room(home: &HomeData, id: u32, amount: u32) -> Result<bool> {
     let silo = [4, 61].contains(&(id / 100000));
     let building_kind = if silo { 18 } else { 14 };
     let objects = home.c["Objects"]

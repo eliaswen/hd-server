@@ -11,6 +11,7 @@ use std::{
     sync::OnceLock,
 };
 mod extended;
+mod mystery;
 pub(crate) mod orders;
 mod production;
 mod timers;
@@ -326,6 +327,7 @@ struct Object {
 }
 #[derive(Clone, Debug)]
 pub struct Replay {
+    mystery: mystery::Mystery,
     visitors: visitors::Visitors,
     extra: Value,
     warnings: Vec<String>,
@@ -347,6 +349,7 @@ impl Replay {
             .and_then(Value::as_array)
             .context("home has no Objects array")?;
         let mut replay = Self {
+            mystery: mystery::Mystery::load(home),
             visitors: visitors::Visitors::load(home),
             extra: home.replay_state.clone(),
             warnings: Vec::new(),

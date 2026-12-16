@@ -286,26 +286,7 @@ impl Replay {
                     self.unknown("special diamond-purchase delivery context unknown; goods credited to storage instead");
                 }
             }
-            44 | 45 => {
-                let i = self.position(arg(0)?)?;
-                ensure!(self.objects[i].instance / 100000 == 53, "mystery box required");
-                if kind == 44 {
-                    let reward = &self.objects[i].state["MysteryBoxReward"];
-                    if reward.is_null() {
-                        self.unknown("opened box removed; pre-rolled reward unavailable");
-                    } else {
-                        let id = reward["ID"].as_u64().context("missing mystery box reward ID")?;
-                        let amount = reward["Amount"].as_u64().context("missing mystery box reward amount")?;
-                        ensure!(id > 0 && amount > 0, "invalid mystery box reward");
-                        add(&mut home.avatar_stats, u32::try_from(id)?, u32::try_from(amount)?)?;
-                    }
-                }
-                self.objects.remove(i);
-            }
-            46 | 48 => {
-                ensure!(u32::try_from(arg(0)?)? / 100000 == 53, "mystery box required");
-                self.unknown("mystery box reveal step recognized; saved-state effect unresolved");
-            }
+            44 | 45 | 46 | 48 => self.mystery_command(home, kind, arg(0)?)?,
             54 => {
                 let i = self.position(arg(0)?)?;
                 if self.objects[i].instance / 100000 == 45 {

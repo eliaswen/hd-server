@@ -234,7 +234,7 @@ note = "Rock and other tested obstacles clear immediately; tools, XP and diamond
 [[section.feature]]
 name = "Random drops"
 status = "partial"
-note = "Level-up goods are granted. Obstacle, animal and production bonus drops have pending-drop accounting, but were not live-tested in this report. Crop/fruit-tree drops and threshold rewards are not modeled. A mystery-box shovel and its XP were lost after reconnect; mine, mystery-box and collectible rewards are not rolled"
+note = "Level-up goods are granted. Obstacle, animal and production bonus drops have pending-drop accounting, but were not live-tested in this report. Crop/fruit-tree drops and threshold rewards are not modeled. Home mystery-box rewards now use the private seeded RNG (static/local checks only); exact eligibility and booster/puzzle storage remain partial. Mine and collectible rewards are not rolled"
 
 [[section.feature]]
 name = "Truck orders"

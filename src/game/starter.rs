@@ -156,6 +156,10 @@ pub fn new_home() -> Result<HomeData> {
         json!({}),
         json!({"TileMapWidth":85,"TileMapHeight":71,"ObjectVersion":2,"Objects":objects}),
     ]);
+    // Initialize the private mystery-box RNG before the first home delivery.
+    let mut seed = [0; 4];
+    getrandom::fill(&mut seed).context("mystery-box seed generation failed")?;
+    home.avatar_stats.insert(1900094, (u32::from_le_bytes(seed) & 0x7fff_ffff).max(1));
     home.table_unlocks = true;
     home.command_replay = true;
     let config: Vec<Vec<String>> =
@@ -218,6 +222,7 @@ mod tests {
     fn starter_farm_initial_inventory() {
         let home = new_home().unwrap();
         assert_eq!(home.c["Objects"].as_array().unwrap().len(), 516);
+        assert!((1..=i32::MAX as u32).contains(&home.avatar_stats[&1900094]));
         assert_eq!(
             home.avatar_stats,
             BTreeMap::from([
@@ -225,7 +230,8 @@ mod tests {
                 (1900002, 1),
                 (1900003, 0),
                 (1900001, 30),
-                (1900000, 350)
+                (1900000, 350),
+                (1900094, home.avatar_stats[&1900094])
             ])
         );
         assert_eq!(
