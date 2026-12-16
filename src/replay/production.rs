@@ -279,7 +279,7 @@ impl Replay {
         self.objects[i].value["Timer"] = Value::Null;
         Ok(())
     }
-    pub(super) fn instant_construction(&mut self, _home: &mut HomeData, site: i32) -> Result<()> {
+    pub(super) fn instant_construction(&mut self, home: &mut HomeData, site: i32) -> Result<()> {
         let i = self.position(site)?;
         ensure!(
             self.objects[i].instance / 100000 == 21,
@@ -288,8 +288,15 @@ impl Replay {
         if timers::remaining(&self.objects[i].value["ConstructionTimer"]) == 0 {
             return Ok(());
         }
-        // The function at 0x3de978 returns TargetData, not a diamond cost.
-        // Until 0x63ba46 is traced, finish without charging (ignore old overrides).
+        let target = u32::try_from(
+            self.objects[i].value["TargetData"]
+                .as_u64()
+                .context("construction has no target")?,
+        )?;
+        // Static trace: construction uses the shared instant-complete formula
+        // with the target building's first CSV row, including the free-level rule.
+        let cost = instant_cost(home, target, &self.objects[i].value["ConstructionTimer"])?;
+        spend_diamonds(&mut home.avatar_stats, cost)?;
         self.objects[i].value["ConstructionTimer"] = Value::Null;
         Ok(())
     }
@@ -545,36 +552,97 @@ mod tests {
         assert!(apply(&mut state, &mut home, 1, &[vec![13, 600000, 1]]).is_empty());
         assert_eq!(home.avatar_stats[&2400000], 1);
     }
+    fn construction_home(name: &str, level: u32, seconds: u32) -> HomeData {
+        let mut home = crate::game::starter::new_home().unwrap();
+        let (target, _) = crate::game::starter::resolve(name).unwrap();
+        let row = definition(target).unwrap();
+        home.avatar_stats.insert(1900002, level);
+        home.avatar_stats.insert(1900001, 100);
+        home.c["Objects"] = json!([{
+            "ID": construction_site(row).unwrap(), "TargetData": target,
+            "ConstructionTimer": timers::new(seconds), "X": 12, "Y": 21
+        }]);
+        home
+    }
     #[test]
-    fn construction_never_charges_unconfirmed_cost_then_claims() {
-        for cost in [None, Some(3)] {
-            let mut home = crate::game::starter::new_home().unwrap();
-            home.avatar_stats.insert(1900001, 10);
-            if let Some(cost) = cost {
-                home.construction_speed_up_costs.insert(1100000, cost);
-            }
-            let tent = home.c["Objects"]
-                .as_array_mut()
-                .unwrap()
-                .iter_mut()
-                .find(|o| o["ID"] == 2100003)
-                .unwrap();
-            tent["ConstructionTimer"] = timers::new(60);
+    fn construction_charges_target_row_cost_then_claims_once() {
+        for (name, cost) in [
+            ("Bakery", 1),
+            ("Hammermill", 1),
+            ("Dairy", 16),
+            ("Sugar_Mill", 25),
+            ("Popcorn_Pot", 29),
+            ("Pie_Oven", 35),
+            ("Loom", 47),
+            ("Cake_Oven", 47),
+            ("ChickenHabitat", 1),
+        ] {
+            let (target, _) = crate::game::starter::resolve(name).unwrap();
+            let row = definition(target).unwrap();
+            let mut home = construction_home(name, 3, duration(row).unwrap().max(1));
+            // Legacy overrides must not replace the target row's price.
+            home.construction_speed_up_costs.insert(target, 99);
             let mut state = Replay::new(&home).unwrap();
-            assert!(apply(
-                &mut state,
-                &mut home,
-                0,
-                &[vec![16, 2100000, 0], vec![17, 2100000, 0]]
-            )
-            .is_empty());
-            assert_eq!(home.avatar_stats[&1900001], 10);
-            assert!(home.c["Objects"]
-                .as_array()
-                .unwrap()
-                .iter()
-                .any(|o| o["ID"] == 1100000));
+            assert!(apply(&mut state, &mut home, 0, &[vec![16, 2100000, 0]])
+                .is_empty(), "{name}");
+            assert_eq!(home.avatar_stats[&1900001], 100 - cost, "{name}");
+            // Reopening the saved home must retain both the debit and completion.
+            let saved = serde_json::to_vec(&home).unwrap();
+            let mut home: HomeData = serde_json::from_slice(&saved).unwrap();
+            let mut state = Replay::new(&home).unwrap();
+            assert!(apply(&mut state, &mut home, 0, &[vec![16, 2100000, 0]])
+                .is_empty(), "{name}");
+            assert_eq!(home.avatar_stats[&1900001], 100 - cost, "{name}");
+            // Claim may award level-up diamonds; check the acceleration debit first.
+            assert!(apply(&mut state, &mut home, 0, &[vec![17, 2100000, 0]])
+                .is_empty(), "{name}");
+            assert!(
+                home.c["Objects"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .any(|o| o["ID"] == target),
+                "{name}"
+            );
         }
+    }
+    #[test]
+    fn construction_proportional_cost_truncates_seconds_and_rounds_price_up() {
+        // Dairy: 16 diamonds / 7200 seconds. 6750 whole seconds costs 15;
+        // 6751 costs 16. Fractional seconds are discarded.
+        for (ticks, cost) in [(102288, 16), (102287, 15), (1, 1)] {
+            let mut home = construction_home("Dairy", 3, 7200);
+            home.c["Objects"][0]["ConstructionTimer"]["TicksLeft"] = json!(ticks);
+            let mut state = Replay::new(&home).unwrap();
+            assert!(apply(&mut state, &mut home, 0, &[vec![16, 2100000, 0]]).is_empty());
+            assert_eq!(home.avatar_stats[&1900001], 100 - cost);
+            assert!(home.c["Objects"][0]["ConstructionTimer"].is_null());
+        }
+    }
+    #[test]
+    fn construction_free_below_level_three_and_after_expiry() {
+        for (level, seconds) in [(1, 7200), (2, 7200), (3, 0)] {
+            let mut home = construction_home("Dairy", level, seconds);
+            home.avatar_stats.insert(1900001, 0);
+            let mut state = Replay::new(&home).unwrap();
+            assert!(apply(&mut state, &mut home, 0, &[vec![16, 2100000, 0]]).is_empty());
+            assert_eq!(home.avatar_stats[&1900001], 0);
+            assert!(home.c["Objects"][0]["ConstructionTimer"].is_null());
+        }
+    }
+    #[test]
+    fn construction_insufficient_diamonds_preserves_site_and_balance() {
+        let mut home = construction_home("Dairy", 3, 7200);
+        home.avatar_stats.insert(1900001, 15);
+        let before = home.c["Objects"].clone();
+        let mut state = Replay::new(&home).unwrap();
+        let notes = apply(&mut state, &mut home, 0, &[vec![16, 2100000, 0]]);
+        assert!(
+            notes.iter().any(|n| n.contains("insufficient diamonds")),
+            "{notes:?}"
+        );
+        assert_eq!(home.avatar_stats[&1900001], 15);
+        assert_eq!(home.c["Objects"], before);
     }
     #[test]
     fn failed_recipe_rolls_back_ingredients_and_never_stops_following_commands() {

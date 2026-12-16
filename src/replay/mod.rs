@@ -85,16 +85,19 @@ fn spend_diamonds(stats: &mut BTreeMap<u32, u32>, amount: u32) -> Result<()> {
     stats.insert(DIAMONDS, held - amount);
     Ok(())
 }
-fn instant_cost(home: &HomeData, good: u32, timer: &Value) -> Result<u32> {
+fn instant_cost(home: &HomeData, data: u32, timer: &Value) -> Result<u32> {
     let config = replay_config();
     if home.avatar_stats.get(&1900002).copied().unwrap_or(1)
         < config["FREE_DIAMOND_SPEED_UP_BEFORE_LEVEL"]
     {
         return Ok(0);
     }
-    let row = definition(good)?;
+    let row = definition(data)?;
     let total = u64::from(duration(row)?.max(1));
-    let remaining = timers::remaining(timer) * 66 / 1000;
+    let ticks = timers::remaining(timer);
+    // The client truncates whole seconds, but preserves one while time remains.
+    let remaining = (ticks.checked_mul(66).context("timer duration overflow")? / 1000)
+        .max(u64::from(ticks > 0));
     let cost = (u64::from(number(row, "InstantComplete")?) * remaining)
         .div_ceil(total)
         .max(1);
@@ -1350,7 +1353,7 @@ pub(crate) mod tests {
                 assert!(apply(&mut state, &mut home, 330, &[]).is_empty());
             }
             assert!(apply(&mut state, &mut home, 330, &[vec![17, 2100000, 330]]).is_empty());
-            assert_eq!(home.avatar_stats[&1900001], 10);
+            assert_eq!(home.avatar_stats[&1900001], if instant { 9 } else { 10 });
             assert_eq!(home.avatar_stats[&1900003], 3);
             assert_eq!(
                 home.c["Objects"].as_array().unwrap().last().unwrap(),

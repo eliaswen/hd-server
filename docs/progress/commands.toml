@@ -24,7 +24,7 @@
 13 = { name = "collect finished product", status = "done" }
 14 = { name = "collect animal good", status = "done" }
 15 = { name = "instant-complete animal production", status = "done" }
-16 = { name = "construction speed-up", status = "partial", note = "Construction completes but diamond deduction is missing; popcorn pot cost 27 diamonds locally" }
+16 = { name = "construction speed-up", status = "done", note = "Proportional construction diamond deduction implemented" }
 17 = { name = "claim finished construction", status = "done" }
 18 = { name = "start clearing obstacle (tree/stump/rock)", status = "done", note = "Tested obstacles clear immediately; tool consumption persists. Pond/lake untested" }
 19 = { name = "instant-clear obstacle (diamonds)", status = "partial", note = "Clearing is immediate in live tests; reported diamond spending bought missing clearing items. This does not independently validate command 19 timer pricing; below-level-3 path untested" }

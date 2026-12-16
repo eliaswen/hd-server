@@ -188,9 +188,9 @@ note = "Popcorn placement, production, queues and collection with barn space liv
 
 [[section.feature]]
 name = "Construction (speed up, claim)"
-status = "partial"
+status = "done"
 commands = "16, 17"
-note = "Diamond acceleration completes construction, but the diamond charge is not retained: popcorn pot cost 27 diamonds locally without a saved deduction; repeated at level 9"
+note = "Construction acceleration now deducts the target building’s proportional InstantComplete diamond cost, with the free rule below level 3."
 
 [[section.feature]]
 name = "Storage and building upgrades"

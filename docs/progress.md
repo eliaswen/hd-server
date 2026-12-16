@@ -8,22 +8,22 @@ The status of each part of the server for Hay Day 1.43.150 (build 1598).
 
 ## Overview
 
-[![Overall progress: 32% (features 49%, turn commands 17%, messages 12%)](progress/overall.svg)](progress.md)
+[![Overall progress: 32% (features 50%, turn commands 17%, messages 12%)](progress/overall.svg)](progress.md)
 
 | Area | Progress | | ✅ | 🟡 | ❌ |
 | --- | --- | ---: | :---: | :---: | :---: |
 | [Connection and login](progress.md#connection-and-login) | 🟩🟩🟩🟩🟩🟩🟩🟩⬜⬜ | **77%** | 10 | 0 | 3 |
 | [Accounts and farm](progress.md#accounts-and-farm) | 🟩🟩🟩🟩🟩🟨🟨🟨⬜⬜ | **64%** | 7 | 4 | 3 |
-| [Gameplay commands](progress.md#gameplay-commands) | 🟩🟩🟨🟨🟨🟨⬜⬜⬜⬜ | **41%** | 6 | 14 | 12 |
+| [Gameplay commands](progress.md#gameplay-commands) | 🟩🟩🟨🟨🟨🟨⬜⬜⬜⬜ | **42%** | 7 | 13 | 12 |
 | [Gameplay progression](progress.md#gameplay-progression) | 🟩🟩🟨🟨🟨🟨🟨🟨🟨⬜ | **50%** | 1 | 5 | 1 |
 | [Social and visits](progress.md#social-and-visits) | 🟨🟨🟨🟨🟨⬜⬜⬜⬜⬜ | **25%** | 0 | 3 | 3 |
 | [Custom server specific features](progress.md#custom-server-specific-features) | 🟩🟩🟨🟨🟨⬜⬜⬜⬜⬜ | **33%** | 1 | 2 | 3 |
 | [Other](progress.md#other) | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **0%** | 0 | 0 | 1 |
-| **[All features](progress.md)** | 🟩🟩🟩🟨🟨🟨🟨⬜⬜⬜ | **49%** | 25 | 28 | 26 |
-| **[Turn commands](progress/commands.md)** (294 types) | 🟩🟨🟨⬜⬜⬜⬜⬜⬜⬜ | **17%** | 24 | 51 | 219 |
+| **[All features](progress.md)** | 🟩🟩🟩🟨🟨🟨🟨⬜⬜⬜ | **50%** | 26 | 27 | 26 |
+| **[Turn commands](progress/commands.md)** (294 types) | 🟩🟨🟨⬜⬜⬜⬜⬜⬜⬜ | **17%** | 25 | 50 | 219 |
 | **[Messages](progress/messages.md)** (235 types) | 🟩⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **12%** | 24 | 7 | 204 |
 
-🟩 working · 🟨 partial · ⬜ not implemented. A partial item counts as half. Research: the effect of **45** command types is known with high certainty and **98** with medium certainty; **81** of 236 message types are named.
+🟩 working · 🟨 partial · ⬜ not implemented. A partial item counts as half. Research: the effect of **46** command types is known with high certainty and **97** with medium certainty; **81** of 236 message types are named.
 
 ## Connection and login
 
@@ -76,7 +76,7 @@ saved farm. Unsupported commands are logged with a warning and skipped.
 | Moving objects | ✅ | 3 | |
 | Animals (feed, collect, speed up) | ✅ | 9, 14, 15 | |
 | Production buildings | 🟡 | 10, 12, 13 | Popcorn placement, production, queues and collection with barn space live-confirmed. Collection is correctly refused when the server sees a full barn. Extra queue-slot purchases fail across buildings; extended queue status is not saved |
-| Construction (speed up, claim) | 🟡 | 16, 17 | Diamond acceleration completes construction, but the diamond charge is not retained: popcorn pot cost 27 diamonds locally without a saved deduction; repeated at level 9 |
+| Construction (speed up, claim) | ✅ | 16, 17 | Construction acceleration now deducts the target building’s proportional InstantComplete diamond cost, with the free rule below level 3. |
 | Storage and building upgrades | 🟡 | 11 | Barn and silo upgrades do not persist and revert after reconnect. User also reports XP being consumed when upgrade items are added; exact accounting needs investigation. Service-building bonuses remain unverified |
 | Field boosters, extra fields | 🟡 | 7, 8 | Extra fields work. Planting-palette sugarcane and carrot purchases live-confirmed: quantities and balances match after reconnect. Other crops have replay/save-load coverage; field booster timer effects remain incomplete |
 | Land expansion | ❌ | 90 | No server side implementation yet. |

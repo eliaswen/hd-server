@@ -7,14 +7,14 @@ Replay status of every command type the client sends in
 
 **Legend:** ✅ replayed · 🟡 replayed with gaps · ❌ not replayed · ➖ never sent (not counted)
 
-🟩🟩🟨🟨🟨⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ **17%** of 294 command types (✅ 24 · 🟡 51 · ❌ 219 · ➖ 10)
+🟩🟩🟨🟨🟨⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ **17%** of 294 command types (✅ 25 · 🟡 50 · ❌ 219 · ➖ 10)
 
 ## By research certainty
 
 | Certainty | Progress | | ✅ | 🟡 | ❌ |
 | --- | --- | ---: | :---: | :---: | :---: |
-| High (45) | 🟩🟩🟩🟩🟩🟩🟨🟨🟨🟨 | **76%** | 19 | 15 | 1 |
-| Medium (98) | 🟨🟨🟨⬜⬜⬜⬜⬜⬜⬜ | **19%** | 3 | 32 | 63 |
+| High (46) | 🟩🟩🟩🟩🟩🟩🟨🟨🟨🟨 | **76%** | 20 | 15 | 1 |
+| Medium (97) | 🟨🟨🟨⬜⬜⬜⬜⬜⬜⬜ | **19%** | 3 | 31 | 63 |
 | Low (161) | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **2%** | 2 | 4 | 155 |
 
 ## All commands
@@ -36,7 +36,7 @@ Replay status of every command type the client sends in
 | 13 | collect finished product | ✅ | High | |
 | 14 | collect animal good | ✅ | High | |
 | 15 | instant-complete animal production | ✅ | High | |
-| 16 | construction speed-up | 🟡 | Medium | Construction completes but diamond deduction is missing; popcorn pot cost 27 diamonds locally |
+| 16 | construction speed-up | ✅ | High | Proportional construction diamond deduction implemented |
 | 17 | claim finished construction | ✅ | High | |
 | 18 | start clearing obstacle (tree/stump/rock) | ✅ | High | Tested obstacles clear immediately; tool consumption persists. Pond/lake untested |
 | 19 | instant-clear obstacle (diamonds) | 🟡 | High | Clearing is immediate in live tests; reported diamond spending bought missing clearing items. This does not independently validate command 19 timer pricing; below-level-3 path untested |
