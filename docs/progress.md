@@ -58,28 +58,28 @@ saved farm. Unsupported commands are logged with a warning and skipped.
 | Production buildings | ✅ | 10, 12, 13 | |
 | Construction (speed up, claim) | ✅ | 16, 17 | |
 | Storage and building upgrades | 🟡 | 11 | Includes service building upgrades (slots, coin, XP and time bonuses) |
-| Field boosters, extra fields | 🟡 | 7, 8 | |
+| Field boosters, extra fields | 🟡 | 7, 8 | Extra field purchases and planting work. Crop-seed purchases through the planting palette also use command 8, but aren't saved on the server |
 | Land expansion | 🟡 | 90 | Expansion bits and pricing from the runtime tables |
 | Painting buildings | ✅ | 25 | |
 | Trees and bushes | 🟡 | 59–63 | Chop (61) consumes the tool and removes the tree; speed-up, regrow and fruit picking work. Revive (63) only counts the event; its cost and XP are unknown |
-| Rocks and forest obstacles | 🟡 | 18–20 | Clearing consumes the tool (Dynamite and similar), then a timer, speed-up and claim. The timer key the client uses is not confirmed |
+| Rocks and forest obstacles | 🟡 | 18–20 | Clearing consumes the tool, but collection can be rejected as not ready after the client finishes; the tool remains spent and the displayed XP is lost on reconnect. The client timer key is not confirmed |
 | Random drops | 🟡 | | Level-up goods are granted. Threshold rewards (for example the Axe at `RewardSetML2`) are not modeled. Mine ore, mystery box and collectible rewards are not rolled |
 | Truck orders | 🟡 | 27, 28, 29, 33, 41 | Pending payout reconnect/collection, automatic collection on the next delivery, and trash/diamond replacement live-tested in Waydroid. Reconnect restores the truck at the farm. Travel progress and special payout modifiers are not modeled; command 26 effect unresolved |
-| Visitors | 🟡 | 40 and related | Offers are approximated; tutorial visitors priced exactly, see [visitors](technical/visitors.md) |
-| Roadside shop | 🟡 | 30, 31, 32, 36, 37, 52 | AI purchases (47) recognized but not applied |
+| Visitors | 🟡 | 40 and related | Generated visitor deals can consume different goods and pay a different amount from the displayed offer; reconnect retains the replayed result. Tutorial visitors priced exactly, see [visitors](technical/visitors.md) |
+| Roadside shop | 🟡 | 30, 31, 32, 36, 37, 52 | Crate purchases persist, but initial crate counts can differ across reconnect. Ordinary silo listings can be rejected by the unresolved item-source flag and disappear on reconnect. AI purchases (47) recognized but not applied |
 | Buying missing goods with diamonds | 🟡 | 39 | Priced as the client does (`OrderValue`, else `DiamondPrice`, at least 1). Goods are credited to storage; special delivery contexts are not modelled |
 | Mystery boxes | 🟡 | 44, 45, 46, 48 | 44 grants a reward only when the save records one; 46 and 48 are logged |
-| Flipping objects | 🟡 | 53 | Persists mirrored orientation; live reconnect validation pending |
-| Mine | 🟡 | 64 | Consumes a tool; ore yields are not applied (they come from the client's shared RNG) |
-| Tom (hire, offers) | 🟡 | 68–74 | Actions recorded; prices, timing and collected goods unresolved |
-| Train | 🟡 | 90 | |
-| Generic flags | 🟡 | 49, 67, 92, 95, 101, 131 | App rating, login reward, ad and leaderboard flags |
+| Flipping objects | ✅ | 53 | Most likely works for all objects, although only a handful have been tested; marked done for now |
+| Mine | ❌ | 64 | Consumes a tool; ore yields are not applied (they come from the client's shared RNG) |
+| Tom (hire, offers) | ❌ | 68–74 | Actions recorded; prices, timing and collected goods unresolved |
+| Train | ❌ | 90 | |
+| Generic flags | ❌ | 49, 67, 92, 95, 101, 131 | App rating, login reward, ad and leaderboard flags |
 | Ambient animals | 🟡 | 50, 54 | Spawn and removal |
-| Achievements | 🟡 | 51 | |
-| Boat orders | 🟡 | 56, 57 | Crate and streak counters only; crate goods and rewards unavailable |
+| Achievements | ❌ | 51 | Truck delivery objective progress is not retained across reconnect; broader objective and reward paths remain partial |
+| Boat orders | ❌ | 56, 57 | Crate and streak counters only; crate goods and rewards unavailable |
 | Fishing, lobsters, ducks | ❌ | | Area snapshots can be sent manually for protocol testing |
 | Town and town visitors | ❌ | | |
-| Pets, sanctuary | 🟡 | 86 | Pet feeding consumes food; pet state not modeled |
+| Pets, sanctuary | ❌ | 86 | Pet feeding consumes food; pet state not modeled |
 | Gifting, in-app purchases | ❌ | | |
 | Layouts | ❌ | | |
 
@@ -93,14 +93,17 @@ This tables tracks the playability of the game. As the level increases, more fea
 | Level 1 - 4 | ✅ | All tested features appear to work |
 | Level 5 | 🟡 | Visting Greg works, some tree/rock is missing, random drops of removal tools are not implemented |
 | Level 6 | 🟡 | Cows and related features (milk, cream, dairy) work. Achievements are not implemented. Visitor rewards are approximated (see [visitors](technical/visitors.md)). |
-| Level 7+ | ❌ | Untested. Some features may work. |
+| Level 7 | 🟡 | Crops, milk/feed, production, sugar mill construction catch-up/claim and truck deliveries work across reconnect. Roadside shop initialization/listing and achievement persistence remain incomplete. |
+| Level 8 | 🟡 | Reached through gameplay; level, XP, diamond and saw reward survived reconnect. New popcorn pot/order goods visible; purchase/production not yet exercised. Saw clearing consumed the tool but collection was rejected, losing the displayed XP on reload. |
+| Level 9 | 🟡 | Level and carrot rewards persist; extra fields, carrot growth, harvest and replanting work. Six truck-order slots are available. Crop-seed purchases through the planting palette do not persist. BBQ Grill purchase/construction, pancakes, butter, Event Board and new decorations remain untested. |
+| Level 10+ | ❌ | Untested. Some features may work. |
 
 ## Social and visits
 
 | Feature | Status | Notes |
 | --- | :---: | --- |
 | Friend list request (19838) | 🟡 | Empty list, a JSON file, or development entries |
-| Visiting Greg's AI farm (28383) | ✅ | Needs `resources/home-greg.json` |
+| Visiting Greg's AI farm (28383) | 🟡 | Farm loads and returning home retains progress. Roadside shop does not work. Needs `resources/home-greg.json`. |
 | Visiting another player's farm (29950) | ❌ | Request is decoded; no farm is returned |
 | Neighborhoods, chat, derby | ❌ | Derby opt-in (211) is saved in replay metadata |
 | Push notification registration (19080) | ❌ | Ignored |
