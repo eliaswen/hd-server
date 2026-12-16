@@ -262,7 +262,7 @@ Columns:
   client's send routine 0x34f4e6.
 
 | Type | Name | Direction | Body | Server | Notes |
-|---:|---|---|---|---|---|
+| ---: | --- | --- | --- | --- | --- |
 | 10066 | RemoveFollower | C→S | decoded | — | Friend Book "Remove" on a follower (also the "Remove Follower?" confirm popup). Body: LogicLong follower account id (BE32 high, BE32 low). Client has a no-op inbound arm; no reply expected. |
 | 10067 | — | C→S | decoded | — | Decoder 0x34fc12 reads no fields. Purpose not established (static scan). |
 | 10099 | DecryptFailure | C→S | decoded | Handled | Client->server DecryptFailure: BE32 type of a server frame that failed decryption; the client then resets the connection. Also queued at login state 5. |

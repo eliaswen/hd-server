@@ -16,7 +16,7 @@ farm. The server never needs to push gameplay changes to a connected client.
 
 ## Connection lifecycle
 
-```
+```text
 Client                                        Server
   |  GET /env_settings (HTTP)  ------------->  |   bootstrap: game host, asset URLs
   |  <-------------------------  JSON          |

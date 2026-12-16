@@ -11,7 +11,7 @@ Machines keep `ProductionList` with `Productions` (queued or running) and
 `FinishedProductions`. Each queued entry has these keys:
 
 | Key | Meaning |
-|---|---|
+| --- | --- |
 | `ID` | Product data ID |
 | `Timer` | Production timer |
 | `HelperType` | Which helper queued the item. **Omit the key for items the player queued.** |
@@ -47,7 +47,7 @@ The field saver is `0x237a2a` (vtable slot +0x54) and the loader is
 optional `Mirrored` and `BoosterList`.
 
 | Timer key | Meaning |
-|---|---|
+| --- | --- |
 | `StartSeconds` | Total growth duration in seconds. This is a duration, not a timestamp. |
 | `TicksLeft` | Remaining simulation ticks (about 66 ms each): `trunc(1000*s/66)` |
 

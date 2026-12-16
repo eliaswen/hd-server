@@ -13,7 +13,7 @@ keystream at file offset `0xBC5E31`. Text keys (`TID_*`) resolve against
 ## Summary
 
 | Goal | Possible? | How |
-|---|---|---|
+| --- | --- | --- |
 | Show custom text | Yes, but it ends the session | StatusNotice (20103) kind 9 |
 | Show a fixed built-in error dialog | Yes | StatusNotice (20103), other kinds |
 | Show custom text in game without disconnecting | Unconfirmed | Mail (25985), or neighbourhood news entry (26279); neither showed anything when sent unprompted |
@@ -27,7 +27,7 @@ client displays a string field as-is.
 ## ByteStream readers
 
 | Function | Reads |
-|---|---|
+| --- | --- |
 | `0x450a60` | BE32 int |
 | `0x46f7b0` | int (probably VInt) |
 | `0x407af0` | bool |
@@ -41,7 +41,7 @@ Decoder `0x213844`, vtable `0xb0f6ac`. Field names come from the decoder's
 debug labels; the class is `LoginFailedMessage` in the client.
 
 | Order | Offset | Type | Meaning |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | 1 | +0x34 | BE32 | kind |
 | 2 | +0x3c | string | resource fingerprint |
 | 3 | +0x40 | string | reason text |
@@ -58,7 +58,7 @@ The handler (`0x550839`) always sets the world to phase 3, so every kind
 ends the session. It then switches on kind:
 
 | Kind | Result |
-|---|---|
+| --- | --- |
 | 1, 2 | Calls a global object; no dialog. Purpose unknown. |
 | 3–6, and any value above 18 | Login-failed dialog: "Could not connect to the server. Error code ‹kind›" (kind 3 live-tested) |
 | 7 | Remote resource-descriptor (JSON) update; no dialog |
@@ -83,7 +83,7 @@ The handler shows dialogs through the native-dialog builder `0x3a63a2`
 (called via `0x6a7be2`). Its 19 types, by text key:
 
 | Type | Dialog |
-|---|---|
+| --- | --- |
 | 1 | `CONNECTION_LOST` |
 | 2 | `VERSION_NOT_UP_TO_DATE` |
 | 3 | `VERSION_NOT_UP_TO_DATE_STORE_NOT_READY` |
@@ -138,7 +138,7 @@ for 0–63); consecutive bools are packed as bits of one byte.
 Candidate test body for 26279 with one type-3 entry
 (JoinNeighborhoodResponse):
 
-```
+```binary
 01                         ; VInt entry count
 03                         ; VInt entry type
 00000000 00000001          ; base: LogicLong (entry id?)
@@ -185,7 +185,7 @@ There is no generic "player chose option N" message. Choices reach the
 server only through feature requests, for example the Friend Book:
 
 | ID | Action | Body | Sent from |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | 10066 | Remove follower | LogicLong follower ID | Followers tab "Remove", or the "Remove Follower?" popup |
 | 16858 | Unfollow | LogicLong followed player ID | Following tab "Unfollow", or the "Stop following?" popup |
 | 17920 | Block | LogicLong player ID | Friend Book "Block" button; possibly other player popups |
