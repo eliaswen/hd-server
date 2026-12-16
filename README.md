@@ -98,20 +98,6 @@ This project was, in large part, written by AI, including code, comments and
 documentation. I reviewed everything, but since some people are uncomfortable
 with AI-written code, I'm pointing it out.
 
-### Details
-
-Models used:
-
-- Claude Opus 5.5: rust code generation, documentation, static and dynamic analysis of the x86 client
-- GPT 6.1 Sol: Rust code generation, harder problems
-- Deepseek V4.1 Flash 1017: static and dynamic analysis of the x86 client; used when Opus guardrails prevented analysis.
-- Claude Sonnet/Haiku 5.5: documentation, comments
-- GPT 6 Luna: documentation, comments, limited code generation
-- Kimi 3.1 Pro: static and dynamic analysis of the x86 client; used when Deepseek failed.
-- GPT 6.1 Terra: Rust code generation
-
-Models are shown in order of usage.
-
 ## License
 
 MIT, see [LICENSE](LICENSE).
