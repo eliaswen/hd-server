@@ -170,34 +170,40 @@ impl Replay {
                 ensure!(self.objects[i].instance / 100000 == 5, "forest obstacle required");
                 let id = self.objects[i].value["ID"].as_u64().unwrap() as u32;
                 let row = definition(id)?;
+                // R43: commands 18 and 19 start the clearing timer and zero it at
+                // once (0x703aa1, 0x4b687f), so a started obstacle is collectable
+                // straight away; the ~5 s wait on screen is client presentation.
                 let started = self.objects[i].state["Started"] == true;
-                if kind == 18 {
-                    ensure!(!started, "obstacle clearing already started");
+                if kind == 18 && started {
+                    // The started flag lives only in replay state, so after a
+                    // reconnect the client shows the obstacle as untouched and
+                    // spends another tool on it. Follow the client's count.
+                    self.unknown("obstacle clearing restarted after reconnect; started flag is not sent to the client, so a second tool was spent");
                 }
-                if kind == 18 || (kind == 19 && !started) {
-                    if let Some(tool) = row.get("Tool").filter(|s| !s.is_empty()) {
-                        remove(&mut home.avatar_stats, crate::game::starter::resolve(tool)?.0, 1)?;
-                    }
-                    self.objects[i].state = json!({
-                        "Started":true,"Timer":timers::new(duration(row)?)
-                    }
-                    );
-                }
-                if kind == 19 {
-                    let timer = self.objects[i].state["Timer"].clone();
+                if kind == 19 && !started {
+                    // Priced as a full-length timer: the order of pricing and
+                    // zeroing inside 0x4b67e8 is not yet traced.
+                    let timer = timers::new(duration(row)?);
                     if timers::remaining(&timer) > 0 {
                         self.generic_cost(home, row, &timer)?;
                     }
-                    self.objects[i].state["Timer"] = json!({});
+                }
+                if kind == 19 && started {
+                    self.unknown("instant clear after start charged nothing; client cost at zero ticks left is not traced");
+                }
+                if (kind == 18 || (kind == 19 && !started))
+                    && let Some(tool) = row.get("Tool").filter(|s| !s.is_empty())
+                {
+                    remove(&mut home.avatar_stats, crate::game::starter::resolve(tool)?.0, 1)?;
                 }
                 if kind == 20 {
                     ensure!(started, "obstacle clearing not started");
-                    ensure!(timers::remaining(&self.objects[i].state["Timer"]) == 0, "obstacle not ready");
                     award_xp(&mut home.avatar_stats, number(row, "ExpClear")?)?;
                     bump(home, "CounterForestCollect", 1)?;
                     self.objects.remove(i);
                 } else {
-                    self.unknown("forest clearing timer saved server-side; client JSON timer key not established");
+                    self.objects[i].state = json!({"Started": true});
+                    self.unknown("obstacle started flag kept in replay state only; client JSON key not established");
                 }
             }
             30..=32 | 36 | 37 => self.market(home, kind, f)?,
@@ -882,6 +888,60 @@ mod tests {
         );
     }
 
+    fn forest_obstacle(state: &Replay) -> (usize, u32, u32) {
+        let i = state
+            .objects
+            .iter()
+            .position(|o| {
+                o.instance / 100000 == 5
+                    && definition(o.value["ID"].as_u64().unwrap() as u32)
+                        .unwrap()
+                        .get("Tool")
+                        .is_some_and(|t| !t.is_empty())
+            })
+            .unwrap();
+        let row = definition(state.objects[i].value["ID"].as_u64().unwrap() as u32).unwrap();
+        let tool = crate::game::starter::resolve(&row["Tool"]).unwrap().0;
+        (i, state.objects[i].instance, tool)
+    }
+
+    #[test]
+    fn forest_collect_requires_start_and_restart_spends_another_tool() {
+        let mut home = crate::game::starter::new_home().unwrap();
+        let mut state = Replay::new(&home).unwrap();
+        let (_, instance, tool) = forest_obstacle(&state);
+        home.avatar_stats.insert(tool, 2);
+        let collect = TurnCommand::Schema {
+            command_type: 20,
+            fields: vec![json!(instance), json!(1)],
+            raw: vec![],
+        };
+        assert!(state.execute(&mut home, &collect).is_err());
+        run(&mut state, &mut home, 18, vec![json!(instance), json!(2)]);
+        // Reconnect: the client shows the obstacle untouched and starts it again.
+        run(&mut state, &mut home, 18, vec![json!(instance), json!(3)]);
+        assert_eq!(home.avatar_stats[&tool], 0);
+        run(&mut state, &mut home, 20, vec![json!(instance), json!(4)]);
+        assert!(!state.objects.iter().any(|o| o.instance == instance));
+        assert!(state.execute(&mut home, &collect).is_err());
+    }
+
+    #[test]
+    fn forest_instant_clear_spends_tool_and_diamond_when_not_started() {
+        let mut home = crate::game::starter::new_home().unwrap();
+        let mut state = Replay::new(&home).unwrap();
+        let (_, instance, tool) = forest_obstacle(&state);
+        home.avatar_stats.insert(tool, 1);
+        home.avatar_stats.insert(1900002, 5);
+        home.avatar_stats.insert(1900015, 0);
+        home.avatar_stats.insert(1900001, 3);
+        run(&mut state, &mut home, 19, vec![json!(instance), json!(1)]);
+        assert_eq!(home.avatar_stats[&tool], 0);
+        assert_eq!(home.avatar_stats[&1900001], 2);
+        run(&mut state, &mut home, 20, vec![json!(instance), json!(2)]);
+        assert!(!state.objects.iter().any(|o| o.instance == instance));
+    }
+
     #[test]
     fn _forest_tool_timer_collect_once_and_shop_base_sale() {
         let mut home = crate::game::starter::new_home().unwrap();
@@ -902,10 +962,16 @@ mod tests {
         let row = definition(data).unwrap();
         let tool = crate::game::starter::resolve(&row["Tool"]).unwrap().0;
         home.avatar_stats.insert(tool, 2);
+        home.avatar_stats.insert(1900002, 5);
+        home.avatar_stats.insert(1900003, 0);
         run(&mut state, &mut home, 18, vec![json!(instance), json!(1)]);
         assert_eq!(home.avatar_stats[&tool], 1);
-        state.objects[i].state["Timer"] = json!({});
+        // R43: collectable straight after command 18, with no server countdown.
         run(&mut state, &mut home, 20, vec![json!(instance), json!(2)]);
+        assert_eq!(
+            home.avatar_stats[&1900003],
+            number(row, "ExpClear").unwrap()
+        );
         assert!(!state.objects.iter().any(|o| o.instance == instance));
         assert_eq!(home.avatar_stats[&stat("CounterForestCollect").unwrap()], 1);
         home.avatar_stats.insert(400001, 10);
