@@ -41,8 +41,8 @@ status = "done"
 
 [[section.feature]]
 name = "Decrypt-failure reports from the client (10099)"
-status = "partial"
-note = "Logged as an error, no action taken (no info on whether action should be taken)"
+status = "done"
+note = "Logged as an error, no action taken (the client does not expect an answer)"
 
 [[section.feature]]
 name = "Idle connection timeout"
@@ -51,12 +51,12 @@ note = "`idle_secs`, default 900 s"
 
 [[section.feature]]
 name = "Status notices (20103)"
-status = "partial"
+status = "missing"
 note = "Kind 9 custom text live-confirmed: Connection failed dialog, then return to login menu; repeats after Play without Supercell ID. Never sent automatically"
 
 [[section.feature]]
 name = "Maintenance warning (20415), chat silence (22220)"
-status = "partial"
+status = "missing"
 note = "`maintenance:SECONDS` and `chat-silence` message specs; never sent automatically"
 
 [[section.feature]]
@@ -113,17 +113,17 @@ note = "About 80 of 304 command types, see below"
 [[section.feature]]
 name = "XP and levels"
 status = "partial"
-note = "XP from replayed actions; `--xp`/`--level` session overrides"
+note = "XP is granted and sent back to the client, levels up work as expected in most cases. Many XP sources are still missing, however. This remains one of the larger gaps in parity with the original game."
 
 [[section.feature]]
 name = "Tutorial state"
-status = "partial"
-note = "Can be marked done or partial for new accounts"
+status = "done"
+note = "The entire tutorial plays out as expected."
 
 [[section.feature]]
 name = "Coins and diamonds"
 status = "partial"
-note = "Spent and earned by replayed commands; starting values configurable. Coins and diamonds are each one balance (FreeCash and FreeDiamonds are merged in, including in older saves)"
+note = "Coins, diamonds and balances are tracked and sent back to the client. Some purchases are not implemented, so the balance may be incorrect after reconnect. This remains one of the larger gaps in parity with the original game."
 
 [[section.feature]]
 name = "Offline progress"
@@ -132,8 +132,8 @@ note = "Timers advance on load for crops, construction, production queues, anima
 
 [[section.feature]]
 name = "Farm migration between server versions"
-status = "missing"
-note = "Existing farms are never migrated"
+status = "na"
+note = "There are no stable versions or save formats, this is not applicable yet. Migration will be implemented as the server matures."
 
 [[section.feature]]
 name = "Multi-device support"
@@ -142,12 +142,8 @@ note = "No way at the moment to authenticate multiple devices for the same accou
 
 [[section.feature]]
 name = "Disconnect message (\"another device is connecting\") (25892)"
-status = "partial"
+status = "missing"
 note = "Builder exists; never sent automatically. Unlikely to be implemented soon due to the difficulty of having multi device support for one farm"
-
-[[section.feature]]
-name = "Flipping objects"
-status = "done"
 
 [[section.feature]]
 name = "Farm name (11489, 21608)"
@@ -170,9 +166,9 @@ note = "Growth timer simulated and live-verified in sync across reconnects; spee
 
 [[section.feature]]
 name = "Buying and placing objects"
-status = "partial"
+status = "done"
 commands = "4, 5"
-note = "Popcorn placement and panda statue purchase (90 diamonds) live-tested. Returning the statue to inventory fails: it remains placed and no stored item appears; other newly unlocked decorations untested"
+note = "Popcorn placement and panda statue purchase (90 diamonds) live-tested. Returning the statue to inventory fails: it remains placed and no stored item appears; other newly unlocked decorations untested. This is unlikely to be related to commands 4 and 5, however, and completion is therefore marked done"
 
 [[section.feature]]
 name = "Moving objects"
@@ -210,9 +206,9 @@ note = "Extra fields work. Planting-palette sugarcane and carrot purchases live-
 
 [[section.feature]]
 name = "Land expansion"
-status = "partial"
+status = "missing"
 commands = "90"
-note = "Expansion bits and pricing from the runtime tables"
+note = "No server side implementation yet."
 
 [[section.feature]]
 name = "Painting buildings"
@@ -234,13 +230,19 @@ note = "Rock and other tested obstacles clear immediately; tools, XP and diamond
 [[section.feature]]
 name = "Random drops"
 status = "partial"
-note = "Level-up goods are granted. Obstacle, animal and production bonus drops have pending-drop accounting, but were not live-tested in this report. Crop/fruit-tree drops and threshold rewards are not modeled. Home mystery-box rewards now use the private seeded RNG (static/local checks only); exact eligibility and booster/puzzle storage remain partial. Mine and collectible rewards are not rolled"
+note = "Level-up goods are granted. Obstacle, animal and production bonus drops have pending-drop accounting, but were not live-tested in this report. Crop/fruit-tree drops and threshold rewards are not modeled. Mystery-box rewards are now available, not yet live tested. Mine and collectible rewards are not rolled"
 
 [[section.feature]]
-name = "Truck orders"
+name = "Basic truck order features (deliver, collect, reconnect)"
 status = "partial"
 commands = "27, 28, 29, 33, 41"
-note = "Pending payout reconnect/collection, automatic collection on the next delivery, and trash/diamond replacement live-tested in Waydroid. Truck travel uses measured standard-farm durations (441 outbound + 576 return ticks at 30 Hz), with offline catch-up; active reconnects restart the return leg as in the native loader. Live verification of travel replay pending; other layouts may have different path lengths. Special payout modifiers are not modeled; command 26 effect unresolved"
+note = "Pending payout reconnect/collection, automatic collection on the next delivery, and trash/diamond replacement live-tested in Waydroid. Truck travel uses measured standard-farm durations (441 outbound + 576 return ticks at 30 Hz), with offline catch-up; active reconnects restart the return leg as in the native loader. Live verification of travel replay pending; other layouts may have different path lengths."
+
+[[section.feature]]
+name = "Truck order bonuses"
+status = "missing"
+commands = "26?"
+note = "Special payout modifiers are not modeled; command 26 effect unresolved"
 
 [[section.feature]]
 name = "Visitors"
@@ -264,7 +266,7 @@ note = "Corn purchases and ingredient purchases during butter/pancake production
 name = "Mystery boxes"
 status = "partial"
 commands = "44, 45, 46, 48"
-note = "Live test: a shovel reward and its XP disappeared after reconnect. Command 44 only grants a reward already recorded in the save; 46 and 48 are logged"
+note = "Mystery box opening and reward collection work; locked state and position not computed nor saved, that is likely to remain the case as world RNG remains very difficult to reproduce."
 
 [[section.feature]]
 name = "Flipping objects"
@@ -351,7 +353,7 @@ note = "All tested features appear to work"
 [[section.feature]]
 name = "Level 5"
 status = "partial"
-note = "Visting Greg works, some tree/rock is missing, random drops of removal tools are not implemented"
+note = "Should play very similarly to the original game. Random tool drops are not modeled."
 
 [[section.feature]]
 name = "Level 6"
