@@ -1,6 +1,6 @@
 [package]
 name = "hd-server"
-version = "0.2.1"
+version = "0.2.2"
 edition = "2024"
 license = "MIT"
 description = "A custom server for Hay Day 1.43.150: HTTP bootstrap, encrypted login and farm state"
@@ -9,8 +9,8 @@ description = "A custom server for Hay Day 1.43.150: HTTP bootstrap, encrypted l
 anyhow = "1.0.105"
 clap = { version = "4.6.10", features = ["derive"] }
 tokio = { version = "1.54.1", features = ["rt-multi-thread", "macros", "net", "io-util", "signal", "fs", "sync", "time"] }
-tracing = "0.1.44"
-tracing-subscriber = { version = "0.3.23", features = ["env-filter"] }
+tracing = "0.1.45"
+tracing-subscriber = { version = "0.3.24", features = ["env-filter"] }
 chrono = { version = "0.4.45", default-features = false, features = ["clock", "std"] }
 # Retain the verified minimal home's JSON ordering and level-9 zlib bytes.
 serde_json = { version = "1.0.154", features = ["preserve_order"] }
