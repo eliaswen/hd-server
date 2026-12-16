@@ -21,7 +21,7 @@ The status of each part of the server for Hay Day 1.43.150 (build 1598).
 | [Other](progress.md#other) | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **0%** | 0 | 0 | 1 |
 | **[All features](progress.md)** | 🟩🟩🟩🟨🟨🟨🟨⬜⬜⬜ | **49%** | 25 | 28 | 26 |
 | **[Turn commands](progress/commands.md)** (294 types) | 🟩🟨🟨⬜⬜⬜⬜⬜⬜⬜ | **17%** | 24 | 51 | 219 |
-| **[Messages](progress/messages.md)** (236 types) | 🟩⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **12%** | 24 | 7 | 205 |
+| **[Messages](progress/messages.md)** (235 types) | 🟩⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **12%** | 24 | 7 | 204 |
 
 🟩 working · 🟨 partial · ⬜ not implemented. A partial item counts as half. Research: the effect of **45** command types is known with high certainty and **98** with medium certainty; **81** of 236 message types are named.
 

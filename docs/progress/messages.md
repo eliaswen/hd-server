@@ -7,7 +7,7 @@ and research notes are in [messages](../technical/messages.md).
 
 **Legend:** ✅ sent or handled · 🟡 partial · ❌ not supported · ➖ not needed (not counted)
 
-🟩🟩🟨⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ **12%** of 236 message types (✅ 24 · 🟡 7 · ❌ 205 · ➖ 0)
+🟩🟩🟨⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ **12%** of 235 message types (✅ 24 · 🟡 7 · ❌ 204 · ➖ 1)
 
 ## By direction
 
@@ -15,7 +15,7 @@ and research notes are in [messages](../technical/messages.md).
 | --- | --- | ---: | :---: | :---: | :---: |
 | Connection layer | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **0%** | 0 | 0 | 1 |
 | C→S | 🟩⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **14%** | 16 | 0 | 100 |
-| S→C | 🟩⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **10%** | 8 | 7 | 104 |
+| S→C | 🟩⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **10%** | 8 | 7 | 103 |
 
 ## All messages
 
@@ -78,7 +78,7 @@ and research notes are in [messages](../technical/messages.md).
 | 13902 | JoinNeighborhood (descriptive) | C→S | ❌ | |
 | 13974 | — | C→S | ❌ | |
 | 14004 | ClientCapabilitiesMessage | C→S | ❌ | |
-| 14102 | Unknown14102 | S→C | ❌ | |
+| 14102 | UnusedEndClientTurn | C→S | ➖ | |
 | 14144 | — | C→S | ❌ | |
 | 14183 | — | C→S | ❌ | |
 | 14275 | — | C→S | ❌ | |

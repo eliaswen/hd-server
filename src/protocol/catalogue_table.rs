@@ -83,8 +83,7 @@ pub(super) const RAW: &[(u16, u32, u32)] = &[
     (13902, 0xb19e2c, 0x3e8650),
     (13974, 0xb403c8, 0x403b84),
     (14004, 0xb3e540, 0x668efa),
-    // 14102: Server->client turn ack (EndClientTurn reply), built by the inbound factory (ctor
-    // 0x128eae). Sits in the client band numerically, but is server-sent.
+    // 14102: Client->server message (ctor 0x128eae).
     (14102, 0xb47784, 0x1161f4),
     (14144, 0xb28c58, 0x5edae2),
     (14183, 0xb3d960, 0x6bb0d0),

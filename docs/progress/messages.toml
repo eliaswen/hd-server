@@ -67,7 +67,7 @@
 13902 = { name = "JoinNeighborhood (descriptive)", status = "missing" }
 13974 = { name = "—", status = "missing" }
 14004 = { name = "ClientCapabilitiesMessage", status = "missing" }
-14102 = { name = "Unknown14102", status = "missing" }
+14102 = { name = "UnusedEndClientTurn", status = "na" }
 14144 = { name = "—", status = "missing" }
 14183 = { name = "—", status = "missing" }
 14275 = { name = "—", status = "missing" }

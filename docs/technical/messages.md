@@ -31,8 +31,7 @@ Every message, in both directions, is one frame:
 | 2 | Version, big-endian (0 for ClientHello) |
 | n | Payload |
 
-Types 10000–19999 are client-to-server and 20000–29999 server-to-client, with
-one known exception (14102 is sent by the server).
+Types 10000–19999 are client-to-server and 20000–29999 server-to-client.
 
 Bodies are written with a "ByteStream" encoding: big-endian integers,
 variable-length integers (VInt), length-prefixed strings (length -1 = null)
@@ -320,7 +319,7 @@ Columns:
 | 13902 | JoinNeighborhood (descriptive) | C→S | decoded | — | Body (decoder 0x3e8650): LogicLong. Sent by `NeighborhoodGUINeighborhoodInfo::join()` (callers 0x52b57c, 0x59ebe6); the LogicLong is presumably the neighbourhood id (High for the feature, Medium for the field). |
 | 13974 | — | C→S | decoded | — | Body (decoder 0x403b84): LogicLong. Purpose not established (static scan). |
 | 14004 | ClientCapabilitiesMessage | C→S | decoded | — | Body (decoder 0x668efa): string, 3× object(0x259990). Purpose not established (static scan). Client class name `ClientCapabilitiesMessage`, from the log string in its decoder (High). |
-| 14102 | Unknown14102 | S→C | decoded | — | Server->client turn ack (EndClientTurn reply), built by the inbound factory (ctor 0x128eae). Sits in the client band numerically, but is server-sent. |
+| 14102 | Unknown14102 | C→S | decoded | — | Constructor 0x128eae. |
 | 14144 | — | C→S | decoded | — | Decoder 0x5edae2 reads no fields. Sent from GamecenterManager code (`TID_GAME_CENTER`, vtable 0xb12530); Game Center related (Low). |
 | 14183 | — | C→S | decoded | — | Body (decoder 0x6bb0d0): VInt. Purpose not established (static scan). |
 | 14275 | — | C→S | decoded | — | Body (decoder 0x234b4a): 2× LogicLong. Sender 0x38fef0 is called from neighbourhood trading UI (`TID_NEIGHBORHOOD_TRADING_REQUEST_TEXT`, `..._DONATE_INFO`); probably a neighbourhood item request/donation action (Low). |
