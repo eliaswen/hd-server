@@ -1,0 +1,450 @@
+# Feature status, shown in README.md and docs/progress.md.
+#
+# status: "done" (works), "partial", "missing" (not implemented) or "na"
+# (not applicable, left out of the totals). A partial feature counts as half.
+# CI regenerates the pages when this file changes on master (see
+# .github/workflows/progress.yml). To preview locally, run:
+# python3 tools/update_progress.py
+
+
+[[section]]
+title = "Connection and login"
+
+[[section.feature]]
+name = "HTTP bootstrap (`GET /env_settings`)"
+status = "done"
+note = "Static or file-backed JSON, proxy-form requests accepted"
+
+[[section.feature]]
+name = "Maintenance / update status in bootstrap"
+status = "done"
+note = "Set through `--env-settings`"
+
+[[section.feature]]
+name = "ClientHello / ServerHello"
+status = "done"
+note = "Client version is checked; the asset fingerprint is logged"
+
+[[section.feature]]
+name = "Encrypted login (X25519 + secretbox)"
+status = "done"
+note = "Server key generated on first start"
+
+[[section.feature]]
+name = "LoginOk"
+status = "done"
+note = "Default \"trimmed\" ending; other endings are research options"
+
+[[section.feature]]
+name = "Session encryption in both directions"
+status = "done"
+
+[[section.feature]]
+name = "Decrypt-failure reports from the client (10099)"
+status = "partial"
+note = "Logged as an error, no action taken (no info on whether action should be taken)"
+
+[[section.feature]]
+name = "Idle connection timeout"
+status = "done"
+note = "`idle_secs`, default 900 s"
+
+[[section.feature]]
+name = "Status notices (20103)"
+status = "partial"
+note = "Builder exists; never sent automatically"
+
+[[section.feature]]
+name = "Maintenance warning (20415), chat silence (22220)"
+status = "partial"
+note = "`maintenance:SECONDS` and `chat-silence` message specs; never sent automatically"
+
+[[section.feature]]
+name = "x86 client"
+status = "done"
+
+[[section.feature]]
+name = "arm64-v8a client"
+status = "done"
+
+[[section.feature]]
+name = "armeabi-v7a client"
+status = "missing"
+note = "No support planned for now, I don't have the hardware to test it + APK patching requires considerable work."
+
+[[section]]
+title = "Accounts and farm"
+
+[[section.feature]]
+name = "Account creation and reconnect"
+status = "done"
+note = "Any presented ID and token are adopted (no authentication)"
+
+[[section.feature]]
+name = "Persistent per-account farm"
+status = "done"
+note = "`data/<id>/home.json`, atomic writes"
+
+[[section.feature]]
+name = "Starter farm for new accounts"
+status = "done"
+note = "Generated from `resources/`"
+
+[[section.feature]]
+name = "Own farm loading (26017)"
+status = "done"
+note = "Sent after PostLoginReady, default 7 s delay, can be safely be reduced (tested down to 100ms)"
+
+[[section.feature]]
+name = "Turn capture (11292)"
+status = "done"
+note = "Every turn kept in `turns.jsonl`"
+
+[[section.feature]]
+name = "Turn acknowledgement (14102)"
+status = "missing"
+note = "Not needed by the client so far"
+
+[[section.feature]]
+name = "Command replay into the saved farm"
+status = "partial"
+note = "About 80 of 304 command types, see below"
+
+[[section.feature]]
+name = "XP and levels"
+status = "partial"
+note = "XP from replayed actions; `--xp`/`--level` session overrides"
+
+[[section.feature]]
+name = "Tutorial state"
+status = "partial"
+note = "Can be marked done or partial for new accounts"
+
+[[section.feature]]
+name = "Coins and diamonds"
+status = "partial"
+note = "Spent and earned by replayed commands; starting values configurable. Coins and diamonds are each one balance (FreeCash and FreeDiamonds are merged in, including in older saves)"
+
+[[section.feature]]
+name = "Offline progress"
+status = "partial"
+note = "Timers advance on load for crops, construction, production queues, animals and trade orders (`elapsed_home`, 66 ms ticks); see [farm objects](technical/farm-objects.md#crop-fields-growth-timer) for crops. Visitors are rebuilt by approximate catch-up, see [visitors](technical/visitors.md)"
+
+[[section.feature]]
+name = "Farm migration between server versions"
+status = "missing"
+note = "Existing farms are never migrated"
+
+[[section.feature]]
+name = "Multi-device support"
+status = "missing"
+note = "No way at the moment to authenticate multiple devices for the same account"
+
+[[section.feature]]
+name = "Disconnect message (\"another device is connecting\") (25892)"
+status = "partial"
+note = "Builder exists; never sent automatically. Unlikely to be implemented soon due to the difficulty of having multi device support for one farm"
+
+[[section.feature]]
+name = "Flipping objects"
+status = "done"
+
+[[section.feature]]
+name = "Farm name (11489, 21608)"
+status = "done"
+note = "Sent in the 26017 avatar (null until set, so the \"Name your farm\" tutorial step runs). Renames are validated, saved and answered with 21608. See [messages](technical/messages.md#farm-name-changehomename-11489-changehomenameresponse-21608)."
+
+[[section]]
+title = "Gameplay commands"
+label = "Area"
+intro = """
+The client sends gameplay as commands inside turns. The server decodes every
+command type it has a schema for, and replays the ones listed here into the
+saved farm. Unsupported commands are logged with a warning and skipped."""
+
+[[section.feature]]
+name = "Crops (plant, grow, speed up, harvest)"
+status = "done"
+commands = "1, 2, 24"
+note = "Growth timer simulated and live-verified in sync across reconnects; speed-up costs diamonds matching the client. Field booster duration modifier not modelled"
+
+[[section.feature]]
+name = "Buying and placing objects"
+status = "done"
+commands = "4, 5"
+
+[[section.feature]]
+name = "Moving objects"
+status = "done"
+commands = "3"
+
+[[section.feature]]
+name = "Animals (feed, collect, speed up)"
+status = "done"
+commands = "9, 14, 15"
+
+[[section.feature]]
+name = "Production buildings"
+status = "done"
+commands = "10, 12, 13"
+
+[[section.feature]]
+name = "Construction (speed up, claim)"
+status = "done"
+commands = "16, 17"
+
+[[section.feature]]
+name = "Storage and building upgrades"
+status = "partial"
+commands = "11"
+note = "Includes service building upgrades (slots, coin, XP and time bonuses)"
+
+[[section.feature]]
+name = "Field boosters, extra fields"
+status = "partial"
+commands = "7, 8"
+note = "Extra field purchases and planting work. Planting-palette seed purchases replay for all unlocked crops at their table diamond price; replay/save-load tests pass, live reconnect verification pending. Field booster timer effects remain incomplete"
+
+[[section.feature]]
+name = "Land expansion"
+status = "partial"
+commands = "90"
+note = "Expansion bits and pricing from the runtime tables"
+
+[[section.feature]]
+name = "Painting buildings"
+status = "done"
+commands = "25"
+
+[[section.feature]]
+name = "Trees and bushes"
+status = "partial"
+commands = "59–63"
+note = "Chop (61) consumes the tool and removes the tree; speed-up, regrow and fruit picking work. Revive (63) only counts the event; its cost and XP are unknown"
+
+[[section.feature]]
+name = "Rocks and forest obstacles"
+status = "partial"
+commands = "18–20"
+note = "Clearing consumes the tool and can be collected straight away, as in the client (the wait on screen is only animation); not yet retested live. The started state is not sent to the client, so reconnecting mid-clear makes it spend a second tool. Instant clear after starting charges nothing (client cost unconfirmed). Tools from threshold rewards and random drops are not granted"
+
+[[section.feature]]
+name = "Random drops"
+status = "partial"
+note = "Level-up goods are granted. Threshold rewards (for example the Axe at `RewardSetML2`) are not modeled. Mine ore, mystery box and collectible rewards are not rolled"
+
+[[section.feature]]
+name = "Truck orders"
+status = "partial"
+commands = "27, 28, 29, 33, 41"
+note = "Pending payout reconnect/collection, automatic collection on the next delivery, and trash/diamond replacement live-tested in Waydroid. Reconnect restores the truck at the farm. Travel progress and special payout modifiers are not modeled; command 26 effect unresolved"
+
+[[section.feature]]
+name = "Visitors"
+status = "partial"
+commands = "40 and related"
+note = "Generated visitor deals can consume different goods and pay a different amount from the displayed offer; reconnect retains the replayed result. Tutorial visitors priced exactly, see [visitors](technical/visitors.md)"
+
+[[section.feature]]
+name = "Roadside shop"
+status = "partial"
+commands = "30, 31, 32, 36, 37, 52"
+note = "Crate purchases persist, but initial crate counts can differ across reconnect. Ordinary silo listings can be rejected by the unresolved item-source flag and disappear on reconnect. AI purchases (47) recognized but not applied"
+
+[[section.feature]]
+name = "Buying missing goods with diamonds"
+status = "partial"
+commands = "39"
+note = "Priced as the client does (`OrderValue`, else `DiamondPrice`, at least 1). Goods are credited to storage; special delivery contexts are not modelled"
+
+[[section.feature]]
+name = "Mystery boxes"
+status = "partial"
+commands = "44, 45, 46, 48"
+note = "44 grants a reward only when the save records one; 46 and 48 are logged"
+
+[[section.feature]]
+name = "Flipping objects"
+status = "done"
+commands = "53"
+note = "Most likely works for all objects, although only a handful have been tested; marked done for now"
+
+[[section.feature]]
+name = "Mine"
+status = "missing"
+commands = "64"
+note = "Consumes a tool; ore yields are not applied (they come from the client's shared RNG)"
+
+[[section.feature]]
+name = "Tom (hire, offers)"
+status = "missing"
+commands = "68–74"
+note = "Actions recorded; prices, timing and collected goods unresolved"
+
+[[section.feature]]
+name = "Train"
+status = "missing"
+commands = "90"
+
+[[section.feature]]
+name = "Generic flags"
+status = "missing"
+commands = "49, 67, 92, 95, 101, 131"
+note = "App rating, login reward, ad and leaderboard flags"
+
+[[section.feature]]
+name = "Ambient animals"
+status = "partial"
+commands = "50, 54"
+note = "Spawn and removal"
+
+[[section.feature]]
+name = "Achievements"
+status = "missing"
+commands = "51"
+note = "Truck delivery objective progress is not retained across reconnect; broader objective and reward paths remain partial"
+
+[[section.feature]]
+name = "Boat orders"
+status = "missing"
+commands = "56, 57"
+note = "Crate and streak counters only; crate goods and rewards unavailable"
+
+[[section.feature]]
+name = "Fishing, lobsters, ducks"
+status = "missing"
+note = "Area snapshots can be sent manually for protocol testing"
+
+[[section.feature]]
+name = "Town and town visitors"
+status = "missing"
+
+[[section.feature]]
+name = "Pets, sanctuary"
+status = "missing"
+commands = "86"
+note = "Pet feeding consumes food; pet state not modeled"
+
+[[section.feature]]
+name = "Gifting, in-app purchases"
+status = "missing"
+
+[[section.feature]]
+name = "Layouts"
+status = "missing"
+
+[[section]]
+title = "Gameplay progression"
+label = "Level"
+intro = """
+This tables tracks the playability of the game. As the level increases, more features are unlocked, which requires more server support.
+✅ indicates perfect parity with the original game, 🟡 indicates limited parity, support for some features, while leaving others out, or a desynchronization in client/server progress despite replay working, and ❌ indicates that the features of the level aren't implemented at all."""
+
+[[section.feature]]
+name = "Level 1 - 4"
+status = "done"
+note = "All tested features appear to work"
+
+[[section.feature]]
+name = "Level 5"
+status = "partial"
+note = "Visting Greg works, some tree/rock is missing, random drops of removal tools are not implemented"
+
+[[section.feature]]
+name = "Level 6"
+status = "partial"
+note = "Cows and related features (milk, cream, dairy) work. Achievements are not implemented. Visitor rewards are approximated (see [visitors](technical/visitors.md))."
+
+[[section.feature]]
+name = "Level 7"
+status = "partial"
+note = "Crops, milk/feed, production, sugar mill construction catch-up/claim and truck deliveries work across reconnect. Roadside shop initialization/listing and achievement persistence remain incomplete."
+
+[[section.feature]]
+name = "Level 8"
+status = "partial"
+note = "Reached through gameplay; level, XP, diamond and saw reward survived reconnect. New popcorn pot/order goods visible; purchase/production not yet exercised. Saw clearing consumed the tool but collection was rejected, losing the displayed XP on reload."
+
+[[section.feature]]
+name = "Level 9"
+status = "partial"
+note = "Level and carrot rewards persist; extra fields, carrot growth, harvest and replanting work. Six truck-order slots are available. BBQ Grill purchase/construction, pancakes, butter, Event Board and new decorations remain untested."
+
+[[section.feature]]
+name = "Level 10+"
+status = "missing"
+note = "Untested. Some features may work."
+
+[[section]]
+title = "Social and visits"
+
+[[section.feature]]
+name = "Friend list request (19838)"
+status = "partial"
+note = "Empty list, a JSON file, or development entries"
+
+[[section.feature]]
+name = "Visiting Greg's AI farm (28383)"
+status = "partial"
+note = "Farm loads and returning home retains progress. Roadside shop does not work. Needs `resources/home-greg.json`."
+
+[[section.feature]]
+name = "Visiting another player's farm (29950)"
+status = "missing"
+note = "Request is decoded; no farm is returned"
+
+[[section.feature]]
+name = "Neighborhoods, chat, derby"
+status = "missing"
+note = "Derby opt-in (211) is saved in replay metadata"
+
+[[section.feature]]
+name = "Push notification registration (19080)"
+status = "missing"
+note = "Ignored"
+
+[[section.feature]]
+name = "Friend ID reports (14690, 17887)"
+status = "partial"
+note = "Decoded and logged"
+
+[[section]]
+title = "Custom server specific features"
+
+[[section.feature]]
+name = "Traffic captures and decrypted transcripts"
+status = "done"
+note = "`dumps/server/`"
+
+[[section.feature]]
+name = "Development friends (reset, resources, skip tutorial, skip timers)"
+status = "partial"
+note = "More planned"
+
+[[section.feature]]
+name = "Admin HTTP API"
+status = "partial"
+note = "List accounts, read turns, replace a farm"
+
+[[section.feature]]
+name = "Admin Web UI"
+status = "missing"
+note = "Plan to have a web ui to view accounts and manage users"
+
+[[section.feature]]
+name = "Seperate storage backends"
+status = "missing"
+note = "Foundations laid, no other storage backend for now"
+
+[[section.feature]]
+name = "Windows support"
+status = "missing"
+note = "Only Unix-like systems supported"
+
+[[section]]
+title = "Other"
+
+[[section.feature]]
+name = "Serving game assets"
+status = "missing"
+note = "The client keeps its bundled assets; `asset_url` is only advertised"

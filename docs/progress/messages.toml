@@ -1,0 +1,248 @@
+# Server support for every message type the client knows.
+#
+# status: "done" (sent or handled as the game needs), "partial" (logged
+# only, or can be built but is never sent on its own), "missing" or "na"
+# (not needed by this server, for example store or platform account
+# binding; left out of the totals). A partial message counts as half.
+# Names, directions and research notes live in docs/technical/messages.md;
+# `name` here is only a label. 20103 covers both of its client classes.
+# CI regenerates the pages when this file changes on master (see
+# .github/workflows/progress.yml). To preview locally, run:
+# python3 tools/update_progress.py
+
+10066 = { name = "RemoveFollower", status = "missing" }
+10067 = { name = "—", status = "missing" }
+10099 = { name = "DecryptFailure", status = "done" }
+10101 = { name = "Login", status = "done" }
+10102 = { name = "—", status = "missing" }
+10108 = { name = "—", status = "missing" }
+10141 = { name = "—", status = "missing" }
+10166 = { name = "—", status = "missing" }
+10213 = { name = "Unknown10213", status = "missing" }
+10219 = { name = "ClientInfo", status = "missing" }
+10256 = { name = "—", status = "missing" }
+10268 = { name = "—", status = "missing" }
+10366 = { name = "PostLoginReady", status = "done" }
+10520 = { name = "—", status = "missing" }
+10543 = { name = "—", status = "missing" }
+10556 = { name = "—", status = "missing" }
+10705 = { name = "—", status = "missing" }
+10860 = { name = "—", status = "missing" }
+10901 = { name = "—", status = "missing" }
+10987 = { name = "ChangeLayoutNamesMessage", status = "missing" }
+10993 = { name = "—", status = "missing" }
+11023 = { name = "ChatToNeighborhoodStreamMessage", status = "missing" }
+11124 = { name = "—", status = "missing" }
+11282 = { name = "BindAmazonAccountMessage", status = "missing" }
+11292 = { name = "EndClientTurn", status = "done" }
+11316 = { name = "—", status = "missing" }
+11362 = { name = "ChangeNeighborhoodSettingsMessage", status = "missing" }
+11415 = { name = "—", status = "missing" }
+11489 = { name = "ChangeHomeNameMessage", status = "done" }
+11747 = { name = "—", status = "missing" }
+11833 = { name = "—", status = "done" }
+11923 = { name = "—", status = "missing" }
+12041 = { name = "—", status = "missing" }
+12215 = { name = "—", status = "missing" }
+12281 = { name = "—", status = "missing" }
+12328 = { name = "—", status = "missing" }
+12392 = { name = "SearchNeighborhoodMessage", status = "missing" }
+12453 = { name = "—", status = "missing" }
+12575 = { name = "—", status = "missing" }
+12651 = { name = "—", status = "missing" }
+12688 = { name = "—", status = "missing" }
+12771 = { name = "—", status = "missing" }
+12793 = { name = "CreateNeighborhoodMessage", status = "missing" }
+12857 = { name = "PostNeighborhoodNotificationStreamMessage", status = "missing" }
+12867 = { name = "—", status = "missing" }
+12886 = { name = "—", status = "missing" }
+13038 = { name = "—", status = "missing" }
+13198 = { name = "Unknown13198", status = "done" }
+13280 = { name = "BindGamecenterAccountMessage", status = "missing" }
+13388 = { name = "—", status = "missing" }
+13447 = { name = "HomeRequest", status = "done" }
+13568 = { name = "—", status = "missing" }
+13765 = { name = "—", status = "missing" }
+13864 = { name = "LoadingStateReady", status = "missing" }
+13902 = { name = "JoinNeighborhood (descriptive)", status = "missing" }
+13974 = { name = "—", status = "missing" }
+14004 = { name = "ClientCapabilitiesMessage", status = "missing" }
+14102 = { name = "Unknown14102", status = "missing" }
+14144 = { name = "—", status = "missing" }
+14183 = { name = "—", status = "missing" }
+14275 = { name = "—", status = "missing" }
+14435 = { name = "—", status = "missing" }
+14497 = { name = "—", status = "missing" }
+14543 = { name = "—", status = "missing" }
+14581 = { name = "—", status = "done" }
+14690 = { name = "—", status = "missing" }
+14796 = { name = "—", status = "missing" }
+14821 = { name = "—", status = "missing" }
+15174 = { name = "—", status = "missing" }
+15203 = { name = "—", status = "missing" }
+15568 = { name = "—", status = "missing" }
+15840 = { name = "—", status = "missing" }
+16026 = { name = "—", status = "missing" }
+16063 = { name = "—", status = "missing" }
+16368 = { name = "AvatarHomeIdentityReport", status = "done" }
+16389 = { name = "FollowPlayer (descriptive)", status = "missing" }
+16449 = { name = "—", status = "missing" }
+16487 = { name = "LikeFarm (descriptive)", status = "missing" }
+16560 = { name = "—", status = "missing" }
+16627 = { name = "—", status = "missing" }
+16707 = { name = "—", status = "missing" }
+16843 = { name = "VerifyBillingReceiptMessage", status = "missing" }
+16858 = { name = "Unfollow", status = "missing" }
+16986 = { name = "—", status = "done" }
+16990 = { name = "UnlockAccountMessage", status = "missing" }
+17096 = { name = "—", status = "missing" }
+17263 = { name = "FriendBookRefresh (descriptive)", status = "missing" }
+17274 = { name = "OptionalIds", status = "missing" }
+17337 = { name = "—", status = "missing" }
+17462 = { name = "NewsInboxRequest (descriptive)", status = "missing" }
+17534 = { name = "—", status = "done" }
+17556 = { name = "—", status = "missing" }
+17776 = { name = "—", status = "missing" }
+17887 = { name = "—", status = "missing" }
+17914 = { name = "—", status = "missing" }
+17920 = { name = "Block", status = "missing" }
+17970 = { name = "—", status = "missing" }
+18132 = { name = "RequestJoinNeighborhoodMessage", status = "missing" }
+18167 = { name = "—", status = "missing" }
+18322 = { name = "—", status = "missing" }
+18485 = { name = "VisitPlayer", status = "done" }
+18569 = { name = "—", status = "missing" }
+18785 = { name = "AskForAddableFriendsMessage", status = "missing" }
+19080 = { name = "ChangeAccountSettingsMessage", status = "missing" }
+19126 = { name = "BindFacebookAccountMessage", status = "missing" }
+19214 = { name = "—", status = "done" }
+19249 = { name = "—", status = "missing" }
+19336 = { name = "PhaseFourPing", status = "done" }
+19440 = { name = "—", status = "missing" }
+19445 = { name = "—", status = "missing" }
+19446 = { name = "—", status = "missing" }
+19471 = { name = "—", status = "missing" }
+19543 = { name = "—", status = "missing" }
+19597 = { name = "BindGoogleServiceAccountMessage", status = "missing" }
+19611 = { name = "—", status = "missing" }
+19797 = { name = "EditPetNameMessage", status = "missing" }
+19838 = { name = "FriendListRequest", status = "done" }
+20000 = { name = "—", status = "missing" }
+20062 = { name = "OptionalIdsReply", status = "partial", note = "Builder only; never sent automatically" }
+20069 = { name = "—", status = "missing" }
+20100 = { name = "ServerHello", status = "done" }
+20103 = { name = "StatusNotice", status = "partial", note = "Builder only; never sent automatically" }
+20108 = { name = "—", status = "missing" }
+20162 = { name = "—", status = "missing" }
+20214 = { name = "AvatarDataMessage", status = "missing" }
+20227 = { name = "—", status = "missing" }
+20247 = { name = "—", status = "missing" }
+20316 = { name = "—", status = "missing" }
+20360 = { name = "—", status = "missing" }
+20415 = { name = "MaintenanceWarning (descriptive)", status = "missing" }
+20599 = { name = "—", status = "missing" }
+20890 = { name = "—", status = "missing" }
+20982 = { name = "—", status = "missing" }
+21086 = { name = "—", status = "missing" }
+21309 = { name = "GamecenterAccountAlreadyBoundMessage", status = "missing" }
+21395 = { name = "—", status = "missing" }
+21404 = { name = "—", status = "missing" }
+21444 = { name = "—", status = "missing" }
+21608 = { name = "ChangeHomeNameResponseMessage", status = "done" }
+21738 = { name = "—", status = "missing" }
+21817 = { name = "—", status = "missing" }
+21823 = { name = "—", status = "missing" }
+21876 = { name = "—", status = "missing" }
+21895 = { name = "—", status = "missing" }
+21901 = { name = "—", status = "missing" }
+22011 = { name = "—", status = "missing" }
+22151 = { name = "PingReply", status = "done" }
+22220 = { name = "ChatSilenceNotice (descriptive)", status = "missing" }
+22242 = { name = "SecureConnectionOKMessage", status = "missing" }
+22326 = { name = "ProductListMessage", status = "missing" }
+22362 = { name = "—", status = "missing" }
+22533 = { name = "—", status = "missing" }
+22542 = { name = "UnlockAccountOkMessage", status = "missing" }
+22666 = { name = "—", status = "missing" }
+22756 = { name = "—", status = "missing" }
+22852 = { name = "FishingDataMessage", status = "missing" }
+22879 = { name = "SCIDAccountBoundMessage", status = "missing" }
+23066 = { name = "—", status = "missing" }
+23173 = { name = "—", status = "missing" }
+23460 = { name = "—", status = "missing" }
+23549 = { name = "HomeSync", status = "done" }
+23591 = { name = "—", status = "missing" }
+23594 = { name = "—", status = "missing" }
+23597 = { name = "—", status = "missing" }
+23631 = { name = "LayoutNameListMessage", status = "missing" }
+23698 = { name = "—", status = "missing" }
+23809 = { name = "—", status = "missing" }
+23899 = { name = "AvatarInfoResponseMessage", status = "missing" }
+23917 = { name = "—", status = "missing" }
+23933 = { name = "NeighborhoodListMessage", status = "missing" }
+24285 = { name = "—", status = "missing" }
+24315 = { name = "—", status = "missing" }
+24728 = { name = "—", status = "missing" }
+24855 = { name = "—", status = "missing" }
+24878 = { name = "—", status = "missing" }
+24979 = { name = "—", status = "missing" }
+25045 = { name = "—", status = "missing" }
+25067 = { name = "—", status = "missing" }
+25282 = { name = "—", status = "missing" }
+25362 = { name = "—", status = "missing" }
+25491 = { name = "EntityBatch", status = "partial", note = "Builder only; never sent automatically" }
+25492 = { name = "—", status = "missing" }
+25733 = { name = "—", status = "missing" }
+25886 = { name = "—", status = "missing" }
+25892 = { name = "OtherDeviceConnected", status = "partial", note = "Builder only; never sent automatically" }
+25985 = { name = "MailList", status = "missing" }
+26008 = { name = "—", status = "missing" }
+26017 = { name = "OwnHomeData", status = "done" }
+26204 = { name = "—", status = "missing" }
+26279 = { name = "AvatarStreamMessage", status = "missing" }
+26306 = { name = "ManagerEvent", status = "missing" }
+26339 = { name = "—", status = "missing" }
+26359 = { name = "OtherTrainStationDataMessage", status = "missing" }
+26513 = { name = "—", status = "missing" }
+26650 = { name = "TrainStationDataMessage", status = "missing" }
+26656 = { name = "FriendListReply", status = "done" }
+26697 = { name = "—", status = "missing" }
+26742 = { name = "—", status = "missing" }
+26837 = { name = "—", status = "missing" }
+26950 = { name = "—", status = "missing" }
+26968 = { name = "—", status = "missing" }
+26973 = { name = "—", status = "missing" }
+27066 = { name = "AmazonAccountAlreadyBoundMessage", status = "missing" }
+27105 = { name = "ReceiptVerificationMessage", status = "missing" }
+27171 = { name = "—", status = "missing" }
+27458 = { name = "SCIDLogoutAllDevicesResultMessage", status = "missing" }
+27466 = { name = "—", status = "missing" }
+27491 = { name = "—", status = "missing" }
+27508 = { name = "—", status = "missing" }
+27554 = { name = "—", status = "missing" }
+27626 = { name = "FacebookAccountAlreadyBoundMessage", status = "missing" }
+27996 = { name = "—", status = "missing" }
+28004 = { name = "HelpWithBoatOrderResponseMessage", status = "missing" }
+28054 = { name = "—", status = "missing" }
+28057 = { name = "—", status = "missing" }
+28185 = { name = "OtherFishingHomeDataMessage", status = "missing" }
+28328 = { name = "—", status = "missing" }
+28383 = { name = "AiHomeData", status = "done" }
+28430 = { name = "—", status = "missing" }
+28439 = { name = "—", status = "missing" }
+28557 = { name = "AITownDataMessage", status = "missing" }
+28630 = { name = "—", status = "missing" }
+28708 = { name = "—", status = "missing" }
+28882 = { name = "GoogleServiceAccountAlreadyBoundMessage", status = "missing" }
+28885 = { name = "—", status = "missing" }
+29258 = { name = "—", status = "missing" }
+29281 = { name = "—", status = "missing" }
+29318 = { name = "—", status = "missing" }
+29365 = { name = "—", status = "missing" }
+29501 = { name = "LoginOk", status = "done" }
+29506 = { name = "—", status = "missing" }
+29545 = { name = "—", status = "missing" }
+29637 = { name = "AccountSummary", status = "partial", note = "Builder only; never sent automatically" }
+29748 = { name = "—", status = "missing" }
+29950 = { name = "OtherHomeData", status = "partial", note = "Builder only; never sent automatically" }
+29997 = { name = "SessionReady", status = "partial", note = "Builder only; never sent automatically" }

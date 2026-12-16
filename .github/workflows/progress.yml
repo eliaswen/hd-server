@@ -1,0 +1,69 @@
+name: Progress pages
+
+# Regenerates README.md's progress block, docs/progress.md and the pages in
+# docs/progress/ whenever one of their sources changes on master, and commits
+# the result. Pushes made with GITHUB_TOKEN start no workflow, so the commit
+# does not trigger this workflow again.
+on:
+  push:
+    branches: [master]
+    paths:
+      - docs/progress/*.toml
+      - docs/technical/end-client-turn-commands.md
+      - docs/technical/messages.md
+      - tools/update_progress.py
+      - .github/workflows/progress.yml
+  workflow_dispatch:
+
+concurrency:
+  group: progress-pages
+  cancel-in-progress: false
+
+jobs:
+  regenerate:
+    name: Regenerate progress pages
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: master
+
+      # The script needs tomllib (Python 3.11+) and nothing else.
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Regenerate and commit
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          # Someone may push to master while this runs: start again from the
+          # new tip a few times before giving up.
+          for attempt in 1 2 3; do
+            git fetch origin master
+            git reset --hard origin/master
+            python3 tools/update_progress.py
+
+            if git diff --quiet; then
+              echo "Progress pages are up to date."
+              exit 0
+            fi
+
+            git add README.md docs/progress.md docs/progress/
+            git commit -m "docs(progress): regenerate progress pages"
+            if git push origin HEAD:master; then
+              exit 0
+            fi
+            echo "Push rejected (attempt ${attempt}); retrying from the new master."
+          done
+
+          echo "::error::Could not push the regenerated progress pages."
+          exit 1

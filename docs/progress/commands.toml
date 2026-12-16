@@ -1,0 +1,315 @@
+# Replay status of every EndClientTurn command type (1-304).
+#
+# status: "done" (replayed with its full effect, or correctly ignored),
+# "partial" (replayed with gaps), "missing" (not replayed) or "na" (never
+# sent by the client; left out of the totals). A partial command counts as
+# half. Names and research certainty live in
+# docs/technical/end-client-turn-commands.md; `name` here is only a label.
+# CI regenerates the pages when this file changes on master (see
+# .github/workflows/progress.yml). To preview locally, run:
+# python3 tools/update_progress.py
+
+1 = { name = "Plant crop", status = "done" }
+2 = { name = "Harvest crop", status = "done" }
+3 = { name = "move placed object", status = "done" }
+4 = { name = "buy/place building or decoration", status = "done" }
+5 = { name = "buy animal into habitat", status = "done" }
+6 = { name = "Tap animal enclosure", status = "partial", note = "No persistent effect; world RNG not reproduced" }
+7 = { name = "use booster on field", status = "partial", note = "Booster consumed; its timer effect is not traced" }
+8 = { name = "Buy extra field or crop seed", status = "partial", note = "Live reconnect verification of seed purchases pending" }
+9 = { name = "Feed animal", status = "done" }
+10 = { name = "Start production", status = "done" }
+11 = { name = "Upgrade a building", status = "partial", note = "Service-building coin cost unconfirmed" }
+12 = { name = "instant-complete production slot and collect", status = "done" }
+13 = { name = "collect finished product", status = "done" }
+14 = { name = "collect animal good", status = "done" }
+15 = { name = "instant-complete animal production", status = "done" }
+16 = { name = "construction speed-up", status = "done" }
+17 = { name = "claim finished construction", status = "done" }
+18 = { name = "start clearing obstacle (tree/stump/rock)", status = "partial", note = "Started state is not sent to the client" }
+19 = { name = "instant-clear obstacle (diamonds)", status = "partial", note = "Instant clear after starting charges nothing (client cost unconfirmed)" }
+20 = { name = "collect cleared obstacle", status = "partial", note = "Not yet retested live" }
+21 = { name = "select animal in habitat (UI)", status = "done" }
+22 = { name = "Harvest follow-up", status = "done" }
+23 = { name = "Clear harvested field", status = "done" }
+24 = { name = "Instant-complete crop (diamond speed-up)", status = "done" }
+25 = { name = "Paint building part", status = "done" }
+26 = { name = "order board action (take / complete order)", status = "missing" }
+27 = { name = "Trash truck order", status = "partial" }
+28 = { name = "Complete truck order", status = "partial", note = "Travel progress and payout modifiers not modelled" }
+29 = { name = "skip order trash wait (diamonds)", status = "partial" }
+30 = { name = "expand roadside shop (new stand)", status = "partial" }
+31 = { name = "collect roadside sale", status = "partial" }
+32 = { name = "put item in roadside stand", status = "partial", note = "Silo listings can be rejected by the unresolved item-source flag" }
+33 = { name = "level-up unlock acknowledgement", status = "partial" }
+34 = { name = "Complete tutorial row", status = "missing" }
+35 = { name = "Start tutorial row", status = "partial", note = "Tutorial visitors only" }
+36 = { name = "advertise stand in newspaper", status = "partial" }
+37 = { name = "discard roadside stand contents", status = "partial" }
+38 = { name = "speed up / skip timers (client avatar)", status = "missing" }
+39 = { name = "Buy goods with diamonds", status = "partial", note = "Special delivery contexts not modelled" }
+40 = { name = "complete visitor (people) deal", status = "partial", note = "Generated deals can differ from the displayed offer" }
+41 = { name = "Collect pending truck reward", status = "partial" }
+42 = { name = "tap ambient animal", status = "done" }
+43 = { name = "Decline visitor deal", status = "partial" }
+44 = { name = "Open mystery box", status = "partial", note = "Grants a reward only when the save records one" }
+45 = { name = "Discard mystery box", status = "partial" }
+46 = { name = "mystery box action (unnamed)", status = "missing", note = "Recognized; effect unresolved" }
+47 = { name = "Buy from AI roadside shop", status = "missing", note = "Recognized; not applied" }
+48 = { name = "Mystery-box action (probably start opening)", status = "missing", note = "Recognized; effect unresolved" }
+49 = { name = "set app-rating prompt state", status = "partial", note = "Saved as an avatar stat" }
+50 = { name = "spawn ambient animal (butterfly/bird)", status = "partial", note = "Target flags and AI motion not replayed" }
+51 = { name = "claim achievement reward", status = "partial", note = "Base reward only; objective validation and tier rewards missing" }
+52 = { name = "buy ad tokens with diamonds", status = "partial" }
+53 = { name = "Flip (mirror) object", status = "done" }
+54 = { name = "remove object (generic object action)", status = "partial", note = "Ambient animals only" }
+55 = { name = "complete whole boat order", status = "missing" }
+56 = { name = "fill boat crate", status = "partial", note = "Counters only; crate goods and rewards unavailable" }
+57 = { name = "discard boat order", status = "partial", note = "Streak reset only" }
+58 = { name = "speed up boat with diamonds", status = "missing" }
+59 = { name = "instant-complete tree or mine (diamonds)", status = "partial" }
+60 = { name = "start tree regrow or mine", status = "partial" }
+61 = { name = "remove dead tree", status = "partial" }
+62 = { name = "pick one fruit from tree/bush", status = "partial" }
+63 = { name = "revive dead tree", status = "partial", note = "Cost and XP unknown" }
+64 = { name = "start mining (mine)", status = "partial", note = "Tool consumed; ore yields not applied" }
+65 = { name = "create help / notification request (client UI)", status = "done" }
+66 = { name = "send request item notification (client UI)", status = "done" }
+67 = { name = "Facebook login reward given", status = "partial", note = "Saved as an avatar stat" }
+68 = { name = "Hire Tom", status = "partial", note = "Recorded only" }
+69 = { name = "Change Tom state", status = "partial", note = "State only" }
+70 = { name = "Select Tom offer", status = "partial", note = "Recorded only" }
+71 = { name = "Send Tom to search", status = "partial", note = "Recorded only" }
+72 = { name = "Reject Tom offer", status = "partial", note = "State only" }
+73 = { name = "Claim Tom goods", status = "missing", note = "Recognized; not applied" }
+74 = { name = "Change Tom state", status = "partial", note = "State only" }
+75 = { name = "Tom state action", status = "missing" }
+76 = { name = "No factory entry", status = "na", note = "No executor; never sent" }
+77 = { name = "Claim movie-ticket reward", status = "missing" }
+78 = { name = "No factory entry", status = "na", note = "No executor; never sent" }
+79 = { name = "Spin-wheel car action", status = "missing" }
+80 = { name = "End wheel spin", status = "missing" }
+81 = { name = "Spin-wheel car action", status = "missing" }
+82 = { name = "Buy wheel spin", status = "missing" }
+83 = { name = "Spin wheel ended", status = "missing" }
+84 = { name = "No factory entry", status = "na", note = "No executor; never sent" }
+85 = { name = "No factory entry", status = "na", note = "No executor; never sent" }
+86 = { name = "Feed pet habitat", status = "partial", note = "Food consumed; pet state not modelled" }
+87 = { name = "Collect pet", status = "missing" }
+88 = { name = "Tap pet", status = "partial", note = "No persistent effect; world RNG not reproduced" }
+89 = { name = "Collect pet habitat", status = "missing" }
+90 = { name = "Unlock land expansion", status = "partial", note = "Expansion bits and pricing from runtime tables" }
+91 = { name = "Ask boat crate help", status = "missing" }
+92 = { name = "Ignore Facebook requirement", status = "partial", note = "Saved as an avatar stat" }
+93 = { name = "Collect and remove object", status = "missing" }
+94 = { name = "Offer manager action", status = "missing" }
+95 = { name = "Mark Facebook ad clicked", status = "partial", note = "Saved as an avatar stat" }
+96 = { name = "Instant-complete mastery", status = "missing" }
+97 = { name = "Buy tool offer", status = "missing" }
+98 = { name = "Balloon reward action", status = "missing" }
+99 = { name = "Balloon reward action", status = "missing" }
+100 = { name = "Buy coin pack", status = "missing", note = "Recognized; amount unresolved" }
+101 = { name = "Save leaderboard hash", status = "partial", note = "Signed hashes kept in replay metadata only" }
+102 = { name = "Send gift", status = "missing" }
+103 = { name = "Gift card action", status = "missing" }
+104 = { name = "Buy gift", status = "missing" }
+105 = { name = "—", status = "missing" }
+106 = { name = "Set postman route", status = "missing" }
+107 = { name = "—", status = "missing" }
+108 = { name = "No factory entry", status = "na", note = "No executor; never sent" }
+109 = { name = "—", status = "missing" }
+110 = { name = "Catch fish", status = "missing" }
+111 = { name = "—", status = "missing" }
+112 = { name = "—", status = "missing" }
+113 = { name = "Unlock fishing area", status = "missing" }
+114 = { name = "Place pasture piece (likely)", status = "missing" }
+115 = { name = "Claim fishing reward", status = "missing" }
+116 = { name = "Resource modify (spend/add, likely) (generic helper only)", status = "missing" }
+117 = { name = "No factory entry", status = "na", note = "No executor; never sent" }
+118 = { name = "Start net fishing", status = "missing" }
+119 = { name = "Collect net catch", status = "missing" }
+120 = { name = "—", status = "missing" }
+121 = { name = "Add resource (likely) (generic helper only)", status = "missing" }
+122 = { name = "Spend or remove game object (likely) (generic helper only)", status = "missing" }
+123 = { name = "Instant complete action", status = "missing" }
+124 = { name = "—", status = "missing" }
+125 = { name = "Instant complete action", status = "missing" }
+126 = { name = "Create game object (likely) (generic helper only)", status = "missing" }
+127 = { name = "Add resource (likely) (generic helper only)", status = "missing" }
+128 = { name = "Set timer (speed-up, likely)", status = "missing" }
+129 = { name = "Exchange resources (likely) (generic helper only)", status = "missing" }
+130 = { name = "—", status = "missing" }
+131 = { name = "Toggle settings/notification bit", status = "partial" }
+132 = { name = "—", status = "missing" }
+133 = { name = "Add resource (likely) (generic helper only)", status = "missing" }
+134 = { name = "Neighborhood tutorial steps 89-92", status = "missing" }
+135 = { name = "—", status = "missing" }
+136 = { name = "—", status = "missing" }
+137 = { name = "—", status = "missing" }
+138 = { name = "Neighborhood member right change (likely)", status = "missing" }
+139 = { name = "Add resource (likely) (generic helper only)", status = "missing" }
+140 = { name = "Town visitor: send away (variant A)", status = "missing" }
+141 = { name = "—", status = "missing" }
+142 = { name = "Town visitor: serve", status = "missing" }
+143 = { name = "Update service passenger state", status = "missing" }
+144 = { name = "Collect visitor", status = "missing" }
+145 = { name = "Wheat/Egg grant (starter)", status = "missing" }
+146 = { name = "Passenger train speed up", status = "missing" }
+147 = { name = "Town visitor: send away (variant B)", status = "missing" }
+148 = { name = "Neighborhood get visitor", status = "missing" }
+149 = { name = "—", status = "missing" }
+150 = { name = "Resource modify (spend/add, likely) (generic helper only)", status = "missing" }
+151 = { name = "Personal train speed up", status = "missing" }
+152 = { name = "Neighborhood get AI visitor", status = "missing" }
+153 = { name = "Movie ticket rewards locked", status = "missing" }
+154 = { name = "Place special object (likely)", status = "missing" }
+155 = { name = "Instant mastery complete", status = "missing" }
+156 = { name = "Add resource (likely) (generic helper only)", status = "missing" }
+157 = { name = "Instant complete (generic)", status = "missing" }
+158 = { name = "Add resource (likely) (generic helper only)", status = "missing" }
+159 = { name = "Add resource (likely) (generic helper only)", status = "missing" }
+160 = { name = "Instant complete (generic)", status = "missing" }
+161 = { name = "Spend or remove game object (likely) (generic helper only)", status = "missing" }
+162 = { name = "—", status = "missing" }
+163 = { name = "Neighborhood-related action (likely)", status = "missing" }
+164 = { name = "Neighborhood-related action (likely)", status = "missing" }
+165 = { name = "—", status = "missing" }
+166 = { name = "—", status = "missing" }
+167 = { name = "Derby-related action (likely)", status = "missing" }
+168 = { name = "Derby: create references", status = "missing" }
+169 = { name = "Derby-related action (likely)", status = "missing" }
+170 = { name = "Derby reference-related action (likely)", status = "missing" }
+171 = { name = "Derby-related action (likely)", status = "missing" }
+172 = { name = "—", status = "missing" }
+173 = { name = "Derby claim reward", status = "missing" }
+174 = { name = "Derby-related action (likely)", status = "missing" }
+175 = { name = "Derby reward-related action (likely)", status = "missing" }
+176 = { name = "Derby entry-state action (likely)", status = "missing" }
+177 = { name = "Derby-related action (likely)", status = "missing" }
+178 = { name = "—", status = "missing" }
+179 = { name = "Neighborhood/derby-related action (likely)", status = "missing" }
+180 = { name = "—", status = "missing" }
+181 = { name = "Derby-related action (likely)", status = "missing" }
+182 = { name = "Neighborhood-related action (likely)", status = "missing" }
+183 = { name = "Neighborhood visitor-related action (likely)", status = "missing" }
+184 = { name = "Derby-related action (likely)", status = "missing" }
+185 = { name = "Layout-related action (likely)", status = "missing" }
+186 = { name = "Layout-related action (likely)", status = "missing" }
+187 = { name = "Layout-related action (likely)", status = "missing" }
+188 = { name = "Layout-related action (likely)", status = "missing" }
+189 = { name = "Layout save", status = "missing" }
+190 = { name = "Remove game object", status = "missing" }
+191 = { name = "Layout activation-related action (likely)", status = "missing" }
+192 = { name = "Place game object (add)", status = "missing" }
+193 = { name = "Layout activate", status = "missing" }
+194 = { name = "—", status = "missing" }
+195 = { name = "Layout-related action (likely)", status = "missing" }
+196 = { name = "Layout-related action (likely)", status = "missing" }
+197 = { name = "Neighborhood donation-related action (likely)", status = "missing" }
+198 = { name = "Neighborhood donation received", status = "missing" }
+199 = { name = "—", status = "missing" }
+200 = { name = "Neighborhood-related action (likely)", status = "missing" }
+201 = { name = "Neighborhood donation-related action (likely)", status = "missing" }
+202 = { name = "—", status = "missing" }
+203 = { name = "Lumberjack action", status = "missing" }
+204 = { name = "—", status = "missing" }
+205 = { name = "—", status = "missing" }
+206 = { name = "—", status = "missing" }
+207 = { name = "—", status = "missing" }
+208 = { name = "—", status = "missing" }
+209 = { name = "—", status = "missing" }
+210 = { name = "Grant resource (addResource) (likely) (generic helper only)", status = "missing" }
+211 = { name = "Neighborhood derby opt-in bit", status = "partial", note = "Saved in replay metadata only" }
+212 = { name = "Booster activation check (likely) (generic helper only)", status = "missing" }
+213 = { name = "Set fishing spot cooldown seconds remaining", status = "missing" }
+214 = { name = "—", status = "missing" }
+215 = { name = "—", status = "missing" }
+216 = { name = "Spend resource (spendResource) (likely) (generic helper only)", status = "missing" }
+217 = { name = "Pet collected", status = "missing" }
+218 = { name = "Grant resource (addResource) (likely) (generic helper only)", status = "missing" }
+219 = { name = "Collect pet", status = "missing" }
+220 = { name = "Click sanctuary animal", status = "missing" }
+221 = { name = "—", status = "missing" }
+222 = { name = "—", status = "missing" }
+223 = { name = "—", status = "missing" }
+224 = { name = "No executor / unassigned", status = "na", note = "No executor; never sent" }
+225 = { name = "Grant resource (addResource) (likely) (generic helper only)", status = "missing" }
+226 = { name = "—", status = "missing" }
+227 = { name = "Purchase billing event", status = "missing" }
+228 = { name = "In-app purchase / offer event (likely)", status = "missing" }
+229 = { name = "Purchase offer event", status = "missing" }
+230 = { name = "In-app purchase / offer event (likely)", status = "missing" }
+231 = { name = "Random roll (getRandomInt) (likely) (generic helper only)", status = "missing" }
+232 = { name = "Neighborhood visitor action (likely)", status = "missing" }
+233 = { name = "—", status = "missing" }
+234 = { name = "Derby task reference creation", status = "missing" }
+235 = { name = "Reroll", status = "missing" }
+236 = { name = "—", status = "missing" }
+237 = { name = "—", status = "missing" }
+238 = { name = "Grant resource (addResource) (likely) (generic helper only)", status = "missing" }
+239 = { name = "Derby event command (likely)", status = "missing" }
+240 = { name = "—", status = "missing" }
+241 = { name = "—", status = "missing" }
+242 = { name = "Roadside stand action (likely)", status = "missing" }
+243 = { name = "Grant resource (addResource) (likely) (generic helper only)", status = "missing" }
+244 = { name = "Roadside stand action (likely)", status = "missing" }
+245 = { name = "—", status = "missing" }
+246 = { name = "—", status = "missing" }
+247 = { name = "—", status = "missing" }
+248 = { name = "Claw back items", status = "missing" }
+249 = { name = "—", status = "missing" }
+250 = { name = "Town visitor action (likely)", status = "missing" }
+251 = { name = "Town visitor action (likely)", status = "missing" }
+252 = { name = "—", status = "missing" }
+253 = { name = "—", status = "missing" }
+254 = { name = "Town visitor action (likely)", status = "missing" }
+255 = { name = "Shared visitor action", status = "missing" }
+256 = { name = "Town object replacement action (likely)", status = "missing" }
+257 = { name = "—", status = "missing" }
+258 = { name = "—", status = "missing" }
+259 = { name = "—", status = "missing" }
+260 = { name = "—", status = "missing" }
+261 = { name = "—", status = "missing" }
+262 = { name = "—", status = "missing" }
+263 = { name = "—", status = "missing" }
+264 = { name = "—", status = "missing" }
+265 = { name = "Event-related action (likely)", status = "missing" }
+266 = { name = "—", status = "missing" }
+267 = { name = "Derby opt-in bit action", status = "missing" }
+268 = { name = "Game object replacement (likely)", status = "missing" }
+269 = { name = "Puzzle-related action (likely)", status = "missing" }
+270 = { name = "Map task action (likely)", status = "missing" }
+271 = { name = "—", status = "missing" }
+272 = { name = "Map game instance action (likely)", status = "missing" }
+273 = { name = "Map game instance action", status = "missing" }
+274 = { name = "Map game event action (likely)", status = "missing" }
+275 = { name = "No executor / unassigned", status = "na", note = "No executor; never sent" }
+276 = { name = "No executor / unassigned", status = "na", note = "No executor; never sent" }
+277 = { name = "No executor / unassigned", status = "na", note = "No executor; never sent" }
+278 = { name = "Chicken social task action (likely)", status = "missing" }
+279 = { name = "Chicken-found social task action", status = "missing" }
+280 = { name = "Map social task action (likely)", status = "missing" }
+281 = { name = "Truck help task action (likely)", status = "missing" }
+282 = { name = "Truck help request action", status = "missing" }
+283 = { name = "Truck help request action", status = "missing" }
+284 = { name = "Truck help request action", status = "missing" }
+285 = { name = "Social task mystery-box voucher action", status = "missing" }
+286 = { name = "Social task reward action (likely)", status = "missing" }
+287 = { name = "Social task reward action (likely)", status = "missing" }
+288 = { name = "—", status = "missing" }
+289 = { name = "—", status = "missing" }
+290 = { name = "Road-stop chicken-found action", status = "missing" }
+291 = { name = "Road-stop chicken-found action", status = "missing" }
+292 = { name = "Map sun points action (likely)", status = "missing" }
+293 = { name = "Map game instance action (likely)", status = "missing" }
+294 = { name = "Wallet-related action (likely)", status = "missing" }
+295 = { name = "Chicken-found social task action", status = "missing" }
+296 = { name = "Reward resource action (likely)", status = "missing" }
+297 = { name = "Inventory resource action (likely)", status = "missing" }
+298 = { name = "—", status = "missing" }
+299 = { name = "Map game instance action (likely)", status = "missing" }
+300 = { name = "Inventory reward action (likely)", status = "missing" }
+301 = { name = "Social task reward action (likely)", status = "missing" }
+302 = { name = "—", status = "missing" }
+303 = { name = "—", status = "missing" }
+304 = { name = "Boat help action", status = "missing" }
