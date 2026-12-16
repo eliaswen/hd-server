@@ -1361,7 +1361,7 @@ pub(crate) mod tests {
             let frame = home_frame(&mut session, &mut ciphers);
             assert_eq!(
                 OwnHomeData::from_bytes(&ciphers.receive(&frame)).unwrap(),
-                stored.message()
+                prepare_own_home(stored.clone()).unwrap().message()
             );
             drop(session);
             drop(cfg);

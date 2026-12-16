@@ -61,7 +61,7 @@ pub fn name(kind: u32) -> &'static str {
         57 => "discard boat order",
         58 => "speed up boat with diamonds",
         59 => "instant-complete tree or mine (diamonds)",
-        60 => "start tree regrow or mine",
+        60 => "start dead tree removal or mine",
         61 => "remove dead tree",
         62 => "pick one fruit from tree/bush",
         63 => "revive dead tree",

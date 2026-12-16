@@ -48,7 +48,7 @@ Replay status of every command type the client sends in
 | 25 | Paint building part | ✅ | High | |
 | 26 | order board action (take / complete order) | ❌ | Medium | |
 | 27 | Trash truck order | 🟡 | High | |
-| 28 | Complete truck order | 🟡 | High | Travel progress and payout modifiers not modelled |
+| 28 | Complete truck order | 🟡 | High | Standard-farm travel implemented at 30 Hz with offline catch-up and native return-leg restart on reconnect; live verification pending. Other path lengths and special payout modifiers remain unmodelled |
 | 29 | skip order trash wait (diamonds) | 🟡 | High | |
 | 30 | expand roadside shop (new stand) | 🟡 | Medium | |
 | 31 | collect roadside sale | 🟡 | Medium | |
@@ -61,7 +61,7 @@ Replay status of every command type the client sends in
 | 38 | speed up / skip timers (client avatar) | ❌ | Low | |
 | 39 | Buy goods with diamonds | 🟡 | High | Special delivery contexts not modelled |
 | 40 | complete visitor (people) deal | 🟡 | High | Generated deals can differ from the displayed offer |
-| 41 | Collect pending truck reward | 🟡 | High | |
+| 41 | Collect pending truck reward | 🟡 | High | Ordinary payout is collected exactly once without resetting travel; arrival does not pay automatically. Special payout modifiers remain unmodelled |
 | 42 | tap ambient animal | ✅ | Medium | |
 | 43 | Decline visitor deal | 🟡 | High | |
 | 44 | Open mystery box | 🟡 | Medium | Grants a reward only when the save records one |

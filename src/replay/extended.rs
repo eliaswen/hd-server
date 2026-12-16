@@ -18,14 +18,17 @@ fn stat(name: &str) -> Result<u32> {
 pub(super) fn bump(home: &mut HomeData, name: &str, n: u32) -> Result<()> {
     add(&mut home.avatar_stats, stat(name)?, n)
 }
-fn spend_tool(home: &mut HomeData, row: &Row, key: &str) -> Result<()> {
-    if let Some(name) = row.get(key).filter(|name| !name.is_empty()) {
-        let amount = number(row, &format!("{key}Amount"))?;
-        ensure!(amount > 0, "missing collection tool amount for {name}");
-        let (id, _) = crate::game::starter::resolve(name)?;
-        remove(&mut home.avatar_stats, id, amount)?;
-    }
-    Ok(())
+/// Whether the bonus drop can grant this item: an `events` row rewards it.
+/// Farms on resources generated before the table was kept answer false.
+fn droppable(id: u32) -> bool {
+    tables().get("events").is_some_and(|rows| {
+        rows.iter().any(|row| {
+            row.get("GoodReward")
+                .filter(|name| !name.is_empty())
+                .and_then(|name| crate::game::starter::resolve(name).ok())
+                .is_some_and(|(item, _)| item == id)
+        })
+    })
 }
 
 fn continuation_rows(
@@ -44,6 +47,56 @@ fn continuation_rows(
 impl Replay {
     pub(super) fn unknown(&mut self, detail: impl Into<String>) {
         self.warnings.push(detail.into());
+    }
+    fn spend_tool(&mut self, home: &mut HomeData, row: &Row, key: &str) -> Result<()> {
+        if let Some(name) = row.get(key).filter(|name| !name.is_empty()) {
+            let amount = number(row, &format!("{key}Amount"))?;
+            ensure!(amount > 0, "missing collection tool amount for {name}");
+            let (id, _) = crate::game::starter::resolve(name)?;
+            self.spend_item(home, id, amount)?;
+        }
+        Ok(())
+    }
+    /// Bonus drop rule (0x679caa), run after the action's XP. Below the
+    /// level's `EventCounterClicks` the counter goes up by one. At or above
+    /// it the client drops an item, chosen with its shared world RNG, and
+    /// resets the counter. The server cannot know which item, so it keeps
+    /// the drop as pending; see `spend_item`.
+    pub(super) fn drop_counter(&mut self, home: &mut HomeData, counter: &str) -> Result<()> {
+        let level = home.avatar_stats.get(&1900002).copied().unwrap_or(1);
+        let row = level_row(level)?;
+        if !row.contains_key("EventCounterClicks") {
+            self.unknown("EventCounterClicks missing; regenerate resources. Drop counter only incremented");
+            return bump(home, counter, 1);
+        }
+        let clicks = number(row, "EventCounterClicks")?;
+        let id = stat(counter)?;
+        if home.avatar_stats.get(&id).copied().unwrap_or(0) < clicks {
+            return add(&mut home.avatar_stats, id, 1);
+        }
+        home.avatar_stats.insert(id, 0);
+        let pending = self.extra["PendingDrops"].as_u64().unwrap_or(0);
+        self.extra["PendingDrops"] = json!(pending + 1);
+        self.unknown(format!(
+            "bonus drop due ({counter}); the client picks the item with its world RNG, kept as pending"
+        ));
+        Ok(())
+    }
+    /// Removes items, first crediting a missing droppable item from pending
+    /// bonus drops: the client may hold it from a drop the server could only
+    /// count. Every drop is one item, so one pending drop covers one unit.
+    fn spend_item(&mut self, home: &mut HomeData, id: u32, amount: u32) -> Result<()> {
+        let held = home.avatar_stats.get(&id).copied().unwrap_or(0);
+        if held < amount && droppable(id) {
+            let missing = amount - held;
+            let pending = self.extra["PendingDrops"].as_u64().unwrap_or(0);
+            if pending >= u64::from(missing) {
+                self.extra["PendingDrops"] = json!(pending - u64::from(missing));
+                add(&mut home.avatar_stats, id, missing)?;
+                self.unknown(format!("{missing} of data ID {id} taken from pending bonus drops"));
+            }
+        }
+        remove(&mut home.avatar_stats, id, amount)
     }
     fn bits(&mut self, kind: u32, row: u32, set: bool) -> Result<()> {
         let (_, _, rows, _, count) = crate::game::starter::layout()
@@ -141,8 +194,7 @@ impl Replay {
                         4 => "TimeBonus",
                         _ => anyhow::bail!("invalid service upgrade type"),
                     };
-                    let state = &mut self.objects[i].state;
-                    let rank = state["ServiceUpgrades"][upgrade].as_u64().unwrap_or(0);
+                    let rank = self.objects[i].state["ServiceUpgrades"][upgrade].as_u64().unwrap_or(0);
                     let next_rank = rank.checked_add(1).context("service upgrade overflow")?;
                     if data / 100000 == 134 {
                         let base = definition(data)?;
@@ -151,10 +203,10 @@ impl Replay {
                         ensure!(row.contains_key("CollectionTool1Amount"), "service upgrade amounts missing; regenerate resources");
                         ensure!(number(row, upgrade)? > 0, "service upgrade already at maximum");
                         for key in ["CollectionTool1", "CollectionTool2", "CollectionTool3"] {
-                            spend_tool(home, row, key)?;
+                            self.spend_tool(home, row, key)?;
                         }
                     }
-                    state["ServiceUpgrades"][upgrade] = json!(next_rank);
+                    self.objects[i].state["ServiceUpgrades"][upgrade] = json!(next_rank);
                     self.unknown("service upgrade counter saved in replay metadata; client JSON keys unresolved");
                     return Ok(true);
                 }
@@ -179,40 +231,38 @@ impl Replay {
                 ensure!(self.objects[i].instance / 100000 == 5, "forest obstacle required");
                 let id = self.objects[i].value["ID"].as_u64().unwrap() as u32;
                 let row = definition(id)?;
-                // R43: commands 18 and 19 start the clearing timer and zero it at
-                // once (0x703aa1, 0x4b687f), so a started obstacle is collectable
-                // straight away; the ~5 s wait on screen is client presentation.
-                let started = self.objects[i].state["Started"] == true;
-                if kind == 18 && started {
-                    // The started flag lives only in replay state, so after a
-                    // reconnect the client shows the obstacle as untouched and
-                    // spends another tool on it. Follow the client's count.
-                    self.unknown("obstacle clearing restarted after reconnect; started flag is not sent to the client, so a second tool was spent");
+                // Saved as the client saves it (0x253f32): `DestructionStarted`
+                // is a JSON boolean, and there is no `DestructionTimer`, because
+                // command 18 leaves the timer at 0 ticks, so a started obstacle
+                // is collectable at once. Older saves kept the flag in replay state.
+                if self.objects[i].state["Started"] == true {
+                    self.objects[i].value["DestructionStarted"] = json!(true);
+                    self.objects[i].state = json!({});
                 }
-                if kind == 19 && !started {
-                    // Priced as a full-length timer: the order of pricing and
-                    // zeroing inside 0x4b67e8 is not yet traced.
-                    let timer = timers::new(duration(row)?);
-                    if timers::remaining(&timer) > 0 {
-                        self.generic_cost(home, row, &timer)?;
+                let started = self.objects[i].value["DestructionStarted"] == true;
+                match kind {
+                    18 => {
+                        ensure!(!started, "obstacle clearing already started");
+                        if let Some(tool) = row.get("Tool").filter(|s| !s.is_empty()) {
+                            self.spend_item(home, crate::game::starter::resolve(tool)?.0, 1)?;
+                        }
+                        self.objects[i].value["DestructionStarted"] = json!(true);
                     }
-                }
-                if kind == 19 && started {
-                    self.unknown("instant clear after start charged nothing; client cost at zero ticks left is not traced");
-                }
-                if (kind == 18 || (kind == 19 && !started))
-                    && let Some(tool) = row.get("Tool").filter(|s| !s.is_empty())
-                {
-                    remove(&mut home.avatar_stats, crate::game::starter::resolve(tool)?.0, 1)?;
-                }
-                if kind == 20 {
-                    ensure!(started, "obstacle clearing not started");
-                    award_xp(&mut home.avatar_stats, number(row, "ExpClear")?)?;
-                    bump(home, "CounterForestCollect", 1)?;
-                    self.objects.remove(i);
-                } else {
-                    self.objects[i].state = json!({"Started": true});
-                    self.unknown("obstacle started flag kept in replay state only; client JSON key not established");
+                    19 => {
+                        // Instant clear only finishes a started obstacle. It is priced
+                        // before the timer is zeroed, with no time left: the minimum of
+                        // one diamond, free below FREE_DIAMOND_SPEED_UP_BEFORE_LEVEL.
+                        ensure!(started, "obstacle clearing not started");
+                        let level = home.avatar_stats.get(&1900002).copied().unwrap_or(1);
+                        let free = level < replay_config()["FREE_DIAMOND_SPEED_UP_BEFORE_LEVEL"];
+                        spend_diamonds(&mut home.avatar_stats, u32::from(!free))?;
+                    }
+                    _ => {
+                        ensure!(started, "obstacle clearing not started");
+                        award_xp(&mut home.avatar_stats, number(row, "ExpClear")?)?;
+                        self.drop_counter(home, "CounterForestCollect")?;
+                        self.objects.remove(i);
+                    }
                 }
             }
             30..=32 | 36 | 37 => self.market(home, kind, f)?,
@@ -374,8 +424,8 @@ impl Replay {
                     let base = definition(id)?;
                     let table = &tables()[&type_tables()[&kind]];
                     for row in std::iter::once(base).chain(continuation_rows(table, base)?) {
-                        spend_tool(home, row, "CollectionTool")?;
-                        spend_tool(home, row, "LimitedCollectionTool")?;
+                        self.spend_tool(home, row, "CollectionTool")?;
+                        self.spend_tool(home, row, "LimitedCollectionTool")?;
                     }
                     self.bits(kind, row, true)?;
                 }
@@ -539,25 +589,27 @@ impl Replay {
         );
         let row = definition(id)?;
         match kind {
+            // On a fruit tree, command 60 starts removing a dead tree
+            // (0x254d90): it spends the tree's Tool and sets the saved
+            // `DestructionStarted` flag. Command 61 finishes the removal.
+            60 if id / 100000 == 62 => {
+                ensure!(
+                    self.objects[i].value["DestructionStarted"] != true,
+                    "tree removal already started"
+                );
+                if let Some(tool) = row.get("Tool").filter(|tool| !tool.is_empty()) {
+                    self.spend_item(home, crate::game::starter::resolve(tool)?.0, 1)?;
+                }
+                self.objects[i].value["DestructionStarted"] = json!(true);
+                self.unknown("tree death is not modelled; removal start not checked against it");
+            }
             60 => {
                 ensure!(
                     timers::remaining(&self.objects[i].state["Timer"]) == 0,
-                    "regrowth already started"
+                    "gatherer already started"
                 );
-                let object = &mut self.objects[i];
-                object.state["Timer"] = timers::new(duration(row)?);
-                if id / 100000 == 62 {
-                    let count = object.value["Fruits"]
-                        .as_array()
-                        .map(Vec::len)
-                        .unwrap_or(number(row, "FruitCount")? as usize);
-                    object.value["Fruits"] = json!(vec![false; count]);
-                    object.state["RefillFruits"] = json!(true);
-                    timers::advance_state(&mut object.value, &mut object.state, 0);
-                }
-                if id / 100000 == 148 {
-                    self.unknown("gatherer tool requirements and yield remain unresolved");
-                }
+                self.objects[i].state["Timer"] = timers::new(duration(row)?);
+                self.unknown("gatherer tool requirements and yield remain unresolved");
             }
             59 => {
                 let timer = self.objects[i].state["Timer"].clone();
@@ -571,13 +623,12 @@ impl Replay {
                 timers::advance_state(&mut object.value, &mut object.state, 0);
             }
             61 => {
-                if let Some(tool) = row.get("Tool").filter(|tool| !tool.is_empty()) {
-                    remove(
-                        &mut home.avatar_stats,
-                        crate::game::starter::resolve(tool)?.0,
-                        1,
-                    )?;
-                }
+                ensure!(
+                    self.objects[i].value["DestructionStarted"] == true,
+                    "tree removal not started"
+                );
+                award_xp(&mut home.avatar_stats, number(row, "ExpClear")?)?;
+                self.unknown("tree removal can roll a bonus drop; its counter is not identified");
                 self.objects.remove(i);
             }
             62 => {
@@ -630,7 +681,7 @@ impl Replay {
             }
             _ => {}
         }
-        if matches!(kind, 59 | 60) {
+        if kind == 59 || (kind == 60 && id / 100000 == 148) {
             self.unknown("tree timer stored in replay metadata; client timer key unresolved");
         }
         Ok(())
@@ -977,8 +1028,11 @@ mod tests {
             .unwrap()
             .push(json!({"ID":6200003,"X":5,"Y":5,"Fruits":[false,false,false]}));
         let mut replay = Replay::new(&home).unwrap();
-        let body = crate::replay::tests::turn(10, &[vec![60, 6200000, 0]]);
-        replay.apply(&mut home, &EndClientTurn::parse(&body).unwrap(), &body);
+        let tree = replay.objects.iter().position(|o| o.instance == 6200000).unwrap();
+        replay.objects[tree].state["Timer"] = timers::new(60);
+        replay.objects[tree].state["RefillFruits"] = json!(true);
+        replay.save_objects(&mut home);
+        home.timer_saved_at_ms = Some(now_ms());
         assert_eq!(
             home.c["Objects"][index]["Fruits"],
             json!([false, false, false])
@@ -1024,41 +1078,133 @@ mod tests {
         (i, state.objects[i].instance, tool)
     }
 
+    fn schema(kind: u32, fields: Vec<Value>) -> TurnCommand {
+        TurnCommand::Schema { command_type: kind, fields, raw: vec![] }
+    }
+
     #[test]
-    fn forest_collect_requires_start_and_restart_spends_another_tool() {
+    fn forest_start_is_saved_in_the_object_and_survives_reload() {
         let mut home = crate::game::starter::new_home().unwrap();
         let mut state = Replay::new(&home).unwrap();
-        let (_, instance, tool) = forest_obstacle(&state);
+        let (i, instance, tool) = forest_obstacle(&state);
         home.avatar_stats.insert(tool, 2);
-        let collect = TurnCommand::Schema {
-            command_type: 20,
-            fields: vec![json!(instance), json!(1)],
-            raw: vec![],
-        };
+        let collect = schema(20, vec![json!(instance), json!(1)]);
         assert!(state.execute(&mut home, &collect).is_err());
         run(&mut state, &mut home, 18, vec![json!(instance), json!(2)]);
-        // Reconnect: the client shows the obstacle untouched and starts it again.
-        run(&mut state, &mut home, 18, vec![json!(instance), json!(3)]);
-        assert_eq!(home.avatar_stats[&tool], 0);
+        assert_eq!(home.avatar_stats[&tool], 1);
+        assert_eq!(state.objects[i].value["DestructionStarted"], json!(true));
+        assert!(state.objects[i].value.get("DestructionTimer").is_none());
+        assert!(state
+            .execute(&mut home, &schema(18, vec![json!(instance), json!(3)]))
+            .is_err());
+        // Reconnect: the flag is in the farm JSON the client loads.
+        state.save_objects(&mut home);
+        let mut state = Replay::new(&home).unwrap();
         run(&mut state, &mut home, 20, vec![json!(instance), json!(4)]);
         assert!(!state.objects.iter().any(|o| o.instance == instance));
+        assert_eq!(home.avatar_stats[&tool], 1);
         assert!(state.execute(&mut home, &collect).is_err());
     }
 
     #[test]
-    fn forest_instant_clear_spends_tool_and_diamond_when_not_started() {
+    fn forest_start_kept_in_older_replay_state_still_collects() {
         let mut home = crate::game::starter::new_home().unwrap();
         let mut state = Replay::new(&home).unwrap();
-        let (_, instance, tool) = forest_obstacle(&state);
-        home.avatar_stats.insert(tool, 1);
-        home.avatar_stats.insert(1900002, 5);
-        home.avatar_stats.insert(1900015, 0);
-        home.avatar_stats.insert(1900001, 3);
-        run(&mut state, &mut home, 19, vec![json!(instance), json!(1)]);
-        assert_eq!(home.avatar_stats[&tool], 0);
-        assert_eq!(home.avatar_stats[&1900001], 2);
-        run(&mut state, &mut home, 20, vec![json!(instance), json!(2)]);
+        let (i, instance, _) = forest_obstacle(&state);
+        state.objects[i].state = json!({"Started": true});
+        run(&mut state, &mut home, 20, vec![json!(instance), json!(1)]);
         assert!(!state.objects.iter().any(|o| o.instance == instance));
+    }
+
+    #[test]
+    fn forest_instant_clear_needs_a_start_and_costs_one_diamond_from_level_three() {
+        for (level, cost) in [(2, 0), (5, 1)] {
+            let mut home = crate::game::starter::new_home().unwrap();
+            let mut state = Replay::new(&home).unwrap();
+            let (_, instance, tool) = forest_obstacle(&state);
+            home.avatar_stats.insert(tool, 1);
+            home.avatar_stats.insert(1900002, level);
+            home.avatar_stats.insert(1900015, 0);
+            home.avatar_stats.insert(1900001, 3);
+            let instant = schema(19, vec![json!(instance), json!(1)]);
+            assert!(state.execute(&mut home, &instant).is_err());
+            run(&mut state, &mut home, 18, vec![json!(instance), json!(2)]);
+            run(&mut state, &mut home, 19, vec![json!(instance), json!(3)]);
+            assert_eq!(home.avatar_stats[&tool], 0);
+            assert_eq!(home.avatar_stats[&1900001], 3 - cost);
+            run(&mut state, &mut home, 20, vec![json!(instance), json!(4)]);
+            assert!(!state.objects.iter().any(|o| o.instance == instance));
+        }
+    }
+
+    #[test]
+    fn forest_collect_counts_toward_a_bonus_drop_that_can_cover_a_tool() {
+        let mut home = crate::game::starter::new_home().unwrap();
+        home.avatar_stats.insert(1900002, 5);
+        let clicks = number(level_row(5).unwrap(), "EventCounterClicks").unwrap();
+        assert!(clicks > 0);
+        let counter = stat("CounterForestCollect").unwrap();
+        let mut state = Replay::new(&home).unwrap();
+        let obstacles: Vec<(u32, u32)> = state
+            .objects
+            .iter()
+            .filter(|o| o.instance / 100000 == 5)
+            .filter_map(|o| {
+                let row = definition(o.value["ID"].as_u64().unwrap() as u32).unwrap();
+                let tool = row.get("Tool").filter(|t| !t.is_empty())?;
+                Some((o.instance, crate::game::starter::resolve(tool).unwrap().0))
+            })
+            .take(4)
+            .collect();
+        assert_eq!(obstacles.len(), 4);
+        let clear = |state: &mut Replay, home: &mut HomeData, (instance, tool): (u32, u32)| {
+            home.avatar_stats.insert(tool, 1);
+            run(state, home, 18, vec![json!(instance), json!(1)]);
+            run(state, home, 20, vec![json!(instance), json!(2)]);
+        };
+        // Below the threshold the counter only goes up.
+        home.avatar_stats.insert(counter, clicks - 1);
+        clear(&mut state, &mut home, obstacles[0]);
+        assert_eq!(home.avatar_stats[&counter], clicks);
+        assert!(state.extra["PendingDrops"].is_null());
+        // At the threshold the client drops an item and resets the counter.
+        clear(&mut state, &mut home, obstacles[1]);
+        assert_eq!(home.avatar_stats[&counter], 0);
+        assert_eq!(state.extra["PendingDrops"], json!(1));
+        // A start without the tool is explained by that drop, once.
+        let (third, third_tool) = obstacles[2];
+        home.avatar_stats.insert(third_tool, 0);
+        run(&mut state, &mut home, 18, vec![json!(third), json!(3)]);
+        assert_eq!(home.avatar_stats[&third_tool], 0);
+        assert_eq!(state.extra["PendingDrops"], json!(0));
+        let (fourth, fourth_tool) = obstacles[3];
+        home.avatar_stats.insert(fourth_tool, 0);
+        assert!(state
+            .execute(&mut home, &schema(18, vec![json!(fourth), json!(4)]))
+            .is_err());
+    }
+
+    #[test]
+    fn dead_tree_removal_spends_the_tool_on_start_and_grants_xp_on_finish() {
+        let mut home = crate::game::starter::new_home().unwrap();
+        home.c["Objects"]
+            .as_array_mut()
+            .unwrap()
+            .push(json!({"ID":6200000,"X":5,"Y":5}));
+        let mut state = Replay::new(&home).unwrap();
+        let tree = state.objects.iter().position(|o| o.instance == 6200000).unwrap();
+        let row = definition(6200000).unwrap();
+        let tool = crate::game::starter::resolve(&row["Tool"]).unwrap().0;
+        home.avatar_stats.insert(tool, 1);
+        home.avatar_stats.insert(1900003, 0);
+        let finish = schema(61, vec![json!(6200000), json!(1)]);
+        assert!(state.execute(&mut home, &finish).is_err());
+        run(&mut state, &mut home, 60, vec![json!(6200000), json!(2)]);
+        assert_eq!(home.avatar_stats[&tool], 0);
+        assert_eq!(state.objects[tree].value["DestructionStarted"], json!(true));
+        run(&mut state, &mut home, 61, vec![json!(6200000), json!(3)]);
+        assert!(!state.objects.iter().any(|o| o.instance == 6200000));
+        assert_eq!(home.avatar_stats[&1900003], number(row, "ExpClear").unwrap());
     }
 
     #[test]

@@ -144,20 +144,26 @@ applies offline catch-up itself (live-confirmed).
   (native save `0x71ba3a`, load `0xe206e`). Missing reward keys load as zero;
   loading does not grant the reward. The server mirrors
   `replay_state.OrderReward` onto this object in the delivered farm.
-- **Truck movement on reconnect:** native state 1 is idle at the farm, 2 is
-  driving out, and 3 is returning. Sending state 3 repeats the return trip
-  on reconnect (live-observed). The server restores pending rewards with
-  `State: 1`, including in older saves that used state 3, so the truck is
-  already at the farm. Travel progress is not modeled: reconnecting during
-  a trip also restores the truck as returned. Live-verified in Waydroid on
-  2026-12-12: the pending reward loaded with the truck parked at the farm,
-  without another return trip or a payout on login.
+- **Truck travel:** state 1 is parked, 2 outbound, and 3 returning. A live
+  timing probe measured 441 outbound ticks and 576 return ticks at 30 Hz
+  (33.9 seconds total) on the standard level-7 farm. Replay tracks these
+  legs separately from the 66 ms crop timers, in `replay_state.TruckTravel`
+  (remaining time in units of 1/30 ms). Turn ticks advance it directly;
+  offline catch-up advances it with the existing saved-time clock.
+- **Truck movement on reconnect:** the native saver maps state 2 to 3,
+  and the loader resets the travel counter. Accordingly, a still-active
+  trip loads in state 3 and restarts the 576-tick return leg; an elapsed
+  trip loads parked in state 1. Legacy rewards without travel metadata
+  remain parked. Arrival does not pay or discard the pending reward.
+  The durations depend on path lengths; other farm layouts are not yet
+  measured. Local replay tests cover travel boundaries and offline/reload
+  behavior; live verification of this implementation remains pending.
 - **Collection:** command 28 pays the previous pending reward before
   consuming the next order's goods and storing its payout. Command 41 pays
   the pending reward without checking movement state. The native payout
   clears the ordinary reward fields without changing movement state; the
-  server clears `OrderReward`, removes the truck's `Cash`/`Exp` and leaves
-  it idle. Repeated collection grants nothing. Bonus rewards, voucher items
+  server clears `OrderReward`, removes the truck's `Cash`/`Exp` without changing
+  its travel state. Repeated collection grants nothing. Bonus rewards, voucher items
   and payout booster modifiers remain unmodeled.
 
 **Live reward checks (2026-12-12, x86 build 1598):** using an isolated copy

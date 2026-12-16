@@ -208,11 +208,14 @@ pub fn now_ms() -> u64 {
 pub fn elapsed_home(mut home: HomeData, now: u64) -> HomeData {
     if let Some(saved) = home.timer_saved_at_ms {
         let ticks = now.saturating_sub(saved) / 66;
+        orders::advance_travel(&mut home.replay_state, ticks.saturating_mul(66 * 30));
+        let travel = home.replay_state["TruckTravel"].as_u64().unwrap_or(0);
         if let Some(objects) = home.c.get_mut("Objects").and_then(Value::as_array_mut) {
             let states = home.replay_state["ObjectStates"].as_array_mut();
             let mut states = states.into_iter().flatten();
             for object in objects {
                 timers::advance_object(object, ticks);
+                orders::apply_travel(object, travel);
                 if let Some(state) = states.next() {
                     timers::advance_state(object, state, ticks);
                 }
@@ -227,10 +230,12 @@ pub fn elapsed_home(mut home: HomeData, now: u64) -> HomeData {
 /// (crops, animals, construction, production queues, order slots and object
 /// state timers such as fruit-tree refills). Visitor spawning is not touched.
 pub fn finish_timers(home: &mut HomeData) {
+    orders::advance_travel(&mut home.replay_state, u64::MAX);
     if let Some(objects) = home.c.get_mut("Objects").and_then(Value::as_array_mut) {
         let states = home.replay_state["ObjectStates"].as_array_mut();
         let mut states = states.into_iter().flatten();
         for object in objects {
+            orders::apply_travel(object, 0);
             timers::advance_object(object, u64::MAX);
             if let Some(state) = states.next() {
                 timers::advance_state(object, state, u64::MAX);
@@ -367,12 +372,14 @@ impl Replay {
         if tick <= self.clock_tick {
             return;
         }
+        orders::advance_travel(&mut self.extra, u64::from(tick - self.clock_tick) * 1000);
         // ticks * 1000/(30*66); carry the fractional 66-ms unit between calls.
         let numerator = u64::from(tick - self.clock_tick) * 1000 + self.clock_fraction;
         let elapsed = numerator / (30 * 66);
         self.clock_fraction = numerator % (30 * 66);
         self.clock_tick = tick;
         for object in &mut self.objects {
+            orders::apply_travel(&mut object.value, self.extra["TruckTravel"].as_u64().unwrap_or(0));
             timers::advance_object(&mut object.value, elapsed);
             timers::advance_state(&mut object.value, &mut object.state, elapsed);
         }
@@ -509,7 +516,8 @@ impl Replay {
             Err(error) => notes.push(format!("order board generation skipped: {error:#}")),
         }
         self.save_objects(home);
-        if home.timer_saved_at_ms.is_some()
+        if self.extra["TruckTravel"].as_u64().unwrap_or(0) > 0
+            || home.timer_saved_at_ms.is_some()
             || self
                 .objects
                 .iter()

@@ -268,8 +268,7 @@ fn generate(
 
 /// The client keeps the uncollected truck reward on the truck (object
 /// 200000), in `Cash`/`Exp` (native save/load 0x71ba3a / 0xe206e).
-/// Restore it idle (`State` 1): state 3 replays the return trip on load.
-/// Travel progress is not modeled; after collection the reward keys are removed.
+/// Movement is applied separately; collecting a reward does not stop the truck.
 fn set_truck_reward(objects: &mut Vec<Value>, reward: Option<&Value>) {
     // Stored farms usually lack the truck: the client creates it at load at
     // this position (live dumps). A pending reward needs it present.
@@ -280,23 +279,49 @@ fn set_truck_reward(objects: &mut Vec<Value>, reward: Option<&Value>) {
         let Some(truck) = truck.as_object_mut() else { continue };
         match reward {
             Some(r) => {
-                truck.insert("State".into(), json!(1));
                 truck.insert("Cash".into(), r["Cash"].clone());
                 truck.insert("Exp".into(), r["Exp"].clone());
             }
             None => {
-                truck.insert("State".into(), json!(1));
                 truck.remove("Cash");
                 truck.remove("Exp");
             }
         }
     }
 }
+// Measured on the standard farm: 9*49 outbound and 9*64 return ticks at
+// 30 Hz. Units are 1/30 ms, so command ticks and offline milliseconds can
+// both advance the trip without rounding to the 66 ms crop timer.
+const RETURN_TRAVEL: u64 = 576 * 1000;
+const FULL_TRAVEL: u64 = (441 + 576) * 1000;
+pub(super) fn advance_travel(extra: &mut Value, elapsed: u64) {
+    if let Some(left) = extra.get_mut("TruckTravel") {
+        *left = json!(left.as_u64().unwrap_or(0).saturating_sub(elapsed));
+    }
+}
+pub(super) fn apply_travel(value: &mut Value, left: u64) {
+    if value["ID"] != 200000 {
+        return;
+    }
+    value["State"] = json!(if left > RETURN_TRAVEL {
+        2
+    } else if left > 0 {
+        3
+    } else {
+        1
+    });
+}
 /// Prepare only the normal own-home copy. Persistence happens on the next turn.
 /// Verified board position; seed 0 matches the initial client-created board.
 /// Other client-created special objects remain untouched.
 pub(crate) fn prepare(mut home: HomeData) -> Result<HomeData> {
     let pending = home.replay_state["OrderReward"].clone();
+    // Native SAVE maps outbound to returning; LOAD resets the path counter.
+    // Only restart a still-active trip, never an old uncollected payout.
+    if home.replay_state["TruckTravel"].as_u64().unwrap_or(0) > 0 {
+        home.replay_state["TruckTravel"] = json!(RETURN_TRAVEL);
+    }
+    let travel = home.replay_state["TruckTravel"].as_u64().unwrap_or(0);
     let objects = home
         .c
         .get_mut("Objects")
@@ -316,6 +341,9 @@ pub(crate) fn prepare(mut home: HomeData) -> Result<HomeData> {
         }
     }
     set_truck_reward(objects, pending.is_object().then_some(&pending));
+    for object in objects.iter_mut() {
+        apply_travel(object, travel);
+    }
     let mut replay = Replay::new(&home)?;
     replay.fill_orders(&mut home)?;
     replay.save_objects(&mut home);
@@ -530,6 +558,7 @@ impl Replay {
             )?;
         }
         self.extra["OrderReward"] = json!({"Cash":order["Cash"],"Exp":order["Exp"]});
+        self.extra["TruckTravel"] = json!(FULL_TRAVEL);
         self.sync_truck()?;
         self.objects[index].value["Orders"][slot] =
             empty_slot(home.avatar_stats.get(&1900002).copied().unwrap_or(1));
@@ -569,6 +598,7 @@ impl Replay {
             let mut one = vec![o.value.clone()];
             set_truck_reward(&mut one, reward.as_ref());
             o.value = one.pop().unwrap();
+            apply_travel(&mut o.value, self.extra["TruckTravel"].as_u64().unwrap_or(0));
         }
         Ok(())
     }
@@ -578,6 +608,73 @@ impl Replay {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn collecting_reward_does_not_stop_travel_or_pay_again() {
+        let mut home = farm(5);
+        home.replay_state["OrderReward"] = json!({"Cash":12,"Exp":7});
+        home.replay_state["TruckTravel"] = json!(FULL_TRAVEL);
+        let cash = home.avatar_stats[&1900000];
+        let mut replay = Replay::new(&home).unwrap();
+        replay.sync_truck().unwrap();
+        replay.advance_to(441);
+        replay.collect_order_reward(&mut home).unwrap();
+        assert_eq!(home.avatar_stats[&1900000], cash + 12);
+        assert_eq!(replay.extra["TruckTravel"], RETURN_TRAVEL);
+        let truck = replay.objects.iter().find(|o| o.value["ID"] == 200000).unwrap();
+        assert_eq!(truck.value["State"], 3);
+        assert!(truck.value.get("Cash").is_none());
+        let paid = home.avatar_stats.clone();
+        replay.advance_to(1017);
+        replay.collect_order_reward(&mut home).unwrap();
+        assert_eq!(home.avatar_stats, paid);
+        replay.save_objects(&mut home);
+        finish_timers(&mut home);
+        assert_eq!(home.replay_state["TruckTravel"], 0);
+    }
+    #[test]
+    fn truck_travel_uses_30_hz_ticks_and_keeps_rewards_on_arrival() {
+        let mut home = farm(5);
+        home.replay_state["OrderReward"] = json!({"Cash":12,"Exp":7});
+        home.replay_state["TruckTravel"] = json!(FULL_TRAVEL);
+        let mut replay = Replay::new(&home).unwrap();
+        replay.sync_truck().unwrap();
+        let truck_state = |r: &Replay| r.objects.iter().find(|o| o.value["ID"] == 200000).unwrap().value["State"].clone();
+        replay.advance_to(440);
+        assert_eq!(truck_state(&replay), 2);
+        replay.advance_to(441);
+        assert_eq!(truck_state(&replay), 3);
+        replay.advance_to(1016);
+        assert_eq!(truck_state(&replay), 3);
+        replay.advance_to(1017);
+        assert_eq!(truck_state(&replay), 1);
+        assert_eq!(replay.extra["OrderReward"], json!({"Cash":12,"Exp":7}));
+        assert_eq!(replay.extra["TruckTravel"], 0);
+    }
+    #[test]
+    fn truck_reconnect_restarts_return_only_while_trip_is_active() {
+        let mut home = farm(5);
+        home.replay_state["OrderReward"] = json!({"Cash":12,"Exp":7});
+        home.replay_state["TruckTravel"] = json!(FULL_TRAVEL);
+        home.timer_saved_at_ms = Some(1000);
+        let stats = home.avatar_stats.clone();
+        let mut replay = Replay::new(&home).unwrap();
+        replay.sync_truck().unwrap();
+        replay.save_objects(&mut home);
+        let saved: HomeData = serde_json::from_slice(&serde_json::to_vec(&home).unwrap()).unwrap();
+        let active = prepare(elapsed_home(saved.clone(), 2000)).unwrap();
+        assert_eq!(active.replay_state["TruckTravel"], RETURN_TRAVEL);
+        let truck = |h: &HomeData| h.c["Objects"].as_array().unwrap().iter().find(|o| o["ID"] == 200000).unwrap().clone();
+        assert_eq!(truck(&active)["State"], 3);
+        let returned = prepare(elapsed_home(saved, 35_000)).unwrap();
+        assert_eq!(returned.replay_state["TruckTravel"], 0);
+        assert_eq!(truck(&returned)["State"], 1);
+        assert_eq!(truck(&returned)["Cash"], 12);
+        assert_eq!(returned.avatar_stats, stats);
+        // A legacy pending payout has no travel clock: keep it parked.
+        let mut legacy = returned;
+        legacy.replay_state.as_object_mut().unwrap().remove("TruckTravel");
+        assert_eq!(truck(&prepare(legacy).unwrap())["State"], 1);
+    }
     #[test]
     fn empty_order_slots_never_send_null_timer() {
         // Null Timer + no Datas/Amounts segfaults the client's order reader.
@@ -832,7 +929,7 @@ mod tests {
         let truck = |home: &HomeData| {
             home.c["Objects"].as_array().unwrap().iter().find(|o| o["ID"] == 200000).unwrap().clone()
         };
-        assert_eq!(truck(&home)["State"], 1);
+        assert_eq!(truck(&home)["State"], 2);
         assert_eq!(truck(&home)["Cash"], order["Cash"]);
         assert_eq!(truck(&home)["Exp"], order["Exp"]);
         let after = home.clone();
@@ -840,8 +937,7 @@ mod tests {
             state.apply(&mut home, &EndClientTurn::parse(&turn).unwrap(), &turn),
             ["duplicate turn ignored"]
         );
-        // Older saves used returning state 3. Restore the reward at the farm
-        // without replaying the return trip or paying it on load.
+        // An active trip reloads at the start of the return leg, without paying.
         home.c["Objects"]
             .as_array_mut()
             .unwrap()
@@ -852,11 +948,11 @@ mod tests {
             prepare(serde_json::from_slice(&serde_json::to_vec(&home).unwrap()).unwrap()).unwrap();
         assert_eq!(home.avatar_stats[&1900000], cash);
         assert_eq!(home.avatar_stats[&1900003], 0);
-        assert_eq!(truck(&home)["State"], 1);
+        assert_eq!(truck(&home)["State"], 3);
         assert_eq!(truck(&home)["Cash"], order["Cash"]);
         assert_eq!(truck(&home)["Exp"], order["Exp"]);
         state = Replay::new(&home).unwrap();
-        let collect = crate::replay::tests::turn(11, &[vec![41, 11]]);
+        let collect = crate::replay::tests::turn(576, &[vec![41, 576]]);
         assert!(state
             .apply(
                 &mut home,
@@ -873,7 +969,7 @@ mod tests {
         assert_eq!(truck(&home)["State"], 1);
         assert!(truck(&home).get("Cash").is_none());
         let paid = home.avatar_stats.clone();
-        let again = crate::replay::tests::turn(12, &[vec![41, 12]]);
+        let again = crate::replay::tests::turn(577, &[vec![41, 577]]);
         state.apply(&mut home, &EndClientTurn::parse(&again).unwrap(), &again);
         assert_eq!(home.avatar_stats, paid);
         let restored: HomeData =

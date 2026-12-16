@@ -36,7 +36,7 @@
 25 = { name = "Paint building part", status = "done" }
 26 = { name = "order board action (take / complete order)", status = "missing" }
 27 = { name = "Trash truck order", status = "partial" }
-28 = { name = "Complete truck order", status = "partial", note = "Travel progress and payout modifiers not modelled" }
+28 = { name = "Complete truck order", status = "partial", note = "Standard-farm travel implemented at 30 Hz with offline catch-up and native return-leg restart on reconnect. Other path lengths and special payout modifiers remain unmodelled" }
 29 = { name = "skip order trash wait (diamonds)", status = "partial" }
 30 = { name = "expand roadside shop (new stand)", status = "partial" }
 31 = { name = "collect roadside sale", status = "partial" }
@@ -49,7 +49,7 @@
 38 = { name = "speed up / skip timers (client avatar)", status = "missing" }
 39 = { name = "Buy goods with diamonds", status = "partial", note = "Special delivery contexts not modelled" }
 40 = { name = "complete visitor (people) deal", status = "partial", note = "Generated deals can differ from the displayed offer" }
-41 = { name = "Collect pending truck reward", status = "partial" }
+41 = { name = "Collect pending truck reward", status = "partial", note = "Ordinary payout is collected exactly once without resetting travel; arrival does not pay automatically. Special payout modifiers remain unmodelled" }
 42 = { name = "tap ambient animal", status = "done" }
 43 = { name = "Decline visitor deal", status = "partial" }
 44 = { name = "Open mystery box", status = "partial", note = "Grants a reward only when the save records one" }
