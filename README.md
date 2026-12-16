@@ -34,6 +34,8 @@ before using it.
 
 <!-- progress:end -->
 
+This progress is approximative. New features may be found, reducing progress. An entire as of now unknown category of progress might be found. The command and message counts should be significantly more accurate than the feature counts. For precise information, check the detailed [progress pages](docs/progress.md).
+
 ## Quick start
 
 ```sh
