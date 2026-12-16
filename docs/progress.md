@@ -58,7 +58,7 @@ saved farm. Unsupported commands are logged with a warning and skipped.
 | Production buildings | ✅ | 10, 12, 13 | |
 | Construction (speed up, claim) | ✅ | 16, 17 | |
 | Storage and building upgrades | 🟡 | 11 | Includes service building upgrades (slots, coin, XP and time bonuses) |
-| Field boosters, extra fields | 🟡 | 7, 8 | Extra field purchases and planting work. Crop-seed purchases through the planting palette also use command 8, but aren't saved on the server |
+| Field boosters, extra fields | 🟡 | 7, 8 | Extra field purchases and planting work. Planting-palette seed purchases replay for all unlocked crops at their table diamond price; replay/save-load tests pass, live reconnect verification pending. Field booster timer effects remain incomplete |
 | Land expansion | 🟡 | 90 | Expansion bits and pricing from the runtime tables |
 | Painting buildings | ✅ | 25 | |
 | Trees and bushes | 🟡 | 59–63 | Chop (61) consumes the tool and removes the tree; speed-up, regrow and fruit picking work. Revive (63) only counts the event; its cost and XP are unknown |
@@ -95,7 +95,7 @@ This tables tracks the playability of the game. As the level increases, more fea
 | Level 6 | 🟡 | Cows and related features (milk, cream, dairy) work. Achievements are not implemented. Visitor rewards are approximated (see [visitors](technical/visitors.md)). |
 | Level 7 | 🟡 | Crops, milk/feed, production, sugar mill construction catch-up/claim and truck deliveries work across reconnect. Roadside shop initialization/listing and achievement persistence remain incomplete. |
 | Level 8 | 🟡 | Reached through gameplay; level, XP, diamond and saw reward survived reconnect. New popcorn pot/order goods visible; purchase/production not yet exercised. Saw clearing consumed the tool but collection was rejected, losing the displayed XP on reload. |
-| Level 9 | 🟡 | Level and carrot rewards persist; extra fields, carrot growth, harvest and replanting work. Six truck-order slots are available. Crop-seed purchases through the planting palette do not persist. BBQ Grill purchase/construction, pancakes, butter, Event Board and new decorations remain untested. |
+| Level 9 | 🟡 | Level and carrot rewards persist; extra fields, carrot growth, harvest and replanting work. Six truck-order slots are available. BBQ Grill purchase/construction, pancakes, butter, Event Board and new decorations remain untested. |
 | Level 10+ | ❌ | Untested. Some features may work. |
 
 ## Social and visits
