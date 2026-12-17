@@ -1,9 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="840" height="292" viewBox="0 0 840 292" role="img" aria-labelledby="title">
-<<<<<<< HEAD
-<title id="title">Overall progress 23%: Features 33%; Turn commands 16%; Messages 11%</title>
-=======
 <title id="title">Overall progress 24%: Features 33%; Turn commands 16%; Messages 11%</title>
->>>>>>> 0569965 (docs(progress): update building upgrade progress)
 <style>
 .p{fill:#191919}.s{fill:#666666}.track{fill:#e6e6e6}.rule{stroke:#e6e6e6}
 .done{fill:#0aac23}.partial{fill:#fbb315}.in{fill:#191919}
@@ -14,15 +10,6 @@ text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,san
 </style>
 <text class="s" x="24" y="34" font-size="15" font-weight="600">Overall progress</text>
 <text class="s" x="816" y="34" font-size="13" text-anchor="end">Hay Day 1.43.150 (build 1598)</text>
-<<<<<<< HEAD
-<text class="p" x="24" y="94" font-size="56" font-weight="700">23%<tspan class="s" font-size="17" font-weight="400" dx="12">implemented, using estimated item percentages</tspan></text>
-<rect class="done" x="24.0" y="112" width="105.5" height="28" rx="4"/>
-<text class="in" x="34.0" y="131.0" font-size="14" font-weight="600">13%</text>
-<rect class="partial" x="131.5" y="112" width="79.4" height="28" rx="4"/>
-<text class="in" x="141.5" y="131.0" font-size="14" font-weight="600">10%</text>
-<rect class="track" x="213.0" y="112" width="603.0" height="28" rx="4"/>
-<text class="s" x="223.0" y="131.0" font-size="14" font-weight="600">77%</text>
-=======
 <text class="p" x="24" y="94" font-size="56" font-weight="700">24%<tspan class="s" font-size="17" font-weight="400" dx="12">implemented, using estimated item percentages</tspan></text>
 <rect class="done" x="24.0" y="112" width="105.5" height="28" rx="4"/>
 <text class="in" x="34.0" y="131.0" font-size="14" font-weight="600">13%</text>
@@ -30,7 +17,6 @@ text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,san
 <text class="in" x="141.5" y="131.0" font-size="14" font-weight="600">11%</text>
 <rect class="track" x="214.1" y="112" width="601.9" height="28" rx="4"/>
 <text class="s" x="224.1" y="131.0" font-size="14" font-weight="600">76%</text>
->>>>>>> 0569965 (docs(progress): update building upgrade progress)
 <rect class="done" x="24" y="160" width="12" height="12" rx="3"/>
 <text class="s" x="42" y="171" font-size="13">Complete</text>
 <rect class="partial" x="120" y="160" width="12" height="12" rx="3"/>
@@ -42,13 +28,8 @@ text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,san
 <text class="p" x="24.0" y="226" font-size="15" font-weight="600">Features</text>
 <text class="p" x="266.7" y="226" font-size="15" font-weight="700" text-anchor="end">33%</text>
 <rect class="done" x="24.0" y="238" width="42.0" height="8" rx="4"/>
-<<<<<<< HEAD
-<rect class="partial" x="68.0" y="238" width="36.7" height="8" rx="4"/>
-<rect class="track" x="106.7" y="238" width="160.0" height="8" rx="4"/>
-=======
 <rect class="partial" x="68.0" y="238" width="37.3" height="8" rx="4"/>
 <rect class="track" x="107.3" y="238" width="159.4" height="8" rx="4"/>
->>>>>>> 0569965 (docs(progress): update building upgrade progress)
 <text class="s" x="24.0" y="270" font-size="12">22 working · 58 partial · 45 missing</text>
 <text class="p" x="298.7" y="226" font-size="15" font-weight="600">Turn commands</text>
 <text class="p" x="541.3" y="226" font-size="15" font-weight="700" text-anchor="end">16%</text>
