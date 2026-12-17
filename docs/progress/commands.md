@@ -7,14 +7,14 @@ Replay status of every command type the client sends in
 
 Percentages estimate replay implementation; ➖ means never sent (excluded). Research certainty is separate from implementation progress.
 
-🟩🟩🟨⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ **16%** of 292 command types (✅ 27 · 🟡 50 · ❌ 215 · ➖ 12)
+🟩🟩🟨⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ **17%** of 292 command types (✅ 27 · 🟡 50 · ❌ 215 · ➖ 12)
 
 ## By research certainty
 
 | Certainty | Progress | | ✅ | 🟡 | ❌ |
 | --- | --- | ---: | :---: | :---: | :---: |
 | High (48) | 🟩🟩🟩🟩🟩🟩🟨🟨⬜⬜ | **81%** | 22 | 14 | 1 |
-| Medium (95) | 🟨⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **15%** | 3 | 32 | 59 |
+| Medium (95) | 🟨⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **16%** | 3 | 32 | 59 |
 | Low (161) | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **2%** | 2 | 4 | 155 |
 
 ## All commands
@@ -67,7 +67,7 @@ Percentages estimate replay implementation; ➖ means never sent (excluded). Res
 | 44 | Open mystery box | ![70%](percent/70.svg) | Medium | Home reward preparation, coin conversion and free-open cooldown replay; static/local checks only, special storage and exact eligibility unresolved |
 | 45 | Discard mystery box | ![65%](percent/65.svg) | Medium | Home discard updates spawner and removes box; friend/town flow unresolved |
 | 46 | Check mystery box lock | ![50%](percent/50.svg) | Low | Reconstructs home spawn with private reward RNG; ambiguous world-RNG lock defaults to free with a warning |
-| 47 | Buy from AI roadside shop | ![5%](percent/5.svg) | Medium | Recognized; not applied |
+| 47 | Buy from AI roadside shop | ![85%](percent/85.svg) | Medium | Generated goods, quantities and DumbValue prices; debit cash, credit item and set mask atomically in loaded Greg visits. Duplicate, day, balance and basic storage checks implemented. Live-client and full capacity parity unverified. |
 | 48 | Take mystery box reward | ![65%](percent/65.svg) | Low | Home diamond spend, ordinary reward delivery and seed advance; booster/puzzle entitlements retained pending client storage format |
 | 49 | set app-rating prompt state | ![80%](percent/80.svg) | Medium | Saved as an avatar stat |
 | 50 | spawn ambient animal (butterfly/bird) | ![35%](percent/35.svg) | High | Target flags and AI motion not replayed |

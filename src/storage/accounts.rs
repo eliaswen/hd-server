@@ -124,6 +124,18 @@ impl Store {
         backend.load_home(id)
     }
 
+    /// Atomically persist the visit seed/mask before constructing message 28383.
+    pub fn greg_visit_home(&self, id: u64, now_ms: u64) -> Result<HomeData> {
+        let mut backend = self.lock()?;
+        ensure!(backend.account(id)?.is_some(), "account {id} not found");
+        let mut home = backend.load_home(id)?;
+        if crate::replay::greg_shop::refresh_day(&mut home, now_ms)? {
+            home.validate()?;
+            backend.save_home(id, &home)?;
+        }
+        Ok(home)
+    }
+
     pub fn replace_home(&self, id: u64, home: HomeData) -> Result<()> {
         home.validate()?;
         let mut backend = self.lock()?;
@@ -214,6 +226,11 @@ impl Store {
     pub fn capture_turn_log_only(&self, id: u64, body: &[u8]) -> Result<()> {
         self.capture_turn_impl(id, body, None, false)
     }
+    pub fn capture_greg_turn(
+        &self, id: u64, body: &[u8], replay: Option<&mut crate::replay::Replay>,
+    ) -> Result<()> {
+        self.capture_turn_impl(id, body, replay, false)
+    }
     fn capture_turn_impl(
         &self,
         id: u64,
@@ -286,6 +303,28 @@ mod tests {
         fs::{self, OpenOptions},
         io::Write,
     };
+    #[test]
+    fn greg_refresh_and_mask_survive_store_reopen_until_next_utc_day() {
+        use crate::replay::greg_shop::{LAST_VISIT_DAY, PURCHASED_BITS};
+        let (store, dir) = test_store("greg-days");
+        let mut credentials = crate::protocol::stream::Writer::new();
+        credentials.long(39).string("retained-token");
+        store.login(&credentials.into_bytes()).unwrap();
+        let mut home = store.greg_visit_home(39, 123 * 86_400_000).unwrap();
+        assert_eq!(store.home(39).unwrap(), home);
+        home.avatar_stats.insert(PURCHASED_BITS, 5);
+        store.replace_home(39, home.clone()).unwrap();
+        drop(store);
+        let store = open_file(dir.join("accounts.json"), HomeData::default()).unwrap();
+        assert_eq!(store.greg_visit_home(39, 124 * 86_400_000 - 1).unwrap(), home);
+        let refreshed = store.greg_visit_home(39, 124 * 86_400_000).unwrap();
+        assert_eq!(refreshed.avatar_stats[&LAST_VISIT_DAY], 124);
+        assert_eq!(refreshed.avatar_stats[&PURCHASED_BITS], 0);
+        assert_eq!(store.home(39).unwrap(), refreshed);
+        assert_eq!(refreshed.c, home.c);
+        assert_eq!(refreshed.replay_state, home.replay_state);
+        fs::remove_dir_all(dir).unwrap();
+    }
     #[test]
     fn development_reset_cooldown_survives_reconnect_and_store_reopen() {
         let (store, dir) = test_store("reset-cooldown");

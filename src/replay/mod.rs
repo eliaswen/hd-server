@@ -12,6 +12,7 @@ use std::{
 };
 pub(crate) mod achievements;
 mod extended;
+pub(crate) mod greg_shop;
 mod mystery;
 pub(crate) mod orders;
 mod production;
@@ -333,6 +334,7 @@ struct Object {
 }
 #[derive(Clone, Debug)]
 pub struct Replay {
+    greg_visit: Option<greg_shop::Visit>,
     mystery: mystery::Mystery,
     visitors: visitors::Visitors,
     extra: Value,
@@ -355,6 +357,7 @@ impl Replay {
             .and_then(Value::as_array)
             .context("home has no Objects array")?;
         let mut replay = Self {
+            greg_visit: None,
             mystery: mystery::Mystery::load(home),
             visitors: visitors::Visitors::load(home),
             extra: home.replay_state.clone(),
@@ -464,6 +467,9 @@ impl Replay {
     /// Work on candidates; the account store commits this session state only
     /// after its matching home replacement is durable.
     pub fn apply(&mut self, home: &mut HomeData, turn: &EndClientTurn, body: &[u8]) -> Vec<String> {
+        if self.greg_visit.is_some() {
+            return self.apply_greg(home, turn, body);
+        }
         if self.seen.contains(body) {
             tracing::debug!(
                 turn_tick = turn.a,

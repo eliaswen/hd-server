@@ -351,6 +351,7 @@ pub struct Session<'a> {
     // The client retains its own world while visiting. Without a resent 26017,
     // returning must resume these serials, not invent a fresh loaded world.
     away_replay: Option<crate::replay::Replay>,
+    greg_replay: Option<crate::replay::Replay>,
     mode: Option<u8>,
 }
 
@@ -362,6 +363,7 @@ impl<'a> Session<'a> {
             account: None,
             replay: None,
             away_replay: None,
+            greg_replay: None,
             mode: None,
         }
     }
@@ -417,6 +419,7 @@ impl<'a> Session<'a> {
                     None
                 };
                 self.away_replay = None; // This packet replaces the loaded own world.
+                self.greg_replay = None;
                 log_home_delivery(account.id, &home, &message, self.replay.is_some(), true);
                 Some(Outgoing::new(&message))
             } else {
@@ -522,11 +525,15 @@ impl<'a> Session<'a> {
                         self.config.accounts.as_ref().zip(self.account.as_ref())
                     {
                         if self.config.account_home {
-                            store.capture_turn_with_replay(
-                                account.id,
-                                &body,
-                                self.replay.as_mut(),
-                            )?;
+                            if self.mode == Some(3) {
+                                store.capture_greg_turn(account.id, &body, self.greg_replay.as_mut())?;
+                            } else {
+                                store.capture_turn_with_replay(
+                                    account.id,
+                                    &body,
+                                    self.replay.as_mut(),
+                                )?;
+                            }
                         } else {
                             store.capture_turn_log_only(account.id, &body)?;
                         }
@@ -593,6 +600,7 @@ impl<'a> Session<'a> {
                                 None
                             };
                             self.away_replay = None;
+                            self.greg_replay = None;
                             self.mode = Some(1);
                             *ready_handled = true;
                             step.clear_deferred = true;
@@ -622,6 +630,7 @@ impl<'a> Session<'a> {
                     11833 => Some(8),
                     _ => None,
                 } {
+                    self.greg_replay = None;
                     Self::enter_mode(
                         &mut self.mode,
                         &mut self.replay,
@@ -733,12 +742,22 @@ impl<'a> Session<'a> {
                                                 .as_ref()
                                                 .zip(self.account.as_ref())
                                                 .map(|(store, account)| {
-                                                    prepare_own_home(store.home(account.id)?)
-                                                        .and_then(|home| {
-                                                            self.config
-                                                                .progress
-                                                                .apply(home.message())
-                                                        })
+                                                    let home = prepare_own_home(store.greg_visit_home(
+                                                        account.id, crate::replay::now_ms(),
+                                                    )?)?;
+                                                    let original = home.message();
+                                                    let player = self.config.progress.apply(original.clone())?;
+                                                    if (home.command_replay || self.config.replay_commands)
+                                                        && player.avatar_stats == original.avatar_stats
+                                                        && player.unlocked == original.unlocked
+                                                        && player.fields_unlocked == original.fields_unlocked
+                                                    {
+                                                        match crate::replay::Replay::for_greg(&home, &player) {
+                                                            Ok(replay) => self.greg_replay = Some(replay),
+                                                            Err(error) => tracing::warn!(%error, "Greg stock reconstruction unavailable; visit purchases will only be captured"),
+                                                        }
+                                                    }
+                                                    Ok::<_, anyhow::Error>(player)
                                                 })
                                                 .transpose()?
                                         } else {
@@ -1965,6 +1984,64 @@ pub(crate) mod tests {
             );
             assert!(session.replay.is_some());
         }
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn greg_purchase_persists_across_visits_and_return_without_replacing_home_objects() {
+        use crate::protocol::messages::AiHomeData;
+        use crate::replay::greg_shop::{LAST_VISIT_DAY, PURCHASED_BITS};
+        let (store, dir) = crate::storage::test_store("greg-purchase");
+        let ai = AiHomeData { home: OwnHomeData::default() };
+        let mut cfg = Config {
+            accounts: Some(store.clone()),
+            account_home: true,
+            after_ready_every: false,
+            repeat_triggers: vec![13198],
+            ..config()
+        };
+        cfg.replies.push((13198, vec![Outgoing::new(&ai)]));
+        let client = TestClient::new(&cfg.secret);
+        let mut session = Session::new(&cfg);
+        let hello = session.handle(&TestClient::hello()).unwrap().replies.remove(0);
+        let login = session.handle(&client.login(&hello)).unwrap();
+        let (account, mut ciphers) = client.login_ok(&login.replies[0]);
+        let mut home = crate::game::starter::new_home().unwrap();
+        home.avatar_stats.insert(1900000, 1000);
+        home.avatar_stats.insert(LAST_VISIT_DAY, 1);
+        home.avatar_stats.insert(PURCHASED_BITS, 63);
+        store.replace_home(account.account_id, home).unwrap();
+        let ready = session.handle(&ciphers.send(10366, &[])).unwrap();
+        ciphers.receive(&ready.replies[0]);
+        let before = store.home(account.account_id).unwrap();
+        let visit = session.handle(&ciphers.send(13198, &[0])).unwrap();
+        let avatar = AiHomeData::from_bytes(&ciphers.receive(&visit.replies[0])).unwrap().home;
+        let day = (crate::replay::now_ms() / 86_400_000) as u32;
+        assert_eq!(avatar.avatar_stats[&LAST_VISIT_DAY], day);
+        assert_eq!(avatar.avatar_stats[&PURCHASED_BITS], 0);
+        assert_eq!(store.home(account.account_id).unwrap().avatar_stats[&LAST_VISIT_DAY], day);
+        assert!(session.greg_replay.is_some());
+        assert!(session.away_replay.is_some());
+        let purchase = crate::replay::tests::turn(1, &[vec![47, 0, 1]]);
+        session.handle(&ciphers.send(11292, &purchase)).unwrap();
+        let bought = store.home(account.account_id).unwrap();
+        assert_eq!(bought.avatar_stats[&PURCHASED_BITS], 1);
+        assert!(bought.avatar_stats[&1900000] < before.avatar_stats[&1900000]);
+        assert_eq!(bought.c, before.c);
+        assert_eq!(bought.replay_state, before.replay_state);
+        session.handle(&ciphers.send(11292, &purchase)).unwrap();
+        assert_eq!(store.home(account.account_id).unwrap(), bought);
+        let repeat = session.handle(&ciphers.send(13198, &[0])).unwrap();
+        let avatar = AiHomeData::from_bytes(&ciphers.receive(&repeat.replies[0])).unwrap().home;
+        assert_eq!(avatar.avatar_stats[&PURCHASED_BITS], 1);
+        let duplicate = crate::replay::tests::turn(2, &[vec![47, 0, 2]]);
+        session.handle(&ciphers.send(11292, &duplicate)).unwrap();
+        assert_eq!(store.home(account.account_id).unwrap(), bought);
+        let returned = session.handle(&ciphers.send(10366, &[])).unwrap();
+        assert!(returned.replies.is_empty());
+        assert!(session.greg_replay.is_none());
+        assert!(session.replay.is_some());
+        assert_eq!(store.home(account.account_id).unwrap(), bought);
         std::fs::remove_dir_all(dir).unwrap();
     }
 

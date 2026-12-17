@@ -328,8 +328,8 @@ note = "Feature almost entirely absent. The server recognizes a few commands."
 
 [[section.feature]]
 name = "Buying from Greg's shop"
-progress = 20
-note = "Visiting-player avatar is now sent; balances and shop unlock await client validation. Purchases and visit storage-capacity checks remain unresolved."
+progress = 80
+note = "Deterministic stock and DumbValue prices drive transactional command-47 purchases with cash, item and mask persistence. UTC Unix-day refresh on visits is a local policy, not verified official timing. Repeat visits and return-home isolation tested through encrypted sessions; live-client stock and full storage-capacity parity remain unverified."
 
 [[section.feature]]
 name = "Player-to-player shop purchases and discovery"
@@ -390,7 +390,7 @@ note = "Static/development friend lists can be returned; persistent relationship
 [[section.feature]]
 name = "Visiting Greg's farm"
 progress = 65
-note = "Farm loads and returning home retains progress. Current player stats/unlocks/name now accompany Greg documents; corrected HUD/shop behavior awaits client validation."
+note = "Farm loads with the current player's avatar and persisted visit-day/mask. Greg purchases use a separate replay context; returning resumes home object identities. Encrypted session tests pass; live HUD/shop parity awaits client validation."
 
 [[section.feature]]
 name = "Visiting other players"

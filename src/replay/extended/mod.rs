@@ -183,7 +183,7 @@ impl Replay {
                     self.unknown("generic removal target class has no verified removal rules");
                 }
             }
-            47 => self.unknown("AI roadside purchase recognized; stand selection, item/price and AIRoadsideShopBits mapping unknown"),
+            47 => anyhow::bail!("AI roadside purchase requires a loaded Greg visit"),
             49 => {
                 home.avatar_stats.insert(stat("AppRateState")?, u32::try_from(arg(0)?)?);
             }
