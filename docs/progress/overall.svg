@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="840" height="292" viewBox="0 0 840 292" role="img" aria-labelledby="title">
-<title id="title">Overall progress 24%: Features 33%; Turn commands 16%; Messages 11%</title>
+<title id="title">Overall progress 24%: Features 34%; Turn commands 16%; Messages 11%</title>
 <style>
 .p{fill:#191919}.s{fill:#666666}.track{fill:#e6e6e6}.rule{stroke:#e6e6e6}
 .done{fill:#0aac23}.partial{fill:#fbb315}.in{fill:#191919}
@@ -11,12 +11,12 @@ text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,san
 <text class="s" x="24" y="34" font-size="15" font-weight="600">Overall progress</text>
 <text class="s" x="816" y="34" font-size="13" text-anchor="end">Hay Day 1.43.150 (build 1598)</text>
 <text class="p" x="24" y="94" font-size="56" font-weight="700">24%<tspan class="s" font-size="17" font-weight="400" dx="12">implemented, using estimated item percentages</tspan></text>
-<rect class="done" x="24.0" y="112" width="105.6" height="28" rx="4"/>
+<rect class="done" x="24.0" y="112" width="105.1" height="28" rx="4"/>
 <text class="in" x="34.0" y="131.0" font-size="14" font-weight="600">13%</text>
-<rect class="partial" x="131.6" y="112" width="81.0" height="28" rx="4"/>
-<text class="in" x="141.6" y="131.0" font-size="14" font-weight="600">11%</text>
-<rect class="track" x="214.6" y="112" width="601.4" height="28" rx="4"/>
-<text class="s" x="224.6" y="131.0" font-size="14" font-weight="600">76%</text>
+<rect class="partial" x="131.1" y="112" width="83.6" height="28" rx="4"/>
+<text class="in" x="141.1" y="131.0" font-size="14" font-weight="600">11%</text>
+<rect class="track" x="216.7" y="112" width="599.3" height="28" rx="4"/>
+<text class="s" x="226.7" y="131.0" font-size="14" font-weight="600">76%</text>
 <rect class="done" x="24" y="160" width="12" height="12" rx="3"/>
 <text class="s" x="42" y="171" font-size="13">Complete</text>
 <rect class="partial" x="120" y="160" width="12" height="12" rx="3"/>
@@ -26,11 +26,11 @@ text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,san
 <text class="s" x="816" y="171" font-size="13" text-anchor="end">Weighted features 50% · turn commands 30% · messages 20%</text>
 <line class="rule" x1="24" y1="194" x2="816" y2="194" stroke-width="1"/>
 <text class="p" x="24.0" y="226" font-size="15" font-weight="600">Features</text>
-<text class="p" x="266.7" y="226" font-size="15" font-weight="700" text-anchor="end">33%</text>
-<rect class="done" x="24.0" y="238" width="42.0" height="8" rx="4"/>
-<rect class="partial" x="68.0" y="238" width="37.5" height="8" rx="4"/>
-<rect class="track" x="107.5" y="238" width="159.2" height="8" rx="4"/>
-<text class="s" x="24.0" y="270" font-size="12">22 working · 58 partial · 45 missing</text>
+<text class="p" x="266.7" y="226" font-size="15" font-weight="700" text-anchor="end">34%</text>
+<rect class="done" x="24.0" y="238" width="41.7" height="8" rx="4"/>
+<rect class="partial" x="67.7" y="238" width="39.1" height="8" rx="4"/>
+<rect class="track" x="108.7" y="238" width="157.9" height="8" rx="4"/>
+<text class="s" x="24.0" y="270" font-size="12">22 working · 59 partial · 45 missing</text>
 <text class="p" x="298.7" y="226" font-size="15" font-weight="600">Turn commands</text>
 <text class="p" x="541.3" y="226" font-size="15" font-weight="700" text-anchor="end">16%</text>
 <rect class="done" x="298.7" y="238" width="20.4" height="8" rx="4"/>
