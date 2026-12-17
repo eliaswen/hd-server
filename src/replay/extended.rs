@@ -44,6 +44,53 @@ fn continuation_rows(
         .take_while(|row| row.get("Name").is_none_or(String::is_empty)))
 }
 
+/// A building upgraded through rank stats (silo, barn, tackle box, ...).
+struct StorageUpgrade {
+    rank: &'static str,
+    bits: Option<&'static str>,
+    table: Option<&'static str>,
+}
+
+impl StorageUpgrade {
+    fn of(data: u32) -> Option<Self> {
+        let (rank, bits, table) = match data / 100000 {
+            18 => ("SiloRank", Some("SiloUpgradeBits"), Some("silos")),
+            14 => ("WarehouseRank", Some("WarehouseUpgradeBits"), Some("warehouses")),
+            102 => ("TackleBoxRank", Some("TackleBoxUpgradeBits"), Some("tackle_box")),
+            107 => ("LobsterPoolRank", None, None),
+            154 => ("DuckSalonRank", None, None),
+            _ => return None,
+        };
+        Some(Self { rank, bits, table })
+    }
+
+    /// The base row's CollectionTool1..3 as item IDs, in slot (bit) order,
+    /// and the number of ranks: one row per rank, unnamed rows continuing it.
+    /// None when the building's table has no upgrade tools.
+    fn tools(&self, data: u32) -> Result<Option<([Option<u32>; 3], usize)>> {
+        let Some(table) = self.table else {
+            return Ok(None);
+        };
+        let name = definition(data)?.get("Name").context("storage name missing")?;
+        let rows = tables().get(table).context("storage table missing; regenerate resources")?;
+        let start = rows
+            .iter()
+            .position(|r| r.get("Name") == Some(name))
+            .context("storage row missing")?;
+        let levels = 1 + rows[start + 1..]
+            .iter()
+            .take_while(|r| r.get("Name").is_none_or(String::is_empty))
+            .count();
+        let mut tools = [None; 3];
+        for (slot, key) in ["CollectionTool1", "CollectionTool2", "CollectionTool3"].iter().enumerate() {
+            if let Some(tool) = rows[start].get(*key).filter(|n| !n.is_empty()) {
+                tools[slot] = Some(crate::game::starter::resolve(tool)?.0);
+            }
+        }
+        Ok(Some((tools, levels)))
+    }
+}
+
 impl Replay {
     pub(super) fn unknown(&mut self, detail: impl Into<String>) {
         self.warnings.push(detail.into());
@@ -214,58 +261,30 @@ impl Replay {
                 // analysis/r48-silo-barn-upgrade-cost.md). The rank lives in an
                 // avatar stat, read as max(1, rank) by 0x65d2fe: a missing rank is
                 // level 1. Each of the base row's CollectionTool1..3 costs that
-                // many units, unless its upgrade bit is set: the bit is then spent
-                // instead, and the whole bits stat is reset afterwards. No coins.
-                // The new rank is rank + 1, or 2 from a missing rank.
-                let (rank_name, bits_name, table) = match data / 100000 {
-                    18 => ("SiloRank", Some("SiloUpgradeBits"), Some("silos")),
-                    14 => ("WarehouseRank", Some("WarehouseUpgradeBits"), Some("warehouses")),
-                    102 => ("TackleBoxRank", Some("TackleBoxUpgradeBits"), Some("tackle_box")),
-                    107 => ("LobsterPoolRank", None, None),
-                    154 => ("DuckSalonRank", None, None),
-                    _ => {
-                        self.unknown("upgrade target cost/state unknown");
-                        return Ok(true);
-                    }
+                // many units, unless its upgrade bit is set (see command 39,
+                // context -24): the bit is then spent instead, and the whole bits
+                // stat is reset afterwards. No coins. The new rank is rank + 1,
+                // or 2 from a missing rank.
+                let Some(upgrade) = StorageUpgrade::of(data) else {
+                    self.unknown("upgrade target cost/state unknown");
+                    return Ok(true);
                 };
-                let rank_id = stat(rank_name)?;
+                let rank_id = stat(upgrade.rank)?;
                 let rank = home.avatar_stats.get(&rank_id).copied().unwrap_or(0).max(1);
-                if let Some(table) = table {
-                    let name = definition(data)?.get("Name").context("storage name missing")?;
-                    let rows = tables().get(table).context("storage table missing; regenerate resources")?;
-                    let start = rows
-                        .iter()
-                        .position(|r| r.get("Name") == Some(name))
-                        .context("storage row missing")?;
-                    let base = &rows[start];
-                    // One row per rank, starting at rank 1; unnamed rows continue it.
-                    let levels = 1 + rows[start + 1..]
-                        .iter()
-                        .take_while(|r| r.get("Name").is_none_or(String::is_empty))
-                        .count();
+                if let Some((tools, levels)) = upgrade.tools(data)? {
                     ensure!((rank as usize) < levels, "storage upgrade already at maximum");
-                    let bits_id = bits_name.map(stat).transpose()?;
+                    let bits_id = upgrade.bits.map(stat).transpose()?;
                     let bits = bits_id
                         .and_then(|id| home.avatar_stats.get(&id).copied())
                         .unwrap_or(0);
-                    for (bit, key) in ["CollectionTool1", "CollectionTool2", "CollectionTool3"]
-                        .into_iter()
-                        .enumerate()
-                    {
-                        let Some(tool) = base.get(key).filter(|n| !n.is_empty()) else {
-                            continue;
-                        };
-                        if bits & (1 << bit) != 0 {
-                            continue;
+                    for (bit, tool) in tools.into_iter().enumerate() {
+                        match tool {
+                            Some(id) if bits & (1 << bit) == 0 => self.spend_item(home, id, rank)?,
+                            _ => {}
                         }
-                        let (id, _) = crate::game::starter::resolve(tool)?;
-                        self.spend_item(home, id, rank)?;
                     }
-                    if let Some(id) = bits_id {
-                        if bits != 0 {
-                            home.avatar_stats.insert(id, 0);
-                            self.unknown("upgrade bits waived tools; bit-to-tool order assumed to follow CollectionTool1..3");
-                        }
+                    if let Some(id) = bits_id.filter(|_| bits != 0) {
+                        home.avatar_stats.insert(id, 0);
                     }
                 } else {
                     self.unknown("upgrade cost for this building unknown; rank applied without charge");
@@ -327,10 +346,37 @@ impl Replay {
                     cost = cost.checked_add(amount.checked_mul(unit).context("price overflow")?).context("price overflow")?;
                 }
                 spend_diamonds(&mut home.avatar_stats, cost)?;
+                if context == -24 {
+                    // "Buy missing" on the upgrade screen (0x4cfc22, branch at
+                    // 0x4d00cf). targetA is the building's data ID. Each bought
+                    // tool sets its slot's upgrade bit, and the player's stock of
+                    // that tool, held plus bought, goes into the slot: storage
+                    // drops to 0 and the bought units are not added. The next
+                    // upgrade then does not charge that tool.
+                    let building = u32::try_from(arg(2)?)?;
+                    let upgrade = StorageUpgrade::of(building)
+                        .filter(|u| u.bits.is_some())
+                        .context("upgrade tool purchase target is not a storage building")?;
+                    let (tools, _) = upgrade.tools(building)?.context("storage tools missing")?;
+                    let bits_id = stat(upgrade.bits.unwrap())?;
+                    let mut bits = home.avatar_stats.get(&bits_id).copied().unwrap_or(0);
+                    for item in items {
+                        let id = item[0].as_u64().unwrap() as u32;
+                        match tools.iter().position(|tool| *tool == Some(id)) {
+                            Some(slot) => {
+                                bits |= 1 << slot;
+                                home.avatar_stats.insert(id, 0);
+                            }
+                            None => self.unknown(format!("data ID {id} is not an upgrade tool of {building}; diamonds charged, item skipped")),
+                        }
+                    }
+                    home.avatar_stats.insert(bits_id, bits);
+                    return Ok(true);
+                }
                 for item in items {
                     add(&mut home.avatar_stats, item[0].as_u64().unwrap() as u32, item[1].as_u64().unwrap() as u32)?;
                 }
-                if [-65, -64, -63, -62, -61, -60, -59, -46, -45, -38, -24].contains(&context) {
+                if [-65, -64, -63, -62, -61, -60, -59, -46, -45, -38].contains(&context) {
                     self.unknown("special diamond-purchase delivery context unknown; goods credited to storage instead");
                 }
             }
@@ -951,6 +997,56 @@ mod tests {
         home.avatar_stats.retain(|id, _| ![4, 61].contains(&(id / 100000)));
         assert!(super::super::production::storage_room(&home, crop, 100).unwrap());
         assert!(!super::super::production::storage_room(&home, crop, 101).unwrap());
+    }
+
+    #[test]
+    fn buy_missing_silo_tools_sets_bits_and_upgrade_skips_them() {
+        // The live capture: three "buy missing" purchases, then the upgrade.
+        use crate::game::home::DIAMONDS;
+        let mut home = crate::game::starter::new_home().unwrap();
+        home.avatar_stats.insert(DIAMONDS, 100);
+        let tools = storage_tools(["Nail", "Screw", "Wood Panel"]);
+        let mut replay = Replay::new(&home).unwrap();
+        for (tick, tool) in [95, 107, 119].into_iter().zip(tools) {
+            run(
+                &mut replay,
+                &mut home,
+                39,
+                vec![json!([[tool, 1]]), json!(-24), json!(1800000), json!(1800000), json!(tick)],
+            );
+        }
+        let bits = stat("SiloUpgradeBits").unwrap();
+        assert_eq!(home.avatar_stats[&bits], 0b111);
+        assert!(home.avatar_stats[&DIAMONDS] < 100, "diamonds are charged");
+        for tool in tools {
+            assert_eq!(home.avatar_stats[&tool], 0, "bought tools go into the slot, not storage");
+        }
+        run(&mut replay, &mut home, 11, vec![json!(1800000), json!(0), json!(153)]);
+        assert_eq!(home.avatar_stats[&1900006], 2);
+        assert_eq!(home.avatar_stats[&bits], 0);
+    }
+
+    #[test]
+    fn buy_missing_moves_held_tools_into_the_slot() {
+        use crate::game::home::DIAMONDS;
+        let mut home = crate::game::starter::new_home().unwrap();
+        home.avatar_stats.insert(DIAMONDS, 100);
+        let [bolt, plank, tape] = storage_tools(["Bolt", "Plank", "Duct Tape"]);
+        home.avatar_stats.extend([(bolt, 1), (plank, 2), (tape, 2)]);
+        home.avatar_stats.insert(stat("WarehouseRank").unwrap(), 2);
+        let mut replay = Replay::new(&home).unwrap();
+        // Rank 2 needs 2 of each: one bolt is held, the other is bought.
+        run(
+            &mut replay,
+            &mut home,
+            39,
+            vec![json!([[bolt, 1]]), json!(-24), json!(1400000), json!(1400000), json!(1)],
+        );
+        assert_eq!(home.avatar_stats[&bolt], 0);
+        assert_eq!(home.avatar_stats[&stat("WarehouseUpgradeBits").unwrap()], 0b001);
+        run(&mut replay, &mut home, 11, vec![json!(1400000), json!(0), json!(2)]);
+        assert_eq!([bolt, plank, tape].map(|id| home.avatar_stats[&id]), [0, 0, 0]);
+        assert_eq!(home.avatar_stats[&stat("WarehouseRank").unwrap()], 3);
     }
 
     #[test]
