@@ -13,11 +13,7 @@ Percentages estimate replay implementation; ➖ means never sent (excluded). Res
 
 | Certainty | Progress | | ✅ | 🟡 | ❌ |
 | --- | --- | ---: | :---: | :---: | :---: |
-<<<<<<< HEAD
-| High (47) | 🟩🟩🟩🟩🟩🟩🟨🟨⬜⬜ | **79%** | 20 | 15 | 1 |
-=======
 | High (47) | 🟩🟩🟩🟩🟩🟩🟨🟨⬜⬜ | **80%** | 20 | 15 | 1 |
->>>>>>> c146686 (feat: add queue slot upgrade support; update progress)
 | Medium (96) | 🟨⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **15%** | 3 | 33 | 59 |
 | Low (161) | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **2%** | 2 | 4 | 155 |
 
@@ -35,11 +31,7 @@ Percentages estimate replay implementation; ➖ means never sent (excluded). Res
 | 8 | Buy extra field or crop seed | ![100%](percent/100.svg) | High | Sugarcane and carrot seed purchases live-confirmed across reconnect |
 | 9 | Feed animal | ![100%](percent/100.svg) | High | |
 | 10 | Start production | ![100%](percent/100.svg) | High | |
-<<<<<<< HEAD
-| 11 | Upgrade a building | ![75%](percent/75.svg) | High | Barn/silo upgrades work, with proper diamond purchase logic. Building queue upgrades and other upgrades are not yet implemented. |
-=======
 | 11 | Upgrade a building | ![90%](percent/90.svg) | High | Barn/silo upgrades and production-slot purchases persist with diamond costs. Production-slot behavior is live-tested (user confirmation, 2026-12-17). Production maximum uses inferred CSV row count; other upgrade effects remain incomplete. |
->>>>>>> c146686 (feat: add queue slot upgrade support; update progress)
 | 12 | instant-complete production slot and collect | ![100%](percent/100.svg) | High | |
 | 13 | collect finished product | ![100%](percent/100.svg) | High | |
 | 14 | collect animal good | ![100%](percent/100.svg) | High | |
