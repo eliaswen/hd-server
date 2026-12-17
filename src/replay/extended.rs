@@ -210,21 +210,69 @@ impl Replay {
                     self.unknown("service upgrade counter saved in replay metadata; client JSON keys unresolved");
                     return Ok(true);
                 }
-                let name = match data / 100000 {
-                    18 => "SiloRank",
-                    14 => "WarehouseRank",
-                    102 => "TackleBoxRank",
-                    107 => "LobsterPoolRank",
-                    154 => "DuckSalonRank",
+                // Storage-style upgrades (0xdeae2; see hayday-research
+                // analysis/r48-silo-barn-upgrade-cost.md). The rank lives in an
+                // avatar stat, read as max(1, rank) by 0x65d2fe: a missing rank is
+                // level 1. Each of the base row's CollectionTool1..3 costs that
+                // many units, unless its upgrade bit is set: the bit is then spent
+                // instead, and the whole bits stat is reset afterwards. No coins.
+                // The new rank is rank + 1, or 2 from a missing rank.
+                let (rank_name, bits_name, table) = match data / 100000 {
+                    18 => ("SiloRank", Some("SiloUpgradeBits"), Some("silos")),
+                    14 => ("WarehouseRank", Some("WarehouseUpgradeBits"), Some("warehouses")),
+                    102 => ("TackleBoxRank", Some("TackleBoxUpgradeBits"), Some("tackle_box")),
+                    107 => ("LobsterPoolRank", None, None),
+                    154 => ("DuckSalonRank", None, None),
                     _ => {
                         self.unknown("upgrade target cost/state unknown");
                         return Ok(true);
                     }
                 };
-                bump(home, name, 1)?;
-                let rank = home.avatar_stats[&stat(name)?];
-                self.objects[i].value["Rank"] = json!(rank);
-                self.unknown("upgrade rank applied; required tool amounts/missing-tool purchase option unknown and not charged");
+                let rank_id = stat(rank_name)?;
+                let rank = home.avatar_stats.get(&rank_id).copied().unwrap_or(0).max(1);
+                if let Some(table) = table {
+                    let name = definition(data)?.get("Name").context("storage name missing")?;
+                    let rows = tables().get(table).context("storage table missing; regenerate resources")?;
+                    let start = rows
+                        .iter()
+                        .position(|r| r.get("Name") == Some(name))
+                        .context("storage row missing")?;
+                    let base = &rows[start];
+                    // One row per rank, starting at rank 1; unnamed rows continue it.
+                    let levels = 1 + rows[start + 1..]
+                        .iter()
+                        .take_while(|r| r.get("Name").is_none_or(String::is_empty))
+                        .count();
+                    ensure!((rank as usize) < levels, "storage upgrade already at maximum");
+                    let bits_id = bits_name.map(stat).transpose()?;
+                    let bits = bits_id
+                        .and_then(|id| home.avatar_stats.get(&id).copied())
+                        .unwrap_or(0);
+                    for (bit, key) in ["CollectionTool1", "CollectionTool2", "CollectionTool3"]
+                        .into_iter()
+                        .enumerate()
+                    {
+                        let Some(tool) = base.get(key).filter(|n| !n.is_empty()) else {
+                            continue;
+                        };
+                        if bits & (1 << bit) != 0 {
+                            continue;
+                        }
+                        let (id, _) = crate::game::starter::resolve(tool)?;
+                        self.spend_item(home, id, rank)?;
+                    }
+                    if let Some(id) = bits_id {
+                        if bits != 0 {
+                            home.avatar_stats.insert(id, 0);
+                            self.unknown("upgrade bits waived tools; bit-to-tool order assumed to follow CollectionTool1..3");
+                        }
+                    }
+                } else {
+                    self.unknown("upgrade cost for this building unknown; rank applied without charge");
+                }
+                let next = rank.checked_add(1).context("upgrade rank overflow")?;
+                home.avatar_stats.insert(rank_id, next);
+                self.objects[i].value["Rank"] = json!(next);
             }
             18..=20 => {
                 let i = self.position(arg(0)?)?;
@@ -858,17 +906,69 @@ mod tests {
         }
     }
     #[test]
-    fn _partial_upgrade_warns_but_commits_and_later_harvest_runs() {
+    fn _upgrade_without_tools_rolls_back_and_later_harvest_runs() {
         let mut home = crate::game::starter::new_home().unwrap();
         let mut state = Replay::new(&home).unwrap();
         let bytes = crate::replay::tests::turn(10, &[vec![11, 1800000, 0, 1], vec![2, 400000, 2]]);
         let notes = state.apply(&mut home, &EndClientTurn::parse(&bytes).unwrap(), &bytes);
-        assert!(notes
-            .iter()
-            .any(|n| n.contains("tool amounts") && n.contains("known effects applied")));
-        assert_eq!(home.avatar_stats[&1900006], 1);
+        assert!(notes.iter().any(|n| n.contains("insufficient inventory")));
+        assert!(!home.avatar_stats.contains_key(&1900006));
         assert_eq!(home.avatar_stats[&400001], 2);
         assert_eq!(home.avatar_stats[&1900003], 1);
+    }
+
+    fn storage_tools(names: [&str; 3]) -> [u32; 3] {
+        names.map(|name| crate::game::starter::resolve(name).unwrap().0)
+    }
+
+    #[test]
+    fn silo_upgrade_charges_rank_tools_and_raises_capacity_after_reload() {
+        let mut home = crate::game::starter::new_home().unwrap();
+        let tools = storage_tools(["Nail", "Screw", "Wood Panel"]);
+        home.avatar_stats.extend(tools.map(|id| (id, 4)));
+        let mut replay = Replay::new(&home).unwrap();
+        // A missing rank is level 1: the first upgrade costs 1 of each tool
+        // and lands on rank 2, the second costs 2 and lands on rank 3.
+        run(&mut replay, &mut home, 11, vec![json!(1800000), json!(0), json!(1)]);
+        assert_eq!(home.avatar_stats[&1900006], 2);
+        for tool in tools {
+            assert_eq!(home.avatar_stats[&tool], 3);
+        }
+        run(&mut replay, &mut home, 11, vec![json!(1800000), json!(0), json!(2)]);
+        assert_eq!(home.avatar_stats[&1900006], 3);
+        for tool in tools {
+            assert_eq!(home.avatar_stats[&tool], 1);
+        }
+        let silo = home.c["Objects"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|o| o["ID"] == 1800000)
+            .unwrap();
+        assert_eq!(silo["Rank"], 3);
+        // Rank 3 is the silos table's third row: capacity 100, not 50.
+        let crop = 400001;
+        home.avatar_stats.retain(|id, _| ![4, 61].contains(&(id / 100000)));
+        assert!(super::super::production::storage_room(&home, crop, 100).unwrap());
+        assert!(!super::super::production::storage_room(&home, crop, 101).unwrap());
+    }
+
+    #[test]
+    fn barn_upgrade_bits_waive_tools_and_reset() {
+        let mut home = crate::game::starter::new_home().unwrap();
+        let tools = storage_tools(["Bolt", "Plank", "Duct Tape"]);
+        home.avatar_stats.extend(tools.map(|id| (id, 2)));
+        home.avatar_stats.insert(stat("WarehouseRank").unwrap(), 2);
+        home.avatar_stats.insert(stat("WarehouseUpgradeBits").unwrap(), 0b010);
+        let mut replay = Replay::new(&home).unwrap();
+        run(&mut replay, &mut home, 11, vec![json!(1400000), json!(0), json!(1)]);
+        assert_eq!(home.avatar_stats[&stat("WarehouseRank").unwrap()], 3);
+        assert_eq!(home.avatar_stats[&stat("WarehouseUpgradeBits").unwrap()], 0);
+        assert_eq!(
+            tools.map(|id| home.avatar_stats[&id]),
+            [0, 2, 0],
+            "the plank's bit was set, so only bolt and duct tape cost 2"
+        );
     }
     #[test]
     fn _buy_feed_list_then_feed_and_persist_settings_ambient() {
