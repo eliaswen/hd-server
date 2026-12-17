@@ -71,7 +71,7 @@ Percentages estimate replay implementation; ➖ means never sent (excluded). Res
 | 48 | Take mystery box reward | ![65%](percent/65.svg) | Low | Home diamond spend, ordinary reward delivery and seed advance; booster/puzzle entitlements retained pending client storage format |
 | 49 | set app-rating prompt state | ![80%](percent/80.svg) | Medium | Saved as an avatar stat |
 | 50 | spawn ambient animal (butterfly/bird) | ![35%](percent/35.svg) | High | Target flags and AI motion not replayed |
-| 51 | claim achievement reward | ![80%](percent/80.svg) | High | Map-0 completion and claimed cells persist; claims require state 1, grant XP/diamonds once and retain score through FBScore. Local reload/duplicate tests pass; decoration/custom rewards remain unresolved. |
+| 51 | claim achievement reward | ![80%](percent/80.svg) | High | Map-0 completion and claimed cells persist; claims require state 1, grant XP/diamonds once and retain score through FBScore. Decoration/custom rewards remain unresolved. |
 | 52 | buy ad tokens with diamonds | ![70%](percent/70.svg) | Medium | |
 | 53 | Flip (mirror) object | ![100%](percent/100.svg) | Medium | |
 | 54 | remove object (generic object action) | ![25%](percent/25.svg) | Low | Ambient animals only |
