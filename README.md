@@ -35,7 +35,7 @@ before using it.
 | [Persistence and reliability](docs/progress.md#persistence-and-reliability) | 🟩🟩🟨🟨🟨⬜⬜⬜⬜⬜ | **45%** | 2 | 8 | 1 |
 | [Deployment and operations](docs/progress.md#deployment-and-operations) | 🟩🟩🟩🟨🟨⬜⬜⬜⬜⬜ | **45%** | 4 | 8 | 4 |
 | **[All features](docs/progress.md)** | 🟩🟩🟨🟨⬜⬜⬜⬜⬜⬜ | **35%** | 22 | 61 | 43 |
-| **[Turn commands](docs/progress/commands.md)** (292 types) | 🟩🟨⬜⬜⬜⬜⬜⬜⬜⬜ | **16%** | 25 | 52 | 215 |
+| **[Turn commands](docs/progress/commands.md)** (292 types) | 🟩🟨⬜⬜⬜⬜⬜⬜⬜⬜ | **16%** | 27 | 50 | 215 |
 | **[Messages](docs/progress/messages.md)** (235 types) | 🟩⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **11%** | 24 | 7 | 204 |
 
 ✅ 100% · 🟡 1–99% · ❌ 0% · ➖ not applicable (excluded). Every item has an editable percentage. Bars show credited completion: 🟩 completed items · 🟨 work on partial items · ⬜ remaining work.

@@ -7,13 +7,13 @@ Replay status of every command type the client sends in
 
 Percentages estimate replay implementation; ➖ means never sent (excluded). Research certainty is separate from implementation progress.
 
-🟩🟩🟨⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ **16%** of 292 command types (✅ 25 · 🟡 52 · ❌ 215 · ➖ 12)
+🟩🟩🟨⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ **16%** of 292 command types (✅ 27 · 🟡 50 · ❌ 215 · ➖ 12)
 
 ## By research certainty
 
 | Certainty | Progress | | ✅ | 🟡 | ❌ |
 | --- | --- | ---: | :---: | :---: | :---: |
-| High (48) | 🟩🟩🟩🟩🟩🟨🟨🟨⬜⬜ | **80%** | 20 | 16 | 1 |
+| High (48) | 🟩🟩🟩🟩🟩🟩🟨🟨⬜⬜ | **81%** | 22 | 14 | 1 |
 | Medium (95) | 🟨⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **15%** | 3 | 32 | 59 |
 | Low (161) | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **2%** | 2 | 4 | 155 |
 
@@ -47,9 +47,9 @@ Percentages estimate replay implementation; ➖ means never sent (excluded). Res
 | 24 | Instant-complete crop (diamond speed-up) | ![100%](percent/100.svg) | High | |
 | 25 | Paint building part | ![100%](percent/100.svg) | High | |
 | 26 | order board action (take / complete order) | ![0%](percent/0.svg) | Medium | |
-| 27 | Trash truck order | ![80%](percent/80.svg) | High | |
+| 27 | Trash truck order | ![100%](percent/100.svg) | High | |
 | 28 | Complete truck order | ![85%](percent/85.svg) | High | Standard-farm travel implemented at 30 Hz with offline catch-up and native return-leg restart on reconnect. Other path lengths and special payout modifiers remain unmodelled |
-| 29 | skip order trash wait (diamonds) | ![80%](percent/80.svg) | High | |
+| 29 | skip order trash wait (diamonds) | ![100%](percent/100.svg) | High | |
 | 30 | expand roadside shop (new stand) | ![35%](percent/35.svg) | Medium | One crate purchase appears to unlock five |
 | 31 | collect roadside sale | ![40%](percent/40.svg) | Medium | |
 | 32 | put item in roadside stand | ![25%](percent/25.svg) | Medium | Listings disappear after reconnect; silo item-source flag unresolved |
