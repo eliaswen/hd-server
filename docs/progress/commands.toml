@@ -28,7 +28,7 @@
 16 = { name = "construction speed-up", progress = 100, note = "Proportional construction diamond deduction implemented" }
 17 = { name = "claim finished construction", progress = 100 }
 18 = { name = "start clearing obstacle (tree/stump/rock)", progress = 100, note = "Tested obstacles clear immediately; tool consumption persists. Pond/lake untested" }
-19 = { name = "instant-clear obstacle (diamonds)", progress = 65, note = "Clearing is immediate in live tests; reported diamond spending bought missing clearing items. This does not independently validate command 19 timer pricing; below-level-3 path untested" }
+19 = { name = "instant-clear obstacle (diamonds)", status = "na", note = "Clearing is immediate in Hay Day 1.43.150, presumbly command 19 is left over from previous builds" }
 20 = { name = "collect cleared obstacle", progress = 100, note = "Obstacle removal and XP persist across reconnect; rock yielded 3 XP. Pond/lake untested" }
 21 = { name = "select animal in habitat (UI)", progress = 100 }
 22 = { name = "Harvest follow-up", progress = 100 }
@@ -106,7 +106,7 @@
 94 = { name = "Offer manager action", progress = 0 }
 95 = { name = "Mark Facebook ad clicked", progress = 80, note = "Saved as an avatar stat" }
 96 = { name = "Instant-complete mastery", progress = 0 }
-97 = { name = "Buy tool offer", progress = 0 }
+97 = { name = "Buy tool offer", progress = 0, note = "Offer shows up in the newspaper and command 97 is sent if the player buys it. Command not replayed. }
 98 = { name = "Balloon reward action", progress = 0 }
 99 = { name = "Balloon reward action", progress = 0 }
 100 = { name = "Buy coin pack", progress = 5, note = "Recognized; amount unresolved" }
