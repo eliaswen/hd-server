@@ -31,7 +31,7 @@ Percentages estimate replay implementation; ➖ means never sent (excluded). Res
 | 8 | Buy extra field or crop seed | ![100%](percent/100.svg) | High | Sugarcane and carrot seed purchases live-confirmed across reconnect |
 | 9 | Feed animal | ![100%](percent/100.svg) | High | |
 | 10 | Start production | ![100%](percent/100.svg) | High | |
-| 11 | Upgrade a building | ![20%](percent/20.svg) | Medium | Barn/silo upgrades revert after reconnect; reported XP loss when adding upgrade items needs investigation |
+| 11 | Upgrade a building | ![45%](percent/45.svg) | Medium | Barn/silo/tackle-box rank and max(1, rank) tool cost follow the client (static analysis); not yet live-tested. Upgrade-bit setter and diamond tool-purchase path unresolved; service-building save keys unknown |
 | 12 | instant-complete production slot and collect | ![100%](percent/100.svg) | High | |
 | 13 | collect finished product | ![100%](percent/100.svg) | High | |
 | 14 | collect animal good | ![100%](percent/100.svg) | High | |

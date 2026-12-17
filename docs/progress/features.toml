@@ -191,8 +191,8 @@ note = "Ordinary item capacity checks exist; complete special-item storage parit
 
 [[section.feature]]
 name = "Barn and silo upgrades"
-progress = 5
-note = "Upgrade replay exists, but live upgrades revert after reconnect; upgrade accounting needs investigation."
+progress = 35
+note = "Rank (missing = 1) and per-rank tool cost now follow the client; the off-by-one that reverted upgrades after reconnect is fixed but not live-tested. Buying missing tools with diamonds may set upgrade bits the server does not model."
 
 [[section.feature]]
 name = "Service-building upgrades"

@@ -8,14 +8,22 @@ Circular indicators show each item's estimated implementation percentage, colore
 
 ## Overview
 
+<<<<<<< HEAD
 [![Overall progress: 23% (features 33%, turn commands 16%, messages 11%)](progress/overall.svg)](progress.md)
+=======
+[![Overall progress: 24% (features 33%, turn commands 16%, messages 11%)](progress/overall.svg)](progress.md)
+>>>>>>> 0569965 (docs(progress): update building upgrade progress)
 
 | Area | Progress | | ✅ | 🟡 | ❌ |
 | --- | --- | ---: | :---: | :---: | :---: |
 | [Connection and accounts](progress.md#connection-and-accounts) | 🟩🟩🟩🟨⬜⬜⬜⬜⬜⬜ | **39%** | 3 | 2 | 5 |
 | [Progression and economy](progress.md#progression-and-economy) | 🟨🟨🟨⬜⬜⬜⬜⬜⬜⬜ | **31%** | 0 | 8 | 1 |
 | [Crops and animals](progress.md#crops-and-animals) | 🟩🟩🟩🟩🟩🟨⬜⬜⬜⬜ | **57%** | 4 | 4 | 1 |
+<<<<<<< HEAD
 | [Production and storage](progress.md#production-and-storage) | 🟩🟩🟩🟨⬜⬜⬜⬜⬜⬜ | **36%** | 2 | 3 | 3 |
+=======
+| [Production and storage](progress.md#production-and-storage) | 🟩🟩🟨🟨⬜⬜⬜⬜⬜⬜ | **40%** | 2 | 3 | 3 |
+>>>>>>> 0569965 (docs(progress): update building upgrade progress)
 | [Mining and gathering](progress.md#mining-and-gathering) | 🟨⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **10%** | 0 | 2 | 1 |
 | [Farm building and customization](progress.md#farm-building-and-customization) | 🟩🟩🟩🟩🟨🟨⬜⬜⬜⬜ | **62%** | 4 | 3 | 2 |
 | [Helpers and building customization](progress.md#helpers-and-building-customization) | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **0%** | 0 | 0 | 3 |
@@ -93,7 +101,11 @@ Research: the effect of **46** command types is known with high certainty and **
 | Extra production queue slots | ![0%](progress/percent/0.svg) | Slot purchases do not persist. |
 | Production mastery and bonuses | ![0%](progress/percent/0.svg) | Mastery progression and its bonuses are not modeled. |
 | Barn and silo capacity | ![75%](progress/percent/75.svg) | Ordinary item capacity checks exist; complete special-item storage parity is unresolved. |
+<<<<<<< HEAD
 | Barn and silo upgrades | ![5%](progress/percent/5.svg) | Upgrade replay exists, but live upgrades revert after reconnect; upgrade accounting needs investigation. |
+=======
+| Barn and silo upgrades | ![35%](progress/percent/35.svg) | Rank (missing = 1) and per-rank tool cost now follow the client; the off-by-one that reverted upgrades after reconnect is fixed but not live-tested. Buying missing tools with diamonds may set upgrade bits the server does not model. |
+>>>>>>> 0569965 (docs(progress): update building upgrade progress)
 | Service-building upgrades | ![10%](progress/percent/10.svg) | Upgrade counters are recorded in replay metadata; client state and effective service bonuses are unresolved. |
 | Fishing tackle production and storage | ![0%](progress/percent/0.svg) | Bait/net maker queues, lure/net recipes, tackle capacity and upgrades lack a complete persistent gameplay loop. |
 
