@@ -70,8 +70,13 @@ title = "Progression and economy"
 
 [[section.feature]]
 name = "XP, levels and unlocks"
-progress = 15
-note = "Level transitions and unlocks persist; XP sources still require considerable work"
+progress = 95
+note = "The basic XP system is most likely completely implemented. Some behavior might still be unknown."
+
+[[section.feature]]
+name = "XP rewards"
+progress = 20
+note = "Most important XP sources are credited; many production, obstacle and animal XP sources remain incomplete."
 
 [[section.feature]]
 name = "Coins and diamonds"
