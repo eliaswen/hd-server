@@ -315,11 +315,41 @@ jobs:
           work="$RUNNER_TEMP/ai-summary"
           mkdir -p "$work"
 
-          # Subjects and bodies, without trailers, capped to fit a small context.
-          git log --reverse --pretty=tformat:'- %s%n%b' "$RELEASE_RANGE" \
-            | grep -viE '^(co-authored-by|signed-off-by):' \
-            | grep -v '^[[:space:]]*$' \
-            | head -c 24000 > "$work/commits.txt"
+          # One block per commit that can matter to players: subject, body
+          # without trailers, and a file stat (docs and tests left out) so a
+          # commit with a bare subject still shows what it touched. Commits
+          # that only change docs, CI, chores, tests and the like are dropped.
+          # Whole blocks are added until the budget is reached, which keeps
+          # the prompt to about 12K tokens (paths and stats run near 3 bytes
+          # a token), leaving max_tokens of room in a 32K context.
+          skip='^(docs|ci|chore|test|style|build|refactor)(\(.*\))?!?:|^Release [0-9]'
+          budget=36000
+          omitted=0
+          : > "$work/commits.txt"
+          while IFS=$'\t' read -r sha subject; do
+            [[ "$subject" =~ $skip ]] && continue
+            {
+              git show -s --format='### %s%n%b' "$sha" \
+                | grep -viE '^(co-authored-by|signed-off-by):' \
+                | grep -v '^[[:space:]]*$' || true
+              git show --format= --stat=100 --stat-graph-width=20 --stat-count=15 "$sha" \
+                -- . ':(exclude)docs' ':(exclude)tests'
+              echo
+            } > "$work/block.txt"
+            size=$(( $(wc -c < "$work/commits.txt") + $(wc -c < "$work/block.txt") ))
+            if (( size > budget )); then
+              omitted=$((omitted + 1))
+              continue
+            fi
+            cat "$work/block.txt" >> "$work/commits.txt"
+          done < <(git log --reverse --no-merges --pretty=tformat:'%H%x09%s' "$RELEASE_RANGE")
+          if [[ ! -s "$work/commits.txt" ]]; then
+            echo "(Every commit only changes docs, CI, tests or other internals.)" > "$work/commits.txt"
+          fi
+          if (( omitted > 0 )); then
+            echo "::warning::${omitted} commits did not fit the summary budget and were left out of the prompt."
+          fi
+          echo "Prompt input: $(wc -c < "$work/commits.txt") bytes"
 
           jq -n \
             --arg model "$AI_MODEL" \
@@ -327,11 +357,11 @@ jobs:
             --rawfile commits "$work/commits.txt" \
             '{
               model: $model,
-              max_tokens: 32768,
+              max_tokens: 20480,
               messages: [
                 {
                   role: "system",
-                  content: "You write release notes for hd-server, a custom server for a farming game. Summarize the commits you are given as 3 to 8 Markdown bullet points for the people who play on the server. Describe what changes in the game for them: what now works, what now persists after reconnecting, what costs or rewards are now right, and which bugs they will no longer hit. Write in game terms, not code terms: say \"Barn and silo upgrades now stay after you reconnect\", not \"fixed rank off-by-one in command 11\". Leave out command numbers, function names, refactors, tests, docs, CI, packaging, logging and other internal changes that a player would not notice. Group related commits and lead with the changes players will notice most. Describe only changes that appear in the commits. If no commit changes anything for players, output one bullet saying the release has no gameplay changes. Output only the bullet points: no heading, no introduction, no closing remark."
+                  content: "You write release notes for hd-server, a custom server for a farming game. Each commit comes as a heading with its subject, then its message body if any, then the files it changed. Summarize the commits you are given as 3 to 8 Markdown bullet points for the people who play on the server. Describe what changes in the game for them: what now works, what now persists after reconnecting, what costs or rewards are now right, and which bugs they will no longer hit. Write in game terms, not code terms: say \"Barn and silo upgrades now stay after you reconnect\", not \"fixed rank off-by-one in command 11\". Leave out command numbers, function names, refactors, tests, docs, CI, packaging, logging and other internal changes that a player would not notice. Group related commits and lead with the changes players will notice most. Describe only changes that appear in the commits. If no commit changes anything for players, output one bullet saying the release has no gameplay changes. Output only the bullet points: no heading, no introduction, no closing remark."
                 },
                 {
                   role: "user",
@@ -351,6 +381,12 @@ jobs:
           # Drop any <think> block a reasoning model left in the content.
           jq -r '.choices[0].message.content // empty' "$work/response.json" \
             | perl -0pe 's/<think>.*?<\/think>\s*//s' > "$work/summary.md"
+
+          # Ollama silently drops the start of a prompt longer than its context,
+          # so log the counts: prompt tokens near the context size mean the
+          # system prompt was likely cut.
+          jq -r '"Tokens: prompt \(.usage.prompt_tokens // "?"), completion \(.usage.completion_tokens // "?")"' \
+            "$work/response.json"
 
           finish="$(jq -r '.choices[0].finish_reason // "unknown"' "$work/response.json")"
           if [[ "$finish" != "stop" ]]; then
