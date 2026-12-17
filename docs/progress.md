@@ -29,7 +29,7 @@ Circular indicators show each item's estimated implementation percentage, colore
 | [Deployment and operations](progress.md#deployment-and-operations) | 🟩🟩🟩🟨🟨⬜⬜⬜⬜⬜ | **45%** | 4 | 8 | 4 |
 | **[All features](progress.md)** | 🟩🟩🟨🟨⬜⬜⬜⬜⬜⬜ | **36%** | 22 | 61 | 43 |
 | **[Turn commands](progress/commands.md)** (292 types) | 🟩🟨⬜⬜⬜⬜⬜⬜⬜⬜ | **17%** | 27 | 50 | 215 |
-| **[Messages](progress/messages.md)** (235 types) | 🟩⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **11%** | 24 | 7 | 204 |
+| **[Messages](progress/messages.md)** (233 types) | 🟩⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **11%** | 24 | 7 | 202 |
 
 ✅ 100% · 🟡 1–99% · ❌ 0% · ➖ not applicable (excluded). Every item has an editable percentage. Bars show credited completion: 🟩 completed items · 🟨 work on partial items · ⬜ remaining work.
 
@@ -39,7 +39,7 @@ Overall weighting: features 50, turn commands 30, messages 20. Each part uses th
 
 Statuses describe implementation, not a live-test pass rate or release certification. Percentages are approximate implementation estimates: small values can represent scaffolding, while high values indicate mostly implemented behavior with remaining gaps. Notes identify verification limits. Changing checklist scope can change the percentage without changing the server.
 
-Research: the effect of **48** command types is known with high certainty and **95** with medium certainty; **81** of 236 message types are named.
+Research: the effect of **48** command types is known with high certainty and **95** with medium certainty; **82** of 236 message types are named.
 
 ## Connection and accounts
 

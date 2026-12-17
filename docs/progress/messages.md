@@ -7,14 +7,14 @@ and research notes are in [messages](../technical/messages.md).
 
 Percentages estimate server support; ➖ means not needed (excluded). A builder alone has lower progress than a complete request/reply flow.
 
-🟩🟩⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ **11%** of 235 message types (✅ 24 · 🟡 7 · ❌ 204 · ➖ 1)
+🟩🟩⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ **11%** of 233 message types (✅ 24 · 🟡 7 · ❌ 202 · ➖ 3)
 
 ## By direction
 
 | Direction | Progress | | ✅ | 🟡 | ❌ |
 | --- | --- | ---: | :---: | :---: | :---: |
 | Connection layer | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **0%** | 0 | 0 | 1 |
-| C→S | 🟩⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **14%** | 16 | 0 | 100 |
+| C→S | 🟩⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **14%** | 16 | 0 | 98 |
 | S→C | 🟩⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **9%** | 8 | 7 | 103 |
 
 ## All messages
@@ -22,12 +22,12 @@ Percentages estimate server support; ➖ means not needed (excluded). A builder 
 | Type | Name | Direction | Progress | Notes |
 | ---: | --- | --- | :---: | --- |
 | 10066 | RemoveFollower | C→S | ![0%](percent/0.svg) | |
-| 10067 | — | C→S | ![0%](percent/0.svg) | |
+| 10067 | — | C→S | ➖ | Never sent: ctor only called by the message factory; empty body |
 | 10099 | DecryptFailure | C→S | ![100%](percent/100.svg) | |
 | 10101 | Login | C→S | ![100%](percent/100.svg) | |
-| 10102 | — | C→S | ![0%](percent/0.svg) | |
+| 10102 | — | C→S | ➖ | No sender found: ctors have no direct callers, no factory arm |
 | 10108 | — | C→S | ![0%](percent/0.svg) | |
-| 10141 | — | C→S | ![0%](percent/0.svg) | |
+| 10141 | ReserveDerbyTask | C→S | ![0%](percent/0.svg) | |
 | 10166 | — | C→S | ![0%](percent/0.svg) | |
 | 10213 | Unknown10213 | C→S | ![0%](percent/0.svg) | |
 | 10219 | ClientInfo | C→S | ![0%](percent/0.svg) | |

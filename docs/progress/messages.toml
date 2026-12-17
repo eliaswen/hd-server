@@ -11,12 +11,12 @@
 # Regenerate: python3 tools/update_progress.py
 
 10066 = { name = "RemoveFollower", progress = 0 }
-10067 = { name = "—", progress = 0 }
+10067 = { name = "—", status = "na", note = "Never sent: ctor only called by the message factory; empty body" }
 10099 = { name = "DecryptFailure", progress = 100 }
 10101 = { name = "Login", progress = 100 }
-10102 = { name = "—", progress = 0 }
+10102 = { name = "—", status = "na", note = "No sender found: ctors have no direct callers, no factory arm" }
 10108 = { name = "—", progress = 0 }
-10141 = { name = "—", progress = 0 }
+10141 = { name = "ReserveDerbyTask", progress = 0 }
 10166 = { name = "—", progress = 0 }
 10213 = { name = "Unknown10213", progress = 0 }
 10219 = { name = "ClientInfo", progress = 0 }
