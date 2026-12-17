@@ -31,7 +31,7 @@ Percentages estimate replay implementation; ➖ means never sent (excluded). Res
 | 8 | Buy extra field or crop seed | ![100%](percent/100.svg) | High | Sugarcane and carrot seed purchases live-confirmed across reconnect |
 | 9 | Feed animal | ![100%](percent/100.svg) | High | |
 | 10 | Start production | ![100%](percent/100.svg) | High | |
-| 11 | Upgrade a building | ![50%](percent/50.svg) | Medium | Barn/silo/tackle-box rank and max(1, rank) tool cost follow the client (static analysis); not yet live-tested. Upgrade bits from buying missing tools are honored; bits from purchase offers (229) not modeled; service-building save keys unknown |
+| 11 | Upgrade a building | ![75%](percent/75.svg) | Medium | Barn/silo upgrades work, with proper diamond purchase logic. Building queue upgrades and other upgrades are not yet implemented. |
 | 12 | instant-complete production slot and collect | ![100%](percent/100.svg) | High | |
 | 13 | collect finished product | ![100%](percent/100.svg) | High | |
 | 14 | collect animal good | ![100%](percent/100.svg) | High | |
@@ -279,7 +279,7 @@ Percentages estimate replay implementation; ➖ means never sent (excluded). Res
 | 256 | Town object replacement action (likely) | ![0%](percent/0.svg) | Low | |
 | 257 | — | ![0%](percent/0.svg) | Low | |
 | 258 | — | ![0%](percent/0.svg) | Low | |
-| 259 | — | ![0%](percent/0.svg) | Low | |
+| 259 | Ask for help in order board | ![0%](percent/0.svg) | Low | Triggered when a player requests help in the order board. Not server implemented. |
 | 260 | — | ![0%](percent/0.svg) | Low | |
 | 261 | — | ![0%](percent/0.svg) | Low | |
 | 262 | — | ![0%](percent/0.svg) | Low | |
