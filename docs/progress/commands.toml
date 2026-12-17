@@ -36,9 +36,9 @@
 24 = { name = "Instant-complete crop (diamond speed-up)", progress = 100 }
 25 = { name = "Paint building part", progress = 100 }
 26 = { name = "order board action (take / complete order)", progress = 0 }
-27 = { name = "Trash truck order", progress = 80 }
+27 = { name = "Trash truck order", progress = 100 }
 28 = { name = "Complete truck order", progress = 85, note = "Standard-farm travel implemented at 30 Hz with offline catch-up and native return-leg restart on reconnect. Other path lengths and special payout modifiers remain unmodelled" }
-29 = { name = "skip order trash wait (diamonds)", progress = 80 }
+29 = { name = "skip order trash wait (diamonds)", progress = 100 }
 30 = { name = "expand roadside shop (new stand)", progress = 35, note = "One crate purchase appears to unlock five" }
 31 = { name = "collect roadside sale", progress = 40 }
 32 = { name = "put item in roadside stand", progress = 25, note = "Listings disappear after reconnect; silo item-source flag unresolved" }
