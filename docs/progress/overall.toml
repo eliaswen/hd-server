@@ -1,12 +1,9 @@
-# How the three status files combine into the overall progress bar.
-#
-# Each weight is the share of the overall bar given to that file's own
-# percentage; they do not need to add up to 100. Features weigh the most
-# because they describe what a player can do; turn commands and messages
-# measure protocol coverage, part of which the game never needs.
-# CI regenerates the pages when this file changes on master (see
-# .github/workflows/progress.yml). To preview locally, run:
-# python3 tools/update_progress.py
+# Stable-release progress combines gameplay/server features, command replay and
+# message support. Each part is the mean of its applicable item percentages.
+# These relative weights preserve the existing 50/30/20 balance: features have
+# the largest share, while command and message implementation remain substantial.
+# Edit item progress = 0..100 in the corresponding TOML files.
+# Regenerate: python3 tools/update_progress.py
 
 [weights]
 features = 50

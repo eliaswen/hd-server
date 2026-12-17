@@ -139,7 +139,7 @@ All account data lives under the directory of `--accounts-file` (default
 - New farms replay commands automatically. Older farms need
   `replay_commands = true`.
 - Replay is partial. When a command's effect is not understood, the server
-  logs a warning and continues. See [progress](progress.md#gameplay-commands).
+  logs a warning and continues. See [progress](progress.md).
 - Greg's AI farm, shown when visiting Greg, is read from
   `resources/home-greg.json`. Without that file, Greg visits are disabled.
 

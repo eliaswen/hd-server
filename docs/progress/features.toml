@@ -1,455 +1,683 @@
-# Feature status, shown in README.md and docs/progress.md.
-#
-# status: "done" (works), "partial", "missing" (not implemented) or "na"
-# (not applicable, left out of the totals). A partial feature counts as half.
-# CI regenerates the pages when this file changes on master (see
-# .github/workflows/progress.yml). To preview locally, run:
-# python3 tools/update_progress.py
-
-
-[[section]]
-title = "Connection and login"
-
-[[section.feature]]
-name = "HTTP bootstrap (`GET /env_settings`)"
-status = "done"
-note = "Static or file-backed JSON, proxy-form requests accepted"
-
-[[section.feature]]
-name = "Maintenance / update status in bootstrap"
-status = "done"
-note = "Set through `--env-settings`"
-
-[[section.feature]]
-name = "ClientHello / ServerHello"
-status = "done"
-note = "Client version is checked; the asset fingerprint is logged"
-
-[[section.feature]]
-name = "Encrypted login (X25519 + secretbox)"
-status = "done"
-note = "Server key generated on first start"
-
-[[section.feature]]
-name = "LoginOk"
-status = "done"
-note = "Default \"trimmed\" ending; other endings are research options"
-
-[[section.feature]]
-name = "Session encryption in both directions"
-status = "done"
-
-[[section.feature]]
-name = "Decrypt-failure reports from the client (10099)"
-status = "done"
-note = "Logged as an error, no action taken (the client does not expect an answer)"
-
-[[section.feature]]
-name = "Idle connection timeout"
-status = "done"
-note = "`idle_secs`, default 900 s"
-
-[[section.feature]]
-name = "Status notices (20103)"
-status = "missing"
-note = "Kind 9 custom text live-confirmed: Connection failed dialog, then return to login menu; repeats after Play without Supercell ID. Never sent automatically"
-
-[[section.feature]]
-name = "Maintenance warning (20415), chat silence (22220)"
-status = "missing"
-note = "`maintenance:SECONDS` and `chat-silence` message specs; never sent automatically"
-
-[[section.feature]]
-name = "x86 client"
-status = "done"
-
-[[section.feature]]
-name = "arm64-v8a client"
-status = "done"
-
-[[section.feature]]
-name = "armeabi-v7a client"
-status = "missing"
-note = "No support planned for now, I don't have the hardware to test it + APK patching requires considerable work."
+# Stable-release feature checklist for Hay Day 1.43.150 (build 1598).
+# Includes gameplay implementation and server/library/operational functionality.
+# Set progress to any whole number 0..100: 0 = absent, 1..99 = partial,
+# 100 = implemented for the stated scope. Values are approximate, not measured
+# parity or test pass rates. Notes explain known gaps and verification limits.
+# Low values can credit scaffolding without claiming a usable end-to-end feature.
+# Use status = "na" without progress only for items outside release scope.
+# Each applicable row has equal weight within the feature score; categories group
+# rows without adding weight. Commands and messages contribute separately using
+# overall.toml. Do not duplicate level-by-level test summaries as features.
+# External commercial billing/platform binding is outside this checklist.
+# Coverage audit and completion rules: docs/progress/scope.md
+# Regenerate: python3 tools/update_progress.py
 
 [[section]]
-title = "Accounts and farm"
+title = "Connection and accounts"
 
 [[section.feature]]
-name = "Account creation and reconnect"
-status = "done"
-note = "Any presented ID and token are adopted (no authentication)"
+name = "Bootstrap and encrypted game sessions"
+progress = 100
+note = "Bootstrap, version check, key exchange, login and bidirectional encryption work for the supported client."
 
 [[section.feature]]
-name = "Persistent per-account farm"
-status = "done"
-note = "`data/<id>/home.json`, atomic writes"
+name = "Account creation and farm reconnect"
+progress = 100
+note = "New IDs receive a starter farm; saved farms load on reconnect and return from visits."
 
 [[section.feature]]
-name = "Starter farm for new accounts"
-status = "done"
-note = "Generated from `resources/`"
+name = "Account authentication and ownership"
+progress = 0
+note = "Presented IDs and tokens are adopted without validating ownership."
 
 [[section.feature]]
-name = "Own farm loading (26017)"
-status = "done"
-note = "Sent after PostLoginReady, default 7 s delay, can be safely be reduced (tested down to 100ms)"
+name = "Account recovery and device linking"
+progress = 0
+note = "No supported way to recover or link the same account on another device."
 
 [[section.feature]]
-name = "Turn capture (11292)"
-status = "done"
-note = "Every turn kept in `turns.jsonl`"
+name = "Concurrent sessions for one farm"
+progress = 0
+note = "No enforced session replacement or another-device disconnect flow."
 
 [[section.feature]]
-name = "Turn acknowledgement (14102)"
-status = "missing"
-note = "Not needed by the client so far"
+name = "Farm naming"
+progress = 100
+note = "Names persist and receive a server response; invalid-name rejection is unverified."
 
 [[section.feature]]
-name = "Command replay into the saved farm"
-status = "partial"
-note = "About 80 of 304 command types, see below"
+name = "Tutorial progression"
+progress = 80
+note = "The introductory tutorial is reported playable; general tutorial-row start/completion replay remains incomplete."
 
 [[section.feature]]
-name = "XP and levels"
-status = "partial"
-note = "XP is granted and sent back to the client, levels up work as expected in most cases. Many XP sources are still missing, however. This remains one of the larger gaps in parity with the original game."
+name = "Player settings and notification preferences"
+progress = 10
+note = "Some settings bits are recorded; a complete saved player-preference and notification subscription flow is absent."
 
 [[section.feature]]
-name = "Tutorial state"
-status = "done"
-note = "The entire tutorial plays out as expected."
+name = "Push notification delivery"
+progress = 0
+note = "Client token registration is ignored; subscriptions, opt-out, notification scheduling and provider delivery are not implemented."
+
+[[section.feature]]
+name = "Account deletion and data lifecycle"
+progress = 0
+note = "No supported account deletion, credential revocation or associated-data cleanup workflow."
+
+[[section]]
+title = "Progression and economy"
+
+[[section.feature]]
+name = "XP, levels and unlocks"
+progress = 15
+note = "Level transitions and unlocks persist; XP sources still require considerable work"
 
 [[section.feature]]
 name = "Coins and diamonds"
-status = "partial"
-note = "Coins, diamonds and balances are tracked and sent back to the client. Some purchases are not implemented, so the balance may be incorrect after reconnect. This remains one of the larger gaps in parity with the original game."
+progress = 35
+note = "Supported actions update saved balances; many incomplete purchase and reward paths can still diverge from the client."
 
 [[section.feature]]
-name = "Offline progress"
-status = "partial"
-note = "Timers advance on load for crops, construction, production queues, animals and trade orders (`elapsed_home`, 66 ms ticks); see [farm objects](technical/farm-objects.md#crop-fields-growth-timer) for crops. Visitors are rebuilt by approximate catch-up, see [visitors](technical/visitors.md)"
-
-[[section.feature]]
-name = "Farm migration between server versions"
-status = "na"
-note = "There are no stable versions or save formats, this is not applicable yet. Migration will be implemented as the server matures."
-
-[[section.feature]]
-name = "Multi-device support"
-status = "missing"
-note = "No way at the moment to authenticate multiple devices for the same account"
-
-[[section.feature]]
-name = "Disconnect message (\"another device is connecting\") (25892)"
-status = "missing"
-note = "Builder exists; never sent automatically. Unlikely to be implemented soon due to the difficulty of having multi device support for one farm"
-
-[[section.feature]]
-name = "Farm name (11489, 21608)"
-status = "done"
-note = "Naming live-confirmed by the user from prior testing. Names are saved and answered with 21608; invalid-name rejection was not tested"
-
-[[section]]
-title = "Gameplay commands"
-label = "Area"
-intro = """
-The client sends gameplay as commands inside turns. The server decodes every
-command type it has a schema for, and replays the ones listed here into the
-saved farm. Unsupported commands are logged with a warning and skipped."""
-
-[[section.feature]]
-name = "Crops (plant, grow, speed up, harvest)"
-status = "done"
-commands = "1, 2, 24"
-note = "Growth timer simulated and live-verified in sync across reconnects; speed-up costs diamonds matching the client. Field booster duration modifier not modelled"
-
-[[section.feature]]
-name = "Buying and placing objects"
-status = "done"
-commands = "4, 5"
-note = "Popcorn placement and panda statue purchase (90 diamonds) live-tested. Returning the statue to inventory fails: it remains placed and no stored item appears; other newly unlocked decorations untested. This is unlikely to be related to commands 4 and 5, however, and completion is therefore marked done"
-
-[[section.feature]]
-name = "Moving objects"
-status = "done"
-commands = "3"
-
-[[section.feature]]
-name = "Animals (feed, collect, speed up)"
-status = "done"
-commands = "9, 14, 15"
-
-[[section.feature]]
-name = "Production buildings"
-status = "partial"
-commands = "10, 12, 13"
-note = "Popcorn placement, production, queues and collection with barn space live-confirmed. Collection is correctly refused when the server sees a full barn. Extra queue-slot purchases fail across buildings; extended queue status is not saved"
-
-[[section.feature]]
-name = "Construction (speed up, claim)"
-status = "done"
-commands = "16, 17"
-note = "Construction acceleration now deducts the target building’s proportional InstantComplete diamond cost, with the free rule below level 3."
-
-[[section.feature]]
-name = "Storage and building upgrades"
-status = "partial"
-commands = "11"
-note = "Barn and silo upgrades do not persist and revert after reconnect. User also reports XP being consumed when upgrade items are added; exact accounting needs investigation. Service-building bonuses remain unverified"
-
-[[section.feature]]
-name = "Field boosters, extra fields"
-status = "partial"
-commands = "7, 8"
-note = "Extra fields work. Planting-palette sugarcane and carrot purchases live-confirmed: quantities and balances match after reconnect. Other crops have replay/save-load coverage; field booster timer effects remain incomplete"
-
-[[section.feature]]
-name = "Land expansion"
-status = "missing"
-commands = "90"
-note = "No server side implementation yet."
-
-[[section.feature]]
-name = "Painting buildings"
-status = "done"
-commands = "25"
-
-[[section.feature]]
-name = "Trees and bushes"
-status = "partial"
-commands = "59–63"
-note = "Removing a dead tree spends the tool when it starts (60) and grants its XP when it finishes (61); speed-up and fruit picking work. Trees never die on the server, and the regrow after the last fruit is not modelled. Revive (63) only counts the event; its cost and XP are unknown"
-
-[[section.feature]]
-name = "Rocks and forest obstacles"
-status = "partial"
-commands = "18–20"
-note = "Rock and other tested obstacles clear immediately; tools, XP and diamond purchases for missing clearing items match after reconnect. Rock awarded 3 XP and consumed one dynamite. Pond/lake was not tested; below-level-3 scenario was skipped"
-
-[[section.feature]]
-name = "Random drops"
-status = "partial"
-note = "Level-up goods are granted. Obstacle, animal and production bonus drops have pending-drop accounting, but were not live-tested in this report. Crop/fruit-tree drops and threshold rewards are not modeled. Mystery-box rewards are now available, not yet live tested. Mine and collectible rewards are not rolled"
-
-[[section.feature]]
-name = "Basic truck order features (deliver, collect, reconnect)"
-status = "partial"
-commands = "27, 28, 29, 33, 41"
-note = "Pending payout reconnect/collection, automatic collection on the next delivery, and trash/diamond replacement live-tested in Waydroid. Truck travel uses measured standard-farm durations (441 outbound + 576 return ticks at 30 Hz), with offline catch-up; active reconnects restart the return leg as in the native loader. Live verification of travel replay pending; other layouts may have different path lengths."
-
-[[section.feature]]
-name = "Truck order bonuses"
-status = "missing"
-commands = "26?"
-note = "Special payout modifiers are not modeled; command 26 effect unresolved"
-
-[[section.feature]]
-name = "Visitors"
-status = "partial"
-commands = "40 and related"
-note = "Generated deals can differ from displayed goods and payout; prior mismatch remains unresolved. Latest visitor scenario was not exercised because no visitor was immediately available. Tutorial visitors priced exactly; see [visitors](technical/visitors.md)"
-
-[[section.feature]]
-name = "Roadside shop"
-status = "partial"
-commands = "30, 31, 32, 36, 37, 52"
-note = "Buying one crate appears to unlock five; listings do not persist. Greg shop shows one wheat per crate, six unlocked crates and Unlocks at level 1. Silo item-source flag remains unresolved; AI purchases (47) not applied"
+name = "Level-up rewards"
+progress = 75
+note = "Level-up goods are granted; acknowledgement and reward parity remain incomplete."
 
 [[section.feature]]
 name = "Buying missing goods with diamonds"
-status = "partial"
-commands = "39"
-note = "Corn purchases and ingredient purchases during butter/pancake production live-tested; resulting XP and diamond balance survive reconnect. Pricing uses OrderValue, else DiamondPrice, at least 1; special delivery contexts not modeled"
+progress = 80
+note = "Crop seed and ordinary production ingredient purchases persist; special delivery contexts are incomplete."
 
 [[section.feature]]
-name = "Mystery boxes"
-status = "partial"
-commands = "44, 45, 46, 48"
-note = "Mystery box opening and reward collection work; locked state and position not computed nor saved, that is likely to remain the case as world RNG remains very difficult to reproduce."
+name = "Achievements and farm score"
+progress = 20
+note = "Base rewards are applied; objectives, tiers, completion display and house appearance remain incomplete."
 
 [[section.feature]]
-name = "Flipping objects"
-status = "done"
-commands = "53"
-note = "Most likely works for all objects, although only a handful have been tested; marked done for now"
+name = "Random tools and bonus drops"
+progress = 30
+note = "Some obstacle, animal and production drop accounting exists; crop/fruit drops, threshold rewards and shared RNG parity are incomplete."
 
 [[section.feature]]
-name = "Mine"
-status = "missing"
-commands = "64"
-note = "Consumes a tool; ore yields are not applied (they come from the client's shared RNG)"
+name = "Vouchers, boosters and puzzle rewards"
+progress = 20
+note = "Ordinary voucher rewards can be granted; booster/puzzle rewards are retained only in metadata because their client storage format is unresolved."
 
 [[section.feature]]
-name = "Tom (hire, offers)"
-status = "missing"
-commands = "68–74"
-note = "Actions recorded; prices, timing and collected goods unresolved"
+name = "Threshold rewards and reward limits"
+progress = 0
+note = "Level-up threshold reward sets and per-source eligibility/claim limits need complete accounting; ordinary level-up rewards are tracked separately."
 
 [[section.feature]]
-name = "Train"
-status = "missing"
-commands = "90"
+name = "In-game offers and resource packages"
+progress = 5
+note = "Coin package actions are recognized but not applied. Tool offers, timed offers and resource package entitlement/pricing are incomplete; external payment processing is excluded."
+
+[[section]]
+title = "Crops and animals"
 
 [[section.feature]]
-name = "Generic flags"
-status = "missing"
-commands = "49, 67, 92, 95, 101, 131"
-note = "App rating, login reward, ad and leaderboard flags"
+name = "Crop planting, growth and harvest"
+progress = 100
+note = "Ordinary growth and harvest persist across reconnect; field booster effects are tracked separately."
+
+[[section.feature]]
+name = "Crop acceleration"
+progress = 100
+note = "Diamond speed-up and resulting growth state were verified across reconnect."
+
+[[section.feature]]
+name = "Extra fields and seed purchases"
+progress = 100
+note = "Extra fields and planting-palette seed purchases persist."
+
+[[section.feature]]
+name = "Boosters and duration modifiers"
+progress = 10
+note = "Field boosters can be consumed, but their timer effects and a complete booster activation/storage flow are not implemented."
+
+[[section.feature]]
+name = "Fruit trees and bushes"
+progress = 55
+note = "Picking, clearing and speed-up have replay support; exhaustion, regrowth and revive accounting are incomplete."
+
+[[section.feature]]
+name = "Farm animal feeding and collection"
+progress = 100
+note = "Feeding, production timers, collection and diamond acceleration are implemented."
+
+[[section.feature]]
+name = "Pets"
+progress = 10
+note = "Feeding can consume food, but habitat ownership/capacity, pet movement/sleep/wake state, collection rewards and persistent pet state are incomplete."
+
+[[section.feature]]
+name = "Sanctuary animals"
+progress = 0
+note = "No complete puzzle collection/unlocks, habitat ownership, feeding/collection, sanctuary events or town-visitor interaction loop."
 
 [[section.feature]]
 name = "Ambient animals"
-status = "partial"
-commands = "50, 54"
-note = "Spawn and removal"
-
-[[section.feature]]
-name = "Achievements"
-status = "partial"
-commands = "51"
-note = "Dream Farm reward triggered after statue placement (about 30 XP and 1 diamond, XP recalled approximately). Completion/farm score are not retained: UI shows score 0 and 0/144; house visual stays unupgraded. Reward persistence and repeat-claim protection not established"
-
-[[section.feature]]
-name = "Boat orders"
-status = "missing"
-commands = "56, 57"
-note = "Crate and streak counters only; crate goods and rewards unavailable"
-
-[[section.feature]]
-name = "Fishing, lobsters, ducks"
-status = "missing"
-note = "Area snapshots can be sent manually for protocol testing"
-
-[[section.feature]]
-name = "Town and town visitors"
-status = "missing"
-
-[[section.feature]]
-name = "Pets, sanctuary"
-status = "missing"
-commands = "86"
-note = "Pet feeding consumes food; pet state not modeled"
-
-[[section.feature]]
-name = "Gifting, in-app purchases"
-status = "missing"
-
-[[section.feature]]
-name = "Layouts"
-status = "missing"
+progress = 35
+note = "Spawn/removal state exists; shared RNG, target flags and movement are incomplete."
 
 [[section]]
-title = "Gameplay progression"
-label = "Level"
-intro = """
-This tables tracks the playability of the game. As the level increases, more features are unlocked, which requires more server support.
-✅ indicates perfect parity with the original game, 🟡 indicates limited parity, support for some features, while leaving others out, or a desynchronization in client/server progress despite replay working, and ❌ indicates that the features of the level aren't implemented at all."""
+title = "Production and storage"
 
 [[section.feature]]
-name = "Level 1 - 4"
-status = "done"
-note = "All tested features appear to work"
+name = "Recipe production and queues"
+progress = 100
+note = "Ordinary ingredient consumption, queued production and collection persist."
 
 [[section.feature]]
-name = "Level 5"
-status = "partial"
-note = "Should play very similarly to the original game. Random tool drops are not modeled."
+name = "Production acceleration"
+progress = 100
+note = "Selected queue entries can be completed and collected for diamonds."
 
 [[section.feature]]
-name = "Level 6"
-status = "partial"
-note = "Cows and dairy work, including butter production. Achievement rewards can trigger, but completion and house appearance do not persist. Visitor offers remain approximate"
+name = "Extra production queue slots"
+progress = 0
+note = "Slot purchases do not persist."
 
 [[section.feature]]
-name = "Level 7"
-status = "partial"
-note = "Crops, milk/feed, production, sugar mill construction catch-up/claim and truck deliveries work across reconnect. Roadside shop initialization/listing and achievement persistence remain incomplete."
+name = "Production mastery and bonuses"
+progress = 0
+note = "Mastery progression and its bonuses are not modeled."
 
 [[section.feature]]
-name = "Level 8"
-status = "partial"
-note = "Level/rewards persist. Popcorn placement, production and collection with barn space work. Construction acceleration misses diamond deduction; queue-slot purchases and barn upgrades fail. Obstacle tool/XP/diamond accounting now live-confirmed except pond/lake"
+name = "Barn and silo capacity"
+progress = 75
+note = "Ordinary item capacity checks exist; complete special-item storage parity is unresolved."
 
 [[section.feature]]
-name = "Level 9"
-status = "partial"
-note = "Carrots and extra fields work. Two butter and two pancakes produced; final 60 XP and 170 diamonds persisted after reconnect, including ingredient purchases. Construction acceleration misses diamond deduction. Panda statue purchased for 90 diamonds; returning it to inventory failed. Event Board reports no events. Other new decorations were not tested"
+name = "Barn and silo upgrades"
+progress = 5
+note = "Upgrade replay exists, but live upgrades revert after reconnect; upgrade accounting needs investigation."
 
 [[section.feature]]
-name = "Level 10+"
-status = "missing"
-note = "Untested. Some features may work."
+name = "Service-building upgrades"
+progress = 10
+note = "Upgrade counters are recorded in replay metadata; client state and effective service bonuses are unresolved."
+
+[[section.feature]]
+name = "Fishing tackle production and storage"
+progress = 0
+note = "Bait/net maker queues, lure/net recipes, tackle capacity and upgrades lack a complete persistent gameplay loop."
 
 [[section]]
-title = "Social and visits"
+title = "Mining and gathering"
 
 [[section.feature]]
-name = "Friend list request (19838)"
-status = "partial"
-note = "Empty list, a JSON file, or development entries"
+name = "Mining tools and ore yields"
+progress = 10
+note = "Mining can consume tools; ore rolls, yield limits, bonus rewards and persistent mine state are incomplete."
 
 [[section.feature]]
-name = "Visiting Greg's AI farm (28383)"
-status = "partial"
-note = "Farm loads and returning home retains progress. Shop shows one wheat per crate, six unlocked crates and Unlocks at level 1; purchases do not work. Needs resources/home-greg.json"
+name = "Smelting and jewelry economy"
+progress = 20
+note = "Generic production supports recipes, but the complete ore-to-bars-to-jewelry loop is blocked by mining and special-order gaps; integration remains unverified."
 
 [[section.feature]]
-name = "Visiting another player's farm (29950)"
-status = "missing"
-note = "Request is decoded; no farm is returned"
-
-[[section.feature]]
-name = "Neighborhoods, chat, derby"
-status = "missing"
-note = "Derby opt-in (211) is saved in replay metadata"
-
-[[section.feature]]
-name = "Push notification registration (19080)"
-status = "missing"
-note = "Ignored"
-
-[[section.feature]]
-name = "Friend ID reports (14690, 17887)"
-status = "partial"
-note = "Decoded and logged"
+name = "Bees, nectar bushes and honeycomb"
+progress = 0
+note = "No complete gatherer habitat, flight/nectar cycle, bush depletion, hive upgrades or honeycomb collection model."
 
 [[section]]
-title = "Custom server specific features"
+title = "Farm building and customization"
 
 [[section.feature]]
-name = "Traffic captures and decrypted transcripts"
-status = "done"
-note = "`dumps/server/`"
+name = "Buying and placing buildings, decorations and animals"
+progress = 100
+note = "Ordinary purchases and placement are implemented; decoration storage is tracked separately."
 
 [[section.feature]]
-name = "Development friends (reset, resources, skip tutorial, skip timers)"
-status = "partial"
-note = "More planned"
+name = "Moving and flipping objects"
+progress = 100
+note = "Position and mirror state persist for tested objects."
+
+[[section.feature]]
+name = "Construction completion and acceleration"
+progress = 100
+note = "Construction timers, claim and proportional diamond costs are implemented; latest pricing correction has local tests, not renewed live verification."
+
+[[section.feature]]
+name = "Building painting"
+progress = 100
+note = "Painting changes are replayed into the farm."
+
+[[section.feature]]
+name = "Storing and restoring decorations"
+progress = 0
+note = "Returning a purchased decoration to inventory fails to persist."
+
+[[section.feature]]
+name = "Obstacle clearing"
+progress = 80
+note = "Works as expected for rocks, trees and swamps."
+
+[[section.feature]]
+name = "Land expansion"
+progress = 40
+note = "Expansion bits and table-driven ordinary/limited tool costs are replayed; full area restrictions, permit entitlement and reconnect behavior remain unverified."
+
+[[section.feature]]
+name = "Farm layouts"
+progress = 0
+note = "Saving, editing and activating alternate layouts are not implemented."
+
+[[section.feature]]
+name = "Placement validation and object limits"
+progress = 40
+note = "Some building/field limits are enforced; collision, footprints, habitat compatibility, area boundaries and all level limits are not fully validated."
+
+[[section]]
+title = "Helpers and building customization"
+
+[[section.feature]]
+name = "Farm helpers"
+progress = 0
+note = "No complete hiring/trial eligibility, helper inventory, animal-care/feed production, limits or offline helper simulation."
+
+[[section.feature]]
+name = "Lumberjack service"
+progress = 0
+note = "No complete eligibility, hiring, payment, tree-selection or clearing workflow."
+
+[[section.feature]]
+name = "Builder visits and customization catalog"
+progress = 0
+note = "No complete builder scheduling, house/truck/shop style purchases, catalog/history or style persistence workflow."
+
+[[section]]
+title = "Orders and trading"
+
+[[section.feature]]
+name = "Truck order generation and replacement"
+progress = 100
+note = "Ordinary orders, trash waits and diamond replacement work; generation matches the client"
+
+[[section.feature]]
+name = "Truck delivery and payout"
+progress = 85
+note = "Ordinary delivery and single collection persist; special payouts and modifiers remain incomplete."
+
+[[section.feature]]
+name = "Truck travel and offline return"
+progress = 75
+note = "Standard-farm travel and catch-up are implemented; live verification and other layout path lengths remain open."
+
+[[section.feature]]
+name = "Farm visitor offers"
+progress = 35
+note = "Tutorial offers are supported; generated goods and payouts can differ from the displayed offer."
+
+[[section.feature]]
+name = "Roadside listings and sales"
+progress = 25
+note = "Listing and sale replay exists; listings fail to persist and silo item sourcing is unresolved."
+
+[[section.feature]]
+name = "Roadside shop expansion and advertising"
+progress = 2
+note = "Feature almost entirely absent. The server recognizes a few commands."
+
+[[section.feature]]
+name = "Buying from Greg's shop"
+progress = 0
+note = "Greg shop state is incorrect and purchases are not applied."
+
+[[section.feature]]
+name = "Player-to-player shop purchases and discovery"
+progress = 0
+note = "No complete newspaper generation/refresh, remote shop visibility, atomic cross-account purchase, sold-state handling or seller payout workflow."
+
+[[section.feature]]
+name = "Boat orders and rewards"
+progress = 10
+note = "Crate and streak counters exist; order generation, loading/expiry, departure/return, help, vouchers, puzzle/special rewards and streak accounting lack a complete playable loop."
+
+[[section.feature]]
+name = "Tom hiring, search and goods delivery"
+progress = 10
+note = "Some actions are recorded; offer pricing, timing and collected goods are unresolved."
+
+[[section]]
+title = "Fishing and town"
+
+[[section.feature]]
+name = "Fishing area unlocks and expansion"
+progress = 0
+note = "Manual area snapshots exist for research; playable area progression is absent."
+
+[[section.feature]]
+name = "Lure fishing and fishing-book rewards"
+progress = 0
+note = "Catch and reward replay is not implemented."
+
+[[section.feature]]
+name = "Net fishing"
+progress = 0
+note = "Starting and collecting nets is not implemented."
+
+[[section.feature]]
+name = "Lobster and duck production"
+progress = 0
+note = "No complete trap, habitat, timer and collection loop."
+
+[[section.feature]]
+name = "Town visitors and service buildings"
+progress = 0
+note = "Arrival/spawning, building capacity and service, collection, reputation/levels, visitor bonuses, town requests and sanctuary interactions lack a complete persistent loop."
+
+[[section.feature]]
+name = "Town trains"
+progress = 0
+note = "Public/personal train capacity, upgrades, timers, pickup/send-away and cross-player visitor transfer are not implemented end to end."
+
+[[section]]
+title = "Social and cooperative play"
+
+[[section.feature]]
+name = "Friends, followers and blocking"
+progress = 20
+note = "Static/development friend lists can be returned; persistent relationship management is absent."
+
+[[section.feature]]
+name = "Visiting Greg's farm"
+progress = 65
+note = "Farm loads and returning home retains progress; AI farm initialization remains incomplete."
+
+[[section.feature]]
+name = "Visiting other players"
+progress = 10
+note = "Visit requests are decoded without returning the player farm."
+
+[[section.feature]]
+name = "Farm help and revives"
+progress = 5
+note = "No complete cross-account help, tree revive or boat-help flow."
+
+[[section.feature]]
+name = "Neighborhood membership and roles"
+progress = 0
+note = "Creation/search, join/invite/leave, member rights, leadership changes, badges and join delays are not implemented."
+
+[[section.feature]]
+name = "Neighborhood chat and requests"
+progress = 0
+note = "Persistent chat/history, neighborhood notifications, item requests, donations, cooldowns and delivery are not implemented."
+
+[[section.feature]]
+name = "Derby"
+progress = 5
+note = "An opt-in flag is recorded; task assignment/trash/expiry, task logs, scoring, league/promotion, bingo/variant rules, thresholds and rewards are absent."
+
+[[section.feature]]
+name = "Gifts and gift cards"
+progress = 0
+note = "Sending, receiving and redeeming gifts is not implemented."
+
+[[section.feature]]
+name = "Leaderboards and player statistics"
+progress = 5
+note = "A leaderboard hash is retained in metadata; rankings, boat scores, statistics and friend score comparisons are not served."
+
+[[section.feature]]
+name = "Player search, profiles and help discovery"
+progress = 0
+note = "No complete lookup/profile flow or discovery of friends and players needing help."
+
+[[section.feature]]
+name = "Player reports and social moderation"
+progress = 0
+note = "No complete abuse-report, chat moderation or player-report review workflow."
+
+[[section]]
+title = "Events and special rewards"
+
+[[section.feature]]
+name = "Home-farm mystery boxes"
+progress = 65
+note = "Reward generation and collection exist; lock RNG, eligibility and special reward storage remain approximate. Latest implementation has local verification only."
+
+[[section.feature]]
+name = "Mystery boxes on visited farms and in town"
+progress = 5
+note = "Friend/town collection flows are unresolved."
+
+[[section.feature]]
+name = "Wheel of Fortune"
+progress = 0
+note = "Spins, costs and reward settlement are not implemented."
+
+[[section.feature]]
+name = "Timed events and event rewards"
+progress = 0
+note = "No active schedule, participation, personal/global objectives, special payout rules, score settlement or reward delivery."
+
+[[section.feature]]
+name = "Movie-ticket and daily rewards"
+progress = 0
+note = "No complete claim, eligibility or repeat-claim protection flow."
+
+[[section.feature]]
+name = "Mailbox and server news"
+progress = 0
+note = "Mailbox/news requests and message formats are documented in part; no complete persistent inbox, news delivery or claim workflow."
+
+[[section.feature]]
+name = "Seasonal collectibles and calendar gifts"
+progress = 0
+note = "Calendar gift eligibility, seasonal object spawning, balloon/parachute interactions and claim persistence are not implemented end to end."
+
+[[section]]
+title = "Valley and map gameplay"
+
+[[section.feature]]
+name = "Valley seasons, map state and access"
+progress = 0
+note = "Target-client mapgame tables/commands exist; season participation, map nodes, visibility and persistent map state are not implemented."
+
+[[section.feature]]
+name = "Valley fuel and travel"
+progress = 0
+note = "Fuel generation/spins, sun points, travel costs, breakdowns and road-stop transitions are not implemented."
+
+[[section.feature]]
+name = "Valley tasks and shared objectives"
+progress = 0
+note = "Map quests, daily progression, chicken collection and shared/social objective settlement are not implemented."
+
+[[section.feature]]
+name = "Valley wallets, shop and rewards"
+progress = 0
+note = "Map currencies, reward eligibility, shop stock/purchases and end-of-season reward collection are not implemented."
+
+[[section]]
+title = "Server API and administration"
+
+[[section.feature]]
+name = "Embeddable Rust server API"
+progress = 100
+note = "Options, start/stop, bound addresses, public key and connection/activity status are exposed to host apps."
 
 [[section.feature]]
 name = "Admin HTTP API"
-status = "partial"
-note = "List accounts, read turns, replace a farm"
+progress = 45
+note = "Lists accounts, reads recent turns and replaces validated farms; broader account management is absent."
+
+[[section.feature]]
+name = "Admin API authentication and access control"
+progress = 0
+note = "API is loopback-only by default; remote opt-in has no authentication."
 
 [[section.feature]]
 name = "Admin Web UI"
-status = "missing"
-note = "Plan to have a web ui to view accounts and manage users"
+progress = 0
+note = "No account or server management interface."
 
 [[section.feature]]
-name = "Seperate storage backends"
-status = "missing"
-note = "Foundations laid, no other storage backend for now"
+name = "Account management and moderation"
+progress = 5
+note = "No complete admin create/delete, ban or session-disconnect workflow."
+
+[[section.feature]]
+name = "Development controls"
+progress = 100
+note = "Opt-in synthetic friends reset farms, grant resources, skip tutorials and skip timers."
+
+[[section.feature]]
+name = "Maintenance mode and client notices"
+progress = 40
+note = "Bootstrap maintenance and explicit notice messages exist; coordinated live maintenance/shutdown control is absent."
+
+[[section.feature]]
+name = "Rust library API stability and error contract"
+progress = 20
+note = "The public library exposes lifecycle and status, but a stable compatibility policy, typed error contract and documented lifecycle/resource restrictions remain incomplete."
+
+[[section.feature]]
+name = "Admin API contract and administrative audit trail"
+progress = 15
+note = "Routes and basic JSON errors are documented; API versioning, structured administrative history and stable response contracts are incomplete."
+
+[[section]]
+title = "Persistence and reliability"
+
+[[section.feature]]
+name = "File-backed account and farm storage"
+progress = 100
+note = "Per-account homes, index and append-only turn history use a shared store API; snapshot and index writes are atomic."
+
+[[section.feature]]
+name = "Storage isolation and concurrent access"
+progress = 100
+note = "An OS directory lock prevents competing server processes; a store mutex serializes related operations."
+
+[[section.feature]]
+name = "Alternative storage backends"
+progress = 25
+note = "Shared backend interface and configuration selector exist; only the file backend is available."
+
+[[section.feature]]
+name = "Save versioning and migration"
+progress = 0
+note = "No stable save-version contract or supported upgrade migration workflow."
+
+[[section.feature]]
+name = "Backup and restore workflow"
+progress = 35
+note = "Stopped-server file copies and validated home replacement are possible; no coordinated online backup/restore tooling."
+
+[[section.feature]]
+name = "Offline farm simulation"
+progress = 70
+note = "Load-time catch-up covers ordinary timers; visitor reconstruction and unsupported systems remain approximate."
+
+[[section.feature]]
+name = "Replay validation and recovery"
+progress = 55
+note = "Candidate state is validated and unsupported effects warn; complete action validation and client resynchronization are absent."
+
+[[section.feature]]
+name = "Deterministic generated content and RNG parity"
+progress = 10
+note = "Private mystery-box reward RNG has an implementation; shared-world randomness and generated content remain approximate across systems."
+
+[[section.feature]]
+name = "Duplicate/reordered actions and reconnect idempotency"
+progress = 35
+note = "Exact duplicate packets are suppressed within a replay session; reordered ticks still replay in arrival order, and durable cross-reconnect idempotency is not established."
+
+[[section.feature]]
+name = "Atomic account operations and crash recovery"
+progress = 40
+note = "Individual snapshots/index files are synced and atomically replaced; multi-file account/turn transactions, interrupted-operation recovery and corrupt-data repair are incomplete."
+
+[[section.feature]]
+name = "Clock changes and timer boundary handling"
+progress = 20
+note = "Tick and wall-clock catch-up exist; system clock jumps, long absences, daily reset boundaries and restart timing need a consistent verified policy."
+
+[[section]]
+title = "Deployment and operations"
+
+[[section.feature]]
+name = "Configuration and startup validation"
+progress = 100
+note = "TOML and CLI options configure paths, listeners, resources and gameplay defaults; startup validates required inputs."
+
+[[section.feature]]
+name = "Lifecycle and graceful shutdown"
+progress = 100
+note = "Library stop and CLI shutdown close listeners and connection tasks."
+
+[[section.feature]]
+name = "Logs, traffic captures and turn diagnostics"
+progress = 100
+note = "Structured logs, optional raw/decrypted captures and per-account turn history are available."
+
+[[section.feature]]
+name = "Health and operational metrics"
+progress = 25
+note = "Library exposes connection/activity status; dedicated health/readiness endpoints and metrics export are absent."
+
+[[section.feature]]
+name = "Supported Linux and Android deployment"
+progress = 100
+note = "CLI/library support and release build definitions exist; this is not a new verification of all release artifacts."
 
 [[section.feature]]
 name = "Windows support"
-status = "missing"
-note = "Only Unix-like systems supported"
-
-[[section]]
-title = "Other"
+progress = 0
+note = "Unix-specific storage and key handling prevent a supported Windows build."
 
 [[section.feature]]
-name = "Serving game assets"
-status = "missing"
-note = "The client keeps its bundled assets; `asset_url` is only advertised"
+name = "Game asset hosting"
+progress = 0
+note = "Bootstrap advertises an asset URL; the server does not serve game assets."
+
+[[section.feature]]
+name = "macOS deployment"
+progress = 70
+note = "An Apple Silicon release build is defined; full client connectivity, installation and upgrade validation on macOS is not established here."
+
+[[section.feature]]
+name = "Service installation and upgrade lifecycle"
+progress = 70
+note = "Systemd, deb and rpm packaging preserve configuration and define startup/upgrade behavior; complete upgrade/rollback and failure-recovery verification remains open."
+
+[[section.feature]]
+name = "Network input limits and resource protection"
+progress = 35
+note = "Frame/body/header limits, HTTP timeouts and game idle timeouts exist; connection limits, request rate limiting and aggregate memory/CPU backpressure are absent."
+
+[[section.feature]]
+name = "Secret handling and account data protection"
+progress = 40
+note = "Key/account file permissions are restricted; comprehensive credential redaction, capture retention and protected administrative transport remain incomplete."
+
+[[section.feature]]
+name = "Log/capture retention and disk exhaustion"
+progress = 0
+note = "Captures and turn logs grow without a supported rotation/retention policy; low-disk handling and bounded storage are incomplete."
+
+[[section.feature]]
+name = "Runtime resource compatibility and updates"
+progress = 45
+note = "External resource files are checked and loaded at startup; build/schema compatibility, atomic resource updates and recovery from incompatible data need a complete supported workflow."
+
+[[section.feature]]
+name = "Automated integration and compatibility coverage"
+progress = 25
+note = "Unit tests, resource-backed tests and library lifecycle integration tests exist; systematic protocol/gameplay/save-upgrade coverage for all target platforms is incomplete."
+
+[[section.feature]]
+name = "Real-client end-to-end regression coverage"
+progress = 15
+note = "Early-farm gameplay has documented live checks; complete reconnect/offline coverage across farming, fishing, town, social, events and Valley is absent."
+
+[[section.feature]]
+name = "Load, soak and failure-injection validation"
+progress = 0
+note = "No established capacity/latency target, sustained multi-account soak result or systematic disk/network/process failure campaign."

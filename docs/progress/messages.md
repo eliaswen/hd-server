@@ -5,9 +5,9 @@
 Server support for every message type the client knows. Names, bodies
 and research notes are in [messages](../technical/messages.md).
 
-**Legend:** ✅ sent or handled · 🟡 partial · ❌ not supported · ➖ not needed (not counted)
+Percentages estimate server support; ➖ means not needed (excluded). A builder alone has lower progress than a complete request/reply flow.
 
-🟩🟩🟨⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ **12%** of 235 message types (✅ 24 · 🟡 7 · ❌ 204 · ➖ 1)
+🟩🟩⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ **11%** of 235 message types (✅ 24 · 🟡 7 · ❌ 204 · ➖ 1)
 
 ## By direction
 
@@ -15,245 +15,245 @@ and research notes are in [messages](../technical/messages.md).
 | --- | --- | ---: | :---: | :---: | :---: |
 | Connection layer | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **0%** | 0 | 0 | 1 |
 | C→S | 🟩⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **14%** | 16 | 0 | 100 |
-| S→C | 🟩⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **10%** | 8 | 7 | 103 |
+| S→C | 🟩⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **9%** | 8 | 7 | 103 |
 
 ## All messages
 
-| Type | Name | Direction | Status | Notes |
+| Type | Name | Direction | Progress | Notes |
 | ---: | --- | --- | :---: | --- |
-| 10066 | RemoveFollower | C→S | ❌ | |
-| 10067 | — | C→S | ❌ | |
-| 10099 | DecryptFailure | C→S | ✅ | |
-| 10101 | Login | C→S | ✅ | |
-| 10102 | — | C→S | ❌ | |
-| 10108 | — | C→S | ❌ | |
-| 10141 | — | C→S | ❌ | |
-| 10166 | — | C→S | ❌ | |
-| 10213 | Unknown10213 | C→S | ❌ | |
-| 10219 | ClientInfo | C→S | ❌ | |
-| 10256 | — | C→S | ❌ | |
-| 10268 | — | C→S | ❌ | |
-| 10366 | PostLoginReady | C→S | ✅ | |
-| 10520 | — | C→S | ❌ | |
-| 10543 | — | C→S | ❌ | |
-| 10556 | — | C→S | ❌ | |
-| 10705 | — | C→S | ❌ | |
-| 10860 | — | C→S | ❌ | |
-| 10901 | — | C→S | ❌ | |
-| 10987 | ChangeLayoutNamesMessage | C→S | ❌ | |
-| 10993 | — | C→S | ❌ | |
-| 11023 | ChatToNeighborhoodStreamMessage | C→S | ❌ | |
-| 11124 | — | C→S | ❌ | |
-| 11282 | BindAmazonAccountMessage | C→S | ❌ | |
-| 11292 | EndClientTurn | C→S | ✅ | |
-| 11316 | — | C→S | ❌ | |
-| 11362 | ChangeNeighborhoodSettingsMessage | C→S | ❌ | |
-| 11415 | — | C→S | ❌ | |
-| 11489 | ChangeHomeNameMessage | C→S | ✅ | |
-| 11747 | — | C→S | ❌ | |
-| 11833 | — | C→S | ✅ | |
-| 11923 | — | C→S | ❌ | |
-| 12041 | — | C→S | ❌ | |
-| 12215 | — | C→S | ❌ | |
-| 12281 | — | C→S | ❌ | |
-| 12328 | — | C→S | ❌ | |
-| 12392 | SearchNeighborhoodMessage | C→S | ❌ | |
-| 12453 | — | C→S | ❌ | |
-| 12575 | — | C→S | ❌ | |
-| 12651 | — | C→S | ❌ | |
-| 12688 | — | C→S | ❌ | |
-| 12771 | — | C→S | ❌ | |
-| 12793 | CreateNeighborhoodMessage | C→S | ❌ | |
-| 12857 | PostNeighborhoodNotificationStreamMessage | C→S | ❌ | |
-| 12867 | — | C→S | ❌ | |
-| 12886 | — | C→S | ❌ | |
-| 13038 | — | C→S | ❌ | |
-| 13198 | Unknown13198 | C→S | ✅ | |
-| 13280 | BindGamecenterAccountMessage | C→S | ❌ | |
-| 13388 | — | C→S | ❌ | |
-| 13447 | HomeRequest | C→S | ✅ | |
-| 13568 | — | C→S | ❌ | |
-| 13765 | — | C→S | ❌ | |
-| 13864 | LoadingStateReady | C→S | ❌ | |
-| 13902 | JoinNeighborhood (descriptive) | C→S | ❌ | |
-| 13974 | — | C→S | ❌ | |
-| 14004 | ClientCapabilitiesMessage | C→S | ❌ | |
+| 10066 | RemoveFollower | C→S | ![0%](percent/0.svg) | |
+| 10067 | — | C→S | ![0%](percent/0.svg) | |
+| 10099 | DecryptFailure | C→S | ![100%](percent/100.svg) | |
+| 10101 | Login | C→S | ![100%](percent/100.svg) | |
+| 10102 | — | C→S | ![0%](percent/0.svg) | |
+| 10108 | — | C→S | ![0%](percent/0.svg) | |
+| 10141 | — | C→S | ![0%](percent/0.svg) | |
+| 10166 | — | C→S | ![0%](percent/0.svg) | |
+| 10213 | Unknown10213 | C→S | ![0%](percent/0.svg) | |
+| 10219 | ClientInfo | C→S | ![0%](percent/0.svg) | |
+| 10256 | — | C→S | ![0%](percent/0.svg) | |
+| 10268 | — | C→S | ![0%](percent/0.svg) | |
+| 10366 | PostLoginReady | C→S | ![100%](percent/100.svg) | |
+| 10520 | — | C→S | ![0%](percent/0.svg) | |
+| 10543 | — | C→S | ![0%](percent/0.svg) | |
+| 10556 | — | C→S | ![0%](percent/0.svg) | |
+| 10705 | — | C→S | ![0%](percent/0.svg) | |
+| 10860 | — | C→S | ![0%](percent/0.svg) | |
+| 10901 | — | C→S | ![0%](percent/0.svg) | |
+| 10987 | ChangeLayoutNamesMessage | C→S | ![0%](percent/0.svg) | |
+| 10993 | — | C→S | ![0%](percent/0.svg) | |
+| 11023 | ChatToNeighborhoodStreamMessage | C→S | ![0%](percent/0.svg) | |
+| 11124 | — | C→S | ![0%](percent/0.svg) | |
+| 11282 | BindAmazonAccountMessage | C→S | ![0%](percent/0.svg) | |
+| 11292 | EndClientTurn | C→S | ![100%](percent/100.svg) | |
+| 11316 | — | C→S | ![0%](percent/0.svg) | |
+| 11362 | ChangeNeighborhoodSettingsMessage | C→S | ![0%](percent/0.svg) | |
+| 11415 | — | C→S | ![0%](percent/0.svg) | |
+| 11489 | ChangeHomeNameMessage | C→S | ![100%](percent/100.svg) | |
+| 11747 | — | C→S | ![0%](percent/0.svg) | |
+| 11833 | — | C→S | ![100%](percent/100.svg) | |
+| 11923 | — | C→S | ![0%](percent/0.svg) | |
+| 12041 | — | C→S | ![0%](percent/0.svg) | |
+| 12215 | — | C→S | ![0%](percent/0.svg) | |
+| 12281 | — | C→S | ![0%](percent/0.svg) | |
+| 12328 | — | C→S | ![0%](percent/0.svg) | |
+| 12392 | SearchNeighborhoodMessage | C→S | ![0%](percent/0.svg) | |
+| 12453 | — | C→S | ![0%](percent/0.svg) | |
+| 12575 | — | C→S | ![0%](percent/0.svg) | |
+| 12651 | — | C→S | ![0%](percent/0.svg) | |
+| 12688 | — | C→S | ![0%](percent/0.svg) | |
+| 12771 | — | C→S | ![0%](percent/0.svg) | |
+| 12793 | CreateNeighborhoodMessage | C→S | ![0%](percent/0.svg) | |
+| 12857 | PostNeighborhoodNotificationStreamMessage | C→S | ![0%](percent/0.svg) | |
+| 12867 | — | C→S | ![0%](percent/0.svg) | |
+| 12886 | — | C→S | ![0%](percent/0.svg) | |
+| 13038 | — | C→S | ![0%](percent/0.svg) | |
+| 13198 | Unknown13198 | C→S | ![100%](percent/100.svg) | |
+| 13280 | BindGamecenterAccountMessage | C→S | ![0%](percent/0.svg) | |
+| 13388 | — | C→S | ![0%](percent/0.svg) | |
+| 13447 | HomeRequest | C→S | ![100%](percent/100.svg) | |
+| 13568 | — | C→S | ![0%](percent/0.svg) | |
+| 13765 | — | C→S | ![0%](percent/0.svg) | |
+| 13864 | LoadingStateReady | C→S | ![0%](percent/0.svg) | |
+| 13902 | JoinNeighborhood (descriptive) | C→S | ![0%](percent/0.svg) | |
+| 13974 | — | C→S | ![0%](percent/0.svg) | |
+| 14004 | ClientCapabilitiesMessage | C→S | ![0%](percent/0.svg) | |
 | 14102 | UnusedEndClientTurn | C→S | ➖ | |
-| 14144 | — | C→S | ❌ | |
-| 14183 | — | C→S | ❌ | |
-| 14275 | — | C→S | ❌ | |
-| 14435 | — | C→S | ❌ | |
-| 14497 | — | C→S | ❌ | |
-| 14543 | — | C→S | ❌ | |
-| 14581 | — | C→S | ✅ | |
-| 14690 | — | C→S | ❌ | |
-| 14796 | — | C→S | ❌ | |
-| 14821 | — | C→S | ❌ | |
-| 15174 | — | C→S | ❌ | |
-| 15203 | — | C→S | ❌ | |
-| 15568 | — | C→S | ❌ | |
-| 15840 | — | C→S | ❌ | |
-| 16026 | — | C→S | ❌ | |
-| 16063 | — | C→S | ❌ | |
-| 16368 | AvatarHomeIdentityReport | C→S | ✅ | |
-| 16389 | FollowPlayer (descriptive) | C→S | ❌ | |
-| 16449 | — | C→S | ❌ | |
-| 16487 | LikeFarm (descriptive) | C→S | ❌ | |
-| 16560 | — | C→S | ❌ | |
-| 16627 | — | C→S | ❌ | |
-| 16707 | — | C→S | ❌ | |
-| 16843 | VerifyBillingReceiptMessage | C→S | ❌ | |
-| 16858 | Unfollow | C→S | ❌ | |
-| 16986 | — | C→S | ✅ | |
-| 16990 | UnlockAccountMessage | C→S | ❌ | |
-| 17096 | — | C→S | ❌ | |
-| 17263 | FriendBookRefresh (descriptive) | C→S | ❌ | |
-| 17274 | OptionalIds | C→S | ❌ | |
-| 17337 | — | C→S | ❌ | |
-| 17462 | NewsInboxRequest (descriptive) | C→S | ❌ | |
-| 17534 | — | C→S | ✅ | |
-| 17556 | — | C→S | ❌ | |
-| 17776 | — | C→S | ❌ | |
-| 17887 | — | C→S | ❌ | |
-| 17914 | — | C→S | ❌ | |
-| 17920 | Block | C→S | ❌ | |
-| 17970 | — | C→S | ❌ | |
-| 18132 | RequestJoinNeighborhoodMessage | C→S | ❌ | |
-| 18167 | — | C→S | ❌ | |
-| 18322 | — | C→S | ❌ | |
-| 18485 | VisitPlayer | C→S | ✅ | |
-| 18569 | — | C→S | ❌ | |
-| 18785 | AskForAddableFriendsMessage | C→S | ❌ | |
-| 19080 | ChangeAccountSettingsMessage | C→S | ❌ | |
-| 19126 | BindFacebookAccountMessage | C→S | ❌ | |
-| 19214 | — | C→S | ✅ | |
-| 19249 | — | C→S | ❌ | |
-| 19336 | PhaseFourPing | C→S | ✅ | |
-| 19440 | — | C→S | ❌ | |
-| 19445 | — | C→S | ❌ | |
-| 19446 | — | C→S | ❌ | |
-| 19471 | — | C→S | ❌ | |
-| 19543 | — | C→S | ❌ | |
-| 19597 | BindGoogleServiceAccountMessage | C→S | ❌ | |
-| 19611 | — | C→S | ❌ | |
-| 19797 | EditPetNameMessage | C→S | ❌ | |
-| 19838 | FriendListRequest | C→S | ✅ | |
-| 20000 | — | Connection layer | ❌ | |
-| 20062 | OptionalIdsReply | S→C | 🟡 | Builder only; never sent automatically |
-| 20069 | — | S→C | ❌ | |
-| 20100 | ServerHello | S→C | ✅ | |
-| 20103 | StatusNotice | S→C | 🟡 | Builder only; never sent automatically |
-| 20108 | — | S→C | ❌ | |
-| 20162 | — | S→C | ❌ | |
-| 20214 | AvatarDataMessage | S→C | ❌ | |
-| 20227 | — | S→C | ❌ | |
-| 20247 | — | S→C | ❌ | |
-| 20316 | — | S→C | ❌ | |
-| 20360 | — | S→C | ❌ | |
-| 20415 | MaintenanceWarning (descriptive) | S→C | ❌ | |
-| 20599 | — | S→C | ❌ | |
-| 20890 | — | S→C | ❌ | |
-| 20982 | — | S→C | ❌ | |
-| 21086 | — | S→C | ❌ | |
-| 21309 | GamecenterAccountAlreadyBoundMessage | S→C | ❌ | |
-| 21395 | — | S→C | ❌ | |
-| 21404 | — | S→C | ❌ | |
-| 21444 | — | S→C | ❌ | |
-| 21608 | ChangeHomeNameResponseMessage | S→C | ✅ | |
-| 21738 | — | S→C | ❌ | |
-| 21817 | — | S→C | ❌ | |
-| 21823 | — | S→C | ❌ | |
-| 21876 | — | S→C | ❌ | |
-| 21895 | — | S→C | ❌ | |
-| 21901 | — | S→C | ❌ | |
-| 22011 | — | S→C | ❌ | |
-| 22151 | PingReply | S→C | ✅ | |
-| 22220 | ChatSilenceNotice (descriptive) | S→C | ❌ | |
-| 22242 | SecureConnectionOKMessage | S→C | ❌ | |
-| 22326 | ProductListMessage | S→C | ❌ | |
-| 22362 | — | S→C | ❌ | |
-| 22533 | — | S→C | ❌ | |
-| 22542 | UnlockAccountOkMessage | S→C | ❌ | |
-| 22666 | — | S→C | ❌ | |
-| 22756 | — | S→C | ❌ | |
-| 22852 | FishingDataMessage | S→C | ❌ | |
-| 22879 | SCIDAccountBoundMessage | S→C | ❌ | |
-| 23066 | — | S→C | ❌ | |
-| 23173 | — | S→C | ❌ | |
-| 23460 | — | S→C | ❌ | |
-| 23549 | HomeSync | S→C | ✅ | |
-| 23591 | — | S→C | ❌ | |
-| 23594 | — | S→C | ❌ | |
-| 23597 | — | S→C | ❌ | |
-| 23631 | LayoutNameListMessage | S→C | ❌ | |
-| 23698 | — | S→C | ❌ | |
-| 23809 | — | S→C | ❌ | |
-| 23899 | AvatarInfoResponseMessage | S→C | ❌ | |
-| 23917 | — | S→C | ❌ | |
-| 23933 | NeighborhoodListMessage | S→C | ❌ | |
-| 24285 | — | S→C | ❌ | |
-| 24315 | — | S→C | ❌ | |
-| 24728 | — | S→C | ❌ | |
-| 24855 | — | S→C | ❌ | |
-| 24878 | — | S→C | ❌ | |
-| 24979 | — | S→C | ❌ | |
-| 25045 | — | S→C | ❌ | |
-| 25067 | — | S→C | ❌ | |
-| 25282 | — | S→C | ❌ | |
-| 25362 | — | S→C | ❌ | |
-| 25491 | EntityBatch | S→C | 🟡 | Builder only; never sent automatically |
-| 25492 | — | S→C | ❌ | |
-| 25733 | — | S→C | ❌ | |
-| 25886 | — | S→C | ❌ | |
-| 25892 | OtherDeviceConnected | S→C | 🟡 | Builder only; never sent automatically |
-| 25985 | MailList | S→C | ❌ | |
-| 26008 | — | S→C | ❌ | |
-| 26017 | OwnHomeData | S→C | ✅ | |
-| 26204 | — | S→C | ❌ | |
-| 26279 | AvatarStreamMessage | S→C | ❌ | |
-| 26306 | ManagerEvent | S→C | ❌ | |
-| 26339 | — | S→C | ❌ | |
-| 26359 | OtherTrainStationDataMessage | S→C | ❌ | |
-| 26513 | — | S→C | ❌ | |
-| 26650 | TrainStationDataMessage | S→C | ❌ | |
-| 26656 | FriendListReply | S→C | ✅ | |
-| 26697 | — | S→C | ❌ | |
-| 26742 | — | S→C | ❌ | |
-| 26837 | — | S→C | ❌ | |
-| 26950 | — | S→C | ❌ | |
-| 26968 | — | S→C | ❌ | |
-| 26973 | — | S→C | ❌ | |
-| 27066 | AmazonAccountAlreadyBoundMessage | S→C | ❌ | |
-| 27105 | ReceiptVerificationMessage | S→C | ❌ | |
-| 27171 | — | S→C | ❌ | |
-| 27458 | SCIDLogoutAllDevicesResultMessage | S→C | ❌ | |
-| 27466 | — | S→C | ❌ | |
-| 27491 | — | S→C | ❌ | |
-| 27508 | — | S→C | ❌ | |
-| 27554 | — | S→C | ❌ | |
-| 27626 | FacebookAccountAlreadyBoundMessage | S→C | ❌ | |
-| 27996 | — | S→C | ❌ | |
-| 28004 | HelpWithBoatOrderResponseMessage | S→C | ❌ | |
-| 28054 | — | S→C | ❌ | |
-| 28057 | — | S→C | ❌ | |
-| 28185 | OtherFishingHomeDataMessage | S→C | ❌ | |
-| 28328 | — | S→C | ❌ | |
-| 28383 | AiHomeData | S→C | ✅ | |
-| 28430 | — | S→C | ❌ | |
-| 28439 | — | S→C | ❌ | |
-| 28557 | AITownDataMessage | S→C | ❌ | |
-| 28630 | — | S→C | ❌ | |
-| 28708 | — | S→C | ❌ | |
-| 28882 | GoogleServiceAccountAlreadyBoundMessage | S→C | ❌ | |
-| 28885 | — | S→C | ❌ | |
-| 29258 | — | S→C | ❌ | |
-| 29281 | — | S→C | ❌ | |
-| 29318 | — | S→C | ❌ | |
-| 29365 | — | S→C | ❌ | |
-| 29501 | LoginOk | S→C | ✅ | |
-| 29506 | — | S→C | ❌ | |
-| 29545 | — | S→C | ❌ | |
-| 29637 | AccountSummary | S→C | 🟡 | Builder only; never sent automatically |
-| 29748 | — | S→C | ❌ | |
-| 29950 | OtherHomeData | S→C | 🟡 | Builder only; never sent automatically |
-| 29997 | SessionReady | S→C | 🟡 | Builder only; never sent automatically |
+| 14144 | — | C→S | ![0%](percent/0.svg) | |
+| 14183 | — | C→S | ![0%](percent/0.svg) | |
+| 14275 | — | C→S | ![0%](percent/0.svg) | |
+| 14435 | — | C→S | ![0%](percent/0.svg) | |
+| 14497 | — | C→S | ![0%](percent/0.svg) | |
+| 14543 | — | C→S | ![0%](percent/0.svg) | |
+| 14581 | — | C→S | ![100%](percent/100.svg) | |
+| 14690 | — | C→S | ![0%](percent/0.svg) | |
+| 14796 | — | C→S | ![0%](percent/0.svg) | |
+| 14821 | — | C→S | ![0%](percent/0.svg) | |
+| 15174 | — | C→S | ![0%](percent/0.svg) | |
+| 15203 | — | C→S | ![0%](percent/0.svg) | |
+| 15568 | — | C→S | ![0%](percent/0.svg) | |
+| 15840 | — | C→S | ![0%](percent/0.svg) | |
+| 16026 | — | C→S | ![0%](percent/0.svg) | |
+| 16063 | — | C→S | ![0%](percent/0.svg) | |
+| 16368 | AvatarHomeIdentityReport | C→S | ![100%](percent/100.svg) | |
+| 16389 | FollowPlayer (descriptive) | C→S | ![0%](percent/0.svg) | |
+| 16449 | — | C→S | ![0%](percent/0.svg) | |
+| 16487 | LikeFarm (descriptive) | C→S | ![0%](percent/0.svg) | |
+| 16560 | — | C→S | ![0%](percent/0.svg) | |
+| 16627 | — | C→S | ![0%](percent/0.svg) | |
+| 16707 | — | C→S | ![0%](percent/0.svg) | |
+| 16843 | VerifyBillingReceiptMessage | C→S | ![0%](percent/0.svg) | |
+| 16858 | Unfollow | C→S | ![0%](percent/0.svg) | |
+| 16986 | — | C→S | ![100%](percent/100.svg) | |
+| 16990 | UnlockAccountMessage | C→S | ![0%](percent/0.svg) | |
+| 17096 | — | C→S | ![0%](percent/0.svg) | |
+| 17263 | FriendBookRefresh (descriptive) | C→S | ![0%](percent/0.svg) | |
+| 17274 | OptionalIds | C→S | ![0%](percent/0.svg) | |
+| 17337 | — | C→S | ![0%](percent/0.svg) | |
+| 17462 | NewsInboxRequest (descriptive) | C→S | ![0%](percent/0.svg) | |
+| 17534 | — | C→S | ![100%](percent/100.svg) | |
+| 17556 | — | C→S | ![0%](percent/0.svg) | |
+| 17776 | — | C→S | ![0%](percent/0.svg) | |
+| 17887 | — | C→S | ![0%](percent/0.svg) | |
+| 17914 | — | C→S | ![0%](percent/0.svg) | |
+| 17920 | Block | C→S | ![0%](percent/0.svg) | |
+| 17970 | — | C→S | ![0%](percent/0.svg) | |
+| 18132 | RequestJoinNeighborhoodMessage | C→S | ![0%](percent/0.svg) | |
+| 18167 | — | C→S | ![0%](percent/0.svg) | |
+| 18322 | — | C→S | ![0%](percent/0.svg) | |
+| 18485 | VisitPlayer | C→S | ![100%](percent/100.svg) | |
+| 18569 | — | C→S | ![0%](percent/0.svg) | |
+| 18785 | AskForAddableFriendsMessage | C→S | ![0%](percent/0.svg) | |
+| 19080 | ChangeAccountSettingsMessage | C→S | ![0%](percent/0.svg) | |
+| 19126 | BindFacebookAccountMessage | C→S | ![0%](percent/0.svg) | |
+| 19214 | — | C→S | ![100%](percent/100.svg) | |
+| 19249 | — | C→S | ![0%](percent/0.svg) | |
+| 19336 | PhaseFourPing | C→S | ![100%](percent/100.svg) | |
+| 19440 | — | C→S | ![0%](percent/0.svg) | |
+| 19445 | — | C→S | ![0%](percent/0.svg) | |
+| 19446 | — | C→S | ![0%](percent/0.svg) | |
+| 19471 | — | C→S | ![0%](percent/0.svg) | |
+| 19543 | — | C→S | ![0%](percent/0.svg) | |
+| 19597 | BindGoogleServiceAccountMessage | C→S | ![0%](percent/0.svg) | |
+| 19611 | — | C→S | ![0%](percent/0.svg) | |
+| 19797 | EditPetNameMessage | C→S | ![0%](percent/0.svg) | |
+| 19838 | FriendListRequest | C→S | ![100%](percent/100.svg) | |
+| 20000 | — | Connection layer | ![0%](percent/0.svg) | |
+| 20062 | OptionalIdsReply | S→C | ![25%](percent/25.svg) | Builder only; never sent automatically |
+| 20069 | — | S→C | ![0%](percent/0.svg) | |
+| 20100 | ServerHello | S→C | ![100%](percent/100.svg) | |
+| 20103 | StatusNotice | S→C | ![60%](percent/60.svg) | Builder only; never sent automatically |
+| 20108 | — | S→C | ![0%](percent/0.svg) | |
+| 20162 | — | S→C | ![0%](percent/0.svg) | |
+| 20214 | AvatarDataMessage | S→C | ![0%](percent/0.svg) | |
+| 20227 | — | S→C | ![0%](percent/0.svg) | |
+| 20247 | — | S→C | ![0%](percent/0.svg) | |
+| 20316 | — | S→C | ![0%](percent/0.svg) | |
+| 20360 | — | S→C | ![0%](percent/0.svg) | |
+| 20415 | MaintenanceWarning (descriptive) | S→C | ![0%](percent/0.svg) | |
+| 20599 | — | S→C | ![0%](percent/0.svg) | |
+| 20890 | — | S→C | ![0%](percent/0.svg) | |
+| 20982 | — | S→C | ![0%](percent/0.svg) | |
+| 21086 | — | S→C | ![0%](percent/0.svg) | |
+| 21309 | GamecenterAccountAlreadyBoundMessage | S→C | ![0%](percent/0.svg) | |
+| 21395 | — | S→C | ![0%](percent/0.svg) | |
+| 21404 | — | S→C | ![0%](percent/0.svg) | |
+| 21444 | — | S→C | ![0%](percent/0.svg) | |
+| 21608 | ChangeHomeNameResponseMessage | S→C | ![100%](percent/100.svg) | |
+| 21738 | — | S→C | ![0%](percent/0.svg) | |
+| 21817 | — | S→C | ![0%](percent/0.svg) | |
+| 21823 | — | S→C | ![0%](percent/0.svg) | |
+| 21876 | — | S→C | ![0%](percent/0.svg) | |
+| 21895 | — | S→C | ![0%](percent/0.svg) | |
+| 21901 | — | S→C | ![0%](percent/0.svg) | |
+| 22011 | — | S→C | ![0%](percent/0.svg) | |
+| 22151 | PingReply | S→C | ![100%](percent/100.svg) | |
+| 22220 | ChatSilenceNotice (descriptive) | S→C | ![0%](percent/0.svg) | |
+| 22242 | SecureConnectionOKMessage | S→C | ![0%](percent/0.svg) | |
+| 22326 | ProductListMessage | S→C | ![0%](percent/0.svg) | |
+| 22362 | — | S→C | ![0%](percent/0.svg) | |
+| 22533 | — | S→C | ![0%](percent/0.svg) | |
+| 22542 | UnlockAccountOkMessage | S→C | ![0%](percent/0.svg) | |
+| 22666 | — | S→C | ![0%](percent/0.svg) | |
+| 22756 | — | S→C | ![0%](percent/0.svg) | |
+| 22852 | FishingDataMessage | S→C | ![0%](percent/0.svg) | |
+| 22879 | SCIDAccountBoundMessage | S→C | ![0%](percent/0.svg) | |
+| 23066 | — | S→C | ![0%](percent/0.svg) | |
+| 23173 | — | S→C | ![0%](percent/0.svg) | |
+| 23460 | — | S→C | ![0%](percent/0.svg) | |
+| 23549 | HomeSync | S→C | ![100%](percent/100.svg) | |
+| 23591 | — | S→C | ![0%](percent/0.svg) | |
+| 23594 | — | S→C | ![0%](percent/0.svg) | |
+| 23597 | — | S→C | ![0%](percent/0.svg) | |
+| 23631 | LayoutNameListMessage | S→C | ![0%](percent/0.svg) | |
+| 23698 | — | S→C | ![0%](percent/0.svg) | |
+| 23809 | — | S→C | ![0%](percent/0.svg) | |
+| 23899 | AvatarInfoResponseMessage | S→C | ![0%](percent/0.svg) | |
+| 23917 | — | S→C | ![0%](percent/0.svg) | |
+| 23933 | NeighborhoodListMessage | S→C | ![0%](percent/0.svg) | |
+| 24285 | — | S→C | ![0%](percent/0.svg) | |
+| 24315 | — | S→C | ![0%](percent/0.svg) | |
+| 24728 | — | S→C | ![0%](percent/0.svg) | |
+| 24855 | — | S→C | ![0%](percent/0.svg) | |
+| 24878 | — | S→C | ![0%](percent/0.svg) | |
+| 24979 | — | S→C | ![0%](percent/0.svg) | |
+| 25045 | — | S→C | ![0%](percent/0.svg) | |
+| 25067 | — | S→C | ![0%](percent/0.svg) | |
+| 25282 | — | S→C | ![0%](percent/0.svg) | |
+| 25362 | — | S→C | ![0%](percent/0.svg) | |
+| 25491 | EntityBatch | S→C | ![25%](percent/25.svg) | Builder only; never sent automatically |
+| 25492 | — | S→C | ![0%](percent/0.svg) | |
+| 25733 | — | S→C | ![0%](percent/0.svg) | |
+| 25886 | — | S→C | ![0%](percent/0.svg) | |
+| 25892 | OtherDeviceConnected | S→C | ![30%](percent/30.svg) | Builder only; never sent automatically |
+| 25985 | MailList | S→C | ![0%](percent/0.svg) | |
+| 26008 | — | S→C | ![0%](percent/0.svg) | |
+| 26017 | OwnHomeData | S→C | ![100%](percent/100.svg) | |
+| 26204 | — | S→C | ![0%](percent/0.svg) | |
+| 26279 | AvatarStreamMessage | S→C | ![0%](percent/0.svg) | |
+| 26306 | ManagerEvent | S→C | ![0%](percent/0.svg) | |
+| 26339 | — | S→C | ![0%](percent/0.svg) | |
+| 26359 | OtherTrainStationDataMessage | S→C | ![0%](percent/0.svg) | |
+| 26513 | — | S→C | ![0%](percent/0.svg) | |
+| 26650 | TrainStationDataMessage | S→C | ![0%](percent/0.svg) | |
+| 26656 | FriendListReply | S→C | ![100%](percent/100.svg) | |
+| 26697 | — | S→C | ![0%](percent/0.svg) | |
+| 26742 | — | S→C | ![0%](percent/0.svg) | |
+| 26837 | — | S→C | ![0%](percent/0.svg) | |
+| 26950 | — | S→C | ![0%](percent/0.svg) | |
+| 26968 | — | S→C | ![0%](percent/0.svg) | |
+| 26973 | — | S→C | ![0%](percent/0.svg) | |
+| 27066 | AmazonAccountAlreadyBoundMessage | S→C | ![0%](percent/0.svg) | |
+| 27105 | ReceiptVerificationMessage | S→C | ![0%](percent/0.svg) | |
+| 27171 | — | S→C | ![0%](percent/0.svg) | |
+| 27458 | SCIDLogoutAllDevicesResultMessage | S→C | ![0%](percent/0.svg) | |
+| 27466 | — | S→C | ![0%](percent/0.svg) | |
+| 27491 | — | S→C | ![0%](percent/0.svg) | |
+| 27508 | — | S→C | ![0%](percent/0.svg) | |
+| 27554 | — | S→C | ![0%](percent/0.svg) | |
+| 27626 | FacebookAccountAlreadyBoundMessage | S→C | ![0%](percent/0.svg) | |
+| 27996 | — | S→C | ![0%](percent/0.svg) | |
+| 28004 | HelpWithBoatOrderResponseMessage | S→C | ![0%](percent/0.svg) | |
+| 28054 | — | S→C | ![0%](percent/0.svg) | |
+| 28057 | — | S→C | ![0%](percent/0.svg) | |
+| 28185 | OtherFishingHomeDataMessage | S→C | ![0%](percent/0.svg) | |
+| 28328 | — | S→C | ![0%](percent/0.svg) | |
+| 28383 | AiHomeData | S→C | ![100%](percent/100.svg) | |
+| 28430 | — | S→C | ![0%](percent/0.svg) | |
+| 28439 | — | S→C | ![0%](percent/0.svg) | |
+| 28557 | AITownDataMessage | S→C | ![0%](percent/0.svg) | |
+| 28630 | — | S→C | ![0%](percent/0.svg) | |
+| 28708 | — | S→C | ![0%](percent/0.svg) | |
+| 28882 | GoogleServiceAccountAlreadyBoundMessage | S→C | ![0%](percent/0.svg) | |
+| 28885 | — | S→C | ![0%](percent/0.svg) | |
+| 29258 | — | S→C | ![0%](percent/0.svg) | |
+| 29281 | — | S→C | ![0%](percent/0.svg) | |
+| 29318 | — | S→C | ![0%](percent/0.svg) | |
+| 29365 | — | S→C | ![0%](percent/0.svg) | |
+| 29501 | LoginOk | S→C | ![100%](percent/100.svg) | |
+| 29506 | — | S→C | ![0%](percent/0.svg) | |
+| 29545 | — | S→C | ![0%](percent/0.svg) | |
+| 29637 | AccountSummary | S→C | ![25%](percent/25.svg) | Builder only; never sent automatically |
+| 29748 | — | S→C | ![0%](percent/0.svg) | |
+| 29950 | OtherHomeData | S→C | ![20%](percent/20.svg) | Builder only; never sent automatically |
+| 29997 | SessionReady | S→C | ![25%](percent/25.svg) | Builder only; never sent automatically |

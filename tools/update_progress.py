@@ -11,6 +11,7 @@ docs/technical/end-client-turn-commands.md and docs/technical/messages.md.
 
 Outputs (never edit by hand):
     docs/progress/overall.svg     the overall progress bar
+    docs/progress/percent/*.svg  color-coded circles for every percentage 0..100
     README.md                     the block between the progress markers
     docs/progress.md
     docs/progress/commands.md
@@ -30,6 +31,7 @@ to print a Progress section comparing the release with the previous tag.
 from __future__ import annotations
 
 import argparse
+import math
 import re
 import sys
 import tomllib
@@ -75,6 +77,26 @@ def check_status(where: str, status: str) -> None:
         sys.exit(f"{where}: unknown status {status!r} (use one of {', '.join(STATUSES)})")
 
 
+def normalize_progress(where: str, item: dict) -> None:
+    """Use explicit percentages; accept status-only historical release data."""
+    status = item.get("status")
+    if status is not None:
+        check_status(where, status)
+    if status == "na":
+        if "progress" in item:
+            sys.exit(f"{where}: not-applicable items must not set progress")
+        return
+    value = item.get("progress")
+    if value is None and status in SCORE:
+        value = int(100 * SCORE[status])
+    if type(value) is not int or not 0 <= value <= 100:
+        sys.exit(f"{where}: progress must be a whole number from 0 to 100")
+    derived = "done" if value == 100 else "missing" if value == 0 else "partial"
+    if status is not None and status != derived:
+        sys.exit(f"{where}: status {status!r} contradicts progress {value}")
+    item.update(progress=value, status=derived)
+
+
 def doc_rows(path: Path, after: str | None = None) -> dict[int, list[str]]:
     """Numbered table rows of a markdown page, keyed by their first cell."""
     rows: dict[int, list[str]] = {}
@@ -91,7 +113,7 @@ def doc_rows(path: Path, after: str | None = None) -> dict[int, list[str]]:
 def numbered(name: str, root: Path = ROOT) -> dict[int, dict]:
     items = {int(k): v for k, v in load(name, root).items()}
     for key, item in items.items():
-        check_status(f"{name}.toml entry {key}", item.get("status", ""))
+        normalize_progress(f"{name}.toml entry {key}", item)
     return dict(sorted(items.items()))
 
 
@@ -105,13 +127,34 @@ def counts(statuses) -> dict[str, int]:
     return c
 
 
+def item_counts(items) -> dict:
+    items = list(items)
+    c = counts(item["status"] for item in items)
+    c["points"] = sum(item["progress"] / 100 for item in items if item["status"] != "na")
+    return c
+
+
+def completion_shares(c: dict) -> dict[str, float]:
+    """Bar segments show credited work, with unfinished fractions left white."""
+    total = tracked(c)
+    if not total:
+        return dict.fromkeys(CELL, 0.0)
+    points = c.get("points", sum(SCORE[s] * c[s] for s in SCORE))
+    return {
+        "done": c["done"] / total,
+        "partial": (points - c["done"]) / total,
+        "missing": (total - points) / total,
+    }
+
+
 def tracked(c: dict[str, int]) -> int:
     return c["done"] + c["partial"] + c["missing"]
 
 
 def percent(c: dict[str, int]) -> int:
     total = tracked(c)
-    return round(100 * sum(SCORE[s] * c[s] for s in SCORE) / total) if total else 0
+    points = c.get("points", sum(SCORE[s] * c[s] for s in SCORE))
+    return round(100 * points / total) if total else 0
 
 
 def bar(c: dict[str, int], width: int = BAR_WIDTH) -> str:
@@ -119,7 +162,7 @@ def bar(c: dict[str, int], width: int = BAR_WIDTH) -> str:
     total = tracked(c)
     if not total:
         return "➖" * width
-    exact = {s: c[s] * width / total for s in CELL}
+    exact = {s: share * width for s, share in completion_shares(c).items()}
     cells = {s: int(v) for s, v in exact.items()}
     for s in sorted(CELL, key=lambda s: exact[s] - cells[s], reverse=True):
         if sum(cells.values()) >= width:
@@ -140,7 +183,57 @@ def row(label: str, c: dict[str, int]) -> str:
 
 
 TABLE_HEAD = ["| Area | Progress | | ✅ | 🟡 | ❌ |", "| --- | --- | ---: | :---: | :---: | :---: |"]
-LEGEND = "🟩 working · 🟨 partial · ⬜ not implemented. A partial item counts as half."
+LEGEND = (
+    "✅ 100% · 🟡 1–99% · ❌ 0% · ➖ not applicable (excluded). "
+    "Every item has an editable percentage. Bars show credited completion: "
+    "🟩 completed items · 🟨 work on partial items · ⬜ remaining work."
+)
+
+
+def progress_ring(item: dict, base: str) -> str:
+    if item["status"] == "na":
+        return "➖"
+    value = item["progress"]
+    return f"![{value}%]({base}percent/{value}.svg)"
+
+
+def progress_color(value: int) -> str:
+    """Interpolate red -> orange -> yellow -> green across the full range."""
+    stops = ((0, (220, 38, 38)), (33, (234, 88, 12)),
+             (66, (234, 179, 8)), (100, (22, 163, 74)))
+    for (start, first), (end, last) in zip(stops, stops[1:]):
+        if value <= end:
+            fraction = (value - start) / (end - start)
+            rgb = [round(a + (b - a) * fraction) for a, b in zip(first, last)]
+            return "#" + "".join(f"{channel:02x}" for channel in rgb)
+    raise ValueError("progress must be from 0 to 100")
+
+
+def ring_svg(value: int) -> str:
+    # Rounded stroke, neutral track and centered value, following the style of
+    # https://nikitahl.github.io/svg-circle-progress-generator/ .
+    # Use local Python generation so documentation needs no external service.
+    circumference = 2 * math.pi * 90
+    color = progress_color(value)
+    rgb = [int(color[index:index + 2], 16) for index in (1, 3, 5)]
+    text_color = "#" + "".join(f"{round(channel * .7):02x}" for channel in rgb)
+    dark_text_color = "#" + "".join(f"{round(channel + (255 - channel) * .3):02x}" for channel in rgb)
+    return (
+        '<svg xmlns="http://www.w3.org/2000/svg" width="56" height="56" '
+        'viewBox="-25 -25 250 250" role="img" aria-labelledby="title">\n'
+        f'<title id="title">{value}% implemented</title>\n'
+        f'<style>.value{{fill:{text_color}}}@media(prefers-color-scheme:dark){{'
+        f'.value{{fill:{dark_text_color}}}}}</style>\n'
+        '<circle cx="100" cy="100" r="90" fill="none" stroke="#e0e0e0" stroke-width="16"/>\n'
+        f'<circle cx="100" cy="100" r="90" fill="none" stroke="{color}" stroke-width="16" '
+        f'stroke-linecap="round" opacity="{0 if value == 0 else 1}" '
+        f'stroke-dasharray="{circumference:.4f}" '
+        f'stroke-dashoffset="{circumference * (1 - value / 100):.4f}" '
+        'transform="rotate(-90 100 100)"/>\n'
+        f'<text class="value" x="100" y="100" dy=".35em" text-anchor="middle" '
+        'font-family="Arial,sans-serif" font-size="44" font-weight="700">'
+        f'{value}</text>\n</svg>\n'
+    )
 
 
 def esc(text: str) -> str:
@@ -162,7 +255,7 @@ class Model:
         self.sections = load("features", root)["section"]
         for section in self.sections:
             for feature in section["feature"]:
-                check_status(f"features.toml {feature['name']!r}", feature.get("status", ""))
+                normalize_progress(f"features.toml {feature['name']!r}", feature)
         self.commands = numbered("commands", root)
         self.messages = numbered("messages", root)
         self.command_doc = doc_rows(root / COMMANDS_DOC.relative_to(ROOT))
@@ -175,6 +268,10 @@ class Model:
     def parts(self) -> list[tuple[str, str, dict[str, int], float]]:
         """(name, page, counts, weight) for each part of the overall bar."""
         weights = load("overall", self.root)["weights"]
+        if any(type(w) not in (int, float) or not math.isfinite(w) or w < 0 for w in weights.values()):
+            sys.exit("overall.toml: weights must be finite nonnegative numbers")
+        if sum(weights.values()) <= 0:
+            sys.exit("overall.toml: at least one weight must be positive")
         return [
             ("Features", "progress.md", self.feature_counts(), weights["features"]),
             ("Turn commands", "progress/commands.md", self.command_counts(), weights["commands"]),
@@ -185,23 +282,26 @@ class Model:
         """Weighted shares of done, partial and missing across all parts."""
         parts = self.parts()
         total = sum(w for *_, w in parts)
-        return {
-            s: sum(w * c[s] / tracked(c) for _, _, c, w in parts if tracked(c)) / total
+        result = {
+            s: sum(w * completion_shares(c)[s] for _, _, c, w in parts) / total
             for s in CELL
         }
+        # Preserve these already-credited shares when rendering a release bar.
+        result["points"] = result["done"] + result["partial"]
+        return result
 
     def section_counts(self, section: dict) -> dict[str, int]:
-        return counts(f["status"] for f in section["feature"])
+        return item_counts(section["feature"])
 
     def feature_counts(self) -> dict[str, int]:
-        return counts(f["status"] for s in self.sections for f in s["feature"])
+        return item_counts(f for s in self.sections for f in s["feature"])
 
     def command_counts(self, ids=None) -> dict[str, int]:
-        return counts(c["status"] for i, c in self.commands.items() if ids is None or i in ids)
+        return item_counts(c for i, c in self.commands.items() if ids is None or i in ids)
 
     def message_counts(self, direction: str | None = None) -> dict[str, int]:
-        return counts(
-            m["status"]
+        return item_counts(
+            m
             for t, m in self.messages.items()
             if direction is None or self.direction(t) == direction
         )
@@ -224,7 +324,7 @@ class Model:
 
 def overall_percent(m: Model) -> int:
     share = m.overall()
-    return round(100 * (share["done"] + share["partial"] / 2))
+    return round(100 * (share["done"] + share["partial"]))
 
 
 def summary(m: Model, base: str) -> list[str]:
@@ -255,7 +355,28 @@ def summary(m: Model, base: str) -> list[str]:
     certain = counts_by(m.commands, m.certainty)
     lines += [
         "",
-        f"{LEGEND} Research: the effect of **{certain.get('High', 0)}** command "
+        LEGEND,
+        "",
+        "Overall weighting: "
+        + ", ".join(
+            f"{name.lower()} {weight:g}"
+            for name, _, _, weight in m.parts()
+        )
+        + ". Each part uses the mean of its applicable item percentages. "
+        "Feature rows cover gameplay and server release functionality; "
+        "categories group rows and do not carry separate weights.",
+        "",
+        f"[Release coverage and completion criteria]({base}progress/scope.md) "
+        "describe the audit, requirement families and remaining uncertainties.",
+        "",
+        "Statuses describe implementation, not a live-test pass rate or release "
+        "certification. Percentages are approximate implementation estimates: "
+        "small values can represent scaffolding, while high values indicate "
+        "mostly implemented behavior with remaining gaps. Notes identify "
+        "verification limits. Changing checklist scope can change the percentage "
+        "without changing the server.",
+        "",
+        f"Research: the effect of **{certain.get('High', 0)}** command "
         f"types is known with high certainty and **{certain.get('Medium', 0)}** with "
         f"medium certainty; **{named}** of {len(m.messages)} message types are named.",
     ]
@@ -279,11 +400,17 @@ def svg_bar(x: float, y: float, w: float, h: float, share: dict[str, float], lab
     room = w - gap * (len(present) - 1)
     out, cx = [], x
     radius = 4
+    completed = round(100 * (share["done"] + share["partial"]))
+    label_values = {
+        "done": round(100 * share["done"]),
+        "partial": completed - round(100 * share["done"]),
+        "missing": 100 - completed,
+    }
     for i, s in enumerate(present):
         sw = room - (cx - x - gap * i) if i == len(present) - 1 else room * share[s]
         cls = {"done": "done", "partial": "partial", "missing": "track"}[s]
         out.append(f'<rect class="{cls}" x="{cx:.1f}" y="{y}" width="{sw:.1f}" height="{h}" rx="{radius}"/>')
-        text = f"{round(100 * share[s])}%"
+        text = f"{label_values[s]}%"
         if labels and sw >= 52:
             ink = "s" if s == "missing" else "in"
             out.append(
@@ -313,11 +440,11 @@ def overall_svg(m: Model) -> str:
         "Hay Day 1.43.150 (build 1598)</text>",
         f'<text class="p" x="{pad}" y="94" font-size="56" font-weight="700">{pct}%'
         f'<tspan class="s" font-size="17" font-weight="400" dx="12">'
-        "complete, partial work counted as half</tspan></text>",
+        "implemented, using estimated item percentages</tspan></text>",
         *svg_bar(pad, 112, inner, 28, share, labels=True),
     ]
     x = pad
-    for s, name in (("done", "Working"), ("partial", "Partial"), ("missing", "Not yet")):
+    for s, name in (("done", "Complete"), ("partial", "Partial work"), ("missing", "Remaining")):
         cls = {"done": "done", "partial": "partial", "missing": "track"}[s]
         out.append(f'<rect class="{cls}" x="{x}" y="160" width="12" height="12" rx="3"/>')
         out.append(f'<text class="s" x="{x + 18}" y="171" font-size="13">{name}</text>')
@@ -337,7 +464,7 @@ def overall_svg(m: Model) -> str:
             f'<text class="p" x="{cx:.1f}" y="226" font-size="15" font-weight="600">{name}</text>',
             f'<text class="p" x="{cx + col:.1f}" y="226" font-size="15" font-weight="700" '
             f'text-anchor="end">{percent(c)}%</text>',
-            *svg_bar(cx, 238, col, 8, {s: c[s] / total for s in CELL}, labels=False),
+            *svg_bar(cx, 238, col, 8, completion_shares(c), labels=False),
             f'<text class="s" x="{cx:.1f}" y="270" font-size="12">'
             f"{c['done']} working · {c['partial']} partial · {c['missing']} missing</text>",
         ]
@@ -364,7 +491,9 @@ def progress_page(m: Model) -> str:
         "",
         "The status of each part of the server for Hay Day 1.43.150 (build 1598).",
         "",
-        "**Legend:** ✅ works · 🟡 partial · ❌ not implemented",
+        "Circular indicators show each item's estimated implementation percentage, "
+        "colored from red through orange and yellow to green as progress increases. "
+        "They are generated from the editable `progress` values in `docs/progress/*.toml`.",
         "",
         "## Overview",
         "",
@@ -378,13 +507,13 @@ def progress_page(m: Model) -> str:
             lines += [section["intro"].strip(), ""]
         if has_commands:
             lines += [
-                f"| {label} | Status | Commands replayed | Notes |",
+                f"| {label} | Progress | Commands replayed | Notes |",
                 "| --- | :---: | --- | --- |",
             ]
         else:
-            lines += [f"| {label} | Status | Notes |", "| --- | :---: | --- |"]
+            lines += [f"| {label} | Progress | Notes |", "| --- | :---: | --- |"]
         for f in section["feature"]:
-            values = [esc(f["name"]), EMOJI[f["status"]]]
+            values = [esc(f["name"]), progress_ring(f, "progress/")]
             if has_commands:
                 values.append(esc(f.get("commands", "")))
             values.append(esc(f.get("note", "")))
@@ -416,8 +545,8 @@ def commands_page(m: Model) -> str:
         "Certainty rates how well the command's effect is understood; "
         "see that page for payloads and research notes.",
         "",
-        "**Legend:** ✅ replayed · 🟡 replayed with gaps · ❌ not replayed · "
-        "➖ never sent (not counted)",
+        "Percentages estimate replay implementation; ➖ means never sent (excluded). "
+        "Research certainty is separate from implementation progress.",
         "",
         f"{bar(c, WIDE_BAR)} **{percent(c)}%** of {tracked(c)} command types "
         f"(✅ {c['done']} · 🟡 {c['partial']} · ❌ {c['missing']} · ➖ {c['na']})",
@@ -434,12 +563,12 @@ def commands_page(m: Model) -> str:
         "",
         "## All commands",
         "",
-        "| ID | Command | Status | Certainty | Notes |",
+        "| ID | Command | Progress | Certainty | Notes |",
         "| ---: | --- | :---: | --- | --- |",
     ]
     for i, cmd in m.commands.items():
         lines.append(
-            cells(i, esc(cmd.get("name", "")), EMOJI[cmd["status"]], m.certainty(i), esc(cmd.get("note", "")))
+            cells(i, esc(cmd.get("name", "")), progress_ring(cmd, ""), m.certainty(i), esc(cmd.get("note", "")))
         )
     return "\n".join(lines) + "\n"
 
@@ -454,8 +583,8 @@ def messages_page(m: Model) -> str:
         "Server support for every message type the client knows. Names, bodies",
         "and research notes are in [messages](../technical/messages.md).",
         "",
-        "**Legend:** ✅ sent or handled · 🟡 partial · ❌ not supported · "
-        "➖ not needed (not counted)",
+        "Percentages estimate server support; ➖ means not needed (excluded). "
+        "A builder alone has lower progress than a complete request/reply flow.",
         "",
         f"{bar(c, WIDE_BAR)} **{percent(c)}%** of {tracked(c)} message types "
         f"(✅ {c['done']} · 🟡 {c['partial']} · ❌ {c['missing']} · ➖ {c['na']})",
@@ -471,12 +600,12 @@ def messages_page(m: Model) -> str:
         "",
         "## All messages",
         "",
-        "| Type | Name | Direction | Status | Notes |",
+        "| Type | Name | Direction | Progress | Notes |",
         "| ---: | --- | --- | :---: | --- |",
     ]
     for t, msg in m.messages.items():
         lines.append(
-            cells(t, esc(msg.get("name", "")), m.direction(t), EMOJI[msg["status"]], esc(msg.get("note", "")))
+            cells(t, esc(msg.get("name", "")), m.direction(t), progress_ring(msg, ""), esc(msg.get("note", "")))
         )
     return "\n".join(lines) + "\n"
 
@@ -546,18 +675,18 @@ def release_notes(
 
     old_features = {f["name"]: f for s in base.sections for f in s["feature"]}
     changed = [
-        (f["name"], old_features.get(f["name"], {}).get("status"), f["status"])
+        (f["name"], old_features.get(f["name"], {}).get("progress"), f["progress"])
         for s in m.sections
         for f in s["feature"]
-        if f["status"] != "na" and old_features.get(f["name"], {}).get("status") != f["status"]
+        if f["status"] != "na" and old_features.get(f["name"], {}).get("progress") != f["progress"]
     ]
     # Gains first, then features new to the tracker, then setbacks.
-    changed.sort(key=lambda x: (0 if x[1] and SCORE[x[2]] > SCORE[x[1]] else 1 if x[1] is None else 2, -SCORE[x[2]]))
+    changed.sort(key=lambda x: (0 if x[1] is not None and x[2] > x[1] else 1 if x[1] is None else 2, -x[2]))
     if changed:
-        lines += ["", "<details>", f"<summary><b>{len(changed)} feature status changes</b></summary>", ""]
+        lines += ["", "<details>", f"<summary><b>{len(changed)} feature progress changes</b></summary>", ""]
         for name, old, new in changed[:FEATURE_CHANGES_SHOWN]:
-            was = "🆕" if old is None else EMOJI[old]
-            lines.append(f"- {was} → {EMOJI[new]} {name}")
+            was = "🆕" if old is None else f"{old}%"
+            lines.append(f"- {was} → {new}% {name}")
         if len(changed) > FEATURE_CHANGES_SHOWN:
             lines.append(f"- … and {len(changed) - FEATURE_CHANGES_SHOWN} more")
         lines.append("")
@@ -615,12 +744,15 @@ def main() -> int:
         MESSAGES_PAGE: messages_page(m),
         OVERALL_SVG: overall_svg(m),
     }
+    for value in range(101):
+        outputs[DATA / "percent" / f"{value}.svg"] = ring_svg(value)
     stale = [p for p, text in outputs.items() if not p.exists() or p.read_text() != text]
     if args.check:
         for path in stale:
             print(f"{path.relative_to(ROOT)} is stale: run tools/update_progress.py", file=sys.stderr)
         return 1 if stale else 0
     for path in stale:
+        path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(outputs[path])
         print(f"updated {path.relative_to(ROOT)}")
     return 0

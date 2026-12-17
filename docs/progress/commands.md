@@ -5,323 +5,323 @@
 Replay status of every command type the client sends in
 [EndClientTurn](../technical/end-client-turn-commands.md). Certainty rates how well the command's effect is understood; see that page for payloads and research notes.
 
-**Legend:** ✅ replayed · 🟡 replayed with gaps · ❌ not replayed · ➖ never sent (not counted)
+Percentages estimate replay implementation; ➖ means never sent (excluded). Research certainty is separate from implementation progress.
 
-🟩🟩🟨🟨🟨⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ **17%** of 294 command types (✅ 25 · 🟡 50 · ❌ 219 · ➖ 10)
+🟩🟩🟨⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ **16%** of 294 command types (✅ 25 · 🟡 53 · ❌ 216 · ➖ 10)
 
 ## By research certainty
 
 | Certainty | Progress | | ✅ | 🟡 | ❌ |
 | --- | --- | ---: | :---: | :---: | :---: |
-| High (46) | 🟩🟩🟩🟩🟩🟩🟨🟨🟨🟨 | **76%** | 20 | 15 | 1 |
-| Medium (97) | 🟨🟨🟨⬜⬜⬜⬜⬜⬜⬜ | **19%** | 3 | 31 | 63 |
+| High (46) | 🟩🟩🟩🟩🟩🟩🟨🟨⬜⬜ | **79%** | 20 | 15 | 1 |
+| Medium (97) | 🟨⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **15%** | 3 | 34 | 60 |
 | Low (161) | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **2%** | 2 | 4 | 155 |
 
 ## All commands
 
-| ID | Command | Status | Certainty | Notes |
+| ID | Command | Progress | Certainty | Notes |
 | ---: | --- | :---: | --- | --- |
-| 1 | Plant crop | ✅ | High | |
-| 2 | Harvest crop | ✅ | High | |
-| 3 | move placed object | ✅ | Medium | |
-| 4 | buy/place building or decoration | ✅ | High | |
-| 5 | buy animal into habitat | ✅ | High | |
-| 6 | Tap animal enclosure | 🟡 | High | No persistent effect; world RNG not reproduced |
-| 7 | use booster on field | 🟡 | Medium | Booster consumed; its timer effect is not traced |
-| 8 | Buy extra field or crop seed | ✅ | High | Sugarcane and carrot seed purchases live-confirmed across reconnect |
-| 9 | Feed animal | ✅ | High | |
-| 10 | Start production | ✅ | High | |
-| 11 | Upgrade a building | 🟡 | Medium | Barn/silo upgrades revert after reconnect; reported XP loss when adding upgrade items needs investigation |
-| 12 | instant-complete production slot and collect | ✅ | High | |
-| 13 | collect finished product | ✅ | High | |
-| 14 | collect animal good | ✅ | High | |
-| 15 | instant-complete animal production | ✅ | High | |
-| 16 | construction speed-up | ✅ | High | Proportional construction diamond deduction implemented |
-| 17 | claim finished construction | ✅ | High | |
-| 18 | start clearing obstacle (tree/stump/rock) | ✅ | High | Tested obstacles clear immediately; tool consumption persists. Pond/lake untested |
-| 19 | instant-clear obstacle (diamonds) | 🟡 | High | Clearing is immediate in live tests; reported diamond spending bought missing clearing items. This does not independently validate command 19 timer pricing; below-level-3 path untested |
-| 20 | collect cleared obstacle | ✅ | High | Obstacle removal and XP persist across reconnect; rock yielded 3 XP. Pond/lake untested |
-| 21 | select animal in habitat (UI) | ✅ | High | |
-| 22 | Harvest follow-up | ✅ | High | |
-| 23 | Clear harvested field | ✅ | High | |
-| 24 | Instant-complete crop (diamond speed-up) | ✅ | High | |
-| 25 | Paint building part | ✅ | High | |
-| 26 | order board action (take / complete order) | ❌ | Medium | |
-| 27 | Trash truck order | 🟡 | High | |
-| 28 | Complete truck order | 🟡 | High | Standard-farm travel implemented at 30 Hz with offline catch-up and native return-leg restart on reconnect. Other path lengths and special payout modifiers remain unmodelled |
-| 29 | skip order trash wait (diamonds) | 🟡 | High | |
-| 30 | expand roadside shop (new stand) | 🟡 | Medium | One crate purchase appears to unlock five |
-| 31 | collect roadside sale | 🟡 | Medium | |
-| 32 | put item in roadside stand | 🟡 | Medium | Listings disappear after reconnect; silo item-source flag unresolved |
-| 33 | level-up unlock acknowledgement | 🟡 | High | |
-| 34 | Complete tutorial row | ❌ | High | |
-| 35 | Start tutorial row | 🟡 | High | Tutorial visitors only |
-| 36 | advertise stand in newspaper | 🟡 | Medium | |
-| 37 | discard roadside stand contents | 🟡 | Medium | |
-| 38 | speed up / skip timers (client avatar) | ❌ | Low | |
-| 39 | Buy goods with diamonds | 🟡 | High | Corn and production ingredient purchases live-tested with persistent balances; special delivery contexts not modeled |
-| 40 | complete visitor (people) deal | 🟡 | High | Generated deals can differ from the displayed offer |
-| 41 | Collect pending truck reward | 🟡 | High | Ordinary payout is collected exactly once without resetting travel; arrival does not pay automatically. Special payout modifiers remain unmodelled |
-| 42 | tap ambient animal | ✅ | Medium | |
-| 43 | Decline visitor deal | 🟡 | High | |
-| 44 | Open mystery box | 🟡 | Medium | Home reward preparation, coin conversion and free-open cooldown replay; static/local checks only, special storage and exact eligibility unresolved |
-| 45 | Discard mystery box | 🟡 | Medium | Home discard updates spawner and removes box; friend/town flow unresolved |
-| 46 | Check mystery box lock | 🟡 | Low | Reconstructs home spawn with private reward RNG; ambiguous world-RNG lock defaults to free with a warning |
-| 47 | Buy from AI roadside shop | ❌ | Medium | Recognized; not applied |
-| 48 | Take mystery box reward | 🟡 | Low | Home diamond spend, ordinary reward delivery and seed advance; booster/puzzle entitlements retained pending client storage format |
-| 49 | set app-rating prompt state | 🟡 | Medium | Saved as an avatar stat |
-| 50 | spawn ambient animal (butterfly/bird) | 🟡 | High | Target flags and AI motion not replayed |
-| 51 | claim achievement reward | 🟡 | Medium | Dream Farm reward triggers; completion/farm score and house visual not retained; reward persistence and duplicate-claim protection unverified |
-| 52 | buy ad tokens with diamonds | 🟡 | Medium | |
-| 53 | Flip (mirror) object | ✅ | Medium | |
-| 54 | remove object (generic object action) | 🟡 | Low | Ambient animals only |
-| 55 | complete whole boat order | ❌ | Medium | |
-| 56 | fill boat crate | 🟡 | Medium | Counters only; crate goods and rewards unavailable |
-| 57 | discard boat order | 🟡 | Medium | Streak reset only |
-| 58 | speed up boat with diamonds | ❌ | Medium | |
-| 59 | instant-complete tree or mine (diamonds) | 🟡 | Medium | |
-| 60 | start tree regrow or mine | 🟡 | Medium | |
-| 61 | remove dead tree | 🟡 | Medium | |
-| 62 | pick one fruit from tree/bush | 🟡 | High | |
-| 63 | revive dead tree | 🟡 | Low | Cost and XP unknown |
-| 64 | start mining (mine) | 🟡 | Medium | Tool consumed; ore yields not applied |
-| 65 | create help / notification request (client UI) | ✅ | Low | |
-| 66 | send request item notification (client UI) | ✅ | Low | |
-| 67 | Facebook login reward given | 🟡 | Medium | Saved as an avatar stat |
-| 68 | Hire Tom | 🟡 | Medium | Recorded only |
-| 69 | Change Tom state | 🟡 | Medium | State only |
-| 70 | Select Tom offer | 🟡 | Medium | Recorded only |
-| 71 | Send Tom to search | 🟡 | Medium | Recorded only |
-| 72 | Reject Tom offer | 🟡 | Medium | State only |
-| 73 | Claim Tom goods | ❌ | Medium | Recognized; not applied |
-| 74 | Change Tom state | 🟡 | Medium | State only |
-| 75 | Tom state action | ❌ | Low | |
+| 1 | Plant crop | ![100%](percent/100.svg) | High | |
+| 2 | Harvest crop | ![100%](percent/100.svg) | High | |
+| 3 | move placed object | ![100%](percent/100.svg) | Medium | |
+| 4 | buy/place building or decoration | ![100%](percent/100.svg) | High | |
+| 5 | buy animal into habitat | ![100%](percent/100.svg) | High | |
+| 6 | Tap animal enclosure | ![10%](percent/10.svg) | High | No persistent effect; world RNG not reproduced |
+| 7 | use booster on field | ![10%](percent/10.svg) | Medium | Booster consumed; its timer effect is not traced |
+| 8 | Buy extra field or crop seed | ![100%](percent/100.svg) | High | Sugarcane and carrot seed purchases live-confirmed across reconnect |
+| 9 | Feed animal | ![100%](percent/100.svg) | High | |
+| 10 | Start production | ![100%](percent/100.svg) | High | |
+| 11 | Upgrade a building | ![20%](percent/20.svg) | Medium | Barn/silo upgrades revert after reconnect; reported XP loss when adding upgrade items needs investigation |
+| 12 | instant-complete production slot and collect | ![100%](percent/100.svg) | High | |
+| 13 | collect finished product | ![100%](percent/100.svg) | High | |
+| 14 | collect animal good | ![100%](percent/100.svg) | High | |
+| 15 | instant-complete animal production | ![100%](percent/100.svg) | High | |
+| 16 | construction speed-up | ![100%](percent/100.svg) | High | Proportional construction diamond deduction implemented |
+| 17 | claim finished construction | ![100%](percent/100.svg) | High | |
+| 18 | start clearing obstacle (tree/stump/rock) | ![100%](percent/100.svg) | High | Tested obstacles clear immediately; tool consumption persists. Pond/lake untested |
+| 19 | instant-clear obstacle (diamonds) | ![65%](percent/65.svg) | High | Clearing is immediate in live tests; reported diamond spending bought missing clearing items. This does not independently validate command 19 timer pricing; below-level-3 path untested |
+| 20 | collect cleared obstacle | ![100%](percent/100.svg) | High | Obstacle removal and XP persist across reconnect; rock yielded 3 XP. Pond/lake untested |
+| 21 | select animal in habitat (UI) | ![100%](percent/100.svg) | High | |
+| 22 | Harvest follow-up | ![100%](percent/100.svg) | High | |
+| 23 | Clear harvested field | ![100%](percent/100.svg) | High | |
+| 24 | Instant-complete crop (diamond speed-up) | ![100%](percent/100.svg) | High | |
+| 25 | Paint building part | ![100%](percent/100.svg) | High | |
+| 26 | order board action (take / complete order) | ![0%](percent/0.svg) | Medium | |
+| 27 | Trash truck order | ![80%](percent/80.svg) | High | |
+| 28 | Complete truck order | ![85%](percent/85.svg) | High | Standard-farm travel implemented at 30 Hz with offline catch-up and native return-leg restart on reconnect. Other path lengths and special payout modifiers remain unmodelled |
+| 29 | skip order trash wait (diamonds) | ![80%](percent/80.svg) | High | |
+| 30 | expand roadside shop (new stand) | ![35%](percent/35.svg) | Medium | One crate purchase appears to unlock five |
+| 31 | collect roadside sale | ![40%](percent/40.svg) | Medium | |
+| 32 | put item in roadside stand | ![25%](percent/25.svg) | Medium | Listings disappear after reconnect; silo item-source flag unresolved |
+| 33 | level-up unlock acknowledgement | ![70%](percent/70.svg) | High | |
+| 34 | Complete tutorial row | ![0%](percent/0.svg) | High | |
+| 35 | Start tutorial row | ![35%](percent/35.svg) | High | Tutorial visitors only |
+| 36 | advertise stand in newspaper | ![40%](percent/40.svg) | Medium | |
+| 37 | discard roadside stand contents | ![55%](percent/55.svg) | Medium | |
+| 38 | speed up / skip timers (client avatar) | ![0%](percent/0.svg) | Low | |
+| 39 | Buy goods with diamonds | ![80%](percent/80.svg) | High | Corn and production ingredient purchases live-tested with persistent balances; special delivery contexts not modeled |
+| 40 | complete visitor (people) deal | ![35%](percent/35.svg) | High | Generated deals can differ from the displayed offer |
+| 41 | Collect pending truck reward | ![85%](percent/85.svg) | High | Ordinary payout is collected exactly once without resetting travel; arrival does not pay automatically. Special payout modifiers remain unmodelled |
+| 42 | tap ambient animal | ![100%](percent/100.svg) | Medium | |
+| 43 | Decline visitor deal | ![60%](percent/60.svg) | High | |
+| 44 | Open mystery box | ![70%](percent/70.svg) | Medium | Home reward preparation, coin conversion and free-open cooldown replay; static/local checks only, special storage and exact eligibility unresolved |
+| 45 | Discard mystery box | ![65%](percent/65.svg) | Medium | Home discard updates spawner and removes box; friend/town flow unresolved |
+| 46 | Check mystery box lock | ![50%](percent/50.svg) | Low | Reconstructs home spawn with private reward RNG; ambiguous world-RNG lock defaults to free with a warning |
+| 47 | Buy from AI roadside shop | ![5%](percent/5.svg) | Medium | Recognized; not applied |
+| 48 | Take mystery box reward | ![65%](percent/65.svg) | Low | Home diamond spend, ordinary reward delivery and seed advance; booster/puzzle entitlements retained pending client storage format |
+| 49 | set app-rating prompt state | ![80%](percent/80.svg) | Medium | Saved as an avatar stat |
+| 50 | spawn ambient animal (butterfly/bird) | ![35%](percent/35.svg) | High | Target flags and AI motion not replayed |
+| 51 | claim achievement reward | ![30%](percent/30.svg) | Medium | Dream Farm reward triggers; completion/farm score and house visual not retained; reward persistence and duplicate-claim protection unverified |
+| 52 | buy ad tokens with diamonds | ![70%](percent/70.svg) | Medium | |
+| 53 | Flip (mirror) object | ![100%](percent/100.svg) | Medium | |
+| 54 | remove object (generic object action) | ![25%](percent/25.svg) | Low | Ambient animals only |
+| 55 | complete whole boat order | ![0%](percent/0.svg) | Medium | |
+| 56 | fill boat crate | ![10%](percent/10.svg) | Medium | Counters only; crate goods and rewards unavailable |
+| 57 | discard boat order | ![20%](percent/20.svg) | Medium | Streak reset only |
+| 58 | speed up boat with diamonds | ![0%](percent/0.svg) | Medium | |
+| 59 | instant-complete tree or mine (diamonds) | ![60%](percent/60.svg) | Medium | |
+| 60 | start tree regrow or mine | ![50%](percent/50.svg) | Medium | |
+| 61 | remove dead tree | ![75%](percent/75.svg) | Medium | |
+| 62 | pick one fruit from tree/bush | ![70%](percent/70.svg) | High | |
+| 63 | revive dead tree | ![10%](percent/10.svg) | Low | Cost and XP unknown |
+| 64 | start mining (mine) | ![10%](percent/10.svg) | Medium | Tool consumed; ore yields not applied |
+| 65 | create help / notification request (client UI) | ![100%](percent/100.svg) | Low | |
+| 66 | send request item notification (client UI) | ![100%](percent/100.svg) | Low | |
+| 67 | Facebook login reward given | ![80%](percent/80.svg) | Medium | Saved as an avatar stat |
+| 68 | Hire Tom | ![10%](percent/10.svg) | Medium | Recorded only |
+| 69 | Change Tom state | ![15%](percent/15.svg) | Medium | State only |
+| 70 | Select Tom offer | ![10%](percent/10.svg) | Medium | Recorded only |
+| 71 | Send Tom to search | ![10%](percent/10.svg) | Medium | Recorded only |
+| 72 | Reject Tom offer | ![15%](percent/15.svg) | Medium | State only |
+| 73 | Claim Tom goods | ![5%](percent/5.svg) | Medium | Recognized; not applied |
+| 74 | Change Tom state | ![15%](percent/15.svg) | Medium | State only |
+| 75 | Tom state action | ![0%](percent/0.svg) | Low | |
 | 76 | No factory entry | ➖ | High | No executor; never sent |
-| 77 | Claim movie-ticket reward | ❌ | Medium | |
+| 77 | Claim movie-ticket reward | ![0%](percent/0.svg) | Medium | |
 | 78 | No factory entry | ➖ | High | No executor; never sent |
-| 79 | Spin-wheel car action | ❌ | Low | |
-| 80 | End wheel spin | ❌ | Medium | |
-| 81 | Spin-wheel car action | ❌ | Low | |
-| 82 | Buy wheel spin | ❌ | Medium | |
-| 83 | Spin wheel ended | ❌ | Medium | |
+| 79 | Spin-wheel car action | ![0%](percent/0.svg) | Low | |
+| 80 | End wheel spin | ![0%](percent/0.svg) | Medium | |
+| 81 | Spin-wheel car action | ![0%](percent/0.svg) | Low | |
+| 82 | Buy wheel spin | ![0%](percent/0.svg) | Medium | |
+| 83 | Spin wheel ended | ![0%](percent/0.svg) | Medium | |
 | 84 | No factory entry | ➖ | High | No executor; never sent |
 | 85 | No factory entry | ➖ | High | No executor; never sent |
-| 86 | Feed pet habitat | 🟡 | Medium | Food consumed; pet state not modelled |
-| 87 | Collect pet | ❌ | Medium | |
-| 88 | Tap pet | 🟡 | High | No persistent effect; world RNG not reproduced |
-| 89 | Collect pet habitat | ❌ | Medium | |
-| 90 | Unlock land expansion | 🟡 | Medium | Expansion bits and pricing from runtime tables |
-| 91 | Ask boat crate help | ❌ | Medium | |
-| 92 | Ignore Facebook requirement | 🟡 | Medium | Saved as an avatar stat |
-| 93 | Collect and remove object | ❌ | Low | |
-| 94 | Offer manager action | ❌ | Low | |
-| 95 | Mark Facebook ad clicked | 🟡 | Medium | Saved as an avatar stat |
-| 96 | Instant-complete mastery | ❌ | Medium | |
-| 97 | Buy tool offer | ❌ | Medium | |
-| 98 | Balloon reward action | ❌ | Low | |
-| 99 | Balloon reward action | ❌ | Low | |
-| 100 | Buy coin pack | ❌ | Medium | Recognized; amount unresolved |
-| 101 | Save leaderboard hash | 🟡 | Medium | Signed hashes kept in replay metadata only |
-| 102 | Send gift | ❌ | Medium | |
-| 103 | Gift card action | ❌ | Low | |
-| 104 | Buy gift | ❌ | Medium | |
-| 105 | — | ❌ | Low | |
-| 106 | Set postman route | ❌ | Medium | |
-| 107 | — | ❌ | Low | |
+| 86 | Feed pet habitat | ![10%](percent/10.svg) | Medium | Food consumed; pet state not modelled |
+| 87 | Collect pet | ![0%](percent/0.svg) | Medium | |
+| 88 | Tap pet | ![10%](percent/10.svg) | High | No persistent effect; world RNG not reproduced |
+| 89 | Collect pet habitat | ![0%](percent/0.svg) | Medium | |
+| 90 | Unlock land expansion | ![40%](percent/40.svg) | Medium | Expansion bits and pricing from runtime tables |
+| 91 | Ask boat crate help | ![0%](percent/0.svg) | Medium | |
+| 92 | Ignore Facebook requirement | ![80%](percent/80.svg) | Medium | Saved as an avatar stat |
+| 93 | Collect and remove object | ![0%](percent/0.svg) | Low | |
+| 94 | Offer manager action | ![0%](percent/0.svg) | Low | |
+| 95 | Mark Facebook ad clicked | ![80%](percent/80.svg) | Medium | Saved as an avatar stat |
+| 96 | Instant-complete mastery | ![0%](percent/0.svg) | Medium | |
+| 97 | Buy tool offer | ![0%](percent/0.svg) | Medium | |
+| 98 | Balloon reward action | ![0%](percent/0.svg) | Low | |
+| 99 | Balloon reward action | ![0%](percent/0.svg) | Low | |
+| 100 | Buy coin pack | ![5%](percent/5.svg) | Medium | Recognized; amount unresolved |
+| 101 | Save leaderboard hash | ![15%](percent/15.svg) | Medium | Signed hashes kept in replay metadata only |
+| 102 | Send gift | ![0%](percent/0.svg) | Medium | |
+| 103 | Gift card action | ![0%](percent/0.svg) | Low | |
+| 104 | Buy gift | ![0%](percent/0.svg) | Medium | |
+| 105 | — | ![0%](percent/0.svg) | Low | |
+| 106 | Set postman route | ![0%](percent/0.svg) | Medium | |
+| 107 | — | ![0%](percent/0.svg) | Low | |
 | 108 | No factory entry | ➖ | High | No executor; never sent |
-| 109 | — | ❌ | Low | |
-| 110 | Catch fish | ❌ | Medium | |
-| 111 | — | ❌ | Low | |
-| 112 | — | ❌ | Low | |
-| 113 | Unlock fishing area | ❌ | Medium | |
-| 114 | Place pasture piece (likely) | ❌ | Medium | |
-| 115 | Claim fishing reward | ❌ | Medium | |
-| 116 | Resource modify (spend/add, likely) (generic helper only) | ❌ | Low | |
+| 109 | — | ![0%](percent/0.svg) | Low | |
+| 110 | Catch fish | ![0%](percent/0.svg) | Medium | |
+| 111 | — | ![0%](percent/0.svg) | Low | |
+| 112 | — | ![0%](percent/0.svg) | Low | |
+| 113 | Unlock fishing area | ![0%](percent/0.svg) | Medium | |
+| 114 | Place pasture piece (likely) | ![0%](percent/0.svg) | Medium | |
+| 115 | Claim fishing reward | ![0%](percent/0.svg) | Medium | |
+| 116 | Resource modify (spend/add, likely) (generic helper only) | ![0%](percent/0.svg) | Low | |
 | 117 | No factory entry | ➖ | High | No executor; never sent |
-| 118 | Start net fishing | ❌ | Medium | |
-| 119 | Collect net catch | ❌ | Medium | |
-| 120 | — | ❌ | Low | |
-| 121 | Add resource (likely) (generic helper only) | ❌ | Low | |
-| 122 | Spend or remove game object (likely) (generic helper only) | ❌ | Low | |
-| 123 | Instant complete action | ❌ | Low | |
-| 124 | — | ❌ | Low | |
-| 125 | Instant complete action | ❌ | Low | |
-| 126 | Create game object (likely) (generic helper only) | ❌ | Low | |
-| 127 | Add resource (likely) (generic helper only) | ❌ | Low | |
-| 128 | Set timer (speed-up, likely) | ❌ | Medium | |
-| 129 | Exchange resources (likely) (generic helper only) | ❌ | Low | |
-| 130 | — | ❌ | Low | |
-| 131 | Toggle settings/notification bit | 🟡 | High | |
-| 132 | — | ❌ | Low | |
-| 133 | Add resource (likely) (generic helper only) | ❌ | Low | |
-| 134 | Neighborhood tutorial steps 89-92 | ❌ | Medium | |
-| 135 | — | ❌ | Low | |
-| 136 | — | ❌ | Low | |
-| 137 | — | ❌ | Low | |
-| 138 | Neighborhood member right change (likely) | ❌ | Medium | |
-| 139 | Add resource (likely) (generic helper only) | ❌ | Low | |
-| 140 | Town visitor: send away (variant A) | ❌ | Medium | |
-| 141 | — | ❌ | Low | |
-| 142 | Town visitor: serve | ❌ | Medium | |
-| 143 | Update service passenger state | ❌ | Medium | |
-| 144 | Collect visitor | ❌ | Medium | |
-| 145 | Wheat/Egg grant (starter) | ❌ | Low | |
-| 146 | Passenger train speed up | ❌ | Medium | |
-| 147 | Town visitor: send away (variant B) | ❌ | Medium | |
-| 148 | Neighborhood get visitor | ❌ | Medium | |
-| 149 | — | ❌ | Low | |
-| 150 | Resource modify (spend/add, likely) (generic helper only) | ❌ | Low | |
-| 151 | Personal train speed up | ❌ | Medium | |
-| 152 | Neighborhood get AI visitor | ❌ | Medium | |
-| 153 | Movie ticket rewards locked | ❌ | Medium | |
-| 154 | Place special object (likely) | ❌ | Low | |
-| 155 | Instant mastery complete | ❌ | Medium | |
-| 156 | Add resource (likely) (generic helper only) | ❌ | Low | |
-| 157 | Instant complete (generic) | ❌ | Medium | |
-| 158 | Add resource (likely) (generic helper only) | ❌ | Low | |
-| 159 | Add resource (likely) (generic helper only) | ❌ | Low | |
-| 160 | Instant complete (generic) | ❌ | Medium | |
-| 161 | Spend or remove game object (likely) (generic helper only) | ❌ | Low | |
-| 162 | — | ❌ | Low | |
-| 163 | Neighborhood-related action (likely) | ❌ | Low | |
-| 164 | Neighborhood-related action (likely) | ❌ | Low | |
-| 165 | — | ❌ | Low | |
-| 166 | — | ❌ | Low | |
-| 167 | Derby-related action (likely) | ❌ | Low | |
-| 168 | Derby: create references | ❌ | Medium | |
-| 169 | Derby-related action (likely) | ❌ | Low | |
-| 170 | Derby reference-related action (likely) | ❌ | Low | |
-| 171 | Derby-related action (likely) | ❌ | Low | |
-| 172 | — | ❌ | Low | |
-| 173 | Derby claim reward | ❌ | Medium | |
-| 174 | Derby-related action (likely) | ❌ | Low | |
-| 175 | Derby reward-related action (likely) | ❌ | Low | |
-| 176 | Derby entry-state action (likely) | ❌ | Low | |
-| 177 | Derby-related action (likely) | ❌ | Low | |
-| 178 | — | ❌ | Low | |
-| 179 | Neighborhood/derby-related action (likely) | ❌ | Low | |
-| 180 | — | ❌ | Low | |
-| 181 | Derby-related action (likely) | ❌ | Low | |
-| 182 | Neighborhood-related action (likely) | ❌ | Low | |
-| 183 | Neighborhood visitor-related action (likely) | ❌ | Low | |
-| 184 | Derby-related action (likely) | ❌ | Low | |
-| 185 | Layout-related action (likely) | ❌ | Low | |
-| 186 | Layout-related action (likely) | ❌ | Low | |
-| 187 | Layout-related action (likely) | ❌ | Low | |
-| 188 | Layout-related action (likely) | ❌ | Low | |
-| 189 | Layout save | ❌ | Medium | |
-| 190 | Remove game object | ❌ | Medium | |
-| 191 | Layout activation-related action (likely) | ❌ | Low | |
-| 192 | Place game object (add) | ❌ | Medium | |
-| 193 | Layout activate | ❌ | Medium | |
-| 194 | — | ❌ | Low | |
-| 195 | Layout-related action (likely) | ❌ | Low | |
-| 196 | Layout-related action (likely) | ❌ | Low | |
-| 197 | Neighborhood donation-related action (likely) | ❌ | Low | |
-| 198 | Neighborhood donation received | ❌ | Medium | |
-| 199 | — | ❌ | Low | |
-| 200 | Neighborhood-related action (likely) | ❌ | Low | |
-| 201 | Neighborhood donation-related action (likely) | ❌ | Low | |
-| 202 | — | ❌ | Low | |
-| 203 | Lumberjack action | ❌ | Medium | |
-| 204 | — | ❌ | Low | |
-| 205 | — | ❌ | Low | |
-| 206 | — | ❌ | Low | |
-| 207 | — | ❌ | Low | |
-| 208 | — | ❌ | Low | |
-| 209 | — | ❌ | Low | |
-| 210 | Grant resource (addResource) (likely) (generic helper only) | ❌ | Low | |
-| 211 | Neighborhood derby opt-in bit | 🟡 | Medium | Saved in replay metadata only |
-| 212 | Booster activation check (likely) (generic helper only) | ❌ | Low | |
-| 213 | Set fishing spot cooldown seconds remaining | ❌ | Medium | |
-| 214 | — | ❌ | Low | |
-| 215 | — | ❌ | Low | |
-| 216 | Spend resource (spendResource) (likely) (generic helper only) | ❌ | Low | |
-| 217 | Pet collected | ❌ | Medium | |
-| 218 | Grant resource (addResource) (likely) (generic helper only) | ❌ | Low | |
-| 219 | Collect pet | ❌ | Medium | |
-| 220 | Click sanctuary animal | ❌ | Medium | |
-| 221 | — | ❌ | Low | |
-| 222 | — | ❌ | Low | |
-| 223 | — | ❌ | Low | |
+| 118 | Start net fishing | ![0%](percent/0.svg) | Medium | |
+| 119 | Collect net catch | ![0%](percent/0.svg) | Medium | |
+| 120 | — | ![0%](percent/0.svg) | Low | |
+| 121 | Add resource (likely) (generic helper only) | ![0%](percent/0.svg) | Low | |
+| 122 | Spend or remove game object (likely) (generic helper only) | ![0%](percent/0.svg) | Low | |
+| 123 | Instant complete action | ![0%](percent/0.svg) | Low | |
+| 124 | — | ![0%](percent/0.svg) | Low | |
+| 125 | Instant complete action | ![0%](percent/0.svg) | Low | |
+| 126 | Create game object (likely) (generic helper only) | ![0%](percent/0.svg) | Low | |
+| 127 | Add resource (likely) (generic helper only) | ![0%](percent/0.svg) | Low | |
+| 128 | Set timer (speed-up, likely) | ![0%](percent/0.svg) | Medium | |
+| 129 | Exchange resources (likely) (generic helper only) | ![0%](percent/0.svg) | Low | |
+| 130 | — | ![0%](percent/0.svg) | Low | |
+| 131 | Toggle settings/notification bit | ![50%](percent/50.svg) | High | |
+| 132 | — | ![0%](percent/0.svg) | Low | |
+| 133 | Add resource (likely) (generic helper only) | ![0%](percent/0.svg) | Low | |
+| 134 | Neighborhood tutorial steps 89-92 | ![0%](percent/0.svg) | Medium | |
+| 135 | — | ![0%](percent/0.svg) | Low | |
+| 136 | — | ![0%](percent/0.svg) | Low | |
+| 137 | — | ![0%](percent/0.svg) | Low | |
+| 138 | Neighborhood member right change (likely) | ![0%](percent/0.svg) | Medium | |
+| 139 | Add resource (likely) (generic helper only) | ![0%](percent/0.svg) | Low | |
+| 140 | Town visitor: send away (variant A) | ![0%](percent/0.svg) | Medium | |
+| 141 | — | ![0%](percent/0.svg) | Low | |
+| 142 | Town visitor: serve | ![0%](percent/0.svg) | Medium | |
+| 143 | Update service passenger state | ![0%](percent/0.svg) | Medium | |
+| 144 | Collect visitor | ![0%](percent/0.svg) | Medium | |
+| 145 | Wheat/Egg grant (starter) | ![0%](percent/0.svg) | Low | |
+| 146 | Passenger train speed up | ![0%](percent/0.svg) | Medium | |
+| 147 | Town visitor: send away (variant B) | ![0%](percent/0.svg) | Medium | |
+| 148 | Neighborhood get visitor | ![0%](percent/0.svg) | Medium | |
+| 149 | — | ![0%](percent/0.svg) | Low | |
+| 150 | Resource modify (spend/add, likely) (generic helper only) | ![0%](percent/0.svg) | Low | |
+| 151 | Personal train speed up | ![0%](percent/0.svg) | Medium | |
+| 152 | Neighborhood get AI visitor | ![0%](percent/0.svg) | Medium | |
+| 153 | Movie ticket rewards locked | ![0%](percent/0.svg) | Medium | |
+| 154 | Place special object (likely) | ![0%](percent/0.svg) | Low | |
+| 155 | Instant mastery complete | ![0%](percent/0.svg) | Medium | |
+| 156 | Add resource (likely) (generic helper only) | ![0%](percent/0.svg) | Low | |
+| 157 | Instant complete (generic) | ![0%](percent/0.svg) | Medium | |
+| 158 | Add resource (likely) (generic helper only) | ![0%](percent/0.svg) | Low | |
+| 159 | Add resource (likely) (generic helper only) | ![0%](percent/0.svg) | Low | |
+| 160 | Instant complete (generic) | ![0%](percent/0.svg) | Medium | |
+| 161 | Spend or remove game object (likely) (generic helper only) | ![0%](percent/0.svg) | Low | |
+| 162 | — | ![0%](percent/0.svg) | Low | |
+| 163 | Neighborhood-related action (likely) | ![0%](percent/0.svg) | Low | |
+| 164 | Neighborhood-related action (likely) | ![0%](percent/0.svg) | Low | |
+| 165 | — | ![0%](percent/0.svg) | Low | |
+| 166 | — | ![0%](percent/0.svg) | Low | |
+| 167 | Derby-related action (likely) | ![0%](percent/0.svg) | Low | |
+| 168 | Derby: create references | ![0%](percent/0.svg) | Medium | |
+| 169 | Derby-related action (likely) | ![0%](percent/0.svg) | Low | |
+| 170 | Derby reference-related action (likely) | ![0%](percent/0.svg) | Low | |
+| 171 | Derby-related action (likely) | ![0%](percent/0.svg) | Low | |
+| 172 | — | ![0%](percent/0.svg) | Low | |
+| 173 | Derby claim reward | ![0%](percent/0.svg) | Medium | |
+| 174 | Derby-related action (likely) | ![0%](percent/0.svg) | Low | |
+| 175 | Derby reward-related action (likely) | ![0%](percent/0.svg) | Low | |
+| 176 | Derby entry-state action (likely) | ![0%](percent/0.svg) | Low | |
+| 177 | Derby-related action (likely) | ![0%](percent/0.svg) | Low | |
+| 178 | — | ![0%](percent/0.svg) | Low | |
+| 179 | Neighborhood/derby-related action (likely) | ![0%](percent/0.svg) | Low | |
+| 180 | — | ![0%](percent/0.svg) | Low | |
+| 181 | Derby-related action (likely) | ![0%](percent/0.svg) | Low | |
+| 182 | Neighborhood-related action (likely) | ![0%](percent/0.svg) | Low | |
+| 183 | Neighborhood visitor-related action (likely) | ![0%](percent/0.svg) | Low | |
+| 184 | Derby-related action (likely) | ![0%](percent/0.svg) | Low | |
+| 185 | Layout-related action (likely) | ![0%](percent/0.svg) | Low | |
+| 186 | Layout-related action (likely) | ![0%](percent/0.svg) | Low | |
+| 187 | Layout-related action (likely) | ![0%](percent/0.svg) | Low | |
+| 188 | Layout-related action (likely) | ![0%](percent/0.svg) | Low | |
+| 189 | Layout save | ![0%](percent/0.svg) | Medium | |
+| 190 | Remove game object | ![0%](percent/0.svg) | Medium | |
+| 191 | Layout activation-related action (likely) | ![0%](percent/0.svg) | Low | |
+| 192 | Place game object (add) | ![0%](percent/0.svg) | Medium | |
+| 193 | Layout activate | ![0%](percent/0.svg) | Medium | |
+| 194 | — | ![0%](percent/0.svg) | Low | |
+| 195 | Layout-related action (likely) | ![0%](percent/0.svg) | Low | |
+| 196 | Layout-related action (likely) | ![0%](percent/0.svg) | Low | |
+| 197 | Neighborhood donation-related action (likely) | ![0%](percent/0.svg) | Low | |
+| 198 | Neighborhood donation received | ![0%](percent/0.svg) | Medium | |
+| 199 | — | ![0%](percent/0.svg) | Low | |
+| 200 | Neighborhood-related action (likely) | ![0%](percent/0.svg) | Low | |
+| 201 | Neighborhood donation-related action (likely) | ![0%](percent/0.svg) | Low | |
+| 202 | — | ![0%](percent/0.svg) | Low | |
+| 203 | Lumberjack action | ![0%](percent/0.svg) | Medium | |
+| 204 | — | ![0%](percent/0.svg) | Low | |
+| 205 | — | ![0%](percent/0.svg) | Low | |
+| 206 | — | ![0%](percent/0.svg) | Low | |
+| 207 | — | ![0%](percent/0.svg) | Low | |
+| 208 | — | ![0%](percent/0.svg) | Low | |
+| 209 | — | ![0%](percent/0.svg) | Low | |
+| 210 | Grant resource (addResource) (likely) (generic helper only) | ![0%](percent/0.svg) | Low | |
+| 211 | Neighborhood derby opt-in bit | ![10%](percent/10.svg) | Medium | Saved in replay metadata only |
+| 212 | Booster activation check (likely) (generic helper only) | ![0%](percent/0.svg) | Low | |
+| 213 | Set fishing spot cooldown seconds remaining | ![0%](percent/0.svg) | Medium | |
+| 214 | — | ![0%](percent/0.svg) | Low | |
+| 215 | — | ![0%](percent/0.svg) | Low | |
+| 216 | Spend resource (spendResource) (likely) (generic helper only) | ![0%](percent/0.svg) | Low | |
+| 217 | Pet collected | ![0%](percent/0.svg) | Medium | |
+| 218 | Grant resource (addResource) (likely) (generic helper only) | ![0%](percent/0.svg) | Low | |
+| 219 | Collect pet | ![0%](percent/0.svg) | Medium | |
+| 220 | Click sanctuary animal | ![0%](percent/0.svg) | Medium | |
+| 221 | — | ![0%](percent/0.svg) | Low | |
+| 222 | — | ![0%](percent/0.svg) | Low | |
+| 223 | — | ![0%](percent/0.svg) | Low | |
 | 224 | No executor / unassigned | ➖ | High | No executor; never sent |
-| 225 | Grant resource (addResource) (likely) (generic helper only) | ❌ | Low | |
-| 226 | — | ❌ | Low | |
-| 227 | Purchase billing event | ❌ | Medium | |
-| 228 | In-app purchase / offer event (likely) | ❌ | Low | |
-| 229 | Purchase offer event | ❌ | Medium | |
-| 230 | In-app purchase / offer event (likely) | ❌ | Low | |
-| 231 | Random roll (getRandomInt) (likely) (generic helper only) | ❌ | Low | |
-| 232 | Neighborhood visitor action (likely) | ❌ | Low | |
-| 233 | — | ❌ | Low | |
-| 234 | Derby task reference creation | ❌ | Medium | |
-| 235 | Reroll | ❌ | Medium | |
-| 236 | — | ❌ | Low | |
-| 237 | — | ❌ | Low | |
-| 238 | Grant resource (addResource) (likely) (generic helper only) | ❌ | Low | |
-| 239 | Derby event command (likely) | ❌ | Medium | |
-| 240 | — | ❌ | Low | |
-| 241 | — | ❌ | Low | |
-| 242 | Roadside stand action (likely) | ❌ | Medium | |
-| 243 | Grant resource (addResource) (likely) (generic helper only) | ❌ | Low | |
-| 244 | Roadside stand action (likely) | ❌ | Medium | |
-| 245 | — | ❌ | Low | |
-| 246 | — | ❌ | Low | |
-| 247 | — | ❌ | Low | |
-| 248 | Claw back items | ❌ | Medium | |
-| 249 | — | ❌ | Low | |
-| 250 | Town visitor action (likely) | ❌ | Low | |
-| 251 | Town visitor action (likely) | ❌ | Low | |
-| 252 | — | ❌ | Low | |
-| 253 | — | ❌ | Low | |
-| 254 | Town visitor action (likely) | ❌ | Low | |
-| 255 | Shared visitor action | ❌ | Low | |
-| 256 | Town object replacement action (likely) | ❌ | Low | |
-| 257 | — | ❌ | Low | |
-| 258 | — | ❌ | Low | |
-| 259 | — | ❌ | Low | |
-| 260 | — | ❌ | Low | |
-| 261 | — | ❌ | Low | |
-| 262 | — | ❌ | Low | |
-| 263 | — | ❌ | Low | |
-| 264 | — | ❌ | Low | |
-| 265 | Event-related action (likely) | ❌ | Low | |
-| 266 | — | ❌ | Low | |
-| 267 | Derby opt-in bit action | ❌ | Medium | |
-| 268 | Game object replacement (likely) | ❌ | Low | |
-| 269 | Puzzle-related action (likely) | ❌ | Low | |
-| 270 | Map task action (likely) | ❌ | Low | |
-| 271 | — | ❌ | Low | |
-| 272 | Map game instance action (likely) | ❌ | Low | |
-| 273 | Map game instance action | ❌ | Low | |
-| 274 | Map game event action (likely) | ❌ | Low | |
+| 225 | Grant resource (addResource) (likely) (generic helper only) | ![0%](percent/0.svg) | Low | |
+| 226 | — | ![0%](percent/0.svg) | Low | |
+| 227 | Purchase billing event | ![0%](percent/0.svg) | Medium | |
+| 228 | In-app purchase / offer event (likely) | ![0%](percent/0.svg) | Low | |
+| 229 | Purchase offer event | ![0%](percent/0.svg) | Medium | |
+| 230 | In-app purchase / offer event (likely) | ![0%](percent/0.svg) | Low | |
+| 231 | Random roll (getRandomInt) (likely) (generic helper only) | ![0%](percent/0.svg) | Low | |
+| 232 | Neighborhood visitor action (likely) | ![0%](percent/0.svg) | Low | |
+| 233 | — | ![0%](percent/0.svg) | Low | |
+| 234 | Derby task reference creation | ![0%](percent/0.svg) | Medium | |
+| 235 | Reroll | ![0%](percent/0.svg) | Medium | |
+| 236 | — | ![0%](percent/0.svg) | Low | |
+| 237 | — | ![0%](percent/0.svg) | Low | |
+| 238 | Grant resource (addResource) (likely) (generic helper only) | ![0%](percent/0.svg) | Low | |
+| 239 | Derby event command (likely) | ![0%](percent/0.svg) | Medium | |
+| 240 | — | ![0%](percent/0.svg) | Low | |
+| 241 | — | ![0%](percent/0.svg) | Low | |
+| 242 | Roadside stand action (likely) | ![0%](percent/0.svg) | Medium | |
+| 243 | Grant resource (addResource) (likely) (generic helper only) | ![0%](percent/0.svg) | Low | |
+| 244 | Roadside stand action (likely) | ![0%](percent/0.svg) | Medium | |
+| 245 | — | ![0%](percent/0.svg) | Low | |
+| 246 | — | ![0%](percent/0.svg) | Low | |
+| 247 | — | ![0%](percent/0.svg) | Low | |
+| 248 | Claw back items | ![0%](percent/0.svg) | Medium | |
+| 249 | — | ![0%](percent/0.svg) | Low | |
+| 250 | Town visitor action (likely) | ![0%](percent/0.svg) | Low | |
+| 251 | Town visitor action (likely) | ![0%](percent/0.svg) | Low | |
+| 252 | — | ![0%](percent/0.svg) | Low | |
+| 253 | — | ![0%](percent/0.svg) | Low | |
+| 254 | Town visitor action (likely) | ![0%](percent/0.svg) | Low | |
+| 255 | Shared visitor action | ![0%](percent/0.svg) | Low | |
+| 256 | Town object replacement action (likely) | ![0%](percent/0.svg) | Low | |
+| 257 | — | ![0%](percent/0.svg) | Low | |
+| 258 | — | ![0%](percent/0.svg) | Low | |
+| 259 | — | ![0%](percent/0.svg) | Low | |
+| 260 | — | ![0%](percent/0.svg) | Low | |
+| 261 | — | ![0%](percent/0.svg) | Low | |
+| 262 | — | ![0%](percent/0.svg) | Low | |
+| 263 | — | ![0%](percent/0.svg) | Low | |
+| 264 | — | ![0%](percent/0.svg) | Low | |
+| 265 | Event-related action (likely) | ![0%](percent/0.svg) | Low | |
+| 266 | — | ![0%](percent/0.svg) | Low | |
+| 267 | Derby opt-in bit action | ![0%](percent/0.svg) | Medium | |
+| 268 | Game object replacement (likely) | ![0%](percent/0.svg) | Low | |
+| 269 | Puzzle-related action (likely) | ![0%](percent/0.svg) | Low | |
+| 270 | Map task action (likely) | ![0%](percent/0.svg) | Low | |
+| 271 | — | ![0%](percent/0.svg) | Low | |
+| 272 | Map game instance action (likely) | ![0%](percent/0.svg) | Low | |
+| 273 | Map game instance action | ![0%](percent/0.svg) | Low | |
+| 274 | Map game event action (likely) | ![0%](percent/0.svg) | Low | |
 | 275 | No executor / unassigned | ➖ | High | No executor; never sent |
 | 276 | No executor / unassigned | ➖ | High | No executor; never sent |
 | 277 | No executor / unassigned | ➖ | High | No executor; never sent |
-| 278 | Chicken social task action (likely) | ❌ | Low | |
-| 279 | Chicken-found social task action | ❌ | Low | |
-| 280 | Map social task action (likely) | ❌ | Low | |
-| 281 | Truck help task action (likely) | ❌ | Low | |
-| 282 | Truck help request action | ❌ | Low | |
-| 283 | Truck help request action | ❌ | Low | |
-| 284 | Truck help request action | ❌ | Low | |
-| 285 | Social task mystery-box voucher action | ❌ | Medium | |
-| 286 | Social task reward action (likely) | ❌ | Low | |
-| 287 | Social task reward action (likely) | ❌ | Low | |
-| 288 | — | ❌ | Low | |
-| 289 | — | ❌ | Low | |
-| 290 | Road-stop chicken-found action | ❌ | Low | |
-| 291 | Road-stop chicken-found action | ❌ | Low | |
-| 292 | Map sun points action (likely) | ❌ | Low | |
-| 293 | Map game instance action (likely) | ❌ | Low | |
-| 294 | Wallet-related action (likely) | ❌ | Low | |
-| 295 | Chicken-found social task action | ❌ | Low | |
-| 296 | Reward resource action (likely) | ❌ | Low | |
-| 297 | Inventory resource action (likely) | ❌ | Low | |
-| 298 | — | ❌ | Low | |
-| 299 | Map game instance action (likely) | ❌ | Low | |
-| 300 | Inventory reward action (likely) | ❌ | Low | |
-| 301 | Social task reward action (likely) | ❌ | Low | |
-| 302 | — | ❌ | Low | |
-| 303 | — | ❌ | Low | |
-| 304 | Boat help action | ❌ | Medium | |
+| 278 | Chicken social task action (likely) | ![0%](percent/0.svg) | Low | |
+| 279 | Chicken-found social task action | ![0%](percent/0.svg) | Low | |
+| 280 | Map social task action (likely) | ![0%](percent/0.svg) | Low | |
+| 281 | Truck help task action (likely) | ![0%](percent/0.svg) | Low | |
+| 282 | Truck help request action | ![0%](percent/0.svg) | Low | |
+| 283 | Truck help request action | ![0%](percent/0.svg) | Low | |
+| 284 | Truck help request action | ![0%](percent/0.svg) | Low | |
+| 285 | Social task mystery-box voucher action | ![0%](percent/0.svg) | Medium | |
+| 286 | Social task reward action (likely) | ![0%](percent/0.svg) | Low | |
+| 287 | Social task reward action (likely) | ![0%](percent/0.svg) | Low | |
+| 288 | — | ![0%](percent/0.svg) | Low | |
+| 289 | — | ![0%](percent/0.svg) | Low | |
+| 290 | Road-stop chicken-found action | ![0%](percent/0.svg) | Low | |
+| 291 | Road-stop chicken-found action | ![0%](percent/0.svg) | Low | |
+| 292 | Map sun points action (likely) | ![0%](percent/0.svg) | Low | |
+| 293 | Map game instance action (likely) | ![0%](percent/0.svg) | Low | |
+| 294 | Wallet-related action (likely) | ![0%](percent/0.svg) | Low | |
+| 295 | Chicken-found social task action | ![0%](percent/0.svg) | Low | |
+| 296 | Reward resource action (likely) | ![0%](percent/0.svg) | Low | |
+| 297 | Inventory resource action (likely) | ![0%](percent/0.svg) | Low | |
+| 298 | — | ![0%](percent/0.svg) | Low | |
+| 299 | Map game instance action (likely) | ![0%](percent/0.svg) | Low | |
+| 300 | Inventory reward action (likely) | ![0%](percent/0.svg) | Low | |
+| 301 | Social task reward action (likely) | ![0%](percent/0.svg) | Low | |
+| 302 | — | ![0%](percent/0.svg) | Low | |
+| 303 | — | ![0%](percent/0.svg) | Low | |
+| 304 | Boat help action | ![0%](percent/0.svg) | Medium | |

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="56" height="56" viewBox="-25 -25 250 250" role="img" aria-labelledby="title">
+<title id="title">55% implemented</title>
+<style>.value{fill:#a46806}@media(prefers-color-scheme:dark){.value{fill:#f0b553}}</style>
+<circle cx="100" cy="100" r="90" fill="none" stroke="#e0e0e0" stroke-width="16"/>
+<circle cx="100" cy="100" r="90" fill="none" stroke="#ea9509" stroke-width="16" stroke-linecap="round" opacity="1" stroke-dasharray="565.4867" stroke-dashoffset="254.4690" transform="rotate(-90 100 100)"/>
+<text class="value" x="100" y="100" dy=".35em" text-anchor="middle" font-family="Arial,sans-serif" font-size="44" font-weight="700">55</text>
+</svg>

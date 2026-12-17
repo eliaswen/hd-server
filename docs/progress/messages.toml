@@ -1,248 +1,248 @@
-# Server support for every message type the client knows.
+# Server support for message types known to the client.
 #
-# status: "done" (sent or handled as the game needs), "partial" (logged
-# only, or can be built but is never sent on its own), "missing" or "na"
-# (not needed by this server, for example store or platform account
-# binding; left out of the totals). A partial message counts as half.
-# Names, directions and research notes live in docs/technical/messages.md;
-# `name` here is only a label. 20103 covers both of its client classes.
-# CI regenerates the pages when this file changes on master (see
-# .github/workflows/progress.yml). To preview locally, run:
-# python3 tools/update_progress.py
+# Set progress to any whole number 0..100; values are approximate implementation
+# estimates, independent of research certainty. 0 = absent; low values = decoding,
+# builders or bookkeeping; high values = mostly implemented with remaining gaps;
+# 100 = complete handling for the stated scope (including correctly ignored UI).
+# Use status = "na" without progress for excluded items (never sent/not needed).
+# All other statuses are derived from progress. Each applicable item has equal
+# weight within this part of the score; overall.toml weights the three parts.
+# Names and protocol research live in docs/technical/.
+# Regenerate: python3 tools/update_progress.py
 
-10066 = { name = "RemoveFollower", status = "missing" }
-10067 = { name = "—", status = "missing" }
-10099 = { name = "DecryptFailure", status = "done" }
-10101 = { name = "Login", status = "done" }
-10102 = { name = "—", status = "missing" }
-10108 = { name = "—", status = "missing" }
-10141 = { name = "—", status = "missing" }
-10166 = { name = "—", status = "missing" }
-10213 = { name = "Unknown10213", status = "missing" }
-10219 = { name = "ClientInfo", status = "missing" }
-10256 = { name = "—", status = "missing" }
-10268 = { name = "—", status = "missing" }
-10366 = { name = "PostLoginReady", status = "done" }
-10520 = { name = "—", status = "missing" }
-10543 = { name = "—", status = "missing" }
-10556 = { name = "—", status = "missing" }
-10705 = { name = "—", status = "missing" }
-10860 = { name = "—", status = "missing" }
-10901 = { name = "—", status = "missing" }
-10987 = { name = "ChangeLayoutNamesMessage", status = "missing" }
-10993 = { name = "—", status = "missing" }
-11023 = { name = "ChatToNeighborhoodStreamMessage", status = "missing" }
-11124 = { name = "—", status = "missing" }
-11282 = { name = "BindAmazonAccountMessage", status = "missing" }
-11292 = { name = "EndClientTurn", status = "done" }
-11316 = { name = "—", status = "missing" }
-11362 = { name = "ChangeNeighborhoodSettingsMessage", status = "missing" }
-11415 = { name = "—", status = "missing" }
-11489 = { name = "ChangeHomeNameMessage", status = "done" }
-11747 = { name = "—", status = "missing" }
-11833 = { name = "—", status = "done" }
-11923 = { name = "—", status = "missing" }
-12041 = { name = "—", status = "missing" }
-12215 = { name = "—", status = "missing" }
-12281 = { name = "—", status = "missing" }
-12328 = { name = "—", status = "missing" }
-12392 = { name = "SearchNeighborhoodMessage", status = "missing" }
-12453 = { name = "—", status = "missing" }
-12575 = { name = "—", status = "missing" }
-12651 = { name = "—", status = "missing" }
-12688 = { name = "—", status = "missing" }
-12771 = { name = "—", status = "missing" }
-12793 = { name = "CreateNeighborhoodMessage", status = "missing" }
-12857 = { name = "PostNeighborhoodNotificationStreamMessage", status = "missing" }
-12867 = { name = "—", status = "missing" }
-12886 = { name = "—", status = "missing" }
-13038 = { name = "—", status = "missing" }
-13198 = { name = "Unknown13198", status = "done" }
-13280 = { name = "BindGamecenterAccountMessage", status = "missing" }
-13388 = { name = "—", status = "missing" }
-13447 = { name = "HomeRequest", status = "done" }
-13568 = { name = "—", status = "missing" }
-13765 = { name = "—", status = "missing" }
-13864 = { name = "LoadingStateReady", status = "missing" }
-13902 = { name = "JoinNeighborhood (descriptive)", status = "missing" }
-13974 = { name = "—", status = "missing" }
-14004 = { name = "ClientCapabilitiesMessage", status = "missing" }
+10066 = { name = "RemoveFollower", progress = 0 }
+10067 = { name = "—", progress = 0 }
+10099 = { name = "DecryptFailure", progress = 100 }
+10101 = { name = "Login", progress = 100 }
+10102 = { name = "—", progress = 0 }
+10108 = { name = "—", progress = 0 }
+10141 = { name = "—", progress = 0 }
+10166 = { name = "—", progress = 0 }
+10213 = { name = "Unknown10213", progress = 0 }
+10219 = { name = "ClientInfo", progress = 0 }
+10256 = { name = "—", progress = 0 }
+10268 = { name = "—", progress = 0 }
+10366 = { name = "PostLoginReady", progress = 100 }
+10520 = { name = "—", progress = 0 }
+10543 = { name = "—", progress = 0 }
+10556 = { name = "—", progress = 0 }
+10705 = { name = "—", progress = 0 }
+10860 = { name = "—", progress = 0 }
+10901 = { name = "—", progress = 0 }
+10987 = { name = "ChangeLayoutNamesMessage", progress = 0 }
+10993 = { name = "—", progress = 0 }
+11023 = { name = "ChatToNeighborhoodStreamMessage", progress = 0 }
+11124 = { name = "—", progress = 0 }
+11282 = { name = "BindAmazonAccountMessage", progress = 0 }
+11292 = { name = "EndClientTurn", progress = 100 }
+11316 = { name = "—", progress = 0 }
+11362 = { name = "ChangeNeighborhoodSettingsMessage", progress = 0 }
+11415 = { name = "—", progress = 0 }
+11489 = { name = "ChangeHomeNameMessage", progress = 100 }
+11747 = { name = "—", progress = 0 }
+11833 = { name = "—", progress = 100 }
+11923 = { name = "—", progress = 0 }
+12041 = { name = "—", progress = 0 }
+12215 = { name = "—", progress = 0 }
+12281 = { name = "—", progress = 0 }
+12328 = { name = "—", progress = 0 }
+12392 = { name = "SearchNeighborhoodMessage", progress = 0 }
+12453 = { name = "—", progress = 0 }
+12575 = { name = "—", progress = 0 }
+12651 = { name = "—", progress = 0 }
+12688 = { name = "—", progress = 0 }
+12771 = { name = "—", progress = 0 }
+12793 = { name = "CreateNeighborhoodMessage", progress = 0 }
+12857 = { name = "PostNeighborhoodNotificationStreamMessage", progress = 0 }
+12867 = { name = "—", progress = 0 }
+12886 = { name = "—", progress = 0 }
+13038 = { name = "—", progress = 0 }
+13198 = { name = "Unknown13198", progress = 100 }
+13280 = { name = "BindGamecenterAccountMessage", progress = 0 }
+13388 = { name = "—", progress = 0 }
+13447 = { name = "HomeRequest", progress = 100 }
+13568 = { name = "—", progress = 0 }
+13765 = { name = "—", progress = 0 }
+13864 = { name = "LoadingStateReady", progress = 0 }
+13902 = { name = "JoinNeighborhood (descriptive)", progress = 0 }
+13974 = { name = "—", progress = 0 }
+14004 = { name = "ClientCapabilitiesMessage", progress = 0 }
 14102 = { name = "UnusedEndClientTurn", status = "na" }
-14144 = { name = "—", status = "missing" }
-14183 = { name = "—", status = "missing" }
-14275 = { name = "—", status = "missing" }
-14435 = { name = "—", status = "missing" }
-14497 = { name = "—", status = "missing" }
-14543 = { name = "—", status = "missing" }
-14581 = { name = "—", status = "done" }
-14690 = { name = "—", status = "missing" }
-14796 = { name = "—", status = "missing" }
-14821 = { name = "—", status = "missing" }
-15174 = { name = "—", status = "missing" }
-15203 = { name = "—", status = "missing" }
-15568 = { name = "—", status = "missing" }
-15840 = { name = "—", status = "missing" }
-16026 = { name = "—", status = "missing" }
-16063 = { name = "—", status = "missing" }
-16368 = { name = "AvatarHomeIdentityReport", status = "done" }
-16389 = { name = "FollowPlayer (descriptive)", status = "missing" }
-16449 = { name = "—", status = "missing" }
-16487 = { name = "LikeFarm (descriptive)", status = "missing" }
-16560 = { name = "—", status = "missing" }
-16627 = { name = "—", status = "missing" }
-16707 = { name = "—", status = "missing" }
-16843 = { name = "VerifyBillingReceiptMessage", status = "missing" }
-16858 = { name = "Unfollow", status = "missing" }
-16986 = { name = "—", status = "done" }
-16990 = { name = "UnlockAccountMessage", status = "missing" }
-17096 = { name = "—", status = "missing" }
-17263 = { name = "FriendBookRefresh (descriptive)", status = "missing" }
-17274 = { name = "OptionalIds", status = "missing" }
-17337 = { name = "—", status = "missing" }
-17462 = { name = "NewsInboxRequest (descriptive)", status = "missing" }
-17534 = { name = "—", status = "done" }
-17556 = { name = "—", status = "missing" }
-17776 = { name = "—", status = "missing" }
-17887 = { name = "—", status = "missing" }
-17914 = { name = "—", status = "missing" }
-17920 = { name = "Block", status = "missing" }
-17970 = { name = "—", status = "missing" }
-18132 = { name = "RequestJoinNeighborhoodMessage", status = "missing" }
-18167 = { name = "—", status = "missing" }
-18322 = { name = "—", status = "missing" }
-18485 = { name = "VisitPlayer", status = "done" }
-18569 = { name = "—", status = "missing" }
-18785 = { name = "AskForAddableFriendsMessage", status = "missing" }
-19080 = { name = "ChangeAccountSettingsMessage", status = "missing" }
-19126 = { name = "BindFacebookAccountMessage", status = "missing" }
-19214 = { name = "—", status = "done" }
-19249 = { name = "—", status = "missing" }
-19336 = { name = "PhaseFourPing", status = "done" }
-19440 = { name = "—", status = "missing" }
-19445 = { name = "—", status = "missing" }
-19446 = { name = "—", status = "missing" }
-19471 = { name = "—", status = "missing" }
-19543 = { name = "—", status = "missing" }
-19597 = { name = "BindGoogleServiceAccountMessage", status = "missing" }
-19611 = { name = "—", status = "missing" }
-19797 = { name = "EditPetNameMessage", status = "missing" }
-19838 = { name = "FriendListRequest", status = "done" }
-20000 = { name = "—", status = "missing" }
-20062 = { name = "OptionalIdsReply", status = "partial", note = "Builder only; never sent automatically" }
-20069 = { name = "—", status = "missing" }
-20100 = { name = "ServerHello", status = "done" }
-20103 = { name = "StatusNotice", status = "partial", note = "Builder only; never sent automatically" }
-20108 = { name = "—", status = "missing" }
-20162 = { name = "—", status = "missing" }
-20214 = { name = "AvatarDataMessage", status = "missing" }
-20227 = { name = "—", status = "missing" }
-20247 = { name = "—", status = "missing" }
-20316 = { name = "—", status = "missing" }
-20360 = { name = "—", status = "missing" }
-20415 = { name = "MaintenanceWarning (descriptive)", status = "missing" }
-20599 = { name = "—", status = "missing" }
-20890 = { name = "—", status = "missing" }
-20982 = { name = "—", status = "missing" }
-21086 = { name = "—", status = "missing" }
-21309 = { name = "GamecenterAccountAlreadyBoundMessage", status = "missing" }
-21395 = { name = "—", status = "missing" }
-21404 = { name = "—", status = "missing" }
-21444 = { name = "—", status = "missing" }
-21608 = { name = "ChangeHomeNameResponseMessage", status = "done" }
-21738 = { name = "—", status = "missing" }
-21817 = { name = "—", status = "missing" }
-21823 = { name = "—", status = "missing" }
-21876 = { name = "—", status = "missing" }
-21895 = { name = "—", status = "missing" }
-21901 = { name = "—", status = "missing" }
-22011 = { name = "—", status = "missing" }
-22151 = { name = "PingReply", status = "done" }
-22220 = { name = "ChatSilenceNotice (descriptive)", status = "missing" }
-22242 = { name = "SecureConnectionOKMessage", status = "missing" }
-22326 = { name = "ProductListMessage", status = "missing" }
-22362 = { name = "—", status = "missing" }
-22533 = { name = "—", status = "missing" }
-22542 = { name = "UnlockAccountOkMessage", status = "missing" }
-22666 = { name = "—", status = "missing" }
-22756 = { name = "—", status = "missing" }
-22852 = { name = "FishingDataMessage", status = "missing" }
-22879 = { name = "SCIDAccountBoundMessage", status = "missing" }
-23066 = { name = "—", status = "missing" }
-23173 = { name = "—", status = "missing" }
-23460 = { name = "—", status = "missing" }
-23549 = { name = "HomeSync", status = "done" }
-23591 = { name = "—", status = "missing" }
-23594 = { name = "—", status = "missing" }
-23597 = { name = "—", status = "missing" }
-23631 = { name = "LayoutNameListMessage", status = "missing" }
-23698 = { name = "—", status = "missing" }
-23809 = { name = "—", status = "missing" }
-23899 = { name = "AvatarInfoResponseMessage", status = "missing" }
-23917 = { name = "—", status = "missing" }
-23933 = { name = "NeighborhoodListMessage", status = "missing" }
-24285 = { name = "—", status = "missing" }
-24315 = { name = "—", status = "missing" }
-24728 = { name = "—", status = "missing" }
-24855 = { name = "—", status = "missing" }
-24878 = { name = "—", status = "missing" }
-24979 = { name = "—", status = "missing" }
-25045 = { name = "—", status = "missing" }
-25067 = { name = "—", status = "missing" }
-25282 = { name = "—", status = "missing" }
-25362 = { name = "—", status = "missing" }
-25491 = { name = "EntityBatch", status = "partial", note = "Builder only; never sent automatically" }
-25492 = { name = "—", status = "missing" }
-25733 = { name = "—", status = "missing" }
-25886 = { name = "—", status = "missing" }
-25892 = { name = "OtherDeviceConnected", status = "partial", note = "Builder only; never sent automatically" }
-25985 = { name = "MailList", status = "missing" }
-26008 = { name = "—", status = "missing" }
-26017 = { name = "OwnHomeData", status = "done" }
-26204 = { name = "—", status = "missing" }
-26279 = { name = "AvatarStreamMessage", status = "missing" }
-26306 = { name = "ManagerEvent", status = "missing" }
-26339 = { name = "—", status = "missing" }
-26359 = { name = "OtherTrainStationDataMessage", status = "missing" }
-26513 = { name = "—", status = "missing" }
-26650 = { name = "TrainStationDataMessage", status = "missing" }
-26656 = { name = "FriendListReply", status = "done" }
-26697 = { name = "—", status = "missing" }
-26742 = { name = "—", status = "missing" }
-26837 = { name = "—", status = "missing" }
-26950 = { name = "—", status = "missing" }
-26968 = { name = "—", status = "missing" }
-26973 = { name = "—", status = "missing" }
-27066 = { name = "AmazonAccountAlreadyBoundMessage", status = "missing" }
-27105 = { name = "ReceiptVerificationMessage", status = "missing" }
-27171 = { name = "—", status = "missing" }
-27458 = { name = "SCIDLogoutAllDevicesResultMessage", status = "missing" }
-27466 = { name = "—", status = "missing" }
-27491 = { name = "—", status = "missing" }
-27508 = { name = "—", status = "missing" }
-27554 = { name = "—", status = "missing" }
-27626 = { name = "FacebookAccountAlreadyBoundMessage", status = "missing" }
-27996 = { name = "—", status = "missing" }
-28004 = { name = "HelpWithBoatOrderResponseMessage", status = "missing" }
-28054 = { name = "—", status = "missing" }
-28057 = { name = "—", status = "missing" }
-28185 = { name = "OtherFishingHomeDataMessage", status = "missing" }
-28328 = { name = "—", status = "missing" }
-28383 = { name = "AiHomeData", status = "done" }
-28430 = { name = "—", status = "missing" }
-28439 = { name = "—", status = "missing" }
-28557 = { name = "AITownDataMessage", status = "missing" }
-28630 = { name = "—", status = "missing" }
-28708 = { name = "—", status = "missing" }
-28882 = { name = "GoogleServiceAccountAlreadyBoundMessage", status = "missing" }
-28885 = { name = "—", status = "missing" }
-29258 = { name = "—", status = "missing" }
-29281 = { name = "—", status = "missing" }
-29318 = { name = "—", status = "missing" }
-29365 = { name = "—", status = "missing" }
-29501 = { name = "LoginOk", status = "done" }
-29506 = { name = "—", status = "missing" }
-29545 = { name = "—", status = "missing" }
-29637 = { name = "AccountSummary", status = "partial", note = "Builder only; never sent automatically" }
-29748 = { name = "—", status = "missing" }
-29950 = { name = "OtherHomeData", status = "partial", note = "Builder only; never sent automatically" }
-29997 = { name = "SessionReady", status = "partial", note = "Builder only; never sent automatically" }
+14144 = { name = "—", progress = 0 }
+14183 = { name = "—", progress = 0 }
+14275 = { name = "—", progress = 0 }
+14435 = { name = "—", progress = 0 }
+14497 = { name = "—", progress = 0 }
+14543 = { name = "—", progress = 0 }
+14581 = { name = "—", progress = 100 }
+14690 = { name = "—", progress = 0 }
+14796 = { name = "—", progress = 0 }
+14821 = { name = "—", progress = 0 }
+15174 = { name = "—", progress = 0 }
+15203 = { name = "—", progress = 0 }
+15568 = { name = "—", progress = 0 }
+15840 = { name = "—", progress = 0 }
+16026 = { name = "—", progress = 0 }
+16063 = { name = "—", progress = 0 }
+16368 = { name = "AvatarHomeIdentityReport", progress = 100 }
+16389 = { name = "FollowPlayer (descriptive)", progress = 0 }
+16449 = { name = "—", progress = 0 }
+16487 = { name = "LikeFarm (descriptive)", progress = 0 }
+16560 = { name = "—", progress = 0 }
+16627 = { name = "—", progress = 0 }
+16707 = { name = "—", progress = 0 }
+16843 = { name = "VerifyBillingReceiptMessage", progress = 0 }
+16858 = { name = "Unfollow", progress = 0 }
+16986 = { name = "—", progress = 100 }
+16990 = { name = "UnlockAccountMessage", progress = 0 }
+17096 = { name = "—", progress = 0 }
+17263 = { name = "FriendBookRefresh (descriptive)", progress = 0 }
+17274 = { name = "OptionalIds", progress = 0 }
+17337 = { name = "—", progress = 0 }
+17462 = { name = "NewsInboxRequest (descriptive)", progress = 0 }
+17534 = { name = "—", progress = 100 }
+17556 = { name = "—", progress = 0 }
+17776 = { name = "—", progress = 0 }
+17887 = { name = "—", progress = 0 }
+17914 = { name = "—", progress = 0 }
+17920 = { name = "Block", progress = 0 }
+17970 = { name = "—", progress = 0 }
+18132 = { name = "RequestJoinNeighborhoodMessage", progress = 0 }
+18167 = { name = "—", progress = 0 }
+18322 = { name = "—", progress = 0 }
+18485 = { name = "VisitPlayer", progress = 100 }
+18569 = { name = "—", progress = 0 }
+18785 = { name = "AskForAddableFriendsMessage", progress = 0 }
+19080 = { name = "ChangeAccountSettingsMessage", progress = 0 }
+19126 = { name = "BindFacebookAccountMessage", progress = 0 }
+19214 = { name = "—", progress = 100 }
+19249 = { name = "—", progress = 0 }
+19336 = { name = "PhaseFourPing", progress = 100 }
+19440 = { name = "—", progress = 0 }
+19445 = { name = "—", progress = 0 }
+19446 = { name = "—", progress = 0 }
+19471 = { name = "—", progress = 0 }
+19543 = { name = "—", progress = 0 }
+19597 = { name = "BindGoogleServiceAccountMessage", progress = 0 }
+19611 = { name = "—", progress = 0 }
+19797 = { name = "EditPetNameMessage", progress = 0 }
+19838 = { name = "FriendListRequest", progress = 100 }
+20000 = { name = "—", progress = 0 }
+20062 = { name = "OptionalIdsReply", progress = 25, note = "Builder only; never sent automatically" }
+20069 = { name = "—", progress = 0 }
+20100 = { name = "ServerHello", progress = 100 }
+20103 = { name = "StatusNotice", progress = 60, note = "Builder only; never sent automatically" }
+20108 = { name = "—", progress = 0 }
+20162 = { name = "—", progress = 0 }
+20214 = { name = "AvatarDataMessage", progress = 0 }
+20227 = { name = "—", progress = 0 }
+20247 = { name = "—", progress = 0 }
+20316 = { name = "—", progress = 0 }
+20360 = { name = "—", progress = 0 }
+20415 = { name = "MaintenanceWarning (descriptive)", progress = 0 }
+20599 = { name = "—", progress = 0 }
+20890 = { name = "—", progress = 0 }
+20982 = { name = "—", progress = 0 }
+21086 = { name = "—", progress = 0 }
+21309 = { name = "GamecenterAccountAlreadyBoundMessage", progress = 0 }
+21395 = { name = "—", progress = 0 }
+21404 = { name = "—", progress = 0 }
+21444 = { name = "—", progress = 0 }
+21608 = { name = "ChangeHomeNameResponseMessage", progress = 100 }
+21738 = { name = "—", progress = 0 }
+21817 = { name = "—", progress = 0 }
+21823 = { name = "—", progress = 0 }
+21876 = { name = "—", progress = 0 }
+21895 = { name = "—", progress = 0 }
+21901 = { name = "—", progress = 0 }
+22011 = { name = "—", progress = 0 }
+22151 = { name = "PingReply", progress = 100 }
+22220 = { name = "ChatSilenceNotice (descriptive)", progress = 0 }
+22242 = { name = "SecureConnectionOKMessage", progress = 0 }
+22326 = { name = "ProductListMessage", progress = 0 }
+22362 = { name = "—", progress = 0 }
+22533 = { name = "—", progress = 0 }
+22542 = { name = "UnlockAccountOkMessage", progress = 0 }
+22666 = { name = "—", progress = 0 }
+22756 = { name = "—", progress = 0 }
+22852 = { name = "FishingDataMessage", progress = 0 }
+22879 = { name = "SCIDAccountBoundMessage", progress = 0 }
+23066 = { name = "—", progress = 0 }
+23173 = { name = "—", progress = 0 }
+23460 = { name = "—", progress = 0 }
+23549 = { name = "HomeSync", progress = 100 }
+23591 = { name = "—", progress = 0 }
+23594 = { name = "—", progress = 0 }
+23597 = { name = "—", progress = 0 }
+23631 = { name = "LayoutNameListMessage", progress = 0 }
+23698 = { name = "—", progress = 0 }
+23809 = { name = "—", progress = 0 }
+23899 = { name = "AvatarInfoResponseMessage", progress = 0 }
+23917 = { name = "—", progress = 0 }
+23933 = { name = "NeighborhoodListMessage", progress = 0 }
+24285 = { name = "—", progress = 0 }
+24315 = { name = "—", progress = 0 }
+24728 = { name = "—", progress = 0 }
+24855 = { name = "—", progress = 0 }
+24878 = { name = "—", progress = 0 }
+24979 = { name = "—", progress = 0 }
+25045 = { name = "—", progress = 0 }
+25067 = { name = "—", progress = 0 }
+25282 = { name = "—", progress = 0 }
+25362 = { name = "—", progress = 0 }
+25491 = { name = "EntityBatch", progress = 25, note = "Builder only; never sent automatically" }
+25492 = { name = "—", progress = 0 }
+25733 = { name = "—", progress = 0 }
+25886 = { name = "—", progress = 0 }
+25892 = { name = "OtherDeviceConnected", progress = 30, note = "Builder only; never sent automatically" }
+25985 = { name = "MailList", progress = 0 }
+26008 = { name = "—", progress = 0 }
+26017 = { name = "OwnHomeData", progress = 100 }
+26204 = { name = "—", progress = 0 }
+26279 = { name = "AvatarStreamMessage", progress = 0 }
+26306 = { name = "ManagerEvent", progress = 0 }
+26339 = { name = "—", progress = 0 }
+26359 = { name = "OtherTrainStationDataMessage", progress = 0 }
+26513 = { name = "—", progress = 0 }
+26650 = { name = "TrainStationDataMessage", progress = 0 }
+26656 = { name = "FriendListReply", progress = 100 }
+26697 = { name = "—", progress = 0 }
+26742 = { name = "—", progress = 0 }
+26837 = { name = "—", progress = 0 }
+26950 = { name = "—", progress = 0 }
+26968 = { name = "—", progress = 0 }
+26973 = { name = "—", progress = 0 }
+27066 = { name = "AmazonAccountAlreadyBoundMessage", progress = 0 }
+27105 = { name = "ReceiptVerificationMessage", progress = 0 }
+27171 = { name = "—", progress = 0 }
+27458 = { name = "SCIDLogoutAllDevicesResultMessage", progress = 0 }
+27466 = { name = "—", progress = 0 }
+27491 = { name = "—", progress = 0 }
+27508 = { name = "—", progress = 0 }
+27554 = { name = "—", progress = 0 }
+27626 = { name = "FacebookAccountAlreadyBoundMessage", progress = 0 }
+27996 = { name = "—", progress = 0 }
+28004 = { name = "HelpWithBoatOrderResponseMessage", progress = 0 }
+28054 = { name = "—", progress = 0 }
+28057 = { name = "—", progress = 0 }
+28185 = { name = "OtherFishingHomeDataMessage", progress = 0 }
+28328 = { name = "—", progress = 0 }
+28383 = { name = "AiHomeData", progress = 100 }
+28430 = { name = "—", progress = 0 }
+28439 = { name = "—", progress = 0 }
+28557 = { name = "AITownDataMessage", progress = 0 }
+28630 = { name = "—", progress = 0 }
+28708 = { name = "—", progress = 0 }
+28882 = { name = "GoogleServiceAccountAlreadyBoundMessage", progress = 0 }
+28885 = { name = "—", progress = 0 }
+29258 = { name = "—", progress = 0 }
+29281 = { name = "—", progress = 0 }
+29318 = { name = "—", progress = 0 }
+29365 = { name = "—", progress = 0 }
+29501 = { name = "LoginOk", progress = 100 }
+29506 = { name = "—", progress = 0 }
+29545 = { name = "—", progress = 0 }
+29637 = { name = "AccountSummary", progress = 25, note = "Builder only; never sent automatically" }
+29748 = { name = "—", progress = 0 }
+29950 = { name = "OtherHomeData", progress = 20, note = "Builder only; never sent automatically" }
+29997 = { name = "SessionReady", progress = 25, note = "Builder only; never sent automatically" }
