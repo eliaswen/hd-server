@@ -238,7 +238,7 @@
 226 = { name = "—", progress = 0 }
 227 = { name = "Purchase billing event", progress = 0 }
 228 = { name = "In-app purchase / offer event (likely)", progress = 0 }
-229 = { name = "Purchase offer event", progress = 0 }
+229 = { name = "Purchase offer event", status = "na", note = "Not handled. Static analysis: delivers a real-money offer (diamonds/coins, items; barn/silo tools can fill upgrade slots)" }
 230 = { name = "In-app purchase / offer event (likely)", progress = 0 }
 231 = { name = "Random roll (getRandomInt) (likely) (generic helper only)", progress = 0 }
 232 = { name = "Neighborhood visitor action (likely)", progress = 0 }

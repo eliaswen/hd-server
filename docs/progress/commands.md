@@ -7,14 +7,14 @@ Replay status of every command type the client sends in
 
 Percentages estimate replay implementation; ➖ means never sent (excluded). Research certainty is separate from implementation progress.
 
-🟩🟩🟨⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ **16%** of 294 command types (✅ 25 · 🟡 53 · ❌ 216 · ➖ 10)
+🟩🟩🟨⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ **16%** of 293 command types (✅ 25 · 🟡 53 · ❌ 215 · ➖ 11)
 
 ## By research certainty
 
 | Certainty | Progress | | ✅ | 🟡 | ❌ |
 | --- | --- | ---: | :---: | :---: | :---: |
 | High (46) | 🟩🟩🟩🟩🟩🟩🟨🟨⬜⬜ | **79%** | 20 | 15 | 1 |
-| Medium (97) | 🟨⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **15%** | 3 | 34 | 60 |
+| Medium (97) | 🟨⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **16%** | 3 | 34 | 59 |
 | Low (161) | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **2%** | 2 | 4 | 155 |
 
 ## All commands
@@ -249,7 +249,7 @@ Percentages estimate replay implementation; ➖ means never sent (excluded). Res
 | 226 | — | ![0%](percent/0.svg) | Low | |
 | 227 | Purchase billing event | ![0%](percent/0.svg) | Medium | |
 | 228 | In-app purchase / offer event (likely) | ![0%](percent/0.svg) | Low | |
-| 229 | Purchase offer event | ![0%](percent/0.svg) | Medium | |
+| 229 | Purchase offer event | ➖ | Medium | Not handled. Static analysis: delivers a real-money offer (diamonds/coins, items; barn/silo tools can fill upgrade slots) |
 | 230 | In-app purchase / offer event (likely) | ![0%](percent/0.svg) | Low | |
 | 231 | Random roll (getRandomInt) (likely) (generic helper only) | ![0%](percent/0.svg) | Low | |
 | 232 | Neighborhood visitor action (likely) | ![0%](percent/0.svg) | Low | |
