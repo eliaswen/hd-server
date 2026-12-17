@@ -20,7 +20,7 @@
 8 = { name = "Buy extra field or crop seed", progress = 100, note = "Sugarcane and carrot seed purchases live-confirmed across reconnect" }
 9 = { name = "Feed animal", progress = 100 }
 10 = { name = "Start production", progress = 100 }
-11 = { name = "Upgrade a building", progress = 50, note = "Barn/silo/tackle-box rank and max(1, rank) tool cost follow the client (static analysis); not yet live-tested. Upgrade bits from buying missing tools are honored; bits from purchase offers (229) not modeled; service-building save keys unknown" }
+11 = { name = "Upgrade a building", progress = 75, note = "Barn/silo upgrades work, with proper diamond purchase logic. Building queue upgrades and other upgrades are not yet implemented." }
 12 = { name = "instant-complete production slot and collect", progress = 100 }
 13 = { name = "collect finished product", progress = 100 }
 14 = { name = "collect animal good", progress = 100 }
@@ -268,7 +268,7 @@
 256 = { name = "Town object replacement action (likely)", progress = 0 }
 257 = { name = "—", progress = 0 }
 258 = { name = "—", progress = 0 }
-259 = { name = "—", progress = 0 }
+259 = { name = "Ask for help in order board", progress = 0, note = "Triggered when a player requests help in the order board. Not server implemented." }
 260 = { name = "—", progress = 0 }
 261 = { name = "—", progress = 0 }
 262 = { name = "—", progress = 0 }

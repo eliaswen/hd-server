@@ -212,6 +212,7 @@ pub fn name(kind: u32) -> &'static str {
         254 => "Town visitor action (likely)",
         255 => "Shared visitor action",
         256 => "Town object replacement action (likely)",
+        259 => "Ask for help in order board",
         265 => "Event-related action (likely)",
         267 => "Derby opt-in bit action",
         268 => "Game object replacement (likely)",
