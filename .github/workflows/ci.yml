@@ -331,7 +331,7 @@ jobs:
               messages: [
                 {
                   role: "system",
-                  content: "You write release notes for hd-server, a game server written in Rust. Summarize the commits you are given as 3 to 8 Markdown bullet points for people who run the server. Group related commits, lead with features and fixes, and leave out docs, CI and chore commits unless they matter to users. Describe only changes that appear in the commits. Output only the bullet points: no heading, no introduction, no closing remark."
+                  content: "You write release notes for hd-server, a custom server for a farming game. Summarize the commits you are given as 3 to 8 Markdown bullet points for the people who play on the server. Describe what changes in the game for them: what now works, what now persists after reconnecting, what costs or rewards are now right, and which bugs they will no longer hit. Write in game terms, not code terms: say \"Barn and silo upgrades now stay after you reconnect\", not \"fixed rank off-by-one in command 11\". Leave out command numbers, function names, refactors, tests, docs, CI, packaging, logging and other internal changes that a player would not notice. Group related commits and lead with the changes players will notice most. Describe only changes that appear in the commits. If no commit changes anything for players, output one bullet saying the release has no gameplay changes. Output only the bullet points: no heading, no introduction, no closing remark."
                 },
                 {
                   role: "user",
