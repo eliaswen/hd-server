@@ -159,13 +159,15 @@ impl HomeData {
             .get(&crate::game::progression::EXP_LEVEL)
             .copied()
             .unwrap_or(1);
+        let mut delivery = self.clone();
+        crate::replay::achievements::refresh(&mut delivery);
         let mut message = OwnHomeData {
             unlocked: if self.table_unlocks {
                 crate::game::starter::unlocks(level)
             } else {
                 BTreeMap::new()
             },
-            avatar_stats: self.avatar_stats.clone(),
+            avatar_stats: delivery.avatar_stats,
             fields_unlocked: crate::game::progression::fields_unlocked(level),
             tutorial_words: self.tutorial_words,
             farm_name: self.farm_name.clone(),

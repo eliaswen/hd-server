@@ -182,7 +182,7 @@ impl AreaSnapshot {
             }
             .to_bytes(),
             Self::AiTown => crate::protocol::messages::AiHomeData {
-                blobs: home.blobs(),
+                home: home.message(),
             }
             .to_bytes(),
             Self::OwnFishing | Self::OwnTown => home.message().to_bytes(),
@@ -720,7 +720,46 @@ impl<'a> Session<'a> {
                                 let repeat = self.config.repeat_triggers.contains(&other);
                                 if replied_types.insert(out.msg_type) || repeat {
                                     tracing::debug!(trigger=%catalogue::label(other),response=%catalogue::label(out.msg_type),repeat,"configured request/reply rule matched");
-                                    let (record, frame) = seal(tx, out);
+                                    let visit = if out.msg_type
+                                        == crate::protocol::messages::AiHomeData::TYPE
+                                    {
+                                        let mut visit =
+                                            crate::protocol::messages::AiHomeData::from_bytes(
+                                                &out.body,
+                                            )?;
+                                        let player = if self.config.account_home {
+                                            self.config
+                                                .accounts
+                                                .as_ref()
+                                                .zip(self.account.as_ref())
+                                                .map(|(store, account)| {
+                                                    prepare_own_home(store.home(account.id)?)
+                                                        .and_then(|home| {
+                                                            self.config
+                                                                .progress
+                                                                .apply(home.message())
+                                                        })
+                                                })
+                                                .transpose()?
+                                        } else {
+                                            self.config
+                                                .after_ready
+                                                .iter()
+                                                .find(|reply| reply.msg_type == OwnHomeData::TYPE)
+                                                .map(|reply| OwnHomeData::from_bytes(&reply.body))
+                                                .transpose()?
+                                        };
+                                        if let Some(mut player) = player {
+                                            player.blobs = visit.home.blobs;
+                                            visit.home = player;
+                                        }
+                                        let mut reply = Outgoing::new(&visit);
+                                        reply.corrupt = out.corrupt;
+                                        Some(reply)
+                                    } else {
+                                        None
+                                    };
+                                    let (record, frame) = seal(tx, visit.as_ref().unwrap_or(out));
                                     step.records.push(record);
                                     step.replies.push(frame);
                                     *sent += 1;
@@ -1817,11 +1856,15 @@ pub(crate) mod tests {
         use crate::protocol::messages::AiHomeData;
         let (store, dir) = crate::storage::test_store("-mode");
         let ai = AiHomeData {
-            blobs: OwnHomeData::default().blobs,
+            home: OwnHomeData::default(),
         };
         let mut cfg = Config {
             accounts: Some(store.clone()),
             account_home: true,
+            progress: crate::game::progression::Overrides {
+                tutorial_words: Some([0x55, 1, 0, 0, 0, 0]),
+                ..Default::default()
+            },
             after_ready_every: false,
             repeat_triggers: vec![19838, 13198],
             ..config()
@@ -1859,10 +1902,31 @@ pub(crate) mod tests {
         let visit = session.handle(&ciphers.send(13198, &[0])).unwrap();
         assert_eq!(visit.replies.len(), 1);
         assert_eq!(visit.replies[0].msg_type, 28383);
+        let mut expected = cfg
+            .progress
+            .apply(store.home(account.account_id).unwrap().message())
+            .unwrap();
+        expected.blobs = ai.home.blobs.clone();
         assert_eq!(
-            AiHomeData::from_bytes(&ciphers.receive(&visit.replies[0])).unwrap(),
-            ai
+            AiHomeData::from_bytes(&ciphers.receive(&visit.replies[0]))
+                .unwrap()
+                .home,
+            expected
         );
+        // Each visit rereads the account, even without another own-home send.
+        let mut updated = store.home(account.account_id).unwrap();
+        updated.avatar_stats.insert(1900000, 9876);
+        updated.farm_name = Some("Updated visitor".into());
+        store
+            .replace_home(account.account_id, updated.clone())
+            .unwrap();
+        let repeat = session.handle(&ciphers.send(13198, &[0])).unwrap();
+        let visit_home = AiHomeData::from_bytes(&ciphers.receive(&repeat.replies[0]))
+            .unwrap()
+            .home;
+        let mut expected = cfg.progress.apply(updated.message()).unwrap();
+        expected.blobs = ai.home.blobs.clone();
+        assert_eq!(visit_home, expected);
         assert_eq!(session.mode, Some(3));
         assert!(session.replay.is_none());
         assert!(session.away_replay.is_some());
@@ -1908,7 +1972,7 @@ pub(crate) mod tests {
     fn greg_visits_and_return_home_repeat_on_one_connection() {
         use crate::protocol::messages::AiHomeData;
         let ai = AiHomeData {
-            blobs: OwnHomeData::default().blobs,
+            home: OwnHomeData::default(),
         };
         let mut config = Config {
             after_ready: Config::default_after_ready(),

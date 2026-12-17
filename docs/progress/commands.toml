@@ -60,7 +60,7 @@
 48 = { name = "Take mystery box reward", progress = 65, note = "Home diamond spend, ordinary reward delivery and seed advance; booster/puzzle entitlements retained pending client storage format" }
 49 = { name = "set app-rating prompt state", progress = 80, note = "Saved as an avatar stat" }
 50 = { name = "spawn ambient animal (butterfly/bird)", progress = 35, note = "Target flags and AI motion not replayed" }
-51 = { name = "claim achievement reward", progress = 30, note = "Dream Farm reward triggers; completion/farm score and house visual not retained; reward persistence and duplicate-claim protection unverified" }
+51 = { name = "claim achievement reward", progress = 80, note = "Map-0 completion and claimed cells persist; claims require state 1, grant XP/diamonds once and retain score through FBScore. Decoration/custom rewards remain unresolved." }
 52 = { name = "buy ad tokens with diamonds", progress = 70 }
 53 = { name = "Flip (mirror) object", progress = 100 }
 54 = { name = "remove object (generic object action)", progress = 25, note = "Ambient animals only" }

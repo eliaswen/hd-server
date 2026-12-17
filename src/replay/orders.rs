@@ -557,6 +557,7 @@ impl Replay {
                 u32::try_from(amount.as_u64().context("invalid order amount")?)?,
             )?;
         }
+        super::extended::bump(home, "CarOrderCompleteCount", 1)?;
         self.extra["OrderReward"] = json!({"Cash":order["Cash"],"Exp":order["Exp"]});
         self.extra["TruckTravel"] = json!(FULL_TRAVEL);
         self.sync_truck()?;
@@ -926,6 +927,7 @@ mod tests {
         assert_eq!(home.avatar_stats[&1900003], 0);
         assert_eq!(home.avatar_stats[&1900000], cash);
         assert!(home.replay_state["OrderReward"].is_object());
+        assert_eq!(home.avatar_stats[&1900022], 1);
         let truck = |home: &HomeData| {
             home.c["Objects"].as_array().unwrap().iter().find(|o| o["ID"] == 200000).unwrap().clone()
         };

@@ -95,8 +95,8 @@ note = "Crop seed and ordinary production ingredient purchases persist; special 
 
 [[section.feature]]
 name = "Achievements and farm score"
-progress = 20
-note = "Base rewards are applied; objectives, tiers, completion display and house appearance remain incomplete."
+progress = 90
+note = "Known counter/object objectives become claimable in map 0; tier claims and XP/diamond rewards persist with duplicate protection. FBScore retains earned XP score; claimed cells drive client house rank. Timed/per-item objectives and special rewards remain incomplete."
 
 [[section.feature]]
 name = "Random tools and bonus drops"
@@ -328,8 +328,8 @@ note = "Feature almost entirely absent. The server recognizes a few commands."
 
 [[section.feature]]
 name = "Buying from Greg's shop"
-progress = 0
-note = "Greg shop state is incorrect and purchases are not applied."
+progress = 20
+note = "Visiting-player avatar is now sent; balances and shop unlock await client validation. Purchases and visit storage-capacity checks remain unresolved."
 
 [[section.feature]]
 name = "Player-to-player shop purchases and discovery"
@@ -390,7 +390,7 @@ note = "Static/development friend lists can be returned; persistent relationship
 [[section.feature]]
 name = "Visiting Greg's farm"
 progress = 65
-note = "Farm loads and returning home retains progress; AI farm initialization remains incomplete."
+note = "Farm loads and returning home retains progress. Current player stats/unlocks/name now accompany Greg documents; corrected HUD/shop behavior awaits client validation."
 
 [[section.feature]]
 name = "Visiting other players"

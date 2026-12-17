@@ -17,10 +17,13 @@ use clap::{Parser, ValueEnum};
 use tokio::net::TcpListener;
 
 use crate::{
-    protocol::{catalogue, messages::AiHomeData},
     net::{
         connection::{ConnectionActivity, ServerStatus},
         session::{Config, Outgoing},
+    },
+    protocol::{
+        catalogue,
+        messages::{AiHomeData, OwnHomeData},
     },
 };
 
@@ -511,7 +514,10 @@ fn configured_replies(args: &Options) -> Result<(ReplyRules, Vec<u16>)> {
         rules.push((
             13198,
             vec![Outgoing::new(&AiHomeData {
-                blobs: load_home_json(&greg_home, "Greg home")?,
+                home: OwnHomeData {
+                    blobs: load_home_json(&greg_home, "Greg home")?,
+                    ..OwnHomeData::default()
+                },
             })],
         ));
         repeat.push(13198);
@@ -1387,7 +1393,7 @@ xp = 30
         let ai = &rules.iter().find(|(t, _)| *t == 13198).unwrap().1[0];
         assert_eq!(ai.msg_type, 28383);
         assert_eq!(
-            AiHomeData::from_bytes(&ai.body).unwrap().blobs,
+            AiHomeData::from_bytes(&ai.body).unwrap().home.blobs,
             load_home_json(&path, "Greg home").unwrap()
         );
         assert_eq!(

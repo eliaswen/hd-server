@@ -10,6 +10,7 @@ use std::{
     collections::{BTreeMap, BTreeSet},
     sync::OnceLock,
 };
+pub(crate) mod achievements;
 mod extended;
 mod mystery;
 pub(crate) mod orders;
@@ -301,6 +302,8 @@ pub fn award_xp(stats: &mut BTreeMap<u32, u32>, amount: u32) -> Result<()> {
             }
         }
     }
+    // FBScore is the verified score channel; the FarmScore JSON parent is unknown.
+    add(&mut next, achievements::FB_SCORE, amount)?;
     next.insert(1900002, level);
     next.insert(1900003, xp);
     crate::game::progression::validate_stats(&next)?;
@@ -468,6 +471,7 @@ impl Replay {
             );
             return vec!["duplicate turn ignored".into()];
         }
+        achievements::refresh(home);
         let mut notes = Vec::new();
         // Development policy: arrival order wins. No divergence or tick check
         // is allowed to disable this simulation's replay context.
@@ -490,6 +494,7 @@ impl Replay {
                         objects_before=self.objects.len(),objects_after=candidate.objects.len(),
                         "replayed command into candidate home; account store will commit the snapshot");
                     *self = candidate;
+                    achievements::refresh(&mut next_home);
                     *home = next_home;
                 }
                 Err(error) => {
@@ -726,6 +731,7 @@ impl Replay {
                             0
                         };
                         self.replace(i, target)?;
+                        extended::bump(home, "BuildingsConstructedCount", 1)?;
                         award_xp(&mut home.avatar_stats, xp)?;
                     }
                     4 | 5 => {
@@ -863,7 +869,11 @@ impl Replay {
                             let (id, _) = crate::game::starter::resolve(voucher)?;
                             remove(&mut home.avatar_stats, id, number(row, "VoucherCount")?)?;
                         }
-                        spend(&mut home.avatar_stats, purchase_price(row, count)?)?;
+                        let price = purchase_price(row, count)?;
+                        spend(&mut home.avatar_stats, price)?;
+                        if id / 100000 == 3 {
+                            extended::bump(home, "MoneySpentOnDecorations", price)?;
+                        }
                         if id / 100000 != 4 && row.contains_key("DiamondPrice") {
                             spend_diamonds(&mut home.avatar_stats, number(row, "DiamondPrice")?)?;
                         }
@@ -1230,6 +1240,7 @@ pub(crate) mod tests {
             assert_eq!(home.avatar_stats[&1900003], xp - 1);
             assert_eq!(home.avatar_stats[&1900000], before_cash + 85);
             assert_eq!(home.avatar_stats[&400002], 4);
+            assert_eq!(home.avatar_stats[&1900029], 1);
             let after = home.clone();
             assert!(!apply(&mut state, &mut home, 3, &[vec![17, 2100000, 3]]).is_empty());
             assert_eq!(home, after);
@@ -1271,6 +1282,7 @@ pub(crate) mod tests {
                 if level == 700 { 0 } else { 3 }
             );
             assert_eq!(home.avatar_stats[&1900000], 976);
+            assert_eq!(home.avatar_stats[&1900023], 24);
         }
     }
     fn schema_command(kind: u32, fields: Vec<Value>) -> TurnCommand {

@@ -8,18 +8,18 @@ Circular indicators show each item's estimated implementation percentage, colore
 
 ## Overview
 
-[![Overall progress: 24% (features 35%, turn commands 16%, messages 11%)](progress/overall.svg)](progress.md)
+[![Overall progress: 25% (features 35%, turn commands 16%, messages 11%)](progress/overall.svg)](progress.md)
 
 | Area | Progress | | ✅ | 🟡 | ❌ |
 | --- | --- | ---: | :---: | :---: | :---: |
 | [Connection and accounts](progress.md#connection-and-accounts) | 🟩🟩🟩🟨⬜⬜⬜⬜⬜⬜ | **39%** | 3 | 2 | 5 |
-| [Progression and economy](progress.md#progression-and-economy) | 🟨🟨🟨🟨⬜⬜⬜⬜⬜⬜ | **38%** | 0 | 9 | 1 |
+| [Progression and economy](progress.md#progression-and-economy) | 🟨🟨🟨🟨⬜⬜⬜⬜⬜⬜ | **44%** | 0 | 9 | 1 |
 | [Crops and animals](progress.md#crops-and-animals) | 🟩🟩🟩🟩🟩🟨⬜⬜⬜⬜ | **57%** | 4 | 4 | 1 |
 | [Production and storage](progress.md#production-and-storage) | 🟩🟩🟨🟨🟨⬜⬜⬜⬜⬜ | **53%** | 2 | 4 | 2 |
 | [Mining and gathering](progress.md#mining-and-gathering) | 🟨⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **10%** | 0 | 2 | 1 |
 | [Farm building and customization](progress.md#farm-building-and-customization) | 🟩🟩🟩🟩🟨🟨⬜⬜⬜⬜ | **62%** | 4 | 3 | 2 |
 | [Helpers and building customization](progress.md#helpers-and-building-customization) | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **0%** | 0 | 0 | 3 |
-| [Orders and trading](progress.md#orders-and-trading) | 🟩🟨🟨⬜⬜⬜⬜⬜⬜⬜ | **34%** | 1 | 7 | 2 |
+| [Orders and trading](progress.md#orders-and-trading) | 🟩🟨🟨🟨⬜⬜⬜⬜⬜⬜ | **36%** | 1 | 8 | 1 |
 | [Fishing and town](progress.md#fishing-and-town) | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **0%** | 0 | 0 | 6 |
 | [Social and cooperative play](progress.md#social-and-cooperative-play) | 🟨⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **10%** | 0 | 6 | 5 |
 | [Events and special rewards](progress.md#events-and-special-rewards) | 🟨⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **10%** | 0 | 2 | 5 |
@@ -27,7 +27,7 @@ Circular indicators show each item's estimated implementation percentage, colore
 | [Server API and administration](progress.md#server-api-and-administration) | 🟩🟩🟨🟨⬜⬜⬜⬜⬜⬜ | **36%** | 2 | 5 | 2 |
 | [Persistence and reliability](progress.md#persistence-and-reliability) | 🟩🟩🟨🟨🟨⬜⬜⬜⬜⬜ | **45%** | 2 | 8 | 1 |
 | [Deployment and operations](progress.md#deployment-and-operations) | 🟩🟩🟩🟨🟨⬜⬜⬜⬜⬜ | **45%** | 4 | 8 | 4 |
-| **[All features](progress.md)** | 🟩🟩🟨🟨⬜⬜⬜⬜⬜⬜ | **35%** | 22 | 60 | 44 |
+| **[All features](progress.md)** | 🟩🟩🟨🟨⬜⬜⬜⬜⬜⬜ | **35%** | 22 | 61 | 43 |
 | **[Turn commands](progress/commands.md)** (292 types) | 🟩🟨⬜⬜⬜⬜⬜⬜⬜⬜ | **16%** | 25 | 52 | 215 |
 | **[Messages](progress/messages.md)** (235 types) | 🟩⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **11%** | 24 | 7 | 204 |
 
@@ -39,7 +39,7 @@ Overall weighting: features 50, turn commands 30, messages 20. Each part uses th
 
 Statuses describe implementation, not a live-test pass rate or release certification. Percentages are approximate implementation estimates: small values can represent scaffolding, while high values indicate mostly implemented behavior with remaining gaps. Notes identify verification limits. Changing checklist scope can change the percentage without changing the server.
 
-Research: the effect of **47** command types is known with high certainty and **96** with medium certainty; **81** of 236 message types are named.
+Research: the effect of **48** command types is known with high certainty and **95** with medium certainty; **81** of 236 message types are named.
 
 ## Connection and accounts
 
@@ -65,7 +65,7 @@ Research: the effect of **47** command types is known with high certainty and **
 | Coins and diamonds | ![35%](progress/percent/35.svg) | Supported actions update saved balances; many incomplete purchase and reward paths can still diverge from the client. |
 | Level-up rewards | ![75%](progress/percent/75.svg) | Level-up goods are granted; acknowledgement and reward parity remain incomplete. |
 | Buying missing goods with diamonds | ![80%](progress/percent/80.svg) | Crop seed and ordinary production ingredient purchases persist; special delivery contexts are incomplete. |
-| Achievements and farm score | ![20%](progress/percent/20.svg) | Base rewards are applied; objectives, tiers, completion display and house appearance remain incomplete. |
+| Achievements and farm score | ![80%](progress/percent/80.svg) | Known counter/object objectives become claimable in map 0; tier claims and XP/diamond rewards persist with duplicate protection. FBScore retains earned XP score; claimed cells drive client house rank. Timed/per-item objectives and special rewards remain incomplete. |
 | Random tools and bonus drops | ![30%](progress/percent/30.svg) | Some obstacle, animal and production drop accounting exists; crop/fruit drops, threshold rewards and shared RNG parity are incomplete. |
 | Vouchers, boosters and puzzle rewards | ![20%](progress/percent/20.svg) | Ordinary voucher rewards can be granted; booster/puzzle rewards are retained only in metadata because their client storage format is unresolved. |
 | Threshold rewards and reward limits | ![0%](progress/percent/0.svg) | Level-up threshold reward sets and per-source eligibility/claim limits need complete accounting; ordinary level-up rewards are tracked separately. |
@@ -138,7 +138,7 @@ Research: the effect of **47** command types is known with high certainty and **
 | Farm visitor offers | ![35%](progress/percent/35.svg) | Tutorial offers are supported; generated goods and payouts can differ from the displayed offer. |
 | Roadside listings and sales | ![25%](progress/percent/25.svg) | Listing and sale replay exists; listings fail to persist and silo item sourcing is unresolved. |
 | Roadside shop expansion and advertising | ![2%](progress/percent/2.svg) | Feature almost entirely absent. The server recognizes a few commands. |
-| Buying from Greg's shop | ![0%](progress/percent/0.svg) | Greg shop state is incorrect and purchases are not applied. |
+| Buying from Greg's shop | ![20%](progress/percent/20.svg) | Visiting-player avatar is now sent; balances and shop unlock await client validation. Purchases and visit storage-capacity checks remain unresolved. |
 | Player-to-player shop purchases and discovery | ![0%](progress/percent/0.svg) | No complete newspaper generation/refresh, remote shop visibility, atomic cross-account purchase, sold-state handling or seller payout workflow. |
 | Boat orders and rewards | ![10%](progress/percent/10.svg) | Crate and streak counters exist; order generation, loading/expiry, departure/return, help, vouchers, puzzle/special rewards and streak accounting lack a complete playable loop. |
 | Tom hiring, search and goods delivery | ![10%](progress/percent/10.svg) | Some actions are recorded; offer pricing, timing and collected goods are unresolved. |
@@ -159,7 +159,7 @@ Research: the effect of **47** command types is known with high certainty and **
 | Feature | Progress | Notes |
 | --- | :---: | --- |
 | Friends, followers and blocking | ![20%](progress/percent/20.svg) | Static/development friend lists can be returned; persistent relationship management is absent. |
-| Visiting Greg's farm | ![65%](progress/percent/65.svg) | Farm loads and returning home retains progress; AI farm initialization remains incomplete. |
+| Visiting Greg's farm | ![65%](progress/percent/65.svg) | Farm loads and returning home retains progress. Current player stats/unlocks/name now accompany Greg documents; corrected HUD/shop behavior awaits client validation. |
 | Visiting other players | ![10%](progress/percent/10.svg) | Visit requests are decoded without returning the player farm. |
 | Farm help and revives | ![5%](progress/percent/5.svg) | No complete cross-account help, tree revive or boat-help flow. |
 | Neighborhood membership and roles | ![0%](progress/percent/0.svg) | Creation/search, join/invite/leave, member rights, leadership changes, badges and join delays are not implemented. |

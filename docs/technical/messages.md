@@ -81,6 +81,23 @@ The body holds avatar stats, unlock bitsets and three zlib-compressed JSON
 documents (`a`, `b`, `c`) that describe the farm objects. 28383 (Greg's farm)
 uses the same layout. Certain all-zero body lengths crash the client.
 
+For 28383, the encoded avatar is the **visiting player's** avatar, including
+balances, level, within-level XP, inventory stats, unlock bitsets, tutorial
+words and farm name. Greg's three farm documents remain separate. The server
+uses the 26017 encoder for both messages and rereads the account for each Greg
+reply, applying the same session progression overrides as the own-home send.
+Explicit snapshot configurations use their configured 26017 avatar.
+
+This avatar ownership comes from static client analysis supplied for this fix:
+26017 and 28383 reach the shared loader (0x551adf → 0x12433a). For 26017,
+the decoded avatar is both owner and player; for 28383, the client constructs
+Greg's owner avatar (0x368e9e) and uses the decoded avatar as the player. Both
+use the avatar decoder chain 0xc1516 → 0x3683f2 → LogicClientAvatar::decode.
+The corrected 28383 player balances and level-based shop availability still
+need client validation. Barn/silo capacity checks during a visit remain
+untraced. 29950 retains its separate fixed 819-byte prefix; its avatar roles
+must be traced before applying the same change there.
+
 ### Farm name: ChangeHomeName (11489), ChangeHomeNameResponse (21608)
 
 Static analysis (round R38). Nothing below has been tested on the client yet.

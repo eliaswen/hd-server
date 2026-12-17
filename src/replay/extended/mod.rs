@@ -203,19 +203,7 @@ impl Replay {
                 self.unknown("ambient object saved; target flags and shared world-AI RNG motion not replayed");
             }
             51 => {
-                let id = u32::try_from(arg(0)?)?;
-                ensure!(id / 100000 == 59, "achievement data required");
-                let row = definition(id)?;
-                if !self.extra["Achievements"].is_object() {
-                    self.extra["Achievements"] = json!({});
-                }
-                let key = id.to_string();
-                if self.extra["Achievements"][&key] != true {
-                    award_xp(&mut home.avatar_stats, number(row, "Exp")?)?;
-                    add(&mut home.avatar_stats, 1900001, number(row, "DiamondReward")?)?;
-                    self.extra["Achievements"][key] = json!(true);
-                    self.unknown("achievement base reward applied; objective validation, tier/custom/decor reward unmodeled");
-                }
+                self.claim_achievement(home, u32::try_from(arg(0)?)?)?;
             }
             52 => {
                 spend_diamonds(&mut home.avatar_stats, replay_config()["RoadsideShopStandAdvertisementDiamondPrice"])?;

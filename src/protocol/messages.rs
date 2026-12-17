@@ -875,22 +875,23 @@ impl Message for OwnHomeData {
     }
 }
 
-/// 28383: Greg's farm, live-verified with the unchanged APK ai.json in blob C.
-/// Shares the opaque 411-byte prefix with OwnHomeData. Game data is supplied
-/// externally; it must never replace the default own-home document.
+/// 28383: Greg's farm documents with the visiting player's avatar.
+/// The client constructs Greg's owner avatar itself. The wire layout is shared
+/// with 26017; `home` contains the player's stats/unlocks/name and Greg's blobs.
+/// Farm loading was live-verified; the player-avatar correction awaits a client test.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AiHomeData {
-    pub blobs: [Value; 3],
+    pub home: OwnHomeData,
 }
 
 impl Message for AiHomeData {
     const TYPE: u16 = 28383;
     fn encode(&self, w: &mut Writer) {
-        write_home(w, &OWN_HOME_PREFIX, &self.blobs);
+        self.home.encode(w);
     }
     fn decode(r: &mut Reader) -> Result<Self> {
         Ok(Self {
-            blobs: read_home(r, &OWN_HOME_PREFIX, "AiHomeData")?,
+            home: OwnHomeData::decode(r)?,
         })
     }
 }
@@ -1443,48 +1444,62 @@ mod tests {
     #[test]
     fn visit_home_layouts_and_prefix_validation() {
         let blobs = [json!({"a":1}), json!({"text":"été"}), json!({"Objects":[]})];
-        let own = OwnHomeData {
-            unlocked: BTreeMap::new(),
-            avatar_stats: BTreeMap::new(),
-            fields_unlocked: 0,
-            tutorial_words: [0; 6],
-            // Greg's prefix carries an empty (non-null) name.
+        let empty = OwnHomeData {
             farm_name: Some(String::new()),
-            unknown_avatar_vector_count: 0,
             blobs: blobs.clone(),
-        }
-        .to_bytes();
-        let ai = AiHomeData {
+            ..OwnHomeData::default()
+        };
+        check_home_layout(
+            &AiHomeData {
+                home: empty.clone(),
+            }
+            .to_bytes(),
+            &empty,
+        );
+        let home = OwnHomeData {
+            avatar_stats: BTreeMap::from([
+                (1900000, 12345),
+                (1900001, 87),
+                (1900002, 15),
+                (1900003, 73),
+                (400001, 52),
+            ]),
+            unlocked: crate::game::starter::unlocks(15),
+            fields_unlocked: 0x7f,
+            tutorial_words: [1, 2, 3, 4, 5, 6],
+            farm_name: Some("Visiting farmer".into()),
+            blobs: blobs.clone(),
+            ..OwnHomeData::default()
+        };
+        let ai = AiHomeData { home: home.clone() };
+        let mut encoded = ai.to_bytes();
+        assert_eq!(encoded, home.to_bytes());
+        assert_eq!(AiHomeData::from_bytes(&encoded).unwrap(), ai);
+        // The trailer still validates even when name/stats move its offsets.
+        let presence = 395 + home.to_bytes().len()
+            - OwnHomeData {
+                blobs: blobs.clone(),
+                ..OwnHomeData::default()
+            }
+            .to_bytes()
+            .len();
+        encoded[presence] = 0;
+        assert!(AiHomeData::from_bytes(&encoded).is_err());
+        let other = OtherHomeData {
             blobs: blobs.clone(),
         };
-        let mut encoded = ai.to_bytes();
-        assert_eq!(encoded, own);
-        assert_eq!(AiHomeData::from_bytes(&encoded).unwrap(), ai);
-        check_home_layout(
-            &encoded,
-            &OwnHomeData {
-                unlocked: BTreeMap::new(),
-                avatar_stats: BTreeMap::new(),
-                fields_unlocked: 0,
-                tutorial_words: [0; 6],
-                farm_name: None,
-                unknown_avatar_vector_count: 0,
-                blobs: blobs.clone(),
-            },
-        );
-        encoded[395] = 0;
-        assert!(
-            AiHomeData::from_bytes(&encoded)
-                .unwrap_err()
-                .to_string()
-                .contains("AiHomeData prefix")
-        );
-        let other = OtherHomeData { blobs };
         let mut encoded = other.to_bytes();
         let mut prefix = [0; 819];
         prefix[803] = 1;
         assert_eq!(&encoded[..819], prefix);
-        assert_eq!(&encoded[819..], &own[411..]);
+        assert_eq!(
+            &encoded[819..],
+            &OwnHomeData {
+                blobs: blobs.clone(),
+                ..OwnHomeData::default()
+            }
+            .to_bytes()[411..]
+        );
         assert_eq!(OtherHomeData::from_bytes(&encoded).unwrap(), other);
         assert!(OwnHomeData::from_bytes(&encoded).is_err());
         encoded[803] = 0;

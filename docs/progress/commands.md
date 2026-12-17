@@ -13,8 +13,8 @@ Percentages estimate replay implementation; ➖ means never sent (excluded). Res
 
 | Certainty | Progress | | ✅ | 🟡 | ❌ |
 | --- | --- | ---: | :---: | :---: | :---: |
-| High (47) | 🟩🟩🟩🟩🟩🟩🟨🟨⬜⬜ | **80%** | 20 | 15 | 1 |
-| Medium (96) | 🟨⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **15%** | 3 | 33 | 59 |
+| High (48) | 🟩🟩🟩🟩🟩🟨🟨🟨⬜⬜ | **80%** | 20 | 16 | 1 |
+| Medium (95) | 🟨⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **15%** | 3 | 32 | 59 |
 | Low (161) | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **2%** | 2 | 4 | 155 |
 
 ## All commands
@@ -71,7 +71,7 @@ Percentages estimate replay implementation; ➖ means never sent (excluded). Res
 | 48 | Take mystery box reward | ![65%](percent/65.svg) | Low | Home diamond spend, ordinary reward delivery and seed advance; booster/puzzle entitlements retained pending client storage format |
 | 49 | set app-rating prompt state | ![80%](percent/80.svg) | Medium | Saved as an avatar stat |
 | 50 | spawn ambient animal (butterfly/bird) | ![35%](percent/35.svg) | High | Target flags and AI motion not replayed |
-| 51 | claim achievement reward | ![30%](percent/30.svg) | Medium | Dream Farm reward triggers; completion/farm score and house visual not retained; reward persistence and duplicate-claim protection unverified |
+| 51 | claim achievement reward | ![80%](percent/80.svg) | High | Map-0 completion and claimed cells persist; claims require state 1, grant XP/diamonds once and retain score through FBScore. Local reload/duplicate tests pass; decoration/custom rewards remain unresolved. |
 | 52 | buy ad tokens with diamonds | ![70%](percent/70.svg) | Medium | |
 | 53 | Flip (mirror) object | ![100%](percent/100.svg) | Medium | |
 | 54 | remove object (generic object action) | ![25%](percent/25.svg) | Low | Ambient animals only |
