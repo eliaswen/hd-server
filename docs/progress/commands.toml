@@ -106,7 +106,7 @@
 94 = { name = "Offer manager action", progress = 0 }
 95 = { name = "Mark Facebook ad clicked", progress = 80, note = "Saved as an avatar stat" }
 96 = { name = "Instant-complete mastery", progress = 0 }
-97 = { name = "Buy tool offer", progress = 0, note = "Offer shows up in the newspaper and command 97 is sent if the player buys it. Command not replayed. }
+97 = { name = "Buy tool offer", progress = 0, note = "Offer shows up in the newspaper and command 97 is sent if the player buys it. Command not replayed." }
 98 = { name = "Balloon reward action", progress = 0 }
 99 = { name = "Balloon reward action", progress = 0 }
 100 = { name = "Buy coin pack", progress = 5, note = "Recognized; amount unresolved" }

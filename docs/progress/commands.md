@@ -7,13 +7,13 @@ Replay status of every command type the client sends in
 
 Percentages estimate replay implementation; ➖ means never sent (excluded). Research certainty is separate from implementation progress.
 
-🟩🟩🟨⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ **16%** of 293 command types (✅ 25 · 🟡 53 · ❌ 215 · ➖ 11)
+🟩🟩🟨⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ **16%** of 292 command types (✅ 25 · 🟡 52 · ❌ 215 · ➖ 12)
 
 ## By research certainty
 
 | Certainty | Progress | | ✅ | 🟡 | ❌ |
 | --- | --- | ---: | :---: | :---: | :---: |
-| High (46) | 🟩🟩🟩🟩🟩🟩🟨🟨⬜⬜ | **79%** | 20 | 15 | 1 |
+| High (46) | 🟩🟩🟩🟩🟩🟩🟨🟨⬜⬜ | **80%** | 20 | 14 | 1 |
 | Medium (97) | 🟨⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **16%** | 3 | 34 | 59 |
 | Low (161) | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **2%** | 2 | 4 | 155 |
 
@@ -39,7 +39,7 @@ Percentages estimate replay implementation; ➖ means never sent (excluded). Res
 | 16 | construction speed-up | ![100%](percent/100.svg) | High | Proportional construction diamond deduction implemented |
 | 17 | claim finished construction | ![100%](percent/100.svg) | High | |
 | 18 | start clearing obstacle (tree/stump/rock) | ![100%](percent/100.svg) | High | Tested obstacles clear immediately; tool consumption persists. Pond/lake untested |
-| 19 | instant-clear obstacle (diamonds) | ![65%](percent/65.svg) | High | Clearing is immediate in live tests; reported diamond spending bought missing clearing items. This does not independently validate command 19 timer pricing; below-level-3 path untested |
+| 19 | instant-clear obstacle (diamonds) | ➖ | High | Clearing is immediate in Hay Day 1.43.150, presumbly command 19 is left over from previous builds |
 | 20 | collect cleared obstacle | ![100%](percent/100.svg) | High | Obstacle removal and XP persist across reconnect; rock yielded 3 XP. Pond/lake untested |
 | 21 | select animal in habitat (UI) | ![100%](percent/100.svg) | High | |
 | 22 | Harvest follow-up | ![100%](percent/100.svg) | High | |
@@ -117,7 +117,7 @@ Percentages estimate replay implementation; ➖ means never sent (excluded). Res
 | 94 | Offer manager action | ![0%](percent/0.svg) | Low | |
 | 95 | Mark Facebook ad clicked | ![80%](percent/80.svg) | Medium | Saved as an avatar stat |
 | 96 | Instant-complete mastery | ![0%](percent/0.svg) | Medium | |
-| 97 | Buy tool offer | ![0%](percent/0.svg) | Medium | |
+| 97 | Buy tool offer | ![0%](percent/0.svg) | Medium | Offer shows up in the newspaper and command 97 is sent if the player buys it. Command not replayed. |
 | 98 | Balloon reward action | ![0%](percent/0.svg) | Low | |
 | 99 | Balloon reward action | ![0%](percent/0.svg) | Low | |
 | 100 | Buy coin pack | ![5%](percent/5.svg) | Medium | Recognized; amount unresolved |
