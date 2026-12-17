@@ -31,7 +31,7 @@ Percentages estimate replay implementation; ➖ means never sent (excluded). Res
 | 8 | Buy extra field or crop seed | ![100%](percent/100.svg) | High | Sugarcane and carrot seed purchases live-confirmed across reconnect |
 | 9 | Feed animal | ![100%](percent/100.svg) | High | |
 | 10 | Start production | ![100%](percent/100.svg) | High | |
-| 11 | Upgrade a building | ![45%](percent/45.svg) | Medium | Barn/silo/tackle-box rank and max(1, rank) tool cost follow the client (static analysis); not yet live-tested. Upgrade-bit setter and diamond tool-purchase path unresolved; service-building save keys unknown |
+| 11 | Upgrade a building | ![50%](percent/50.svg) | Medium | Barn/silo/tackle-box rank and max(1, rank) tool cost follow the client (static analysis); not yet live-tested. Upgrade bits from buying missing tools are honored; bits from purchase offers (229) not modeled; service-building save keys unknown |
 | 12 | instant-complete production slot and collect | ![100%](percent/100.svg) | High | |
 | 13 | collect finished product | ![100%](percent/100.svg) | High | |
 | 14 | collect animal good | ![100%](percent/100.svg) | High | |
@@ -59,7 +59,7 @@ Percentages estimate replay implementation; ➖ means never sent (excluded). Res
 | 36 | advertise stand in newspaper | ![40%](percent/40.svg) | Medium | |
 | 37 | discard roadside stand contents | ![55%](percent/55.svg) | Medium | |
 | 38 | speed up / skip timers (client avatar) | ![0%](percent/0.svg) | Low | |
-| 39 | Buy goods with diamonds | ![80%](percent/80.svg) | High | Corn and production ingredient purchases live-tested with persistent balances; special delivery contexts not modeled |
+| 39 | Buy goods with diamonds | ![80%](percent/80.svg) | High | Corn and production ingredient purchases live-tested with persistent balances; upgrade "buy missing" (context -24) sets storage upgrade bits per static analysis, not live-tested; other special delivery contexts not modeled |
 | 40 | complete visitor (people) deal | ![35%](percent/35.svg) | High | Generated deals can differ from the displayed offer |
 | 41 | Collect pending truck reward | ![85%](percent/85.svg) | High | Ordinary payout is collected exactly once without resetting travel; arrival does not pay automatically. Special payout modifiers remain unmodelled |
 | 42 | tap ambient animal | ![100%](percent/100.svg) | Medium | |

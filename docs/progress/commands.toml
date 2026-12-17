@@ -20,7 +20,7 @@
 8 = { name = "Buy extra field or crop seed", progress = 100, note = "Sugarcane and carrot seed purchases live-confirmed across reconnect" }
 9 = { name = "Feed animal", progress = 100 }
 10 = { name = "Start production", progress = 100 }
-11 = { name = "Upgrade a building", progress = 45, note = "Barn/silo/tackle-box rank and max(1, rank) tool cost follow the client (static analysis); not yet live-tested. Upgrade-bit setter and diamond tool-purchase path unresolved; service-building save keys unknown" }
+11 = { name = "Upgrade a building", progress = 50, note = "Barn/silo/tackle-box rank and max(1, rank) tool cost follow the client (static analysis); not yet live-tested. Upgrade bits from buying missing tools are honored; bits from purchase offers (229) not modeled; service-building save keys unknown" }
 12 = { name = "instant-complete production slot and collect", progress = 100 }
 13 = { name = "collect finished product", progress = 100 }
 14 = { name = "collect animal good", progress = 100 }
@@ -48,7 +48,7 @@
 36 = { name = "advertise stand in newspaper", progress = 40 }
 37 = { name = "discard roadside stand contents", progress = 55 }
 38 = { name = "speed up / skip timers (client avatar)", progress = 0 }
-39 = { name = "Buy goods with diamonds", progress = 80, note = "Corn and production ingredient purchases live-tested with persistent balances; special delivery contexts not modeled" }
+39 = { name = "Buy goods with diamonds", progress = 80, note = "Corn and production ingredient purchases live-tested with persistent balances; upgrade \"buy missing\" (context -24) sets storage upgrade bits per static analysis, not live-tested; other special delivery contexts not modeled" }
 40 = { name = "complete visitor (people) deal", progress = 35, note = "Generated deals can differ from the displayed offer" }
 41 = { name = "Collect pending truck reward", progress = 85, note = "Ordinary payout is collected exactly once without resetting travel; arrival does not pay automatically. Special payout modifiers remain unmodelled" }
 42 = { name = "tap ambient animal", progress = 100 }

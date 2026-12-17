@@ -22,7 +22,7 @@ before using it.
 | [Connection and accounts](docs/progress.md#connection-and-accounts) | 🟩🟩🟩🟨⬜⬜⬜⬜⬜⬜ | **39%** | 3 | 2 | 5 |
 | [Progression and economy](docs/progress.md#progression-and-economy) | 🟨🟨🟨⬜⬜⬜⬜⬜⬜⬜ | **31%** | 0 | 8 | 1 |
 | [Crops and animals](docs/progress.md#crops-and-animals) | 🟩🟩🟩🟩🟩🟨⬜⬜⬜⬜ | **57%** | 4 | 4 | 1 |
-| [Production and storage](docs/progress.md#production-and-storage) | 🟩🟩🟨🟨⬜⬜⬜⬜⬜⬜ | **40%** | 2 | 3 | 3 |
+| [Production and storage](docs/progress.md#production-and-storage) | 🟩🟩🟨🟨⬜⬜⬜⬜⬜⬜ | **41%** | 2 | 3 | 3 |
 | [Mining and gathering](docs/progress.md#mining-and-gathering) | 🟨⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **10%** | 0 | 2 | 1 |
 | [Farm building and customization](docs/progress.md#farm-building-and-customization) | 🟩🟩🟩🟩🟨🟨⬜⬜⬜⬜ | **62%** | 4 | 3 | 2 |
 | [Helpers and building customization](docs/progress.md#helpers-and-building-customization) | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **0%** | 0 | 0 | 3 |

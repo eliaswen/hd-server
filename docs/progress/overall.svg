@@ -13,10 +13,10 @@ text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,san
 <text class="p" x="24" y="94" font-size="56" font-weight="700">24%<tspan class="s" font-size="17" font-weight="400" dx="12">implemented, using estimated item percentages</tspan></text>
 <rect class="done" x="24.0" y="112" width="105.5" height="28" rx="4"/>
 <text class="in" x="34.0" y="131.0" font-size="14" font-weight="600">13%</text>
-<rect class="partial" x="131.5" y="112" width="80.6" height="28" rx="4"/>
+<rect class="partial" x="131.5" y="112" width="80.9" height="28" rx="4"/>
 <text class="in" x="141.5" y="131.0" font-size="14" font-weight="600">11%</text>
-<rect class="track" x="214.1" y="112" width="601.9" height="28" rx="4"/>
-<text class="s" x="224.1" y="131.0" font-size="14" font-weight="600">76%</text>
+<rect class="track" x="214.5" y="112" width="601.5" height="28" rx="4"/>
+<text class="s" x="224.5" y="131.0" font-size="14" font-weight="600">76%</text>
 <rect class="done" x="24" y="160" width="12" height="12" rx="3"/>
 <text class="s" x="42" y="171" font-size="13">Complete</text>
 <rect class="partial" x="120" y="160" width="12" height="12" rx="3"/>
@@ -28,14 +28,14 @@ text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,san
 <text class="p" x="24.0" y="226" font-size="15" font-weight="600">Features</text>
 <text class="p" x="266.7" y="226" font-size="15" font-weight="700" text-anchor="end">33%</text>
 <rect class="done" x="24.0" y="238" width="42.0" height="8" rx="4"/>
-<rect class="partial" x="68.0" y="238" width="37.3" height="8" rx="4"/>
-<rect class="track" x="107.3" y="238" width="159.4" height="8" rx="4"/>
+<rect class="partial" x="68.0" y="238" width="37.5" height="8" rx="4"/>
+<rect class="track" x="107.5" y="238" width="159.2" height="8" rx="4"/>
 <text class="s" x="24.0" y="270" font-size="12">22 working · 58 partial · 45 missing</text>
 <text class="p" x="298.7" y="226" font-size="15" font-weight="600">Turn commands</text>
 <text class="p" x="541.3" y="226" font-size="15" font-weight="700" text-anchor="end">16%</text>
 <rect class="done" x="298.7" y="238" width="20.3" height="8" rx="4"/>
-<rect class="partial" x="321.0" y="238" width="17.8" height="8" rx="4"/>
-<rect class="track" x="340.8" y="238" width="200.6" height="8" rx="4"/>
+<rect class="partial" x="321.0" y="238" width="17.9" height="8" rx="4"/>
+<rect class="track" x="340.8" y="238" width="200.5" height="8" rx="4"/>
 <text class="s" x="298.7" y="270" font-size="12">25 working · 53 partial · 216 missing</text>
 <text class="p" x="573.3" y="226" font-size="15" font-weight="600">Messages</text>
 <text class="p" x="816.0" y="226" font-size="15" font-weight="700" text-anchor="end">11%</text>
