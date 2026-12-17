@@ -5,6 +5,29 @@ how the server must write them. Static analysis of the x86 `libg.so` unless
 marked live-tested. See also
 [end-client-turn-commands.md](end-client-turn-commands.md).
 
+## Production building state
+
+Class-6 buildings store purchased queue capacity in their own `Rank` key.
+Missing `Rank` means 1; omit it for buildings with no purchased slots.
+Capacity is base `Slots` from the first row in `processing_buildings.csv`
+plus `clamp(Rank, 1, M) - 1`. A Bakery with `"Rank": 2` therefore has
+3 slots (base 2 plus 1). No avatar stat is involved.
+
+Command 11 type 0 charges diamonds from the `Price` continuation row at
+index `rank - 1` and saves `Rank = rank + 1`. Bakery purchases cost 6, 9,
+12, 15, 18, 21 and 24 diamonds. The server clamps rank to the CSV block row
+count and rejects further purchases at that rank. This interpretation of
+maximum rank M remains a hypothesis; the client HUD hides the button at
+9 slots, but a separate cap on forged commands is unresolved. Slot state,
+prices and command type come from static analysis. The user confirmed the
+implemented extra-slot behavior works in a live client test (2026-12-17).
+The maximum-rank inference and forged-command cap remain unverified.
+
+Building-level `ProductionTime` is a separate field. It is not the slot
+count and must be preserved during slot purchases. Command 11 type 1 changes
+that field in the client; its meaning is unresolved (mastery seconds is a
+hypothesis). It is distinct from the per-entry `ProductionTime` below.
+
 ## Production queue entries
 
 Machines keep `ProductionList` with `Productions` (queued or running) and

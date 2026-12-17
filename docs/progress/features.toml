@@ -181,8 +181,8 @@ note = "Selected queue entries can be completed and collected for diamonds."
 
 [[section.feature]]
 name = "Extra production queue slots"
-progress = 0
-note = "Slot purchases do not persist."
+progress = 95
+note = "Type-0 purchases charge table diamond prices and persist building Rank; user confirmed extra-slot behavior works in a live client test (2026-12-17). CSV row-count maximum and forged-command cap remain unverified."
 
 [[section.feature]]
 name = "Production mastery and bonuses"

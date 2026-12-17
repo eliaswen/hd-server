@@ -53,6 +53,30 @@ impl Replay {
     pub(super) fn upgrade(&mut self, home: &mut HomeData, f: &[Value]) -> Result<()> {
         let i = self.position(int(f, 0)?)?;
         let data = self.objects[i].value["ID"].as_u64().unwrap() as u32;
+        if data / 100000 == 6 {
+            if int(f, 1)? != 0 {
+                self.unknown("production building upgrade type is not a slot purchase; effect unresolved");
+                return Ok(());
+            }
+            let base = definition(data)?;
+            let rows = tables()
+                .get("processing_buildings")
+                .context("processing buildings table missing; regenerate resources")?;
+            let prices: Vec<_> = continuation_rows(rows, base)?.collect();
+            // Static capacity/purchase traces establish Rank and Price indexing.
+            // The maximum rank being the CSV block's row count remains inferred.
+            let max_rank = prices.len() + 1;
+            let rank = self.objects[i].value["Rank"]
+                .as_u64()
+                .unwrap_or(1)
+                .clamp(1, max_rank as u64) as usize;
+            ensure!(rank < max_rank, "production slots already at maximum");
+            let price = prices[rank - 1];
+            ensure!(price.get("Price").is_some_and(|p| !p.trim().is_empty()), "production slot price missing; regenerate resources");
+            spend_diamonds(&mut home.avatar_stats, number(price, "Price")?)?;
+            self.objects[i].value["Rank"] = json!(rank + 1);
+            return Ok(());
+        }
         if (134..=139).contains(&(data / 100000)) {
             let upgrade = match int(f, 1)? {
                 1 => "ServiceSlots",
@@ -153,6 +177,71 @@ impl Replay {
 mod tests {
     use super::*;
     use super::super::tests::run;
+
+    fn bakery_home(rank: Option<u64>) -> HomeData {
+        let mut home = crate::game::starter::new_home().unwrap();
+        let mut bakery = json!({"ID": 600000, "X": 10, "Y": 10, "ProductionTime": 39000});
+        if let Some(rank) = rank {
+            bakery["Rank"] = json!(rank);
+        }
+        home.c["Objects"].as_array_mut().unwrap().push(bakery);
+        home.avatar_stats.insert(crate::game::home::DIAMONDS, 200);
+        home
+    }
+
+    #[test]
+    fn production_slots_charge_each_price_and_persist_rank_after_reload() {
+        use crate::game::home::DIAMONDS;
+        let mut home = bakery_home(None);
+        let mut balance = 200;
+        for (index, price) in [6, 9, 12, 15, 18, 21, 24].into_iter().enumerate() {
+            let mut replay = Replay::new(&home).unwrap();
+            run(&mut replay, &mut home, 11, vec![json!(600000), json!(0), json!(index + 1)]);
+            balance -= price;
+            let saved = serde_json::to_vec(&home).unwrap();
+            home = serde_json::from_slice(&saved).unwrap();
+            let reloaded = Replay::new(&home).unwrap();
+            let bakery = &reloaded.objects[reloaded.position(600000).unwrap()].value;
+            assert_eq!(bakery["Rank"], index + 2);
+            assert_eq!(bakery["ProductionTime"], 39000);
+            assert_eq!(home.avatar_stats[&DIAMONDS], balance);
+        }
+    }
+
+    #[test]
+    fn production_slot_rejections_preserve_state_and_later_commands_run() {
+        use crate::game::home::{DIAMONDS, FREE_DIAMONDS};
+        for (rank, diamonds, message) in [
+            (None, 5, "insufficient diamonds"),
+            (Some(8), 200, "already at maximum"),
+            (Some(999), 200, "already at maximum"),
+        ] {
+            let mut home = bakery_home(rank);
+            home.avatar_stats.insert(DIAMONDS, diamonds);
+            home.avatar_stats.remove(&FREE_DIAMONDS);
+            let mut replay = Replay::new(&home).unwrap();
+            let before = replay.objects[replay.position(600000).unwrap()].value.clone();
+            let bytes = crate::replay::tests::turn(10, &[vec![11, 600000, 0, 1], vec![2, 400000, 2]]);
+            let notes = replay.apply(&mut home, &EndClientTurn::parse(&bytes).unwrap(), &bytes);
+            assert!(notes.iter().any(|n| n.contains(message)), "{notes:?}");
+            assert_eq!(replay.objects[replay.position(600000).unwrap()].value, before);
+            assert_eq!(home.avatar_stats[&DIAMONDS], diamonds);
+            assert_eq!(home.avatar_stats[&400001], 2, "later harvest still runs");
+        }
+    }
+
+    #[test]
+    fn production_slot_zero_rank_defaults_to_one_and_type_one_is_unresolved() {
+        let mut home = bakery_home(Some(0));
+        let mut replay = Replay::new(&home).unwrap();
+        run(&mut replay, &mut home, 11, vec![json!(600000), json!(0), json!(1)]);
+        let before = home.clone();
+        run(&mut replay, &mut home, 11, vec![json!(600000), json!(1), json!(2)]);
+        assert_eq!(home.c, before.c);
+        assert_eq!(home.avatar_stats, before.avatar_stats);
+        assert!(replay.warnings.iter().any(|n| n.contains("not a slot purchase")));
+        assert_eq!(replay.objects[replay.position(600000).unwrap()].value["Rank"], 2);
+    }
 
     #[test]
     fn _upgrade_without_tools_rolls_back_and_later_harvest_runs() {

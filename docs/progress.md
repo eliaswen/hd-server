@@ -8,14 +8,14 @@ Circular indicators show each item's estimated implementation percentage, colore
 
 ## Overview
 
-[![Overall progress: 24% (features 34%, turn commands 16%, messages 11%)](progress/overall.svg)](progress.md)
+[![Overall progress: 24% (features 35%, turn commands 16%, messages 11%)](progress/overall.svg)](progress.md)
 
 | Area | Progress | | ✅ | 🟡 | ❌ |
 | --- | --- | ---: | :---: | :---: | :---: |
 | [Connection and accounts](progress.md#connection-and-accounts) | 🟩🟩🟩🟨⬜⬜⬜⬜⬜⬜ | **39%** | 3 | 2 | 5 |
 | [Progression and economy](progress.md#progression-and-economy) | 🟨🟨🟨🟨⬜⬜⬜⬜⬜⬜ | **38%** | 0 | 9 | 1 |
 | [Crops and animals](progress.md#crops-and-animals) | 🟩🟩🟩🟩🟩🟨⬜⬜⬜⬜ | **57%** | 4 | 4 | 1 |
-| [Production and storage](progress.md#production-and-storage) | 🟩🟩🟨🟨⬜⬜⬜⬜⬜⬜ | **41%** | 2 | 3 | 3 |
+| [Production and storage](progress.md#production-and-storage) | 🟩🟩🟨🟨🟨⬜⬜⬜⬜⬜ | **53%** | 2 | 4 | 2 |
 | [Mining and gathering](progress.md#mining-and-gathering) | 🟨⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **10%** | 0 | 2 | 1 |
 | [Farm building and customization](progress.md#farm-building-and-customization) | 🟩🟩🟩🟩🟨🟨⬜⬜⬜⬜ | **62%** | 4 | 3 | 2 |
 | [Helpers and building customization](progress.md#helpers-and-building-customization) | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **0%** | 0 | 0 | 3 |
@@ -27,7 +27,7 @@ Circular indicators show each item's estimated implementation percentage, colore
 | [Server API and administration](progress.md#server-api-and-administration) | 🟩🟩🟨🟨⬜⬜⬜⬜⬜⬜ | **36%** | 2 | 5 | 2 |
 | [Persistence and reliability](progress.md#persistence-and-reliability) | 🟩🟩🟨🟨🟨⬜⬜⬜⬜⬜ | **45%** | 2 | 8 | 1 |
 | [Deployment and operations](progress.md#deployment-and-operations) | 🟩🟩🟩🟨🟨⬜⬜⬜⬜⬜ | **45%** | 4 | 8 | 4 |
-| **[All features](progress.md)** | 🟩🟩🟨🟨⬜⬜⬜⬜⬜⬜ | **34%** | 22 | 59 | 45 |
+| **[All features](progress.md)** | 🟩🟩🟨🟨⬜⬜⬜⬜⬜⬜ | **35%** | 22 | 60 | 44 |
 | **[Turn commands](progress/commands.md)** (292 types) | 🟩🟨⬜⬜⬜⬜⬜⬜⬜⬜ | **16%** | 25 | 52 | 215 |
 | **[Messages](progress/messages.md)** (235 types) | 🟩⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **11%** | 24 | 7 | 204 |
 
@@ -91,7 +91,7 @@ Research: the effect of **47** command types is known with high certainty and **
 | --- | :---: | --- |
 | Recipe production and queues | ![100%](progress/percent/100.svg) | Ordinary ingredient consumption, queued production and collection persist. |
 | Production acceleration | ![100%](progress/percent/100.svg) | Selected queue entries can be completed and collected for diamonds. |
-| Extra production queue slots | ![0%](progress/percent/0.svg) | Slot purchases do not persist. |
+| Extra production queue slots | ![95%](progress/percent/95.svg) | Type-0 purchases charge table diamond prices and persist building Rank; user confirmed extra-slot behavior works in a live client test (2026-12-17). CSV row-count maximum and forged-command cap remain unverified. |
 | Production mastery and bonuses | ![0%](progress/percent/0.svg) | Mastery progression and its bonuses are not modeled. |
 | Barn and silo capacity | ![75%](progress/percent/75.svg) | Ordinary item capacity checks exist; complete special-item storage parity is unresolved. |
 | Barn and silo upgrades | ![45%](progress/percent/45.svg) | Rank (missing = 1), per-rank tool cost and buying missing tools with diamonds follow the client; the off-by-one that reverted upgrades after reconnect is fixed. None of it is live-tested yet, and tools from purchase offers are not modeled. |

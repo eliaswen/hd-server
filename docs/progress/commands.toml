@@ -20,7 +20,7 @@
 8 = { name = "Buy extra field or crop seed", progress = 100, note = "Sugarcane and carrot seed purchases live-confirmed across reconnect" }
 9 = { name = "Feed animal", progress = 100 }
 10 = { name = "Start production", progress = 100 }
-11 = { name = "Upgrade a building", progress = 75, note = "Barn/silo upgrades work, with proper diamond purchase logic. Building queue upgrades and other upgrades are not yet implemented." }
+11 = { name = "Upgrade a building", progress = 90, note = "Barn/silo upgrades and production-slot purchases persist with diamond costs. Production-slot behavior is live-tested (user confirmation, 2026-12-17). Production maximum uses inferred CSV row count; other upgrade effects remain incomplete." }
 12 = { name = "instant-complete production slot and collect", progress = 100 }
 13 = { name = "collect finished product", progress = 100 }
 14 = { name = "collect animal good", progress = 100 }
