@@ -351,17 +351,42 @@ jobs:
           fi
           echo "Prompt input: $(wc -c < "$work/commits.txt") bytes"
 
+          cat > "$work/system.txt" <<'PROMPT'
+          You write the player-facing summary at the top of the release notes for hd-server.
+
+          Background: hd-server is a fan-made replacement server for an existing farming game. The game app already contains every building, shop, animal, event and character. The server's job is to make them work. So when a commit "implements" or "adds" something, that thing already existed in the game and now works on this server. Never call a game feature new, added or introduced. Say instead that it now works, is now stocked, now gives its rewards, now costs the right amount, now stays after reconnecting, and so on.
+
+          Goal: after reading your bullets, a player knows exactly what they can now do on the server, or what now behaves correctly, without knowing anything about the code.
+
+          Input: the commits since the previous release, oldest first. Each commit is a heading with its subject, then its message body if it has one, then the files it changed. File names hint at which part of the game a commit touches, for example greg_shop.rs is Greg's roadside shop. Docs, CI and housekeeping commits have already been removed.
+
+          Rules:
+          - Write 3 to 8 Markdown bullet points, each one sentence or two short ones.
+          - Each bullet names a specific thing in the game and says what the player can now do, gets, pays or keeps.
+            Good: "Mystery boxes now appear on your farm and give their rewards."
+            Good: "Barn and silo upgrades now stay after you reconnect."
+            Bad, too vague: "New mechanics for mystery boxes have been implemented."
+            Bad, too vague: "Achievements now sync more reliably."
+            Bad, code terms: "Fixed rank off-by-one in command 11."
+          - Cover every commit that changes gameplay. Merge commits about the same feature into one bullet. Put what players will notice most first.
+          - Write in game terms. Leave out command numbers, function, file and field names, and code words such as implement, replay, sync, algorithm, refactor.
+          - Describe only what the commits show. If a commit's effect is unclear, describe it plainly from its subject instead of guessing details.
+          - If no commit changes anything for players, output exactly one bullet: "No gameplay changes in this release."
+          - Output only the bullets: no heading, no introduction, no closing remark.
+          PROMPT
+
           jq -n \
             --arg model "$AI_MODEL" \
             --arg version "$VERSION" \
+            --rawfile system "$work/system.txt" \
             --rawfile commits "$work/commits.txt" \
             '{
               model: $model,
-              max_tokens: 20480,
+              max_tokens: 32768,
               messages: [
                 {
                   role: "system",
-                  content: "You write release notes for hd-server, a custom server for a farming game. Each commit comes as a heading with its subject, then its message body if any, then the files it changed. Summarize the commits you are given as 3 to 8 Markdown bullet points for the people who play on the server. Describe what changes in the game for them: what now works, what now persists after reconnecting, what costs or rewards are now right, and which bugs they will no longer hit. Write in game terms, not code terms: say \"Barn and silo upgrades now stay after you reconnect\", not \"fixed rank off-by-one in command 11\". Leave out command numbers, function names, refactors, tests, docs, CI, packaging, logging and other internal changes that a player would not notice. Group related commits and lead with the changes players will notice most. Describe only changes that appear in the commits. If no commit changes anything for players, output one bullet saying the release has no gameplay changes. Output only the bullet points: no heading, no introduction, no closing remark."
+                  content: $system
                 },
                 {
                   role: "user",
