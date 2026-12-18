@@ -79,6 +79,11 @@ pub fn name(id: u16) -> Option<&'static str> {
         13447 => "HomeRequest",
         19336 => "PhaseFourPing",
         10219 => "NewspaperDataRequestMessage",
+        12215 => "GregPurchaseRequest",
+        23809 => "OwnStandSold",
+        26837 => "RoadsideStandSold",
+        23066 => "RoadsidePurchaseResult",
+        21901 => "RoadsideStandRefill",
         13864 => "LoadingStateReady",
         17274 => "OptionalIds",
         // Replies that set the request state words to 2 (HOME_PROTOCOL.md).

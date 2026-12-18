@@ -12,6 +12,7 @@ use std::{
 };
 pub(crate) mod achievements;
 mod extended;
+pub(crate) use extended::market;
 pub(crate) mod greg_shop;
 mod mystery;
 pub(crate) mod orders;
@@ -80,8 +81,8 @@ fn remove(stats: &mut BTreeMap<u32, u32>, id: u32, amount: u32) -> Result<()> {
     Ok(())
 }
 fn spend_diamonds(stats: &mut BTreeMap<u32, u32>, amount: u32) -> Result<()> {
-    use crate::game::home::{merge_free_balances, DIAMONDS};
-    merge_free_balances(stats);
+    use crate::game::home::{merge_free_diamonds, DIAMONDS};
+    merge_free_diamonds(stats);
     let held = stats.get(&DIAMONDS).copied().unwrap_or(0);
     ensure!(held >= amount, "insufficient diamonds");
     stats.insert(DIAMONDS, held - amount);
@@ -178,7 +179,8 @@ fn construction_site(building: &Row) -> Result<u32> {
         .context("no construction site fits building")
 }
 fn add(stats: &mut BTreeMap<u32, u32>, id: u32, amount: u32) -> Result<()> {
-    // Gold and diamonds each live in one plain balance; see merge_free_balances.
+    // Existing reward paths use the plain balance. Roadside collection credits
+    // its documented FreeCash stat directly.
     let id = crate::game::home::balance_id(id);
     let next = stats
         .get(&id)
@@ -195,11 +197,15 @@ fn grant(stats: &mut BTreeMap<u32, u32>, id: u32, amount: u32) -> Result<()> {
     Ok(())
 }
 fn spend(stats: &mut BTreeMap<u32, u32>, amount: u32) -> Result<()> {
-    use crate::game::home::{merge_free_balances, CASH};
-    merge_free_balances(stats);
+    use crate::game::home::{CASH, FREE_CASH};
     let cash = stats.get(&CASH).copied().unwrap_or(0);
-    ensure!(cash >= amount, "insufficient cash");
-    stats.insert(CASH, cash - amount);
+    let free = stats.get(&FREE_CASH).copied().unwrap_or(0);
+    ensure!(u64::from(cash) + u64::from(free) >= u64::from(amount), "insufficient cash");
+    let paid = cash.min(amount);
+    stats.insert(CASH, cash - paid);
+    if amount > paid {
+        stats.insert(FREE_CASH, free - (amount - paid));
+    }
     Ok(())
 }
 pub fn now_ms() -> u64 {
@@ -212,6 +218,7 @@ pub fn now_ms() -> u64 {
 /// Prepare a copy at delivery time. Stored homes are not silently rewritten
 /// on login; the next replayed turn saves the newly advanced timer snapshot.
 pub fn elapsed_home(mut home: HomeData, now: u64) -> HomeData {
+    market::catch_up(&mut home, now);
     if let Some(saved) = home.timer_saved_at_ms {
         let ticks = now.saturating_sub(saved) / 66;
         orders::advance_travel(&mut home.replay_state, ticks.saturating_mul(66 * 30));
@@ -236,6 +243,7 @@ pub fn elapsed_home(mut home: HomeData, now: u64) -> HomeData {
 /// (crops, animals, construction, production queues, order slots and object
 /// state timers such as fruit-tree refills). Visitor spawning is not touched.
 pub fn finish_timers(home: &mut HomeData) {
+    market::advance(home, u64::MAX, true);
     orders::advance_travel(&mut home.replay_state, u64::MAX);
     if let Some(objects) = home.c.get_mut("Objects").and_then(Value::as_array_mut) {
         let states = home.replay_state["ObjectStates"].as_array_mut();
@@ -380,9 +388,9 @@ impl Replay {
         }
         Ok(replay)
     }
-    fn advance_to(&mut self, tick: u32) {
+    fn advance_to(&mut self, tick: u32) -> u64 {
         if tick <= self.clock_tick {
-            return;
+            return 0;
         }
         orders::advance_travel(&mut self.extra, u64::from(tick - self.clock_tick) * 1000);
         // ticks * 1000/(30*66); carry the fractional 66-ms unit between calls.
@@ -395,6 +403,7 @@ impl Replay {
             timers::advance_object(&mut object.value, elapsed);
             timers::advance_state(&mut object.value, &mut object.state, elapsed);
         }
+        elapsed
     }
     fn create(&mut self, value: Value) -> Result<u32> {
         let id = value["ID"]
@@ -438,6 +447,9 @@ impl Replay {
         Ok(())
     }
     fn save_objects(&self, home: &mut HomeData) {
+        // Market updates are authoritative in the persisted home, including
+        // asynchronous 12215 sales between turns and offline catch-up.
+        let shop = market::shop(home).cloned();
         home.replay_state = self.extra.clone();
         if self
             .objects
@@ -453,6 +465,9 @@ impl Replay {
             .objects
             .iter()
             .map(|o| {
+                if o.value["ID"] == market::SHOP_ID && let Some(shop) = &shop {
+                    return shop.clone();
+                }
                 let mut value = o.value.clone();
                 // A reconnect between harvest and clear must not award the crop
                 // twice. Snapshot a credited crop as an empty field; keep its old
@@ -467,6 +482,12 @@ impl Replay {
     /// Work on candidates; the account store commits this session state only
     /// after its matching home replacement is durable.
     pub fn apply(&mut self, home: &mut HomeData, turn: &EndClientTurn, body: &[u8]) -> Vec<String> {
+        self.apply_own(home, turn, body, false)
+    }
+    pub(crate) fn apply_market_turn(&mut self, home: &mut HomeData, turn: &EndClientTurn, body: &[u8]) -> Vec<String> {
+        self.apply_own(home, turn, body, true)
+    }
+    fn apply_own(&mut self, home: &mut HomeData, turn: &EndClientTurn, body: &[u8], market_only: bool) -> Vec<String> {
         if self.greg_visit.is_some() {
             return self.apply_greg(home, turn, body);
         }
@@ -486,11 +507,26 @@ impl Replay {
         }
         for (command_index, command) in turn.decoded.iter().enumerate() {
             if let Some(tick) = command.tick() {
-                self.advance_to(tick);
+                let elapsed = self.advance_to(tick);
+                if elapsed > 0 {
+                    market::advance(home, elapsed, false);
+                }
+            }
+            if market_only && !matches!(command.command_type(), 30..=32 | 36 | 37 | 52) {
+                notes.push(format!("command_index={command_index} type={}: unsupported in own away area", command.command_type()));
+                continue;
             }
             let mut candidate = self.clone();
             let mut next_home = home.clone();
-            match candidate.execute(&mut next_home, command) {
+            let result = if market_only {
+                match command {
+                    TurnCommand::Schema { command_type, fields, .. } => candidate.extended_command(&mut next_home, *command_type, fields).map(|_| ()),
+                    _ => Err(anyhow::anyhow!("market command fields unavailable")),
+                }
+            } else {
+                candidate.execute(&mut next_home, command)
+            };
+            match result {
                 Ok(()) => {
                     for warning in candidate.warnings.drain(..) {
                         notes.push(format!("command_index={command_index} type={} ({}): {warning}; known effects applied, replay continues",command.command_type(),command.meaning()));
@@ -517,22 +553,28 @@ impl Replay {
         if turn.decoded.len() != turn.n as usize || !turn.raw_remainder.is_empty() {
             notes.push("unknown/truncated command or optional tail retained raw; replay continues on the next packet".into());
         }
-        self.advance_to(turn.a);
+        let elapsed = self.advance_to(turn.a);
+        market::advance(home, elapsed, false);
         // A timer-only turn can make an empty order slot ready too.
-        let mut board_candidate = self.clone();
-        let mut board_home = home.clone();
-        match board_candidate
-            .fill_orders(&mut board_home)
-            .and_then(|_| board_candidate.tick_visitors(&board_home))
-        {
-            Ok(()) => {
-                notes.append(&mut board_candidate.warnings);
-                *self = board_candidate;
-                *home = board_home;
+        if !market_only {
+            let mut board_candidate = self.clone();
+            let mut board_home = home.clone();
+            match board_candidate
+                .fill_orders(&mut board_home)
+                .and_then(|_| board_candidate.tick_visitors(&board_home))
+            {
+                Ok(()) => {
+                    notes.append(&mut board_candidate.warnings);
+                    *self = board_candidate;
+                    *home = board_home;
+                }
+                Err(error) => notes.push(format!("order board generation skipped: {error:#}")),
             }
-            Err(error) => notes.push(format!("order board generation skipped: {error:#}")),
         }
         self.save_objects(home);
+        if home.roadside_saved_at_ms.is_some() {
+            home.roadside_saved_at_ms = Some(now_ms());
+        }
         if self.extra["TruckTravel"].as_u64().unwrap_or(0) > 0
             || home.timer_saved_at_ms.is_some()
             || self

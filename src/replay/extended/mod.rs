@@ -1,7 +1,7 @@
 //! Partial-effect replay. Unknown sub-effects warn; known effects commit.
 use super::*;
 mod forest;
-mod market;
+pub(crate) mod market;
 mod purchases;
 mod upgrades;
 

@@ -1,5 +1,5 @@
 //! Persistent JSON representation; wire bytes stay in protocol::messages.
-use crate::protocol::{Message, messages::OwnHomeData};
+use crate::protocol::{Message, messages::{OwnHomeData, RoadsideStand}};
 use anyhow::{Context, Result, ensure};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -41,6 +41,13 @@ pub struct HomeData {
     /// Optional server metadata for binary avatar stats; never a blob JSON key.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub avatar_stats: BTreeMap<u32, u32>,
+    #[serde(default, skip_serializing_if = "helper_inventory_empty")]
+    pub helper_inventory: [BTreeMap<u32, u32>; 2],
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub roadside_stands: Vec<RoadsideStand>,
+    /// Clock for roadside timers, which can be persisted independently of other farm timers.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub roadside_saved_at_ms: Option<u64>,
     /// Tutorial data type 36 completion bitmap; stored as six BE32 words.
     #[serde(default, skip_serializing_if = "tutorial_words_are_empty")]
     pub tutorial_words: [u32; 6],
@@ -57,6 +64,9 @@ fn replay_state_empty(v: &Value) -> bool {
 fn is_zero(value: &u32) -> bool {
     *value == 0
 }
+fn helper_inventory_empty(maps: &[BTreeMap<u32, u32>; 2]) -> bool {
+    maps.iter().all(BTreeMap::is_empty)
+}
 fn tutorial_words_are_empty(words: &[u32; 6]) -> bool {
     words == &[0; 6]
 }
@@ -67,12 +77,11 @@ impl Default for HomeData {
 }
 /// Plain cash: the only gold balance the client HUD displays.
 pub const CASH: u32 = 1900000;
-/// InitialAvatar's FreeCash counter. The client ignores it for display, so the
-/// server keeps all gold in [`CASH`] and folds this counter into it.
+/// FreeCash counter, credited separately by roadside sale collection.
 pub const FREE_CASH: u32 = 1900131;
 /// Plain diamonds: the diamond balance the client HUD displays.
 pub const DIAMONDS: u32 = 1900001;
-/// FreeDiamonds counter. Like FreeCash, the server folds it into [`DIAMONDS`]
+/// FreeDiamonds counter. The server folds it into [`DIAMONDS`]
 /// so there is a single diamond balance (paid/free split is irrelevant here).
 pub const FREE_DIAMONDS: u32 = 1900015;
 /// Map a "free" currency counter to the single balance it is stored in.
@@ -92,6 +101,12 @@ pub fn merge_free_balances(stats: &mut BTreeMap<u32, u32>) {
         }
     }
 }
+pub fn merge_free_diamonds(stats: &mut BTreeMap<u32, u32>) {
+    if let Some(free) = stats.remove(&FREE_DIAMONDS) {
+        let plain = stats.entry(DIAMONDS).or_insert(0);
+        *plain = (u64::from(*plain) + u64::from(free)).min(i32::MAX as u64) as u32;
+    }
+}
 impl HomeData {
     pub fn from_blobs([a, b, c]: [Value; 3]) -> Self {
         Self {
@@ -105,6 +120,9 @@ impl HomeData {
             command_replay: false,
             table_unlocks: false,
             avatar_stats: BTreeMap::new(),
+            helper_inventory: Default::default(),
+            roadside_stands: Vec::new(),
+            roadside_saved_at_ms: None,
             tutorial_words: [0; 6],
             a,
             b,
@@ -120,12 +138,21 @@ impl HomeData {
         let mut home: Self = serde_json::from_slice(&bytes)
             .with_context(|| format!("invalid home JSON {} (requires a, b, c)", path.display()))?;
         // Migrates older saves; persisted by the next write of this home.
-        merge_free_balances(&mut home.avatar_stats);
+        if home.roadside_saved_at_ms.is_none() {
+            merge_free_balances(&mut home.avatar_stats);
+        } else {
+            merge_free_diamonds(&mut home.avatar_stats);
+        }
+        crate::replay::market::migrate(&mut home)?;
         home.validate()?;
         Ok(home)
     }
     pub fn validate(&self) -> Result<()> {
         crate::game::progression::validate_stats(&self.avatar_stats)?;
+        for inventory in &self.helper_inventory {
+            crate::game::progression::validate_stats(inventory)?;
+        }
+        crate::replay::market::validate(self)?;
         ensure!(
             self.construction_speed_up_costs
                 .iter()
@@ -168,6 +195,8 @@ impl HomeData {
                 BTreeMap::new()
             },
             avatar_stats: delivery.avatar_stats,
+            helper_inventory: self.helper_inventory.clone(),
+            roadside_stands: self.roadside_stands.clone(),
             fields_unlocked: crate::game::progression::fields_unlocked(level),
             tutorial_words: self.tutorial_words,
             farm_name: self.farm_name.clone(),

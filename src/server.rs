@@ -340,6 +340,13 @@ fn initial_home(args: &Options, progress: game::progression::Overrides) -> Resul
     for &(id, value) in &args.stats {
         home.avatar_stats.insert(id, value);
     }
+    if !args.stats.iter().any(|&(id, _)| id == 1900008)
+        && (args.home_json.is_none() || !home.avatar_stats.contains_key(&1900008))
+    {
+        let friend_count = home.avatar_stats.get(&1900027).copied().unwrap_or(0);
+        home.avatar_stats.insert(1900008, crate::replay::market::initial_count().saturating_sub(friend_count));
+    }
+    crate::replay::market::advance(&mut home, 0, false);
     for (id, value) in [(1900000, args.cash), (1900001, args.diamonds)] {
         if let Some(value) = value {
             home.avatar_stats.insert(id, value);

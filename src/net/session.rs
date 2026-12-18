@@ -25,6 +25,8 @@ use crate::{
             HomeSync, LoginOk, LoginOkTail, MaintenanceWarning, OptionalIdsReply,
             OtherDeviceConnected, OwnHomeData, PingReply, PostLoginReady, ServerHello,
             SessionReady, StatusNotice, ids,
+            GregPurchaseRequest, OwnStandSold, RoadsideStandRefill, RoadsideStandSold,
+            RoadsidePurchaseResult,
         },
     },
 };
@@ -146,6 +148,10 @@ impl Outgoing {
             MaintenanceWarning::TYPE => {
                 MaintenanceWarning::from_bytes(&self.body)?;
             }
+            OwnStandSold::TYPE => { OwnStandSold::from_bytes(&self.body)?; }
+            RoadsideStandSold::TYPE => { RoadsideStandSold::from_bytes(&self.body)?; }
+            RoadsideStandRefill::TYPE => { RoadsideStandRefill::from_bytes(&self.body)?; }
+            RoadsidePurchaseResult::TYPE => { RoadsidePurchaseResult::from_bytes(&self.body)?; }
             _ => {}
         }
         Ok(())
@@ -411,7 +417,7 @@ impl<'a> Session<'a> {
         let current_home = if self.config.account_home && out.msg_type == OwnHomeData::TYPE {
             if let Some((store, account)) = self.config.accounts.as_ref().zip(self.account.as_ref())
             {
-                let home = prepare_own_home(store.home(account.id)?)?;
+                let home = store.home_for_delivery(account.id)?;
                 let message = self.config.progress.apply(home.message())?;
                 self.replay = if (home.command_replay || self.config.replay_commands)
                     && message.avatar_stats == home.avatar_stats
@@ -530,6 +536,8 @@ impl<'a> Session<'a> {
                         if self.config.account_home {
                             if self.mode == Some(3) {
                                 store.capture_greg_turn(account.id, &body, self.greg_replay.as_mut())?;
+                            } else if matches!(self.mode, Some(4 | 6)) {
+                                store.capture_market_turn(account.id, &body, self.away_replay.as_mut())?;
                             } else {
                                 store.capture_turn_with_replay(
                                     account.id,
@@ -539,6 +547,39 @@ impl<'a> Session<'a> {
                             }
                         } else {
                             store.capture_turn_log_only(account.id, &body)?;
+                        }
+                    }
+                }
+                if frame.msg_type == GregPurchaseRequest::TYPE
+                    && self.config.account_home
+                    && matches!(self.mode, Some(1 | 4 | 6))
+                    && (self.replay.is_some() || self.away_replay.is_some())
+                    && let Some((store, account)) = self.config.accounts.as_ref().zip(self.account.as_ref())
+                {
+                    match GregPurchaseRequest::from_bytes(&body).and_then(|request| {
+                        store.greg_purchase(account.id, &request).map(|sold| (request, sold))
+                    }) {
+                        Ok((_, true)) if self.config.replies.iter().any(|(trigger, _)| *trigger == frame.msg_type) => {
+                            // Explicit experiment replies can select 23809 instead of 26837.
+                        }
+                        Ok((request, true)) => {
+                            let (record, reply) = seal(tx, &Outgoing::new(&RoadsideStandSold {
+                                stand: request.stand,
+                                buyer: crate::replay::market::GREG_ID,
+                                seller: account.id,
+                            }));
+                            step.records.push(record);
+                            step.replies.push(reply);
+                            *sent += 1;
+                            return Ok(step);
+                        }
+                        Ok((_, false)) => {
+                            tracing::debug!(account_id=account.id, "duplicate Greg purchase ignored");
+                            return Ok(step);
+                        }
+                        Err(error) => {
+                            tracing::warn!(account_id=account.id, %error, "Greg purchase rejected");
+                            return Ok(step);
                         }
                     }
                 }
@@ -593,7 +634,7 @@ impl<'a> Session<'a> {
                                     "development friends require a signed-in persistent account",
                                 )?;
                             store.development_action(account.id, action)?;
-                            let home = prepare_own_home(store.home(account.id)?)?;
+                            let home = store.home_for_delivery(account.id)?;
                             // Development actions refresh the authoritative
                             // home immediately using this connection's cipher.
                             let message = home.message();
@@ -669,9 +710,8 @@ impl<'a> Session<'a> {
                                     .zip(self.account.as_ref())
                                     .map(|(store, account)| {
                                         store
-                                            .home(account.id)
+                                            .home_for_delivery(account.id)
                                             .and_then(|home| {
-                                                let home = prepare_own_home(home)?;
                                                 let message =
                                                     self.config.progress.apply(home.message())?;
                                                 if self.config.after_ready_delay.is_zero() {
@@ -2011,6 +2051,94 @@ pub(crate) mod tests {
             );
             assert!(session.replay.is_some());
         }
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn roadside_sale_request_persists_and_pays_once_across_reconnect() {
+        use crate::protocol::stream::Writer;
+        let (store, dir) = crate::storage::test_store("roadside-sale");
+        let cfg = Config {
+            accounts: Some(store.clone()), account_home: true,
+            after_ready: Config::default_after_ready(), after_ready_every: true,
+            ..config()
+        };
+        let client = TestClient::new(&cfg.secret);
+        let mut session = Session::new(&cfg);
+        let hello = session.handle(&TestClient::hello()).unwrap();
+        let login = session.handle(&client.login(&hello.replies[0])).unwrap();
+        let (account, mut ciphers) = client.login_ok(&login.replies[0]);
+        let mut home = crate::game::starter::new_home().unwrap();
+        home.avatar_stats.extend([(1900002, 9), (400001, 10)]);
+        store.replace_home(account.account_id, home).unwrap();
+        let ready = session.handle(&ciphers.send(10366, &[])).unwrap();
+        let snapshot = OwnHomeData::from_bytes(&ciphers.receive(&ready.replies[0])).unwrap();
+        assert_eq!(snapshot.avatar_stats[&1900008], 4);
+
+        let mut turn = Writer::new();
+        turn.vint(1).vint(0).vint(1).vint(32).raw(&0u16.to_be_bytes())
+            .vint(400001).raw(&3u16.to_be_bytes()).vint(10).u8(2).vint(1);
+        session.handle(&ciphers.send(11292, &turn.into_bytes())).unwrap();
+        let listed = store.home(account.account_id).unwrap();
+        assert_eq!(listed.roadside_stands[0].quantity, 3);
+        assert_eq!(listed.avatar_stats[&400001], 7);
+        let request = GregPurchaseRequest { stand: 0, item: 400001, quantity: 3, price: 10 };
+        let mismatch = GregPurchaseRequest { price: 9, ..request };
+        assert!(session.handle(&ciphers.send(12215, &mismatch.to_bytes())).unwrap().replies.is_empty());
+        assert_eq!(store.home(account.account_id).unwrap(), listed);
+        session.handle(&ciphers.send(18485, &[0; 9])).unwrap();
+        assert!(session.handle(&ciphers.send(12215, &request.to_bytes())).unwrap().replies.is_empty());
+        let ready = session.handle(&ciphers.send(10366, &[])).unwrap();
+        let snapshot = OwnHomeData::from_bytes(&ciphers.receive(&ready.replies[0])).unwrap();
+        assert_eq!(snapshot.roadside_stands, listed.roadside_stands);
+        let reply = session.handle(&ciphers.send(12215, &request.to_bytes())).unwrap();
+        assert_eq!(reply.replies[0].msg_type, RoadsideStandSold::TYPE);
+        let sold = RoadsideStandSold::from_bytes(&ciphers.receive(&reply.replies[0])).unwrap();
+        assert_eq!(sold, RoadsideStandSold { stand: 0, buyer: u64::MAX, seller: account.account_id });
+        assert!(session.handle(&ciphers.send(12215, &request.to_bytes())).unwrap().replies.is_empty());
+        let saved = store.home(account.account_id).unwrap();
+        assert_eq!(saved.roadside_stands[0].buyer, Some(u64::MAX));
+        assert_eq!(saved.avatar_stats[&1900000], listed.avatar_stats[&1900000]);
+        drop(session);
+        let mut session = Session::new(&cfg);
+        let hello = session.handle(&TestClient::hello()).unwrap();
+        let mut credentials = Writer::new();
+        credentials.long(account.account_id).string(&account.pass_token);
+        let login = session.handle(&client.login_body(&hello.replies[0], &credentials.into_bytes())).unwrap();
+        let (again, mut ciphers) = client.login_ok(&login.replies[0]);
+        assert_eq!(again.account_id, account.account_id);
+        let ready = session.handle(&ciphers.send(10366, &[])).unwrap();
+        let snapshot = OwnHomeData::from_bytes(&ciphers.receive(&ready.replies[0])).unwrap();
+        assert_eq!(snapshot.roadside_stands[0].buyer, Some(u64::MAX));
+        assert!(session.handle(&ciphers.send(17534, &[0])).unwrap().replies.is_empty());
+        let mut turn = Writer::new();
+        turn.vint(2).vint(0).vint(1).vint(31).raw(&0u16.to_be_bytes()).vint(2);
+        let body = turn.into_bytes();
+        session.handle(&ciphers.send(11292, &body)).unwrap();
+        session.handle(&ciphers.send(11292, &body)).unwrap();
+        let collected = store.home(account.account_id).unwrap();
+        assert_eq!(collected.avatar_stats[&1900131], 10);
+        assert_eq!(collected.avatar_stats[&1900000], listed.avatar_stats[&1900000]);
+        assert_eq!(collected.roadside_stands[0].item, 0);
+        // A sale while disconnected must be saved before the next snapshot.
+        let mut offline = collected;
+        offline.roadside_stands[0] = crate::protocol::messages::RoadsideStand {
+            item: 400001, quantity: 1, price: 1, ..Default::default()
+        };
+        offline.roadside_saved_at_ms = Some(crate::replay::now_ms() - 5 * 3600 * 1000);
+        store.replace_home(account.account_id, offline).unwrap();
+        drop(session);
+        let mut session = Session::new(&cfg);
+        let hello = session.handle(&TestClient::hello()).unwrap();
+        let mut credentials = Writer::new();
+        credentials.long(account.account_id).string(&account.pass_token);
+        let login = session.handle(&client.login_body(&hello.replies[0], &credentials.into_bytes())).unwrap();
+        let (_, mut ciphers) = client.login_ok(&login.replies[0]);
+        let ready = session.handle(&ciphers.send(10366, &[])).unwrap();
+        let snapshot = OwnHomeData::from_bytes(&ciphers.receive(&ready.replies[0])).unwrap();
+        assert_eq!(snapshot.roadside_stands[0].buyer, Some(u64::MAX));
+        assert_eq!(store.home(account.account_id).unwrap().roadside_stands[0].buyer, Some(u64::MAX));
+        assert_eq!(snapshot.avatar_stats[&1900131], 10);
         std::fs::remove_dir_all(dir).unwrap();
     }
 

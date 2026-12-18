@@ -318,13 +318,13 @@ note = "Tutorial offers are supported; generated goods and payouts can differ fr
 
 [[section.feature]]
 name = "Roadside listings and sales"
-progress = 25
-note = "Listing and sale replay exists; listings fail to persist and silo item sourcing is unresolved."
+progress = 85
+note = "Own stands, normal/helper stock, validation, daily counters, binary avatar snapshots, Greg request sales and offline catch-up are implemented and covered by local replay and encrypted-session tests. Client rendering and unknown sellability/advertisement gates remain unverified."
 
 [[section.feature]]
 name = "Roadside shop expansion and advertising"
-progress = 2
-note = "Feature almost entirely absent. The server recognizes a few commands."
+progress = 75
+note = "Starter count, friend-gate cap, diamond price progression, listing advertisement tokens, free cooldown and advert expiry are modeled. Running free-ad timer format, modifier and standalone advertising/discard behavior still need live confirmation."
 
 [[section.feature]]
 name = "Buying from Greg's shop"
@@ -334,7 +334,7 @@ note = "Deterministic stock and DumbValue prices drive transactional command-47 
 [[section.feature]]
 name = "Player-to-player shop purchases and discovery"
 progress = 0
-note = "No complete newspaper generation/refresh, remote shop visibility, atomic cross-account purchase, sold-state handling or seller payout workflow."
+note = "No complete newspaper generation/refresh, remote shop visibility or atomic cross-account purchase. Own-shop Greg sales and seller collection are implemented; visit purchase/refill messages have codecs only."
 
 [[section.feature]]
 name = "Boat orders and rewards"

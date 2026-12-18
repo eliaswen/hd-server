@@ -8,7 +8,7 @@ Circular indicators show each item's estimated implementation percentage, colore
 
 ## Overview
 
-[![Overall progress: 25% (features 36%, turn commands 17%, messages 11%)](progress/overall.svg)](progress.md)
+[![Overall progress: 26% (features 37%, turn commands 17%, messages 13%)](progress/overall.svg)](progress.md)
 
 | Area | Progress | | ✅ | 🟡 | ❌ |
 | --- | --- | ---: | :---: | :---: | :---: |
@@ -19,7 +19,7 @@ Circular indicators show each item's estimated implementation percentage, colore
 | [Mining and gathering](progress.md#mining-and-gathering) | 🟨⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **10%** | 0 | 2 | 1 |
 | [Farm building and customization](progress.md#farm-building-and-customization) | 🟩🟩🟩🟩🟨🟨⬜⬜⬜⬜ | **62%** | 4 | 3 | 2 |
 | [Helpers and building customization](progress.md#helpers-and-building-customization) | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **0%** | 0 | 0 | 3 |
-| [Orders and trading](progress.md#orders-and-trading) | 🟩🟨🟨🟨⬜⬜⬜⬜⬜⬜ | **42%** | 1 | 8 | 1 |
+| [Orders and trading](progress.md#orders-and-trading) | 🟩🟨🟨🟨🟨🟨⬜⬜⬜⬜ | **56%** | 1 | 8 | 1 |
 | [Fishing and town](progress.md#fishing-and-town) | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **0%** | 0 | 0 | 6 |
 | [Social and cooperative play](progress.md#social-and-cooperative-play) | 🟨⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **10%** | 0 | 6 | 5 |
 | [Events and special rewards](progress.md#events-and-special-rewards) | 🟨⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **10%** | 0 | 2 | 5 |
@@ -27,9 +27,9 @@ Circular indicators show each item's estimated implementation percentage, colore
 | [Server API and administration](progress.md#server-api-and-administration) | 🟩🟩🟨🟨⬜⬜⬜⬜⬜⬜ | **36%** | 2 | 5 | 2 |
 | [Persistence and reliability](progress.md#persistence-and-reliability) | 🟩🟩🟨🟨🟨⬜⬜⬜⬜⬜ | **45%** | 2 | 8 | 1 |
 | [Deployment and operations](progress.md#deployment-and-operations) | 🟩🟩🟩🟨🟨⬜⬜⬜⬜⬜ | **45%** | 4 | 8 | 4 |
-| **[All features](progress.md)** | 🟩🟩🟨🟨⬜⬜⬜⬜⬜⬜ | **36%** | 22 | 61 | 43 |
+| **[All features](progress.md)** | 🟩🟩🟨🟨⬜⬜⬜⬜⬜⬜ | **37%** | 22 | 61 | 43 |
 | **[Turn commands](progress/commands.md)** (292 types) | 🟩🟨⬜⬜⬜⬜⬜⬜⬜⬜ | **17%** | 27 | 50 | 215 |
-| **[Messages](progress/messages.md)** (233 types) | 🟩⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **11%** | 24 | 7 | 202 |
+| **[Messages](progress/messages.md)** (233 types) | 🟩⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **13%** | 24 | 12 | 197 |
 
 ✅ 100% · 🟡 1–99% · ❌ 0% · ➖ not applicable (excluded). Every item has an editable percentage. Bars show credited completion: 🟩 completed items · 🟨 work on partial items · ⬜ remaining work.
 
@@ -39,7 +39,7 @@ Overall weighting: features 50, turn commands 30, messages 20. Each part uses th
 
 Statuses describe implementation, not a live-test pass rate or release certification. Percentages are approximate implementation estimates: small values can represent scaffolding, while high values indicate mostly implemented behavior with remaining gaps. Notes identify verification limits. Changing checklist scope can change the percentage without changing the server.
 
-Research: the effect of **51** command types is known with high certainty and **92** with medium certainty; **82** of 236 message types are named.
+Research: the effect of **51** command types is known with high certainty and **92** with medium certainty; **87** of 236 message types are named.
 
 ## Connection and accounts
 
@@ -136,10 +136,10 @@ Research: the effect of **51** command types is known with high certainty and **
 | Truck delivery and payout | ![85%](progress/percent/85.svg) | Ordinary delivery and single collection persist; special payouts and modifiers remain incomplete. |
 | Truck travel and offline return | ![75%](progress/percent/75.svg) | Standard-farm travel and catch-up are implemented; live verification and other layout path lengths remain open. |
 | Farm visitor offers | ![35%](progress/percent/35.svg) | Tutorial offers are supported; generated goods and payouts can differ from the displayed offer. |
-| Roadside listings and sales | ![25%](progress/percent/25.svg) | Listing and sale replay exists; listings fail to persist and silo item sourcing is unresolved. |
-| Roadside shop expansion and advertising | ![2%](progress/percent/2.svg) | Feature almost entirely absent. The server recognizes a few commands. |
+| Roadside listings and sales | ![85%](progress/percent/85.svg) | Own stands, normal/helper stock, validation, daily counters, binary avatar snapshots, Greg request sales and offline catch-up are implemented and covered by local replay and encrypted-session tests. Client rendering and unknown sellability/advertisement gates remain unverified. |
+| Roadside shop expansion and advertising | ![75%](progress/percent/75.svg) | Starter count, friend-gate cap, diamond price progression, listing advertisement tokens, free cooldown and advert expiry are modeled. Running free-ad timer format, modifier and standalone advertising/discard behavior still need live confirmation. |
 | Buying from Greg's shop | ![80%](progress/percent/80.svg) | Deterministic stock and DumbValue prices drive transactional command-47 purchases with cash, item and mask persistence. UTC Unix-day refresh on visits is a local policy, not verified official timing. Repeat visits and return-home isolation tested through encrypted sessions; live-client stock and full storage-capacity parity remain unverified. |
-| Player-to-player shop purchases and discovery | ![0%](progress/percent/0.svg) | No complete newspaper generation/refresh, remote shop visibility, atomic cross-account purchase, sold-state handling or seller payout workflow. |
+| Player-to-player shop purchases and discovery | ![0%](progress/percent/0.svg) | No complete newspaper generation/refresh, remote shop visibility or atomic cross-account purchase. Own-shop Greg sales and seller collection are implemented; visit purchase/refill messages have codecs only. |
 | Boat orders and rewards | ![10%](progress/percent/10.svg) | Crate and streak counters exist; order generation, loading/expiry, departure/return, help, vouchers, puzzle/special rewards and streak accounting lack a complete playable loop. |
 | Tom hiring, search and goods delivery | ![10%](progress/percent/10.svg) | Some actions are recorded; offer pricing, timing and collected goods are unresolved. |
 

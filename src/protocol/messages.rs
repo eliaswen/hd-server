@@ -597,7 +597,7 @@ impl Message for HomeSync {
 // preceding fields or vector elements would move subsequent fields.
 // First map boundary measured at 0x61e34c for the original minimal message.
 const OWN_HOME_STATS_OFFSET: usize = 365;
-const OWN_HOME_STATS_END: usize = OWN_HOME_STATS_OFFSET + 1;
+const OWN_HOME_STANDS_END: usize = 369;
 const OWN_HOME_AVATAR_VECTOR_OFFSET: usize = 372;
 const OWN_HOME_AVATAR_VECTOR_END: usize = OWN_HOME_AVATAR_VECTOR_OFFSET + 1;
 // Layout helpers derive bitset positions from the fixed phase-B arrays instead
@@ -723,6 +723,147 @@ fn read_avatar_stats(r: &mut Reader) -> Result<BTreeMap<u32, u32>> {
     Ok(stats)
 }
 
+/// A player's roadside stand. A zero item ID denotes an empty stand.
+#[derive(Debug, Clone, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct RoadsideStand {
+    pub item: u32,
+    pub quantity: u32,
+    pub price: u32,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub buyer: Option<u64>,
+    #[serde(default)]
+    pub advertised: bool,
+}
+
+impl RoadsideStand {
+    fn encode(&self, w: &mut Writer) {
+        if let Some(buyer) = self.buyer {
+            w.bool(true).long(buyer).bool(self.advertised);
+        } else {
+            w.u8(u8::from(self.advertised) << 1);
+        }
+        w.vint(self.price).vint(self.quantity).vint(self.item);
+    }
+
+    fn decode(r: &mut Reader) -> Result<Self> {
+        let flags = r.u8()?;
+        let (buyer, advertised) = if flags & 1 != 0 {
+            let buyer = r.long()?;
+            ensure!(buyer != 0, "sold roadside stand has zero buyer ID");
+            (Some(buyer), r.bool()?)
+        } else {
+            (None, flags & 2 != 0)
+        };
+        Ok(Self {
+            buyer,
+            advertised,
+            price: r.vint()?,
+            quantity: r.vint()?,
+            item: r.vint()?,
+        })
+    }
+}
+
+/// 12215: client asks Greg to purchase a listed stand.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct GregPurchaseRequest {
+    pub stand: u32,
+    pub item: u32,
+    pub quantity: u32,
+    pub price: u32,
+}
+impl Message for GregPurchaseRequest {
+    const TYPE: u16 = 12215;
+    fn encode(&self, w: &mut Writer) {
+        w.vint(self.stand).vint(self.item).vint(self.quantity).vint(self.price);
+    }
+    fn decode(r: &mut Reader) -> Result<Self> {
+        Ok(Self { stand: r.vint()?, item: r.vint()?, quantity: r.vint()?, price: r.vint()? })
+    }
+}
+
+/// 23809: update the buyer on the player's own stand.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct OwnStandSold {
+    pub stand: u32,
+    pub buyer: u64,
+}
+impl Message for OwnStandSold {
+    const TYPE: u16 = 23809;
+    fn encode(&self, w: &mut Writer) { w.vint(self.stand).long(self.buyer); }
+    fn decode(r: &mut Reader) -> Result<Self> {
+        Ok(Self { stand: r.vint()?, buyer: r.long()? })
+    }
+}
+
+/// 26837: update a seller's stand and notify the client's stand listener.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct RoadsideStandSold {
+    pub stand: u32,
+    pub buyer: u64,
+    pub seller: u64,
+}
+impl Message for RoadsideStandSold {
+    const TYPE: u16 = 26837;
+    fn encode(&self, w: &mut Writer) { w.vint(self.stand).long(self.buyer).long(self.seller); }
+    fn decode(r: &mut Reader) -> Result<Self> {
+        Ok(Self { stand: r.vint()?, buyer: r.long()?, seller: r.long()? })
+    }
+}
+
+/// 21901: refill a stand on a visited farm.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct RoadsideStandRefill {
+    pub quantity: u32,
+    pub stand: u32,
+    pub price: u32,
+    pub item: u32,
+    pub owner: u64,
+}
+impl Message for RoadsideStandRefill {
+    const TYPE: u16 = 21901;
+    fn encode(&self, w: &mut Writer) {
+        w.vint(self.quantity).vint(self.stand).vint(self.price).vint(self.item).long(self.owner);
+    }
+    fn decode(r: &mut Reader) -> Result<Self> {
+        Ok(Self { quantity: r.vint()?, stand: r.vint()?, price: r.vint()?, item: r.vint()?, owner: r.long()? })
+    }
+}
+
+/// 23066: purchase result while visiting another farm. The fifth VInt's
+/// meaning is unresolved, including its observed -1 sentinel.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct RoadsidePurchaseResult {
+    pub buyer: Option<u64>,
+    pub owner: Option<u64>,
+    pub kind: u32,
+    pub quantity: u32,
+    pub amount: u32,
+    pub stand: u32,
+    pub unknown: i32,
+    pub item: u32,
+}
+impl Message for RoadsidePurchaseResult {
+    const TYPE: u16 = 23066;
+    fn encode(&self, w: &mut Writer) {
+        if let Some(buyer) = self.buyer {
+            w.bool(true).long(buyer).bool(self.owner.is_some());
+        } else {
+            w.u8(u8::from(self.owner.is_some()) << 1);
+        }
+        if let Some(owner) = self.owner { w.long(owner); }
+        w.vint(self.kind).vint(self.quantity).vint(self.amount).vint(self.stand).signed_vint(self.unknown).vint(self.item);
+    }
+    fn decode(r: &mut Reader) -> Result<Self> {
+        let flags = r.u8()?;
+        let (buyer, has_owner) = if flags & 1 != 0 {
+            (Some(r.long()?), r.bool()?)
+        } else { (None, flags & 2 != 0) };
+        let owner = if has_owner { Some(r.long()?) } else { None };
+        Ok(Self { buyer, owner, kind: r.vint()?, quantity: r.vint()?, amount: r.vint()?, stand: r.vint()?, unknown: r.signed_vint()?, item: r.vint()? })
+    }
+}
+
 /// 26017: own-home data. The 411-byte prefix and A/B = {}, C = the minimal
 /// 85 x 71 empty tile map were verified to load a farm on the real client.
 /// In this empty-vector layout the prefix contains a VInt, a 408-byte avatar
@@ -735,6 +876,9 @@ pub struct OwnHomeData {
     /// First sparse map in avatar+0x1c: count followed by VInt ID/value pairs.
     /// Sorted IDs make output deterministic; unrelated entries are retained.
     pub avatar_stats: BTreeMap<u32, u32>,
+    /// Farm helper item maps 1 and 2, following the ordinary inventory.
+    pub helper_inventory: [BTreeMap<u32, u32>; 2],
+    pub roadside_stands: Vec<RoadsideStand>,
     /// Row unlock bitmap for fields.csv data type 4.
     pub fields_unlocked: u32,
     /// Six fixed-width BE32 words for tutorial data type 36.
@@ -762,6 +906,8 @@ impl Default for OwnHomeData {
         Self {
             unlocked: BTreeMap::new(),
             avatar_stats: BTreeMap::new(),
+            helper_inventory: Default::default(),
+            roadside_stands: Vec::new(),
             fields_unlocked: 3,
             tutorial_words: [0; 6],
             farm_name: None,
@@ -809,7 +955,14 @@ impl Message for OwnHomeData {
         };
         w.raw(&prefix[OWN_HOME_NAME_END..OWN_HOME_STATS_OFFSET]);
         write_avatar_stats(w, &self.avatar_stats);
-        w.raw(&prefix[OWN_HOME_STATS_END..OWN_HOME_AVATAR_VECTOR_OFFSET])
+        for inventory in &self.helper_inventory {
+            write_avatar_stats(w, inventory);
+        }
+        w.vint(self.roadside_stands.len() as u32);
+        for stand in &self.roadside_stands {
+            stand.encode(w);
+        }
+        w.raw(&prefix[OWN_HOME_STANDS_END..OWN_HOME_AVATAR_VECTOR_OFFSET])
             .vint(self.unknown_avatar_vector_count);
         write_home(w, &prefix[OWN_HOME_AVATAR_VECTOR_END..], &self.blobs);
     }
@@ -849,9 +1002,13 @@ impl Message for OwnHomeData {
                 .unwrap(),
         );
         let avatar_stats = read_avatar_stats(r)?;
+        let helper_inventory = [read_avatar_stats(r)?, read_avatar_stats(r)?];
+        let count = r.vint()?;
+        ensure!(count <= 500, "roadside stand count exceeds maximum");
+        let roadside_stands = (0..count).map(|_| RoadsideStand::decode(r)).collect::<Result<Vec<_>>>()?;
         ensure!(
-            r.raw(OWN_HOME_AVATAR_VECTOR_OFFSET - OWN_HOME_STATS_END)?
-                == &OWN_HOME_PREFIX[OWN_HOME_STATS_END..OWN_HOME_AVATAR_VECTOR_OFFSET],
+            r.raw(OWN_HOME_AVATAR_VECTOR_OFFSET - OWN_HOME_STANDS_END)?
+                == &OWN_HOME_PREFIX[OWN_HOME_STANDS_END..OWN_HOME_AVATAR_VECTOR_OFFSET],
             "OwnHomeData prefix after stats differs from verified prefix"
         );
         let unknown_avatar_vector_count = r.vint()?;
@@ -862,6 +1019,8 @@ impl Message for OwnHomeData {
         Ok(Self {
             unlocked,
             avatar_stats,
+            helper_inventory,
+            roadside_stands,
             fields_unlocked,
             tutorial_words,
             farm_name,
@@ -1299,6 +1458,43 @@ impl Message for OtherDeviceConnected {
 mod tests {
     use super::*;
     use std::io::Read;
+
+    #[test]
+    fn roadside_avatar_stands_match_the_documented_wire_bytes() {
+        let mut home = OwnHomeData {
+            roadside_stands: vec![
+                RoadsideStand { item: 400001, quantity: 3, price: 10, ..Default::default() },
+                RoadsideStand { item: 1500000, quantity: 1, price: 8, buyer: Some(12345), advertised: true },
+            ],
+            ..Default::default()
+        };
+        let bytes = home.to_bytes();
+        let expected = [2, 0, 10, 3, 0x81, 0xea, 0x30, 1, 0, 0, 0, 0, 0, 0, 0x30, 0x39, 1, 8, 1, 0xa0, 0x8d, 0xb7, 1];
+        assert_eq!(&bytes[368..368 + expected.len()], &expected);
+        assert_eq!(bytes[395 + expected.len() - 1], 1);
+        assert_eq!(OwnHomeData::from_bytes(&bytes).unwrap(), home);
+        home.helper_inventory[0].insert(1500000, 4);
+        home.helper_inventory[1].insert(2300000, 17);
+        home.roadside_stands.push(RoadsideStand { item: 400002, quantity: 1, price: 1, advertised: true, ..Default::default() });
+        assert_eq!(OwnHomeData::from_bytes(&home.to_bytes()).unwrap(), home);
+    }
+
+    #[test]
+    fn roadside_incremental_message_codecs() {
+        let own = OwnStandSold { stand: 2, buyer: 42 };
+        assert_eq!(own.to_bytes(), [2, 0, 0, 0, 0, 0, 0, 0, 42]);
+        assert_eq!(OwnStandSold::from_bytes(&own.to_bytes()).unwrap(), own);
+        let sold = RoadsideStandSold { stand: 2, buyer: u64::MAX, seller: 12345 };
+        assert_eq!(RoadsideStandSold::from_bytes(&sold.to_bytes()).unwrap(), sold);
+        let refill = RoadsideStandRefill { quantity: 3, stand: 2, price: 10, item: 400001, owner: 42 };
+        assert_eq!(RoadsideStandRefill::from_bytes(&refill.to_bytes()).unwrap(), refill);
+        for buyer in [None, Some(1)] {
+            for owner in [None, Some(2)] {
+                let result = RoadsidePurchaseResult { buyer, owner, kind: 0, quantity: 3, amount: 10, stand: 2, unknown: -1, item: 400001 };
+                assert_eq!(RoadsidePurchaseResult::from_bytes(&result.to_bytes()).unwrap(), result);
+            }
+        }
+    }
 
     #[test]
     fn _empty_friend_list_is_one_zero_byte() {

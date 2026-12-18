@@ -57,6 +57,20 @@ impl Writer {
         }
         self
     }
+    /// Signed VInt, including negative sentinel values.
+    pub fn signed_vint(&mut self, value: i32) -> &mut Self {
+        if value >= 0 {
+            return self.vint(value as u32);
+        }
+        let mut rest = value >> 6;
+        self.u8((value as u8 & 0x3f) | 0x40 | if rest != -1 { 0x80 } else { 0 });
+        while rest != -1 {
+            let next = rest >> 7;
+            self.u8((rest as u8 & 0x7f) | if next != -1 { 0x80 } else { 0 });
+            rest = next;
+        }
+        self
+    }
     pub fn string(&mut self, value: &str) -> &mut Self {
         self.bytes(value.as_bytes())
     }
@@ -134,6 +148,13 @@ impl<'a> Reader<'a> {
             shift += 7;
         }
         u32::try_from(value).map_err(|_| anyhow::anyhow!("VInt overflows u32"))
+    }
+    pub fn signed_vint(&mut self) -> Result<i32> {
+        let mut remaining = &self.buf[self.pos..];
+        let before = remaining.len();
+        let value = super::messages::turn_vint(&mut remaining).ok_or_else(|| anyhow::anyhow!("invalid signed VInt"))?;
+        self.pos += before - remaining.len();
+        Ok(value as i32)
     }
     /// Length-prefixed byte array; `None` for the `-1` null marker.
     pub fn bytes(&mut self) -> Result<Option<&'a [u8]>> {

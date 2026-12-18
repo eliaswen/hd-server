@@ -43,7 +43,7 @@
 11833 = { name = "—", progress = 100 }
 11923 = { name = "—", progress = 0 }
 12041 = { name = "—", progress = 0 }
-12215 = { name = "—", progress = 0 }
+12215 = { name = "GregPurchaseRequest", progress = 80, note = "Decoded, listing matched and sold state saved atomically; duplicate request ignored. Client request timing unverified." }
 12281 = { name = "—", progress = 0 }
 12328 = { name = "—", progress = 0 }
 12392 = { name = "SearchNeighborhoodMessage", progress = 0 }
@@ -154,7 +154,7 @@
 21823 = { name = "—", progress = 0 }
 21876 = { name = "—", progress = 0 }
 21895 = { name = "—", progress = 0 }
-21901 = { name = "—", progress = 0 }
+21901 = { name = "RoadsideStandRefill", progress = 50, note = "Typed codec; remote shop refill flow remains unimplemented." }
 22011 = { name = "—", progress = 0 }
 22151 = { name = "PingReply", progress = 100 }
 22220 = { name = "ChatSilenceNotice (descriptive)", progress = 0 }
@@ -167,7 +167,7 @@
 22756 = { name = "—", progress = 0 }
 22852 = { name = "FishingDataMessage", progress = 0 }
 22879 = { name = "SCIDAccountBoundMessage", progress = 0 }
-23066 = { name = "—", progress = 0 }
+23066 = { name = "RoadsidePurchaseResult", progress = 50, note = "Typed codec including packed optional IDs and signed sentinel; player-to-player purchase flow unimplemented." }
 23173 = { name = "—", progress = 0 }
 23460 = { name = "—", progress = 0 }
 23549 = { name = "HomeSync", progress = 100 }
@@ -176,7 +176,7 @@
 23597 = { name = "—", progress = 0 }
 23631 = { name = "LayoutNameListMessage", progress = 0 }
 23698 = { name = "—", progress = 0 }
-23809 = { name = "—", progress = 0 }
+23809 = { name = "OwnStandSold", progress = 60, note = "Typed codec and configurable fallback sale reply; client rendering unverified." }
 23899 = { name = "AvatarInfoResponseMessage", progress = 0 }
 23917 = { name = "—", progress = 0 }
 23933 = { name = "NeighborhoodListMessage", progress = 0 }
@@ -208,7 +208,7 @@
 26656 = { name = "FriendListReply", progress = 100 }
 26697 = { name = "—", progress = 0 }
 26742 = { name = "—", progress = 0 }
-26837 = { name = "—", progress = 0 }
+26837 = { name = "RoadsideStandSold", progress = 80, note = "Default Greg sale response, persisted buyer and encrypted-session tests; client rendering unverified." }
 26950 = { name = "—", progress = 0 }
 26968 = { name = "—", progress = 0 }
 26973 = { name = "—", progress = 0 }

@@ -7,15 +7,15 @@ and research notes are in [messages](../technical/messages.md).
 
 Percentages estimate server support; ➖ means not needed (excluded). A builder alone has lower progress than a complete request/reply flow.
 
-🟩🟩⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ **11%** of 233 message types (✅ 24 · 🟡 7 · ❌ 202 · ➖ 3)
+🟩🟩⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ **13%** of 233 message types (✅ 24 · 🟡 12 · ❌ 197 · ➖ 3)
 
 ## By direction
 
 | Direction | Progress | | ✅ | 🟡 | ❌ |
 | --- | --- | ---: | :---: | :---: | :---: |
 | Connection layer | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **0%** | 0 | 0 | 1 |
-| C→S | 🟩⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **14%** | 16 | 0 | 98 |
-| S→C | 🟩⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **9%** | 8 | 7 | 103 |
+| C→S | 🟩⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **15%** | 16 | 1 | 97 |
+| S→C | 🟩⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **11%** | 8 | 11 | 99 |
 
 ## All messages
 
@@ -54,7 +54,7 @@ Percentages estimate server support; ➖ means not needed (excluded). A builder 
 | 11833 | — | C→S | ![100%](percent/100.svg) | |
 | 11923 | — | C→S | ![0%](percent/0.svg) | |
 | 12041 | — | C→S | ![0%](percent/0.svg) | |
-| 12215 | — | C→S | ![0%](percent/0.svg) | |
+| 12215 | GregPurchaseRequest | C→S | ![80%](percent/80.svg) | Decoded, listing matched and sold state saved atomically; duplicate request ignored. Client request timing unverified. |
 | 12281 | — | C→S | ![0%](percent/0.svg) | |
 | 12328 | — | C→S | ![0%](percent/0.svg) | |
 | 12392 | SearchNeighborhoodMessage | C→S | ![0%](percent/0.svg) | |
@@ -165,7 +165,7 @@ Percentages estimate server support; ➖ means not needed (excluded). A builder 
 | 21823 | — | S→C | ![0%](percent/0.svg) | |
 | 21876 | — | S→C | ![0%](percent/0.svg) | |
 | 21895 | — | S→C | ![0%](percent/0.svg) | |
-| 21901 | — | S→C | ![0%](percent/0.svg) | |
+| 21901 | RoadsideStandRefill | S→C | ![50%](percent/50.svg) | Typed codec; remote shop refill flow remains unimplemented. |
 | 22011 | — | S→C | ![0%](percent/0.svg) | |
 | 22151 | PingReply | S→C | ![100%](percent/100.svg) | |
 | 22220 | ChatSilenceNotice (descriptive) | S→C | ![0%](percent/0.svg) | |
@@ -178,7 +178,7 @@ Percentages estimate server support; ➖ means not needed (excluded). A builder 
 | 22756 | — | S→C | ![0%](percent/0.svg) | |
 | 22852 | FishingDataMessage | S→C | ![0%](percent/0.svg) | |
 | 22879 | SCIDAccountBoundMessage | S→C | ![0%](percent/0.svg) | |
-| 23066 | — | S→C | ![0%](percent/0.svg) | |
+| 23066 | RoadsidePurchaseResult | S→C | ![50%](percent/50.svg) | Typed codec including packed optional IDs and signed sentinel; player-to-player purchase flow unimplemented. |
 | 23173 | — | S→C | ![0%](percent/0.svg) | |
 | 23460 | — | S→C | ![0%](percent/0.svg) | |
 | 23549 | HomeSync | S→C | ![100%](percent/100.svg) | |
@@ -187,7 +187,7 @@ Percentages estimate server support; ➖ means not needed (excluded). A builder 
 | 23597 | — | S→C | ![0%](percent/0.svg) | |
 | 23631 | LayoutNameListMessage | S→C | ![0%](percent/0.svg) | |
 | 23698 | — | S→C | ![0%](percent/0.svg) | |
-| 23809 | — | S→C | ![0%](percent/0.svg) | |
+| 23809 | OwnStandSold | S→C | ![60%](percent/60.svg) | Typed codec and configurable fallback sale reply; client rendering unverified. |
 | 23899 | AvatarInfoResponseMessage | S→C | ![0%](percent/0.svg) | |
 | 23917 | — | S→C | ![0%](percent/0.svg) | |
 | 23933 | NeighborhoodListMessage | S→C | ![0%](percent/0.svg) | |
@@ -219,7 +219,7 @@ Percentages estimate server support; ➖ means not needed (excluded). A builder 
 | 26656 | FriendListReply | S→C | ![100%](percent/100.svg) | |
 | 26697 | — | S→C | ![0%](percent/0.svg) | |
 | 26742 | — | S→C | ![0%](percent/0.svg) | |
-| 26837 | — | S→C | ![0%](percent/0.svg) | |
+| 26837 | RoadsideStandSold | S→C | ![80%](percent/80.svg) | Default Greg sale response, persisted buyer and encrypted-session tests; client rendering unverified. |
 | 26950 | — | S→C | ![0%](percent/0.svg) | |
 | 26968 | — | S→C | ![0%](percent/0.svg) | |
 | 26973 | — | S→C | ![0%](percent/0.svg) | |

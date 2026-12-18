@@ -53,6 +53,7 @@ pub(super) const RAW: &[(u16, u32, u32)] = &[
     (11833, 0xb31ddc, 0x45a204),
     (11923, 0xb4a030, 0xd3e06),
     (12041, 0xb485b8, 0x6a3a28),
+    // 12215: Greg purchase request, four VInts identifying the listing.
     (12215, 0xb14994, 0x629520),
     (12281, 0xb1a8d8, 0x2bdf5c),
     (12328, 0xb47480, 0x707bea),
@@ -207,7 +208,7 @@ pub(super) const RAW: &[(u16, u32, u32)] = &[
     // scalars.
     (21876, 0xb3839c, 0x211baa),
     (21895, 0xb2182c, 0x5d98ba),
-    // 21901: Generic scene-setup arm (0x54f8ed); no behaviour recorded.
+    // 21901: Refill a stand on a visited farm (0x54f8ed).
     (21901, 0xb38578, 0x490c34),
     // 22011: Game-switch arm 0x551ae9 sets world+0x224=2. Decoder: bool plus list of 36-byte
     // entities.
@@ -228,7 +229,7 @@ pub(super) const RAW: &[(u16, u32, u32)] = &[
     (22756, 0xb37618, 0x2caa44),
     (22852, 0xb1a27c, 0x5c7530),
     (22879, 0xb31aec, 0x19d0a6),
-    // 23066: Profile-like: two optional strings plus six ints. Game-switch arm 0x54f7c4.
+    // 23066: Visited-shop purchase result, two optional IDs and six VInts.
     (23066, 0xb112b0, 0x490320),
     // 23173: Tip/notification dispatch: decodes a list of ints and picks one at random. Game-
     // switch arm 0x551d5b.
@@ -246,8 +247,7 @@ pub(super) const RAW: &[(u16, u32, u32)] = &[
     // 23631: Generic scene-setup arm (0x54ec35); no behaviour recorded.
     (23631, 0xb15a18, 0x47429e),
     (23698, 0xb2630c, 0x4b43b2),
-    // 23809: String/int scalars. Among the server-band types examined during the loading-screen
-    // investigation.
+    // 23809: Own stand sold, index and buyer LogicLong.
     (23809, 0xb280fc, 0x4c77ce),
     (23899, 0xb2ab08, 0x3786f4),
     // 23917: Game-switch arm 0x54faa1; no behaviour recorded.
@@ -300,6 +300,7 @@ pub(super) const RAW: &[(u16, u32, u32)] = &[
     (26697, 0xb27770, 0x9b7f8),
     // 26742: Generic scene-setup arm (0x54eb09); no behaviour recorded.
     (26742, 0xb3abf4, 0x1151ca),
+    // 26837: Stand sold with buyer and seller IDs; invokes the stand listener.
     (26837, 0xb397dc, 0x2c9f50),
     // 26950: Game-switch arm 0x55180f. Its call chain reaches a UI/notification helper, not a
     // scene swap.

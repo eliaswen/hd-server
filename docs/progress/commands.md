@@ -7,13 +7,13 @@ Replay status of every command type the client sends in
 
 Percentages estimate replay implementation; ➖ means never sent (excluded). Research certainty is separate from implementation progress.
 
-🟩🟩🟨⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ **17%** of 292 command types (✅ 27 · 🟡 50 · ❌ 215 · ➖ 12)
+🟩🟩🟨🟨⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ **17%** of 292 command types (✅ 27 · 🟡 50 · ❌ 215 · ➖ 12)
 
 ## By research certainty
 
 | Certainty | Progress | | ✅ | 🟡 | ❌ |
 | --- | --- | ---: | :---: | :---: | :---: |
-| High (51) | 🟩🟩🟩🟩🟩🟩🟨🟨⬜⬜ | **77%** | 22 | 17 | 1 |
+| High (51) | 🟩🟩🟩🟩🟩🟨🟨🟨⬜⬜ | **81%** | 22 | 17 | 1 |
 | Medium (92) | 🟨⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **15%** | 3 | 29 | 59 |
 | Low (161) | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **2%** | 2 | 4 | 155 |
 
@@ -50,9 +50,9 @@ Percentages estimate replay implementation; ➖ means never sent (excluded). Res
 | 27 | Trash truck order | ![100%](percent/100.svg) | High | |
 | 28 | Complete truck order | ![85%](percent/85.svg) | High | Standard-farm travel implemented at 30 Hz with offline catch-up and native return-leg restart on reconnect. Other path lengths and special payout modifiers remain unmodelled |
 | 29 | skip order trash wait (diamonds) | ![100%](percent/100.svg) | High | |
-| 30 | expand roadside shop (new stand) | ![35%](percent/35.svg) | High | One crate purchase appears to unlock five |
-| 31 | collect roadside sale | ![40%](percent/40.svg) | High | |
-| 32 | put item in roadside stand | ![25%](percent/25.svg) | High | Listings disappear after reconnect; silo item-source flag unresolved |
+| 30 | expand roadside shop (new stand) | ![85%](percent/85.svg) | High | Starter count, missing-stat zero, friend-gate cap, level/feature gates and diamond price progression implemented; client crate display unverified. |
+| 31 | collect roadside sale | ![85%](percent/85.svg) | High | Requires persisted buyer; credits FreeCash and sale/profit counters once, tested through encrypted session and reconnect. Client payout display unverified. |
+| 32 | put item in roadside stand | ![85%](percent/85.svg) | High | Regular/helper inventory, sellability, price and unlock gates, advert tokens/cooldown and counters; listings persist in binary home avatar. Unknown client sellability flag and live parity remain. |
 | 33 | level-up unlock acknowledgement | ![70%](percent/70.svg) | High | |
 | 34 | Complete tutorial row | ![0%](percent/0.svg) | High | |
 | 35 | Start tutorial row | ![35%](percent/35.svg) | High | Tutorial visitors only |

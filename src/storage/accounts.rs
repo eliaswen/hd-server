@@ -124,12 +124,46 @@ impl Store {
         backend.load_home(id)
     }
 
+    /// Persist roadside catch-up before advertising sold stands to a client.
+    /// Other farm timers still advance on the delivery copy as before.
+    pub(crate) fn home_for_delivery(&self, id: u64) -> Result<HomeData> {
+        let mut backend = self.lock()?;
+        ensure!(backend.account(id)?.is_some(), "account {id} not found");
+        let mut home = backend.load_home(id)?;
+        let previous = home.clone();
+        let now = crate::replay::now_ms();
+        crate::replay::market::catch_up(&mut home, now);
+        if home != previous {
+            home.validate()?;
+            backend.save_home(id, &home)?;
+        }
+        crate::replay::orders::prepare(crate::replay::elapsed_home(home, now))
+    }
+
+    /// Serialize sale requests with turn replay and account writes. An already
+    /// sold stand is a no-op, even across reconnects or concurrent requests.
+    pub(crate) fn greg_purchase(&self, id: u64, request: &crate::protocol::messages::GregPurchaseRequest) -> Result<bool> {
+        ensure!(id != crate::replay::market::GREG_ID, "Greg cannot buy his own stand");
+        let mut backend = self.lock()?;
+        ensure!(backend.account(id)?.is_some(), "account {id} not found");
+        let mut home = backend.load_home(id)?;
+        let sold = crate::replay::market::purchase(&mut home, request)?;
+        if sold {
+            home.validate()?;
+            backend.save_home(id, &home)?;
+        }
+        Ok(sold)
+    }
+
     /// Atomically persist the visit seed/mask before constructing message 28383.
     pub fn greg_visit_home(&self, id: u64, now_ms: u64) -> Result<HomeData> {
         let mut backend = self.lock()?;
         ensure!(backend.account(id)?.is_some(), "account {id} not found");
         let mut home = backend.load_home(id)?;
-        if crate::replay::greg_shop::refresh_day(&mut home, now_ms)? {
+        let previous = home.clone();
+        crate::replay::market::catch_up(&mut home, now_ms);
+        crate::replay::greg_shop::refresh_day(&mut home, now_ms)?;
+        if home != previous {
             home.validate()?;
             backend.save_home(id, &home)?;
         }
@@ -221,15 +255,18 @@ impl Store {
         body: &[u8],
         replay: Option<&mut crate::replay::Replay>,
     ) -> Result<()> {
-        self.capture_turn_impl(id, body, replay, true)
+        self.capture_turn_impl(id, body, replay, true, false)
     }
     pub fn capture_turn_log_only(&self, id: u64, body: &[u8]) -> Result<()> {
-        self.capture_turn_impl(id, body, None, false)
+        self.capture_turn_impl(id, body, None, false, false)
     }
     pub fn capture_greg_turn(
         &self, id: u64, body: &[u8], replay: Option<&mut crate::replay::Replay>,
     ) -> Result<()> {
-        self.capture_turn_impl(id, body, replay, false)
+        self.capture_turn_impl(id, body, replay, false, false)
+    }
+    pub(crate) fn capture_market_turn(&self, id: u64, body: &[u8], replay: Option<&mut crate::replay::Replay>) -> Result<()> {
+        self.capture_turn_impl(id, body, replay, false, true)
     }
     fn capture_turn_impl(
         &self,
@@ -237,6 +274,7 @@ impl Store {
         body: &[u8],
         mut replay: Option<&mut crate::replay::Replay>,
         persist_tutorials: bool,
+        market_only: bool,
     ) -> Result<()> {
         let mut backend = self.lock()?;
         ensure!(backend.account(id)?.is_some(), "account {id} not found");
@@ -252,7 +290,11 @@ impl Store {
             let previous = home.clone();
             let mut candidate = replay.as_deref().cloned();
             if let Some((state, turn)) = candidate.as_mut().zip(turn.as_ref()) {
-                replay_notes = state.apply(&mut home, turn, body);
+                replay_notes = if market_only {
+                    state.apply_market_turn(&mut home, turn, body)
+                } else {
+                    state.apply(&mut home, turn, body)
+                };
             }
             for row in completed {
                 tracing::debug!(
@@ -425,7 +467,7 @@ mod tests {
                 .as_array()
                 .unwrap()
                 .len(),
-            516
+            517
         );
         assert_eq!(store.list().unwrap().as_array().unwrap().len(), 1);
         fs::remove_dir_all(dir).unwrap();

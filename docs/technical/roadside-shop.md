@@ -45,13 +45,14 @@ stands), and each command 30 adds 1.
 The stand list is grown, never shrunk, to that count with empty stands
 (`0x164486`).
 
-Probable cause of the live "one purchase unlocks five" report: new accounts are
-sent no 1900008 stat, so the client counts 0 stands. On command 30 the client
-goes 0 → 1, but the server reads the missing stat as 4 and stores 4 + 1 = 5.
-The next login then shows five. A second mechanism exists: `0x12754e` raises
+Probable cause of the live "one purchase unlocks five" report: new accounts
+previously had no 1900008 stat, so the client counted 0 stands. On command 30
+the client went 0 → 1, but the server read the missing stat as 4 and stored
+4 + 1 = 5. The next login then showed five. A second mechanism exists: `0x12754e` raises
 1900008 to `index + 1 − 1900027` when a server message references a stand index
-beyond the count. Either way, the fix is to seed 1900008 = 4 at account
-creation and treat a missing stat as 0, as the client does. Not live-tested.
+beyond the count. Either way, the server now seeds 1900008 = 4 at account creation and treats a missing stat
+as 0. Existing legacy listings are migrated and their stand count is raised
+only as necessary to cover retained listings. Client display remains untested.
 
 ## Stand record and how it reaches the client
 
@@ -107,10 +108,11 @@ Every byte after the list shifts by its length (22 bytes here, since the empty
 list was one byte), including the presence byte at 395. Static derivation
 (`hayday-research/analysis/r56-c-login-encoding.md`), not live-tested.
 
-This is why listings disappear on reconnect: the server keeps listings only in
-its replay metadata and always sends an empty list. Stat 1900008 + 1900027 must
-be at least the number of stands sent, because the client grows the list but
-never shrinks it.
+Previously listings disappeared on reconnect because the server kept listings
+only in replay metadata and sent an empty list. The server now stores typed
+stand records in the account home and encodes them in the binary avatar. Stat
+1900008 + 1900027 must be at least the number of stands sent, because the client
+grows the list but never shrinks it.
 
 The timers are not in this list. They live on the RoadsideShop farm object
 and are saved in its JSON (see [Greg's purchases](#gregs-purchases-ai-buyer)).
@@ -163,8 +165,8 @@ Effects, in order:
    (`0x230e2c`), so the price goes 5, 7, 9, …
 
 Server rule: check the cap and balance, spend P, add 1 to 1900008, and set
-1900145 = P + 2. The current server matches the price rule, but reads a
-missing 1900008 as 4 (see above).
+1900145 = P + 2. The server implements the count, cap, balance and price rules, including a
+zero default for the missing stat.
 
 ## Command 32: list goods on a stand
 
@@ -236,16 +238,19 @@ Effects, in order:
 5. Daily counters: if the day index differs from 1900127, reset 1900128 to 0;
    then 1900128 += 1, 1900127 = today, 1900129 = max(1900129, 1900128).
 
-Differences from the current server:
+Server implementation:
 
-- **It handles field 6 backwards.** It treats `true`, the normal case, as an
-  unresolved "alternate source": it logs a warning and returns without removing
-  the goods or storing the listing. That alone loses ordinary listings.
-- It spends diamonds when no ad token is left. The client instead uses the
-  free cooldown, and rejects the listing while the cooldown is active.
-- It does not check the maximum price, sellability, unlock or helper stock.
-- It does not keep the two helper inventories or update the daily counters.
-- It never sends the listing back at login.
+- Normal and helper stock are persisted separately and the field-6 selector
+  uses the documented direction. The two helper maps and stand list are encoded
+  in the avatar.
+- Listing validation checks the supported item types, positive DumbValue,
+  unlock thresholds and available unlock bits, quantity, total price and stock.
+- Advertising consumes a token or starts the free cooldown, and the counters,
+  AI scheduling and advert expiry use the persisted shop state.
+- The unresolved item data-byte flag, special feed unlock details and exact
+  advertisement modifier remain open. The running `FreeAdTimer` uses the
+  server's existing `StartSeconds`/`TicksLeft` timer representation pending a
+  client check.
 
 ## Command 31: collect a sold stand
 
@@ -271,8 +276,9 @@ Effects, in order:
 5. Profit tracker: update LastProfitDayIndex, ProfitToday and BiggestProfit
    (1900047–1900049) for today.
 
-No goods and no XP are given. The current server accepts command 31 for any
-listed stand, without a sold check.
+No goods and no XP are given. The server requires a nonzero buyer and credits FreeCash separately from Cash.
+It preserves the FreeCash balance across subsequent roadside snapshots and
+records the UTC day index using the same policy as Greg visit stock.
 
 ## How a stand becomes sold
 
@@ -327,9 +333,9 @@ farm JSON `Objects` list:
 ```
 
 ID 3500000 is `roadside_shop.csv` row 0, at the `level_0.csv` RoadsideShop spot
-(12, 32). The server's starter farm resources contain no 3500000 object.
-Whether the client then creates one itself, as it does the truck, is not
-checked.
+(12, 32). The original starter farm resources contain no 3500000 object. The server
+now includes one at this spot, and migrates older generated farms missing it.
+Whether the client creates one when omitted remains unverified.
 
 **Delay** (`0x166a1e`, no RNG), with `H = MinTimeHoursGregComesToBuy` = 4:
 
@@ -377,15 +383,17 @@ it runs out, the stand's advertised flag is cleared. Adverts do not shorten
 Greg's delay in this code; they only matter for friends, who see advertised
 stands in the newspaper.
 
-## Server rule for Greg's purchases (proposal)
+## Server rule for Greg's purchases
 
-Statically derived, not live-tested:
+Implemented from the static derivation and tested with synthetic encrypted
+sessions. The real client response and timing remain unverified:
 
 1. **On 12215:** check that the stand exists and is listed and unsold, and that
    item, quantity and price match. Set the buyer to Greg `(−1, −1)` and persist
    it. Then send **26837** with seller = the player's account ID, so the stand
-   redraws; fall back to 23809 if 26837 misbehaves. Coins still arrive through
-   command 31.
+   redraws. For a controlled fallback experiment, `--reply-every
+   12215=23809:...` can override the default response with the matching stand
+   index and Greg buyer ID. Coins still arrive through command 31.
 2. **Offline:** the client's timers only run while it runs. To let Greg buy
    while the player is away, mirror the client: keep `AITimer` per stand,
    schedule with the one-at-a-time rule above, advance it by elapsed ticks
@@ -396,6 +404,10 @@ Statically derived, not live-tested:
    Otherwise the client restarts its own schedule from −1 at each login, which
    is harmless: a sold stand is no longer eligible.
 4. **Deduplicate:** a 12215 for a stand the server already sold is a no-op.
+
+The 21901 and 23066 visit-message body codecs are also implemented. Generating
+newspapers and purchasing from other player accounts require a separate
+visitor-shop transaction flow; these messages alone do not establish that flow.
 
 ## Open questions
 

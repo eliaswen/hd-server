@@ -151,6 +151,8 @@ pub fn new_home() -> Result<HomeData> {
         objects.push(Value::Object(obj));
     }
     ensure!(objects.len() == 516, "starter must contain 516 objects");
+    let stand_count = crate::replay::market::initial_count();
+    objects.push(crate::replay::market::starter_object(stand_count as usize));
     let mut home = HomeData::from_blobs([
         json!({}),
         json!({}),
@@ -178,6 +180,8 @@ pub fn new_home() -> Result<HomeData> {
     // clamp. Initialize the stat itself for the first in-session level-up.
     home.avatar_stats.insert(crate::game::progression::EXP_LEVEL, 1);
     home.avatar_stats.insert(crate::game::progression::EXP_POINTS, 0);
+    let friend_count = home.avatar_stats.get(&1900027).copied().unwrap_or(0);
+    home.avatar_stats.insert(1900008, stand_count.saturating_sub(friend_count));
     crate::game::home::merge_free_balances(&mut home.avatar_stats);
     home.validate()?;
     Ok(home)
@@ -221,7 +225,7 @@ mod tests {
     #[test]
     fn starter_farm_initial_inventory() {
         let home = new_home().unwrap();
-        assert_eq!(home.c["Objects"].as_array().unwrap().len(), 516);
+        assert_eq!(home.c["Objects"].as_array().unwrap().len(), 517);
         assert!((1..=i32::MAX as u32).contains(&home.avatar_stats[&1900094]));
         assert_eq!(
             home.avatar_stats,
@@ -231,6 +235,7 @@ mod tests {
                 (1900003, 0),
                 (1900001, 30),
                 (1900000, 350),
+                (1900008, 4),
                 (1900094, home.avatar_stats[&1900094])
             ])
         );

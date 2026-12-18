@@ -39,9 +39,9 @@
 27 = { name = "Trash truck order", progress = 100 }
 28 = { name = "Complete truck order", progress = 85, note = "Standard-farm travel implemented at 30 Hz with offline catch-up and native return-leg restart on reconnect. Other path lengths and special payout modifiers remain unmodelled" }
 29 = { name = "skip order trash wait (diamonds)", progress = 100 }
-30 = { name = "expand roadside shop (new stand)", progress = 35, note = "One crate purchase appears to unlock five" }
-31 = { name = "collect roadside sale", progress = 40 }
-32 = { name = "put item in roadside stand", progress = 25, note = "Listings disappear after reconnect; silo item-source flag unresolved" }
+30 = { name = "expand roadside shop (new stand)", progress = 85, note = "Starter count, missing-stat zero, friend-gate cap, level/feature gates and diamond price progression implemented; client crate display unverified." }
+31 = { name = "collect roadside sale", progress = 85, note = "Requires persisted buyer; credits FreeCash and sale/profit counters once, tested through encrypted session and reconnect. Client payout display unverified." }
+32 = { name = "put item in roadside stand", progress = 85, note = "Regular/helper inventory, sellability, price and unlock gates, advert tokens/cooldown and counters; listings persist in binary home avatar. Unknown client sellability flag and live parity remain." }
 33 = { name = "level-up unlock acknowledgement", progress = 70 }
 34 = { name = "Complete tutorial row", progress = 0 }
 35 = { name = "Start tutorial row", progress = 35, note = "Tutorial visitors only" }

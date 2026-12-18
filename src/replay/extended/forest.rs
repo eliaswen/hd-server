@@ -372,6 +372,7 @@ mod tests {
         );
         assert!(!state.objects.iter().any(|o| o.instance == instance));
         assert_eq!(home.avatar_stats[&stat("CounterForestCollect").unwrap()], 1);
+        home.avatar_stats.insert(1900002, 7);
         home.avatar_stats.insert(400001, 10);
         run(
             &mut state,
@@ -381,15 +382,19 @@ mod tests {
                 json!(0),
                 json!(400001),
                 json!(3),
-                json!(20),
+                json!(10),
                 json!(false),
-                json!(false),
+                json!(true),
                 json!(3),
             ],
         );
         assert_eq!(home.avatar_stats[&400001], 7);
         let before = home.avatar_stats[&1900000];
+        assert!(super::super::market::purchase(&mut home, &crate::protocol::messages::GregPurchaseRequest {
+            stand: 0, item: 400001, quantity: 3, price: 10,
+        }).unwrap());
         run(&mut state, &mut home, 31, vec![json!(0), json!(4)]);
-        assert_eq!(home.avatar_stats[&1900000], before + 20);
+        assert_eq!(home.avatar_stats[&1900000], before);
+        assert_eq!(home.avatar_stats[&1900131], 10);
     }
 }
