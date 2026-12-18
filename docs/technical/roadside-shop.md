@@ -64,7 +64,7 @@ Each stand is 0x14 bytes:
 | `+0x08` | total price in coins (for the whole stack) | `Price` |
 | `+0x0c` | pointer to the buyer identity (two 32-bit words, high then low); null = not sold | `BH`, `BL` (both, only when the buyer is non-zero) |
 | `+0x10` | advertised flag (byte) | `Advertised` |
-| `+0x11` | unknown byte, cleared with `+0x10`; never saved | — |
+| `+0x11` | "Greg purchase requested" latch, set when the client sends 12215; cleared with `+0x10`; never saved | — |
 
 **Own-home login (26017).** The stand list is part of the binary avatar, read
 immediately after the avatar's stat containers (`0x446af0` → `0x61e270`, then
@@ -86,17 +86,57 @@ read resets the bit position. So an unsold stand starts with one byte holding
 both flags. After the loop the client grows the list to the stat count, so a
 count of 0 on the wire still gives the right number of empty stands.
 
-The server's own-home prefix sends this count as part of its opaque bytes
-(currently 0). It sits after the stat containers decoded by `0x61e270` and
-before the vector at body offset 372. Its exact byte position in the minimal
-body has not been measured. This is why listings disappear on reconnect: the
-server stores listings only in its replay metadata and always sends an empty
-list.
+**Position in the server's 26017 body.** `0x61e270` reads three item maps,
+each a VInt count followed by pairs: the normal inventory (the stat map the
+server models at byte 365), then the two farm-helper inventories (bytes 366 and
+367, see [command 32](#command-32-list-goods-on-a-stand)). In the minimal body
+the stand count is therefore **byte 368**. Bytes 369–371 are the reads that
+follow (`0x446b0c` bool, then two VInts), and 372 is the vector the server
+already models. Today bytes 360–375 are all zero. Example with two stands
+(stand 0: 3 Wheat for 10 coins; stand 1: sold to buyer `(0, 12345)`,
+advertised, 1 Egg 1500000 for 8 coins), starting at byte 368:
+
+```
+02                      stand count
+00 0a 03 81 ea 30       flags (not sold, not advertised), price 10, count 3, 400001
+01 00000000 00003039    sold flag, buyer high, buyer low
+01 08 01 a0 8d b7 01    advertised flag, price 8, count 1, 1500000
+```
+
+Every byte after the list shifts by its length (22 bytes here, since the empty
+list was one byte), including the presence byte at 395. Static derivation
+(`hayday-research/analysis/r56-c-login-encoding.md`), not live-tested.
+
+This is why listings disappear on reconnect: the server keeps listings only in
+its replay metadata and always sends an empty list. Stat 1900008 + 1900027 must
+be at least the number of stands sent, because the client grows the list but
+never shrinks it.
+
+The timers are not in this list. They live on the RoadsideShop farm object
+and are saved in its JSON (see [Greg's purchases](#gregs-purchases-ai-buyer)).
 
 The client also has a JSON form of the list, written by a debug save
 (`Avatar.roadside_shop.Stands[]`, saver `0x43cbe0`, loader `0x341b8c`). No path
 was found that reads it from the farm JSON blobs of 26017; do not rely on
 putting it there.
+
+## Shared checks
+
+Commands 30, 31 and 32 share three kinds of check
+(`hayday-research/analysis/r56-d-cmd32-gates.md`):
+
+- **Game mode** (`0x16101c`, context `+0x14`) must be 1, 4 or 6. The home
+  loader `0x104ec4` uses these numbers for the Farm, Fishing and Town areas, so
+  the commands work in the player's own areas and are rejected while visiting.
+  The link between that loader and this exact field is well supported but not
+  fully traced.
+- **Feature `RoadsideShop`** (`features.csv`: enabled, UnlockLevel 7), checked
+  by `0x12878e` through the feature registry slot `+0x118`. The registry is
+  built by `0x5ab682` from `features.csv` row names. Command 30 also checks
+  **`RoadsideShopDiamondStands`** (slot `+0x11c`; enabled, no threshold).
+  `0x579f40` returns false when the feature is disabled or the player's level,
+  reputation level or achievement points are below its thresholds.
+- **A roadside shop object exists** on the farm.
 
 ## Command 30: buy an extra stand
 
@@ -105,11 +145,10 @@ directly). Execute `0x25109a`, validator `0x2eb6d4`.
 
 Checks, in order (failure code in parentheses):
 
-1. Game mode (context `+0x14`) is 1, 4 or 6; the mode values are not named (1).
+1. Game mode 1, 4 or 6 (1).
 2. A roadside shop object exists (2).
 3. `1900008 + 1900027 < MaxRoadsideShopStandCount` (500) (3).
-4. Two feature/owner gates, `0x579f40` on globals `+0x11c` and `0x12878e` on
-   `+0x118`; meaning unresolved (4, 5).
+4. Feature `RoadsideShopDiamondStands` (4), then feature `RoadsideShop` (5).
 5. Diamonds (1900001 only, not FreeDiamonds) ≥ price; no code is written,
    and the client may open the buy-diamonds screen instead.
 
@@ -138,48 +177,75 @@ Wire (decoder `0x674ac2`, encoder `0x663352`):
 | 3 | quantity | u16 big-endian |
 | 4 | total price | VInt |
 | 5 | advertise | bool |
-| 6 | alternate source | bool |
+| 6 | from regular storage | bool |
 | 7 | tick | VInt |
+
+**Field 6 picks the storage, and true is the normal case.** The New Sale
+screen has three tabs (`HUD+0xc4`). The first two list ordinary goods and send
+**true**. The third, "Farm helper items" (`TID_ROADSIDE_SHOP_NEW_SALE_HELPERS_TITLE`),
+sends **false** (`0x5a7ed1..0x5a7ef3`: `c < 3 && (c | 1) == 1`).
+
+The avatar holds three item maps, all sent in 26017 by `0x61e270`:
+
+| Map | What it holds | Read by |
+| --- | --- | --- |
+| `S+4`, index 0 | normal barn and silo inventory | `0xb0f14` (total) |
+| `S+8`, index 1 | helper inventory for types 15 and 16 (animal goods and feed; probably Rose) | `0x52933a` |
+| `S+0xc`, index 2 | helper inventory for types 23 and 27 (dairy and sugar mill goods; probably Ernest) | `0x250d3c` |
+
+`0xb0f14` adds the helper maps to the total for items of their types. With
+field 6 true, the stock is total − helper stock, i.e. map 0, and the client
+spends from map 0 (`0x472f74`, index 0). With field 6 false, the stock is the
+helper stock, and `0x2df270` spends map 1, then map 2.
 
 Execute `0x3f5310`, validator `0x6d70ae`. Checks, in order (failure code):
 
-1. Game mode allows it (1).
+1. Game mode 1, 4 or 6 (1).
 2. Stand index is inside the stand list (2).
 3. Item resolves (3).
-4. Item is sellable (`0x602476`: rejects boosters, type 17, and others outside
-   a 38-type list) (4).
+4. Item is sellable (4). `0x602476` rejects items whose data byte `+0x19` is
+   set, and boosters (type 17). It accepts these types: 15, 16, 22, 23, 24, 25,
+   26, 27, 28, 29, 30, 38, 60, 64, 65, 66, 69, 75, 82, 84, 101, 109, 117, 118,
+   119, 121, 129, 145, 150, 152, 153, 166, 167, 168, 169, 176, 177, 202 (animal
+   goods and feed, tools, every production good, mine and fishing goods,
+   collection tools). It also accepts fruits (61) and crops (4), except one
+   crop row that has not been identified. Every other type is rejected.
 5. Quantity > 0 (5) and ≤ RoadsideShopMaxStackAmount, 10 (6).
 6. Price ≤ `trunc(itemValue × quantity × 360 / 100)` (7), and price > 0 (8).
    `itemValue` is the item's `DumbValue` column (virtual `+0x44`). Example:
    3 Wheat (DumbValue 1) → maximum 10 coins.
 7. Stand is not sold (9) and is empty (10).
 8. A roadside shop object exists (11).
-9. Enough stock (12). With alternate source off, stock is the sum of two
-   storage buckets; with it on, the total minus those two buckets. Which
-   storage each bucket is (barn, silo, or something else) is unresolved.
+9. Enough stock in the chosen storage (12).
 10. If advertising: a free ad token exists, or the advert cooldown has expired (13).
-11. Owner gate `0x12878e` (14); item unlocked (16, with a special-case 15 for
+11. Feature `RoadsideShop` (14); item unlocked (16, with a special case 15 for
     some type-16 items).
 
 Effects, in order:
 
-1. Remove `quantity` of the item (`0x2df270`, reason 0x32), or through
-   `0x472f74` when alternate source is set.
+1. Remove `quantity` from the chosen storage (reason 0x32).
 2. Clear the stand, then store item, quantity and price (`0x589d20`).
 3. If advertise: spend one ad token (1900030) if any; otherwise restart the
    advert cooldown timer (5 minutes, possibly scaled by a modifier). **No
    diamonds are spent here.** Set the stand's advertised flag and add 1 to
    AdsPlacedToNewspaperCount (1900028).
-4. Per-stand bookkeeping in two arrays on the shop owner (`+0x74`, `+0x80`);
-   meaning unresolved.
+4. Greg timers ([Greg's purchases](#gregs-purchases-ai-buyer)): `AITimer[stand]`
+   becomes −1 (unscheduled) because `AIBuysOneAtATime` is enabled; otherwise it
+   would be the delay from `0x166a1e`. `AdTimers[stand]` becomes 180 minutes
+   in ticks if advertised, else 0.
 5. Daily counters: if the day index differs from 1900127, reset 1900128 to 0;
    then 1900128 += 1, 1900127 = today, 1900129 = max(1900129, 1900128).
 
-Differences from the current server: it spends diamonds when no token is
-left (the client uses the free cooldown and rejects when the cooldown is
-active); it does not check the maximum price, sellability, unlock or stock
-buckets; it skips the alternate-source case; it does not update the daily
-counters; and it never sends the listing back at login.
+Differences from the current server:
+
+- **It handles field 6 backwards.** It treats `true`, the normal case, as an
+  unresolved "alternate source": it logs a warning and returns without removing
+  the goods or storing the listing. That alone loses ordinary listings.
+- It spends diamonds when no ad token is left. The client instead uses the
+  free cooldown, and rejects the listing while the cooldown is active.
+- It does not check the maximum price, sellability, unlock or helper stock.
+- It does not keep the two helper inventories or update the daily counters.
+- It never sends the listing back at login.
 
 ## Command 31: collect a sold stand
 
@@ -188,10 +254,10 @@ validator `0x9762a`.
 
 Checks, in order (failure code):
 
-1. Game mode is 1, 4 or 6 (1).
+1. Game mode 1, 4 or 6 (1).
 2. Stand index is inside the stand list (2).
 3. A roadside shop object exists (3).
-4. Owner gate `0x12878e` (4).
+4. Feature `RoadsideShop` (4).
 5. The stand is sold: buyer pointer set, buyer identity non-zero, item non-zero
    (`0x234596`). No code is written on failure.
 
@@ -205,23 +271,139 @@ Effects, in order:
 5. Profit tracker: update LastProfitDayIndex, ProfitToday and BiggestProfit
    (1900047–1900049) for today.
 
-No goods and no XP are given.
+No goods and no XP are given. The current server accepts command 31 for any
+listed stand, without a sold check.
 
-**How a stand becomes sold.** Only `0x5bb7d2` sets a stand's buyer. It is
-called by command 47 (Greg's stand when the player buys) and from four places
-in the server-message handler switch (`0x5517d3`, `0x55190f`, `0x553dfc`,
-`0x553e30`). The client's AI visitor code only reads stands. So the player's
-own stands are sold by a **server message**, not by a client timer or RNG. Which
-message type it is, and its payload, is not yet identified. Until it is, the
-server cannot make a sale happen in the client. The current server accepts
-command 31 for any listed stand, without a sold check.
+## How a stand becomes sold
+
+Only `0x5bb7d2` sets a stand's buyer. It is called by command 47 (when the
+player buys at Greg's) and by three server-to-client messages
+(`hayday-research/analysis/r56-a-sold-message.md`; the type IDs, decoders and
+dispatch compares below were checked in the binary). None of these messages
+carries an item, price or coins; the stand keeps its listing until command 31.
+
+| Type | Body | Handler behaviour |
+| --- | --- | --- |
+| 23809 | VInt stand index, BE32 buyer high, BE32 buyer low | Own farm only (`0x6f3ab0`, mode 1). Sets the buyer on the player's stand `index`. Does not call the stand-updated listener, so the stand may not redraw until something else refreshes it. |
+| 26837 | VInt stand index, BE32 buyer high, BE32 buyer low, BE32 seller high, BE32 seller low | Seller must be the current owner and the buyer must differ from it. Outside mode 1 it first raises the stand count to cover `index` (`0x12754e`). Sets the buyer, then calls the stand-updated listener (`vt+0x34`). |
+| 23066 | Optional buyer ID, optional owner ID, then VInts: kind, quantity, amount, stand, an unknown value, item | Rejected in mode 1. Used while visiting another farm: the visitor's purchase result. Not a way to sell the player's own goods. |
+
+Example 23809 body, stand 2, buyer `(0, 42)`: `02 00 00 00 00 00 00 00 2a`.
+
+The login message 26017 can also deliver sold stands (the `sold` flag and
+buyer ID in the stand list above). A fourth message, 21901 (VInt quantity, VInt
+stand, VInt price, VInt item, then an owner ID), refills a stand on a farm being
+visited. It is rejected on the own farm and sets no buyer.
+
+The buyer ID is an 8-byte account-style ID; `(0, 0)` means not sold. Greg's own
+identity in the client is `(0xFFFFFFFF, 0xFFFFFFFF)` (`0x368e9e` builds it with
+`0x571d60(−1, −1)`; lead-checked). The stand screen that shows a buyer has not
+been traced, so the on-screen result for any ID still needs a live check
+(`hayday-research/analysis/r58-f-buyer-display.md`).
+
+## Greg's purchases (AI buyer)
+
+The client does time the AI purchase, then asks the server to carry it out
+(`hayday-research/analysis/r58-e-stand-ai-arrays.md`; the formula, the 12215
+class and encoder, and the sender's stand choice were lead-checked). The buyer is
+Greg: the config key is `MinTimeHoursGregComesToBuy`.
+
+**Timers.** The RoadsideShop farm object (ctor `0x44f670`, vtable `0xb215a4`)
+keeps two int arrays, one entry per stand, sized to stat 1900008 + 1900027:
+
+| JSON key | Field | Meaning |
+| --- | --- | --- |
+| `AITimer` | `+0x74` | Ticks until Greg buys from this stand; −1 = not scheduled; 0 = due |
+| `AdTimers` | `+0x80` | Ticks left on this stand's newspaper advert |
+| `FreeAdTimer` | `+0x68` | Free-advert cooldown |
+
+Ticks are the 66 ms timer ticks (`0x44197a`: `ticks = 15·s + trunc(10·s / 66)`).
+The farm object saves and loads these keys (`0x2d9a98` / `0x1bef0c`). The
+shipped AI farm `ai.json`, written by the client, shows the saved form in the
+farm JSON `Objects` list:
+
+```json
+{"AITimer":[-1,-1,-1,-1],"AdTimers":[0,0,0,0],"Y":32,"X":12,"FreeAdTimer":{},"ID":3500000}
+```
+
+ID 3500000 is `roadside_shop.csv` row 0, at the `level_0.csv` RoadsideShop spot
+(12, 32). The server's starter farm resources contain no 3500000 object.
+Whether the client then creates one itself, as it does the truck, is not
+checked.
+
+**Delay** (`0x166a1e`, no RNG), with `H = MinTimeHoursGregComesToBuy` = 4:
+
+```
+pct     = trunc(price * 100 / (DumbValue * quantity))
+excess  = max(pct - 100, 0)
+minutes = H*60 + trunc(excess * H*60 / 100)
+seconds = minutes * 60
+```
+
+A listing at or below the item's value waits 4 hours. At the 360 % maximum it
+waits 14.4 hours.
+
+**Scheduling** (`0x44a75c`, own areas only). `AIBuysOneAtATime` is enabled in
+`features.csv`, so command 32 sets the new stand's `AITimer` to −1 and Greg
+handles one stand at a time:
+
+1. If any listed, unsold stand has `AITimer ≥ 0`, do nothing.
+2. Otherwise walk the listed, unsold stands by increasing index. Compute each
+   one's delay and keep the **minimum delay**, but remember only the **first**
+   eligible index. Give that first stand the minimum delay. (The index and the
+   delay can come from different stands; this is what the code does.)
+
+With the feature disabled, every listed stand gets its own delay instead.
+Positive timers count down each tick (`0x2c56b8`), stopping at 0.
+
+**Request** (`0x508aa4`). The client walks stands from the highest index down
+and picks the first listed, unsold stand whose `AITimer` is 0 and whose `+0x11`
+latch is clear. Further gates at `0x508b6e..0x508ba1` were not traced. It sets
+the latch and queues **C→S 12215**:
+
+| Order | Field | Width |
+| --- | --- | --- |
+| 1 | stand index | VInt |
+| 2 | item global ID | VInt |
+| 3 | quantity | VInt |
+| 4 | total price | VInt |
+
+The client does not mark the stand sold itself. If nothing answers, the stand
+stays listed with the latch set until the next login.
+
+**Advert timers** (`0x6c320e`): `AdTimers[i]` starts at
+RoadsideShopStandAdvertisementLifeMinutes (180) when a stand is advertised. When
+it runs out, the stand's advertised flag is cleared. Adverts do not shorten
+Greg's delay in this code; they only matter for friends, who see advertised
+stands in the newspaper.
+
+## Server rule for Greg's purchases (proposal)
+
+Statically derived, not live-tested:
+
+1. **On 12215:** check that the stand exists and is listed and unsold, and that
+   item, quantity and price match. Set the buyer to Greg `(−1, −1)` and persist
+   it. Then send **26837** with seller = the player's account ID, so the stand
+   redraws; fall back to 23809 if 26837 misbehaves. Coins still arrive through
+   command 31.
+2. **Offline:** the client's timers only run while it runs. To let Greg buy
+   while the player is away, mirror the client: keep `AITimer` per stand,
+   schedule with the one-at-a-time rule above, advance it by elapsed ticks
+   (the same clock as other farm timers), and when it reaches 0 mark the stand
+   sold to Greg. Then send it sold in the 26017 stand list.
+3. **Consistency:** send the server's `AITimer` values in the 3500000 object's
+   JSON so the client and server count down together.
+   Otherwise the client restarts its own schedule from −1 at each login, which
+   is harmless: a sold stand is no longer eligible.
+4. **Deduplicate:** a 12215 for a stand the server already sold is a no-op.
 
 ## Open questions
 
-- Which server-to-client message marks a stand sold, and its payload
-  (handler paths `0x5517b0`, `0x551887`).
-- The exact byte offset of the stand-list count in the 26017 own-home body.
-- Which storage buckets the two stock helpers (`0x52933a`, `0x250d3c`) read, and
-  what the alternate-source flag means in the UI.
-- The meaning of the owner gates `0x12878e` and `0x579f40`.
-- Where the advert cooldown timer is saved.
+- Whether the client creates the RoadsideShop object 3500000 when the server's
+  farm JSON omits it, and what `FreeAdTimer` holds when running (it is `{}`
+  when idle).
+- The extra gates in the 12215 sender (`0x508b6e..0x508ba1`) and the call path
+  that runs it each frame.
+- Which reply the official server sends to 12215 (23809 or 26837), and how the
+  stand shows Greg as the buyer.
+- The one crop row `0x602476` excludes, and the item flag at data `+0x19`.
