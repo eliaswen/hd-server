@@ -15,7 +15,7 @@ Circular indicators show each item's estimated implementation percentage, colore
 | [Connection and accounts](progress.md#connection-and-accounts) | 🟩🟩🟩🟨⬜⬜⬜⬜⬜⬜ | **39%** | 3 | 2 | 5 |
 | [Progression and economy](progress.md#progression-and-economy) | 🟨🟨🟨🟨🟨⬜⬜⬜⬜⬜ | **45%** | 0 | 9 | 1 |
 | [Crops and animals](progress.md#crops-and-animals) | 🟩🟩🟩🟩🟩🟨⬜⬜⬜⬜ | **57%** | 4 | 4 | 1 |
-| [Production and storage](progress.md#production-and-storage) | 🟩🟩🟨🟨🟨⬜⬜⬜⬜⬜ | **53%** | 2 | 4 | 2 |
+| [Production and storage](progress.md#production-and-storage) | 🟩🟩🟩🟨🟨🟨⬜⬜⬜⬜ | **59%** | 2 | 4 | 2 |
 | [Mining and gathering](progress.md#mining-and-gathering) | 🟨⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **10%** | 0 | 2 | 1 |
 | [Farm building and customization](progress.md#farm-building-and-customization) | 🟩🟩🟩🟩🟨🟨⬜⬜⬜⬜ | **62%** | 4 | 3 | 2 |
 | [Helpers and building customization](progress.md#helpers-and-building-customization) | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **0%** | 0 | 0 | 3 |
@@ -39,7 +39,7 @@ Overall weighting: features 50, turn commands 30, messages 20. Each part uses th
 
 Statuses describe implementation, not a live-test pass rate or release certification. Percentages are approximate implementation estimates: small values can represent scaffolding, while high values indicate mostly implemented behavior with remaining gaps. Notes identify verification limits. Changing checklist scope can change the percentage without changing the server.
 
-Research: the effect of **48** command types is known with high certainty and **95** with medium certainty; **82** of 236 message types are named.
+Research: the effect of **51** command types is known with high certainty and **92** with medium certainty; **82** of 236 message types are named.
 
 ## Connection and accounts
 
@@ -94,7 +94,7 @@ Research: the effect of **48** command types is known with high certainty and **
 | Extra production queue slots | ![95%](progress/percent/95.svg) | Type-0 purchases charge table diamond prices and persist building Rank; user confirmed extra-slot behavior works in a live client test (2026-12-17). CSV row-count maximum and forged-command cap remain unverified. |
 | Production mastery and bonuses | ![0%](progress/percent/0.svg) | Mastery progression and its bonuses are not modeled. |
 | Barn and silo capacity | ![75%](progress/percent/75.svg) | Ordinary item capacity checks exist; complete special-item storage parity is unresolved. |
-| Barn and silo upgrades | ![45%](progress/percent/45.svg) | Rank (missing = 1), per-rank tool cost and buying missing tools with diamonds follow the client; the off-by-one that reverted upgrades after reconnect is fixed. None of it is live-tested yet, and tools from purchase offers are not modeled. |
+| Barn and silo upgrades | ![95%](progress/percent/95.svg) | Rank (missing = 1), per-rank tool cost and buying missing tools with diamonds follow the client; upgrades persist across reconnect. Tools from purchase offers are not modeled. |
 | Service-building upgrades | ![10%](progress/percent/10.svg) | Upgrade counters are recorded in replay metadata; client state and effective service bonuses are unresolved. |
 | Fishing tackle production and storage | ![0%](progress/percent/0.svg) | Bait/net maker queues, lure/net recipes, tackle capacity and upgrades lack a complete persistent gameplay loop. |
 

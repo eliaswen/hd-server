@@ -22,7 +22,7 @@ before using it.
 | [Connection and accounts](docs/progress.md#connection-and-accounts) | 🟩🟩🟩🟨⬜⬜⬜⬜⬜⬜ | **39%** | 3 | 2 | 5 |
 | [Progression and economy](docs/progress.md#progression-and-economy) | 🟨🟨🟨🟨🟨⬜⬜⬜⬜⬜ | **45%** | 0 | 9 | 1 |
 | [Crops and animals](docs/progress.md#crops-and-animals) | 🟩🟩🟩🟩🟩🟨⬜⬜⬜⬜ | **57%** | 4 | 4 | 1 |
-| [Production and storage](docs/progress.md#production-and-storage) | 🟩🟩🟨🟨🟨⬜⬜⬜⬜⬜ | **53%** | 2 | 4 | 2 |
+| [Production and storage](docs/progress.md#production-and-storage) | 🟩🟩🟩🟨🟨🟨⬜⬜⬜⬜ | **59%** | 2 | 4 | 2 |
 | [Mining and gathering](docs/progress.md#mining-and-gathering) | 🟨⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **10%** | 0 | 2 | 1 |
 | [Farm building and customization](docs/progress.md#farm-building-and-customization) | 🟩🟩🟩🟩🟨🟨⬜⬜⬜⬜ | **62%** | 4 | 3 | 2 |
 | [Helpers and building customization](docs/progress.md#helpers-and-building-customization) | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **0%** | 0 | 0 | 3 |
@@ -46,7 +46,7 @@ Overall weighting: features 50, turn commands 30, messages 20. Each part uses th
 
 Statuses describe implementation, not a live-test pass rate or release certification. Percentages are approximate implementation estimates: small values can represent scaffolding, while high values indicate mostly implemented behavior with remaining gaps. Notes identify verification limits. Changing checklist scope can change the percentage without changing the server.
 
-Research: the effect of **48** command types is known with high certainty and **95** with medium certainty; **82** of 236 message types are named.
+Research: the effect of **51** command types is known with high certainty and **92** with medium certainty; **82** of 236 message types are named.
 
 <!-- progress:end -->
 

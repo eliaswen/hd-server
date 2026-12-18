@@ -100,6 +100,7 @@ Things to keep in mind when working on replay:
 | [EndClientTurn commands](technical/end-client-turn-commands.md) | Command IDs, payload layouts and how certain each label is |
 | [Visitors](technical/visitors.md) | How the client generates visitor deals, and how the server approximates them |
 | [Greg's shop](technical/greg-shop.md) | Deterministic stock reconstruction, avatar inputs and remaining purchase replay gaps |
+| [Roadside shop](technical/roadside-shop.md) | The player's own stands: stand count, stand record and login encoding, commands 30–32 |
 | [Server-driven UI](technical/server-ui.md) | What the server can make the client display (notices, dialogs, news) and the actions that report back |
 | [Progress](progress.md) | What is implemented, partial or missing |
 | [Usage](usage.md) | Configuration, storage layout, logs and captures, admin API |

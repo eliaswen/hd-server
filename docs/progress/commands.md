@@ -13,8 +13,8 @@ Percentages estimate replay implementation; ➖ means never sent (excluded). Res
 
 | Certainty | Progress | | ✅ | 🟡 | ❌ |
 | --- | --- | ---: | :---: | :---: | :---: |
-| High (48) | 🟩🟩🟩🟩🟩🟩🟨🟨⬜⬜ | **81%** | 22 | 14 | 1 |
-| Medium (95) | 🟨⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **16%** | 3 | 32 | 59 |
+| High (51) | 🟩🟩🟩🟩🟩🟩🟨🟨⬜⬜ | **77%** | 22 | 17 | 1 |
+| Medium (92) | 🟨⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **15%** | 3 | 29 | 59 |
 | Low (161) | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **2%** | 2 | 4 | 155 |
 
 ## All commands
@@ -50,16 +50,16 @@ Percentages estimate replay implementation; ➖ means never sent (excluded). Res
 | 27 | Trash truck order | ![100%](percent/100.svg) | High | |
 | 28 | Complete truck order | ![85%](percent/85.svg) | High | Standard-farm travel implemented at 30 Hz with offline catch-up and native return-leg restart on reconnect. Other path lengths and special payout modifiers remain unmodelled |
 | 29 | skip order trash wait (diamonds) | ![100%](percent/100.svg) | High | |
-| 30 | expand roadside shop (new stand) | ![35%](percent/35.svg) | Medium | One crate purchase appears to unlock five |
-| 31 | collect roadside sale | ![40%](percent/40.svg) | Medium | |
-| 32 | put item in roadside stand | ![25%](percent/25.svg) | Medium | Listings disappear after reconnect; silo item-source flag unresolved |
+| 30 | expand roadside shop (new stand) | ![35%](percent/35.svg) | High | One crate purchase appears to unlock five |
+| 31 | collect roadside sale | ![40%](percent/40.svg) | High | |
+| 32 | put item in roadside stand | ![25%](percent/25.svg) | High | Listings disappear after reconnect; silo item-source flag unresolved |
 | 33 | level-up unlock acknowledgement | ![70%](percent/70.svg) | High | |
 | 34 | Complete tutorial row | ![0%](percent/0.svg) | High | |
 | 35 | Start tutorial row | ![35%](percent/35.svg) | High | Tutorial visitors only |
 | 36 | advertise stand in newspaper | ![40%](percent/40.svg) | Medium | |
 | 37 | discard roadside stand contents | ![55%](percent/55.svg) | Medium | |
 | 38 | speed up / skip timers (client avatar) | ![0%](percent/0.svg) | Low | |
-| 39 | Buy goods with diamonds | ![80%](percent/80.svg) | High | Corn and production ingredient purchases live-tested with persistent balances; upgrade "buy missing" (context -24) sets storage upgrade bits per static analysis, not live-tested; other special delivery contexts not modeled |
+| 39 | Buy goods with diamonds | ![80%](percent/80.svg) | High | Corn and production ingredient purchases persist; upgrade "buy missing" (context -24) sets storage upgrade bits; other special delivery contexts not modeled |
 | 40 | complete visitor (people) deal | ![35%](percent/35.svg) | High | Generated deals can differ from the displayed offer |
 | 41 | Collect pending truck reward | ![85%](percent/85.svg) | High | Ordinary payout is collected exactly once without resetting travel; arrival does not pay automatically. Special payout modifiers remain unmodelled |
 | 42 | tap ambient animal | ![100%](percent/100.svg) | Medium | |

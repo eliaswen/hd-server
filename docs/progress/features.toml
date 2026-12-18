@@ -196,8 +196,8 @@ note = "Ordinary item capacity checks exist; complete special-item storage parit
 
 [[section.feature]]
 name = "Barn and silo upgrades"
-progress = 45
-note = "Rank (missing = 1), per-rank tool cost and buying missing tools with diamonds follow the client; the off-by-one that reverted upgrades after reconnect is fixed. None of it is live-tested yet, and tools from purchase offers are not modeled."
+progress = 95
+note = "Rank (missing = 1), per-rank tool cost and buying missing tools with diamonds follow the client; upgrades persist across reconnect. Tools from purchase offers are not modeled."
 
 [[section.feature]]
 name = "Service-building upgrades"
