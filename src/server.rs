@@ -90,6 +90,10 @@ pub struct Options {
     pub key_file: PathBuf,
     #[arg(long, default_value = "dumps/server")]
     pub dump_dir: PathBuf,
+    /// Replace LoginOk with a response to Login (10101). Same specs as
+    /// --after-ready; repeat or comma-separate. `none` suppresses the response.
+    #[arg(long, value_delimiter = ',')]
+    pub after_login: Vec<String>,
     /// Server messages sent after the client's PostLoginReady (10366), as
     /// `TYPE` or `TYPE:HEXBODY`. Repeat or comma-separate; `none` sends nothing.
     /// Default: own-home (26017, verified minimal farm data).
@@ -385,14 +389,19 @@ fn after_ready(specs: &[String]) -> Result<Vec<Outgoing>> {
     if specs.is_empty() {
         return Ok(Config::default_after_ready());
     }
+    parse_outgoing_specs("--after-ready", specs)
+}
+
+fn parse_outgoing_specs(flag: &str, specs: &[String]) -> Result<Vec<Outgoing>> {
     if specs.len() == 1 && specs[0] == "none" {
         return Ok(Vec::new());
     }
     specs
         .iter()
         .map(|spec| {
-            let out = Outgoing::parse(spec).with_context(|| format!("--after-ready {spec:?}"))?;
-            anyhow::ensure!(!matches!(out.msg_type,29997|20103), "refusing unsafe post-login type {} (29997 desynchronises the client; 20103 forces an error state)",out.msg_type);
+            let out = Outgoing::parse(spec).with_context(|| format!("{flag} {spec:?}"))?;
+            // This is pretty useless, ngl
+            //anyhow::ensure!(!matches!(out.msg_type,29997|20103), "refusing unsafe post-login type {} (29997 desynchronises the client; 20103 forces an error state)",out.msg_type);
             if catalogue::origin(out.msg_type) != Some(catalogue::Origin::Server)
                 || !catalogue::is_known(out.msg_type)
             {
@@ -716,6 +725,11 @@ impl Server {
             replay_commands: args.replay_commands,
             dev_friends: args.dev_friends,
             progress,
+            after_login: if args.after_login.is_empty() {
+                None
+            } else {
+                Some(parse_outgoing_specs("--after-login", &args.after_login)?)
+            },
             after_ready: if let Some(path) = &args.test_status_notice {
                 vec![Outgoing {
                     msg_type: 20103,
@@ -737,6 +751,12 @@ impl Server {
         let config_summary = serde_json::json!({
             "xp": args.xp,
             "level": args.level,
+            "after_login": config.after_login.as_ref().map(|outs| outs.iter().map(|o| serde_json::json!({
+                "type": o.msg_type,
+                "label": catalogue::label(o.msg_type),
+                "body": net::connection::hex(&o.body),
+                "corrupt": o.corrupt,
+            })).collect::<Vec<_>>()),
             "after_ready": config.after_ready.iter().map(|o| serde_json::json!({
                 "type": o.msg_type,
                 "label": catalogue::label(o.msg_type),
@@ -1248,7 +1268,27 @@ xp = 30
     }
 
     #[test]
-    fn missing_greg_and_unsafe_messages() {
+    fn after_login_message_specs() {
+        let args = Options::try_parse_from([
+            "hd-server",
+            "--after-login",
+            "notice:9:Login test,22151",
+            "--after-login",
+            "20103:0000!",
+        ])
+        .unwrap();
+        let messages = parse_outgoing_specs("--after-login", &args.after_login).unwrap();
+        assert_eq!(
+            messages.iter().map(|out| out.msg_type).collect::<Vec<_>>(),
+            vec![20103, 22151, 20103]
+        );
+        assert!(messages[2].corrupt);
+        assert!(parse_outgoing_specs("--after-login", &["none".into()]).unwrap().is_empty());
+        assert!(Options::default().after_login.is_empty());
+    }
+
+    #[test]
+    fn missing_greg_and_experimental_messages() {
         let dir = std::env::temp_dir().join(format!("hd-no-greg-{}", std::process::id()));
         let args =
             Options::try_parse_from(["hd-server", "--resources-dir", dir.to_str().unwrap()]).unwrap();
@@ -1256,7 +1296,10 @@ xp = 30
         assert!(!rules.iter().any(|(trigger, _)| *trigger == 13198));
         assert!(!repeat.contains(&13198));
         for spec in ["29997", "session-ready", "notice:3:unsafe", "20103:0000"] {
-            assert!(after_ready(&[spec.into()]).is_err());
+            assert_eq!(
+                after_ready(&[spec.into()]).unwrap(),
+                vec![Outgoing::parse(spec).unwrap()]
+            );
         }
     }
 

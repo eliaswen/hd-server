@@ -29,7 +29,7 @@ use crate::{
     },
 };
 
-/// A plaintext server message to send once the client is established.
+/// A plaintext server message to send during or after the login handshake.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Outgoing {
     pub msg_type: u16,
@@ -207,6 +207,9 @@ pub struct Config {
     pub dev_friends: bool,
     /// Nonpersistent overrides, reapplied whenever a stored home is sent.
     pub progress: crate::game::progression::Overrides,
+    /// Replace the LoginOk response. None sends the normal LoginOk;
+    /// an empty list suppresses the response entirely.
+    pub after_login: Option<Vec<Outgoing>>,
     /// Sent after the client's `PostLoginReady` (10366), in order.
     pub after_ready: Vec<Outgoing>,
     /// How the LoginOk body ends (crash investigation, RECONCILIATION.md T5).
@@ -863,6 +866,11 @@ impl<'a> Session<'a> {
         let client_nonce: [u8; 24] = plain[24..48].try_into()?;
         tracing::info!(body_len = plain.len() - 48, "authenticated Login decrypted");
 
+        if self.config.after_login.as_ref().is_some_and(Vec::is_empty) {
+            tracing::info!("Login response suppressed by --after-login none");
+            return Ok(());
+        }
+
         // Decode the ID high/low + token prefix; preserve presented credentials
         // on this local server, including after an account-data wipe.
         self.account = self
@@ -880,45 +888,59 @@ impl<'a> Session<'a> {
         tracing::debug!(
             account_id,
             uses_account_store = self.account.is_some(),
-            "login identity selected; LoginOk returns this account ID and its token"
+            "login identity selected"
         );
         let server_nonce = crypto::random::<24>()?;
         let session_key = crypto::random::<32>()?;
-        let body = LoginOk {
-            tail: self.config.login_ok_tail,
-            ..LoginOk::development(account_id, pass_token)
-        }
-        .to_bytes();
+        let default_response;
+        let (first, remaining) = if let Some(messages) = &self.config.after_login {
+            messages.split_first().expect("empty list handled above")
+        } else {
+            default_response = Outgoing::new(&LoginOk {
+                tail: self.config.login_ok_tail,
+                ..LoginOk::development(account_id, pass_token)
+            });
+            (&default_response, &[][..])
+        };
         let mut response = server_nonce.to_vec();
         response.extend_from_slice(&session_key);
-        response.extend_from_slice(&body);
-        let sealed = crypto::seal(
+        response.extend_from_slice(&first.body);
+        let mut sealed = crypto::seal(
             &key,
             &crypto::nonce(&[&client_nonce, &client_public, &server_public]),
             &response,
         );
+        if first.corrupt {
+            sealed[0] ^= 1;
+        }
         step.records.push(Record {
             direction: Direction::ServerToClient,
-            msg_type: LoginOk::TYPE,
+            msg_type: first.msg_type,
             version: 0,
-            body,
+            body: first.body.clone(),
             encrypted: true,
         });
         step.replies.push(Frame {
-            msg_type: LoginOk::TYPE,
+            msg_type: first.msg_type,
             version: 0,
             payload: sealed,
         });
-        tracing::info!("sent encrypted LoginOk (29501)");
+        tracing::info!(label = %catalogue::label(first.msg_type), corrupt = first.corrupt, "sent encrypted Login response");
+        let mut tx = Cipher::new(
+            session_key,
+            server_nonce,
+            self.config.s2c_nonce_steps.clone(),
+        );
+        for out in remaining {
+            let (record, reply) = seal(&mut tx, out);
+            step.records.push(record);
+            step.replies.push(reply);
+        }
         self.state = State::Established {
             rx: Cipher::new(session_key, client_nonce, vec![2]),
-            tx: Cipher::new(
-                session_key,
-                server_nonce,
-                self.config.s2c_nonce_steps.clone(),
-            ),
+            tx,
             ready_handled: false,
-            sent: 0,
+            sent: remaining.len() as u32,
             acked: 0,
             replied_types: Default::default(),
             seen: Default::default(),
@@ -1109,18 +1131,22 @@ pub(crate) mod tests {
         }
         /// Decrypts LoginOk; returns (body, rx cipher, tx cipher).
         pub fn login_ok(&self, ok: &Frame) -> (LoginOk, ClientCiphers) {
+            let (body, ciphers) = self.login_response(ok);
+            (LoginOk::from_bytes(&body).unwrap(), ciphers)
+        }
+
+        fn login_response(&self, response: &Frame) -> (Vec<u8>, ClientCiphers) {
             let public = x25519_dalek::x25519(self.secret, x25519_dalek::X25519_BASEPOINT_BYTES);
             let shared = crypto::shared(&self.secret, &self.server_public).unwrap();
             let plain = crypto::open(
                 &shared,
                 &crypto::nonce(&[&self.nonce, &public, &self.server_public]),
-                &ok.payload,
+                &response.payload,
             )
             .unwrap();
             let key: [u8; 32] = plain[24..56].try_into().unwrap();
-            let body = LoginOk::from_bytes(&plain[56..]).unwrap();
             (
-                body,
+                plain[56..].to_vec(),
                 ClientCiphers {
                     rx: Cipher::new(key, plain[..24].try_into().unwrap(), vec![2]),
                     tx: Cipher::new(key, self.nonce, vec![2]),
@@ -1161,6 +1187,7 @@ pub(crate) mod tests {
             replay_commands: false,
             dev_friends: false,
             progress: crate::game::progression::Overrides::default(),
+            after_login: None,
             after_ready: vec![Outgoing::new(&SessionReady::default())],
             after_ready_delay: std::time::Duration::ZERO,
             replies: Config::default_replies(),
@@ -2318,6 +2345,46 @@ pub(crate) mod tests {
         assert!(!text.contains(&account.pass_token));
         assert!(!text.contains(&crate::net::connection::hex(account.pass_token.as_bytes())));
         std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn custom_login_response_installs_session_cipher_and_sends_in_order() {
+        let notice = Outgoing::parse("notice:9:Login test").unwrap();
+        let ping = Outgoing::new(&PingReply::default());
+        let cfg = Config {
+            after_login: Some(vec![notice.clone(), ping.clone()]),
+            ..config()
+        };
+        let mut session = Session::new(&cfg);
+        let client = TestClient::new(&cfg.secret);
+        let hello = session.handle(&TestClient::hello()).unwrap();
+        let step = session.handle(&client.login(&hello.replies[0])).unwrap();
+        assert_eq!(step.replies.len(), 2);
+        assert_eq!(step.replies[0].msg_type, notice.msg_type);
+        assert_eq!(step.replies[1].msg_type, ping.msg_type);
+        assert_eq!(step.records[1].body, notice.body);
+        assert!(step.records[1].encrypted);
+        let (body, mut ciphers) = client.login_response(&step.replies[0]);
+        assert_eq!(body, notice.body);
+        assert_eq!(ciphers.receive(&step.replies[1]), ping.body);
+        assert_eq!(session.post_login_counts(), Some((1, 0)));
+        let ready = session.handle(&ciphers.send(10366, &[])).unwrap();
+        assert_eq!(ready.replies[0].msg_type, SessionReady::TYPE);
+        assert!(ciphers.peek(&ready.replies[0]).is_empty());
+    }
+
+    #[test]
+    fn suppressed_login_response_does_not_establish_session() {
+        let cfg = Config {
+            after_login: Some(Vec::new()),
+            ..config()
+        };
+        let mut session = Session::new(&cfg);
+        let client = TestClient::new(&cfg.secret);
+        let hello = session.handle(&TestClient::hello()).unwrap();
+        let step = session.handle(&client.login(&hello.replies[0])).unwrap();
+        assert!(step.replies.is_empty());
+        assert_eq!(session.post_login_counts(), None);
     }
 
     #[test]

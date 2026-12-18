@@ -55,6 +55,7 @@ the verified values.
 
 | Flag | Meaning |
 | --- | --- |
+| `--after-login SPEC,...` | Override the response to Login (10101). The first message replaces LoginOk and uses its encrypted handshake envelope. Additional messages use the established session cipher. `none` suppresses the response |
 | `--after-ready SPEC,...` | Messages sent after PostLoginReady, as `TYPE`, `TYPE:HEXBODY`, `TYPE@FILE` or a name (`own-home`, `session-ready`, ...). `none` sends nothing |
 | `--after-ready-once` | Send them only on the first PostLoginReady, not on each return from a visit |
 | `--reply TRIGGER=SPEC[+SPEC]` | Extra request/reply rule, sent once per connection |
@@ -65,6 +66,11 @@ the verified values.
 | `--scenario TEXT` | Experiment label written in every transcript line |
 
 Run `hd-server --help` for the complete list.
+
+`--after-login` accepts the same message specs as `--after-ready`. For example,
+`--after-login 'notice:9:Login test'` sends StatusNotice (20103) as the login
+response, and `--after-login 20103@notice.bin` reads its body from a file.
+Client handling of custom handshake responses is experimental.
 
 ### Maintenance, chat, and area messages
 
