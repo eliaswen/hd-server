@@ -7,14 +7,14 @@ and research notes are in [messages](../technical/messages.md).
 
 Percentages estimate server support; ➖ means not needed (excluded). A builder alone has lower progress than a complete request/reply flow.
 
-🟩🟩⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ **13%** of 233 message types (✅ 24 · 🟡 12 · ❌ 197 · ➖ 3)
+🟩🟨⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ **10%** of 233 message types (✅ 17 · 🟡 19 · ❌ 197 · ➖ 3)
 
 ## By direction
 
 | Direction | Progress | | ✅ | 🟡 | ❌ |
 | --- | --- | ---: | :---: | :---: | :---: |
 | Connection layer | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **0%** | 0 | 0 | 1 |
-| C→S | 🟩⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **15%** | 16 | 1 | 97 |
+| C→S | 🟩⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **10%** | 9 | 8 | 97 |
 | S→C | 🟩⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **11%** | 8 | 11 | 99 |
 
 ## All messages
@@ -51,7 +51,7 @@ Percentages estimate server support; ➖ means not needed (excluded). A builder 
 | 11415 | — | C→S | ![0%](percent/0.svg) | |
 | 11489 | ChangeHomeNameMessage | C→S | ![100%](percent/100.svg) | |
 | 11747 | — | C→S | ![0%](percent/0.svg) | |
-| 11833 | — | C→S | ![100%](percent/100.svg) | |
+| 11833 | EnterAiTown | C→S | ![10%](percent/10.svg) | Mode switch handled; no town data is ever sent |
 | 11923 | — | C→S | ![0%](percent/0.svg) | |
 | 12041 | — | C→S | ![0%](percent/0.svg) | |
 | 12215 | GregPurchaseRequest | C→S | ![80%](percent/80.svg) | Decoded, listing matched and sold state saved atomically; duplicate request ignored. Client request timing unverified. |
@@ -68,7 +68,7 @@ Percentages estimate server support; ➖ means not needed (excluded). A builder 
 | 12867 | — | C→S | ![0%](percent/0.svg) | |
 | 12886 | — | C→S | ![0%](percent/0.svg) | |
 | 13038 | — | C→S | ![0%](percent/0.svg) | |
-| 13198 | Unknown13198 | C→S | ![100%](percent/100.svg) | |
+| 13198 | VisitGreg | C→S | ![75%](percent/75.svg) | Missing selector meaning, otherwise fully handled. |
 | 13280 | BindGamecenterAccountMessage | C→S | ![0%](percent/0.svg) | |
 | 13388 | — | C→S | ![0%](percent/0.svg) | |
 | 13447 | HomeRequest | C→S | ![100%](percent/100.svg) | |
@@ -85,7 +85,7 @@ Percentages estimate server support; ➖ means not needed (excluded). A builder 
 | 14435 | — | C→S | ![0%](percent/0.svg) | |
 | 14497 | — | C→S | ![0%](percent/0.svg) | |
 | 14543 | — | C→S | ![0%](percent/0.svg) | |
-| 14581 | — | C→S | ![100%](percent/100.svg) | |
+| 14581 | EnterOtherTown | C→S | ![10%](percent/10.svg) | Mode switch handled; no town data is ever sent |
 | 14690 | — | C→S | ![0%](percent/0.svg) | |
 | 14796 | — | C→S | ![0%](percent/0.svg) | |
 | 14821 | — | C→S | ![0%](percent/0.svg) | |
@@ -104,14 +104,14 @@ Percentages estimate server support; ➖ means not needed (excluded). A builder 
 | 16707 | — | C→S | ![0%](percent/0.svg) | |
 | 16843 | VerifyBillingReceiptMessage | C→S | ![0%](percent/0.svg) | |
 | 16858 | Unfollow | C→S | ![0%](percent/0.svg) | |
-| 16986 | — | C→S | ![100%](percent/100.svg) | |
+| 16986 | EnterOtherFishing | C→S | ![10%](percent/10.svg) | Mode switch handled; no fishing home data is ever sent |
 | 16990 | UnlockAccountMessage | C→S | ![0%](percent/0.svg) | |
 | 17096 | — | C→S | ![0%](percent/0.svg) | |
 | 17263 | FriendBookRefresh (descriptive) | C→S | ![0%](percent/0.svg) | |
 | 17274 | OptionalIds | C→S | ![0%](percent/0.svg) | |
 | 17337 | — | C→S | ![0%](percent/0.svg) | |
 | 17462 | NewsInboxRequest (descriptive) | C→S | ![0%](percent/0.svg) | |
-| 17534 | — | C→S | ![100%](percent/100.svg) | |
+| 17534 | EnterOwnFishing | C→S | ![10%](percent/10.svg) | Mode switch handled; no fishing home data is ever sent |
 | 17556 | — | C→S | ![0%](percent/0.svg) | |
 | 17776 | — | C→S | ![0%](percent/0.svg) | |
 | 17887 | — | C→S | ![0%](percent/0.svg) | |
@@ -121,12 +121,12 @@ Percentages estimate server support; ➖ means not needed (excluded). A builder 
 | 18132 | RequestJoinNeighborhoodMessage | C→S | ![0%](percent/0.svg) | |
 | 18167 | — | C→S | ![0%](percent/0.svg) | |
 | 18322 | — | C→S | ![0%](percent/0.svg) | |
-| 18485 | VisitPlayer | C→S | ![100%](percent/100.svg) | |
+| 18485 | VisitPlayer | C→S | ![20%](percent/20.svg) | Server switches to visit mode but never sends a reply. This is fine for now since the server never sends a valid friend. |
 | 18569 | — | C→S | ![0%](percent/0.svg) | |
 | 18785 | AskForAddableFriendsMessage | C→S | ![0%](percent/0.svg) | |
 | 19080 | ChangeAccountSettingsMessage | C→S | ![0%](percent/0.svg) | |
 | 19126 | BindFacebookAccountMessage | C→S | ![0%](percent/0.svg) | |
-| 19214 | — | C→S | ![100%](percent/100.svg) | |
+| 19214 | EnterOwnTown | C→S | ![10%](percent/10.svg) | Mode switch handled; no town data is ever sent |
 | 19249 | — | C→S | ![0%](percent/0.svg) | |
 | 19336 | PhaseFourPing | C→S | ![100%](percent/100.svg) | |
 | 19440 | — | C→S | ![0%](percent/0.svg) | |

@@ -366,8 +366,6 @@ def summary(m: Model, base: str) -> list[str]:
         "Feature rows cover gameplay and server release functionality; "
         "categories group rows and do not carry separate weights.",
         "",
-        f"[Release coverage and completion criteria]({base}progress/scope.md) "
-        "describe the audit, requirement families and remaining uncertainties.",
         "",
         "Statuses describe implementation, not a live-test pass rate or release "
         "certification. Percentages are approximate implementation estimates: "

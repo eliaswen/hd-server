@@ -40,7 +40,7 @@
 11415 = { name = "—", progress = 0 }
 11489 = { name = "ChangeHomeNameMessage", progress = 100 }
 11747 = { name = "—", progress = 0 }
-11833 = { name = "—", progress = 100 }
+11833 = { name = "EnterAiTown", progress = 10, note = "Mode switch handled; no town data is ever sent" }
 11923 = { name = "—", progress = 0 }
 12041 = { name = "—", progress = 0 }
 12215 = { name = "GregPurchaseRequest", progress = 80, note = "Decoded, listing matched and sold state saved atomically; duplicate request ignored. Client request timing unverified." }
@@ -57,7 +57,7 @@
 12867 = { name = "—", progress = 0 }
 12886 = { name = "—", progress = 0 }
 13038 = { name = "—", progress = 0 }
-13198 = { name = "Unknown13198", progress = 100 }
+13198 = { name = "VisitGreg", progress = 75, note = "Missing selector meaning, otherwise fully handled." }
 13280 = { name = "BindGamecenterAccountMessage", progress = 0 }
 13388 = { name = "—", progress = 0 }
 13447 = { name = "HomeRequest", progress = 100 }
@@ -74,7 +74,7 @@
 14435 = { name = "—", progress = 0 }
 14497 = { name = "—", progress = 0 }
 14543 = { name = "—", progress = 0 }
-14581 = { name = "—", progress = 100 }
+14581 = { name = "EnterOtherTown", progress = 10, note = "Mode switch handled; no town data is ever sent" }
 14690 = { name = "—", progress = 0 }
 14796 = { name = "—", progress = 0 }
 14821 = { name = "—", progress = 0 }
@@ -93,14 +93,14 @@
 16707 = { name = "—", progress = 0 }
 16843 = { name = "VerifyBillingReceiptMessage", progress = 0 }
 16858 = { name = "Unfollow", progress = 0 }
-16986 = { name = "—", progress = 100 }
+16986 = { name = "EnterOtherFishing", progress = 10, note = "Mode switch handled; no fishing home data is ever sent" }
 16990 = { name = "UnlockAccountMessage", progress = 0 }
 17096 = { name = "—", progress = 0 }
 17263 = { name = "FriendBookRefresh (descriptive)", progress = 0 }
 17274 = { name = "OptionalIds", progress = 0 }
 17337 = { name = "—", progress = 0 }
 17462 = { name = "NewsInboxRequest (descriptive)", progress = 0 }
-17534 = { name = "—", progress = 100 }
+17534 = { name = "EnterOwnFishing", progress = 10, note = "Mode switch handled; no fishing home data is ever sent" }
 17556 = { name = "—", progress = 0 }
 17776 = { name = "—", progress = 0 }
 17887 = { name = "—", progress = 0 }
@@ -110,12 +110,12 @@
 18132 = { name = "RequestJoinNeighborhoodMessage", progress = 0 }
 18167 = { name = "—", progress = 0 }
 18322 = { name = "—", progress = 0 }
-18485 = { name = "VisitPlayer", progress = 100 }
+18485 = { name = "VisitPlayer", progress = 20, note = "Server switches to visit mode but never sends a reply. This is fine for now since the server never sends a valid friend." }
 18569 = { name = "—", progress = 0 }
 18785 = { name = "AskForAddableFriendsMessage", progress = 0 }
 19080 = { name = "ChangeAccountSettingsMessage", progress = 0 }
 19126 = { name = "BindFacebookAccountMessage", progress = 0 }
-19214 = { name = "—", progress = 100 }
+19214 = { name = "EnterOwnTown", progress = 10, note = "Mode switch handled; no town data is ever sent" }
 19249 = { name = "—", progress = 0 }
 19336 = { name = "PhaseFourPing", progress = 100 }
 19440 = { name = "—", progress = 0 }

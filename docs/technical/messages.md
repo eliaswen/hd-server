@@ -236,7 +236,7 @@ back to the server are documented in [server-ui.md](server-ui.md).
 - **VisitPlayer (18485)**: VInt selector, then the target account ID as a
   big-endian 64-bit integer. The expected reply is **OtherHomeData (29950)**,
   whose decoder is still unclear.
-- **Unknown13198 (13198)**: entering Greg's farm. A VInt selector, `00` in
+- **VisitGreg (13198)**: entering Greg's farm. A VInt selector, `00` in
   every capture.
 
 ## Message class names found in the client
@@ -329,7 +329,7 @@ Columns:
 | 12867 | — | C→S | decoded | — | Decoder 0x46ff1e reads no fields. Captured four times with an empty body, twice together with 14497. Sender 0xce21e sends it once per object: it checks and sets a flag at +0x224 of its argument, then builds the message (ctor 0x2cd9f6) and sends it. The object is the friend/helper bar (the code that reaches it references `TID_HELPER_BAR_INFO`, `helpers_tab`, `TID_FOLLOWER_BAR_INFO`), so it is a one-time request made when that bar is first filled (Low–Medium). |
 | 12886 | — | C→S | decoded | — | Body (decoder 0xbd404): 2× VInt, 3× LogicLong. Sender 0x5cdfd2 is called from code referencing `OrderInfo` and `TID_NEIGHBORHOOD_TRADING_DONATE_FAILED_REQUEST_COMPLETED`; probably a neighbourhood donation (Low). |
 | 13038 | — | C→S | decoded | — | Body (decoder 0x22782a): 2× LogicLong. Sender reached from Derby task UI (`nh_derby_content_processing_results`, `TaskTakenStart`); Derby-related (Low). |
-| 13198 | Unknown13198 | C→S | decoded | Handled | Client->server 'Entered mode 3' (visit another farm). VInt selector, body 00 in every capture; sent by ModeManager after the mode switch. |
+| 13198 | VisitGreg | C→S | decoded | Handled | Client->server 'Entered mode 3' (visit another farm). VInt selector, body 00 in every capture; sent by ModeManager after the mode switch. |
 | 13280 | BindGamecenterAccountMessage | C→S | decoded | — | Body (decoder 0x380c10): 3× string, object(0xc32e0), object(0x2fc970), object(0xc32e0), object(0x2fc970), object(0xc32e0), object(0x2fc970), bool. Sender 0x4eb724 is a method of the class whose vtable also holds `GamecenterManager::accountBoundSuccess` code (`TID_GAME_CENTER`). Three strings and a bool, like the other account-bind messages (Medium). Client class name `BindGamecenterAccountMessage`, from the log string in its decoder (High). |
 | 13388 | — | C→S | decoded | — | Body (decoder 0x2ba552): VInt. Purpose not established (static scan). |
 | 13447 | HomeRequest | C→S | decoded | Handled | phase-4 home/entity sync request, sent while world+0x230 != 2. Answered by 23549. |

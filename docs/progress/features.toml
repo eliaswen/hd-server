@@ -9,7 +9,6 @@
 # rows without adding weight. Commands and messages contribute separately using
 # overall.toml. Do not duplicate level-by-level test summaries as features.
 # External commercial billing/platform binding is outside this checklist.
-# Coverage audit and completion rules: docs/progress/scope.md
 # Regenerate: python3 tools/update_progress.py
 
 [[section]]

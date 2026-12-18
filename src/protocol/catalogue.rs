@@ -99,7 +99,7 @@ pub fn name(id: u16) -> Option<&'static str> {
         11292 => "EndClientTurn",
         AiHomeData::TYPE => "AIHomeDataMessage",
         OtherHomeData::TYPE => "OtherHomeDataMessage",
-        13198 => "Unknown13198",
+        13198 => "VisitGreg",
         18485 => "VisitPlayer",
         // : opening friends requests the list; 26656 returns its entries.
         19838 => "FriendListRequest",
@@ -201,7 +201,7 @@ mod tests {
         for (id, expected) in [
             (28383, "AIHomeDataMessage"),
             (29950, "OtherHomeDataMessage"),
-            (13198, "Unknown13198"),
+            (13198, "VisitGreg"),
             (19838, "FriendListRequest"),
             (26656, "FriendListReply"),
             (10213, "Unknown10213"),

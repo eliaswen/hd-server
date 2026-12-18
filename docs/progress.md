@@ -8,7 +8,7 @@ Circular indicators show each item's estimated implementation percentage, colore
 
 ## Overview
 
-[![Overall progress: 26% (features 37%, turn commands 17%, messages 13%)](progress/overall.svg)](progress.md)
+[![Overall progress: 26% (features 37%, turn commands 17%, messages 10%)](progress/overall.svg)](progress.md)
 
 | Area | Progress | | ✅ | 🟡 | ❌ |
 | --- | --- | ---: | :---: | :---: | :---: |
@@ -29,13 +29,12 @@ Circular indicators show each item's estimated implementation percentage, colore
 | [Deployment and operations](progress.md#deployment-and-operations) | 🟩🟩🟩🟨🟨⬜⬜⬜⬜⬜ | **45%** | 4 | 8 | 4 |
 | **[All features](progress.md)** | 🟩🟩🟨🟨⬜⬜⬜⬜⬜⬜ | **37%** | 22 | 61 | 43 |
 | **[Turn commands](progress/commands.md)** (292 types) | 🟩🟨⬜⬜⬜⬜⬜⬜⬜⬜ | **17%** | 27 | 50 | 215 |
-| **[Messages](progress/messages.md)** (233 types) | 🟩⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **13%** | 24 | 12 | 197 |
+| **[Messages](progress/messages.md)** (233 types) | 🟩⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **10%** | 17 | 19 | 197 |
 
 ✅ 100% · 🟡 1–99% · ❌ 0% · ➖ not applicable (excluded). Every item has an editable percentage. Bars show credited completion: 🟩 completed items · 🟨 work on partial items · ⬜ remaining work.
 
 Overall weighting: features 50, turn commands 30, messages 20. Each part uses the mean of its applicable item percentages. Feature rows cover gameplay and server release functionality; categories group rows and do not carry separate weights.
 
-[Release coverage and completion criteria](progress/scope.md) describe the audit, requirement families and remaining uncertainties.
 
 Statuses describe implementation, not a live-test pass rate or release certification. Percentages are approximate implementation estimates: small values can represent scaffolding, while high values indicate mostly implemented behavior with remaining gaps. Notes identify verification limits. Changing checklist scope can change the percentage without changing the server.
 

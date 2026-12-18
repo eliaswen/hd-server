@@ -1015,7 +1015,7 @@ fn message_purpose(kind: u16) -> &'static str {
             "mode 2 entered: visiting target account; optional development friend action; no home response"
         }
         17534 | 16986 | 19214 | 14581 | 11833 => {
-            "mode-entry notification; this mode's meaning and required response remain unknown"
+            "mode-entry notification; mode meaning are documented (town/fishing), but required response remain unknown"
         }
         29950 => "other-player home snapshot",
         10099 => "client reports failure to decrypt a server message",
