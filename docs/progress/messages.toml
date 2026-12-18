@@ -228,7 +228,7 @@
 28185 = { name = "OtherFishingHomeDataMessage", progress = 0 }
 28328 = { name = "—", progress = 0 }
 28383 = { name = "AiHomeData", progress = 100 }
-28430 = { name = "—", progress = 0 }
+28430 = { name = "ServerCommand", progress = 0, note = "Client executes one command as a player action and echoes it in 11292 (live-tested via --reply, cmd 10); no server-side sender" }
 28439 = { name = "—", progress = 0 }
 28557 = { name = "AITownDataMessage", progress = 0 }
 28630 = { name = "—", progress = 0 }

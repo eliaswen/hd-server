@@ -181,6 +181,13 @@ VInt command type (1 to 304); its fields are read from a schema recovered by
 static analysis, and the last field is always the execution tick. Command
 meanings come from the client's own analytics labels and from runtime capture.
 
+### ServerCommand (28430)
+
+The reverse direction: the server sends one command, the client executes it as
+if the player had tapped, and on success echoes it straight away in an 11292
+carrying its own tick. Live-tested; see
+[Server-injected commands](server-commands.md).
+
 ### OtherDeviceConnected (25892)
 
 A single big-endian 32-bit reason (decoder 0x2bd160 reads no string).
@@ -501,7 +508,7 @@ Columns:
 | 28185 | OtherFishingHomeDataMessage | S→C | decoded | — | Body (decoder 0x3be34e): object(0x6db62c), object(0x42b5c0). Handled in the game switch (case code at 0x5513f7). Enters game mode 5. Its body has the same two parts as OtherHomeData 29950 (other-avatar decoder 0x6db62c, then 0x42b5c0), so it is another player's fishing lake; the client has an `OtherFishingHomeDataMessage` class (Medium). See 22852 for the mode numbers. Client class name `OtherFishingHomeDataMessage`, from the log string in its decoder (High). |
 | 28328 | — | S→C | decoded | — | Body (decoder 0x32fa5a): VInt, object(0x66ac80), object(0x815e30), object(0x627976), object(0x7d7fd0), object(0x1a4e7c). Handled in the game switch (case code at 0x551497). The case code references `TID_GREG`; related to Greg's farm or Greg as a sender (Low). |
 | 28383 | AiHomeData | S→C | decoded | Sent | AIHomeData: visited AI farm ('Greg's Farm') payload. Shares the 26017 body layout. Decoder 0xc1516, arm 0x54f836. |
-| 28430 | — | S→C | decoded | — | Server->client single command. Encoder 0x4df4f6, decoder 0x11a37e. An accepted command carrier; not yet confirmed as the own-farm turn reply. |
+| 28430 | ServerCommand | S→C | decoded | — | One command (VInt type, fields, tick) that the client executes as a player action and echoes in an immediate 11292. The client's normal checks still apply. Live-tested with command 10. Not sent by the server yet (only via `--reply`). See [Server-injected commands](server-commands.md). |
 | 28439 | — | S→C | decoded | — | Game-switch arm 0x5500c6; no behaviour recorded. |
 | 28557 | AITownDataMessage | S→C | decoded | — | Body (decoder 0x360adc): object(0x3683f2), object(0x42b5c0). Handled in the game switch (case code at 0x550eb1). Enters game mode 8. Same two parts as OwnHomeData 26017 (own-avatar decoder 0x3683f2, then 0x42b5c0), so it is another area of the player's own game. Its decoder names it AITownDataMessage, so mode 8 is Greg's (AI) town. See 22852 for the mode numbers. Client class name `AITownDataMessage`, from the log string in its decoder (High). |
 | 28630 | — | S→C | decoded | — | Decoder 0x6ba2fa reads no fields. Purpose not established (static scan). |
