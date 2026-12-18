@@ -194,6 +194,9 @@ optional fields. The handler sets the world to phase 3 (the session ends)
 and switches on kind (1–18). Kind 3 shows "Could not connect to the server.
 Error code 3" (live-tested). Kind 9 shows the reason text as the message of a
 "Connection failed" dialog, so the server can display custom text this way.
+Kind 7, sent as the Login reply instead of LoginOk, makes the client download
+changed game files from a new manifest (live-tested); see
+[content-update.md](content-update.md).
 The full field list, every kind and the built-in dialogs are in
 [server-ui.md](server-ui.md). The factory has two classes for 20103, one with
 a body decoder and one without; which one the client uses is not

@@ -18,6 +18,9 @@ keystream at file offset `0xBC5E31`. Text keys (`TID_*`) resolve against
 | Show a fixed built-in error dialog | Yes | StatusNotice (20103), other kinds |
 | Show custom text in game without disconnecting | Unconfirmed | Mail (25985), or neighbourhood news entry (26279); neither showed anything when sent unprompted |
 | Custom popup with several choices reported back | Not found | Only feature-specific requests exist |
+| Change any localized text or game file | Yes (live-tested) | StatusNotice (20103) kind 7 as the Login reply; see [content-update.md](content-update.md) |
+| Show per-player text in game without disconnecting | Yes | Friend names in the friend list (FriendListReply 26656) |
+| Read free text typed by the player | Yes | Farm rename (11489); see [Player text input](#player-text-input) |
 
 The client localizes `TID_*` keys through `getLocalizedName` (`0x482181`).
 An unknown key logs `getLocalizedName: No TID for <key>` and returns an empty
@@ -61,7 +64,7 @@ ends the session. It then switches on kind:
 | --- | --- |
 | 1, 2 | Calls a global object; no dialog. Purpose unknown. |
 | 3–6, and any value above 18 | Login-failed dialog: "Could not connect to the server. Error code ‹kind›" (kind 3 live-tested) |
-| 7 | Remote resource-descriptor (JSON) update; no dialog |
+| 7 | Content update: the fingerprint field is a new file manifest; the client downloads changed files and reconnects. Must be the Login reply. Live-tested, see [content-update.md](content-update.md) |
 | 8 | "Login failed" path in the startup code, given the reason text. Whether the text is shown is not verified. |
 | 9 | **"Connection failed" dialog. If the reason text is non-empty it is the message; otherwise the stock "Unable to establish connection with the server. Please try again later."** If the bool is true, the banned dialog with Contact Support / Cancel is used instead. |
 | 10 | Like kind 8, also given the extra int |
@@ -199,6 +202,75 @@ vtable `0xb13cec` (builder `0x417f10`); the confirm popup has vtable
 following). None expects a reply; 10066 has an explicit no-op handler on the
 client.
 
+## Player text input
+
+Use case: a login or link system, so one farm can be used from several
+devices or accounts.
+
+### Farm rename (11489 → 21608)
+
+The best channel found. Implemented in hd-server; naming is live-confirmed
+(see [messages.md](messages.md#farm-name-changehomename-11489-changehomenameresponse-21608)).
+
+- The client sends ChangeHomeName (11489) with one string of up to 1000
+  bytes. It checks neither emptiness nor `MaxFarmNameLength`, so the server
+  receives exactly what was typed.
+- The server answers ChangeHomeNameResponse (21608): 1 OK (the name is
+  committed), 0 failure, 2 rejected by the profanity filter. With 0 or 2 the
+  pending name is not committed, so a typed code can be consumed without
+  renaming the farm.
+- The popup is reachable from the tutorial (step NameFarm, while the avatar
+  name is null) and, per [messages.md](messages.md), from the profile at any
+  time.
+- The naming window (`0x600706`: `NamingWindow`, `TID_NAME_FARM_TITLE`,
+  `ErrorText`, `InputField`, `ConfirmButton`) takes all its text from
+  `texts.csv`, so a [content update](content-update.md) can relabel it, for
+  example "Enter your link code".
+
+Not verified: whether renaming from the profile costs diamonds or has a
+cooldown; whether the client shows a 0/2 reply as an error and keeps the popup
+open for another try.
+
+### Per-player output: friend names
+
+Friend entries in FriendListReply (26656) carry raw name strings; the
+development friends already show texts such as "RESET MY ACCOUNT". The server
+can therefore show per-player values (for example `Link code: 4F7K2`) in the
+friends bar without ending the session. Visiting a friend sends a request the
+server sees, so an entry also works as a button. The maximum displayed name
+length is not known.
+
+### Link flow (proposal, not implemented)
+
+1. Device A: a friends-bar entry shows a one-time code for A's farm, stored on
+   the server with an expiry.
+2. Device B: the player renames the farm to the code (or `pw:<secret>` for a
+   per-player password). The server recognises it, replies 21608 code 0 so the
+   name stays unchanged, and records that B's account now uses A's farm.
+3. The server makes B reconnect: kind 9 notice ("Farm linked, reconnect") or
+   OtherDeviceConnected (25892) reason 1.
+4. On B's next login the server delivers A's farm for B's account. B keeps its
+   own account ID and token, so this needs no client cooperation. Returning
+   A's ID and token in LoginOk instead would require the client to store a new
+   ID for an existing account, which has not been checked.
+
+### Other text-carrying client messages
+
+Static only; none of these is implemented on the server.
+
+| ID | Message | Body | Limitation |
+| --- | --- | --- | --- |
+| 12392 | SearchNeighborhoodMessage | search string, filters | Neighbourhood feature, level-gated |
+| 11023 | ChatToNeighborhoodStreamMessage | string | Needs neighbourhood support |
+| 13568 | Neighbourhood chat post (Low) | VInt, objects | Needs neighbourhood support |
+| 12793 / 11362 | Create / change neighbourhood | 3 strings (name, description, ...) | Needs neighbourhood support |
+| 18132 | RequestJoinNeighborhoodMessage | LogicLong, request text | Needs neighbourhood support |
+| 19797 | EditPetNameMessage | string, BE32 | Needs pets |
+| 10987 | ChangeLayoutNamesMessage | includes a string | Farm edit mode, level-gated |
+
+Supercell ID, the real cross-device login, talks HTTPS to Supercell's ID
+service and is not a practical channel for a custom server.
+
 ## Open questions
 
 - Kind 9 custom text is live-confirmed (2026-12-16); other variants still need separate coverage.
@@ -206,3 +278,6 @@ client.
 - Whether 26279 news text is displayed as-is, and to whom.
 - Which client request 25985 answers, and the format of its last two fields.
 - What kinds 1, 2, 15 and 16 do.
+- Farm rename from the profile: cost, cooldown, and the client's handling of
+  21608 codes 0 and 2.
+- Maximum friend-name length shown in the friends bar.

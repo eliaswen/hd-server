@@ -101,7 +101,8 @@ Things to keep in mind when working on replay:
 | [Visitors](technical/visitors.md) | How the client generates visitor deals, and how the server approximates them |
 | [Greg's shop](technical/greg-shop.md) | Deterministic stock reconstruction, avatar inputs and remaining purchase replay gaps |
 | [Roadside shop](technical/roadside-shop.md) | The player's own stands: stand count, stand record and login encoding, commands 30–32 |
-| [Server-driven UI](technical/server-ui.md) | What the server can make the client display (notices, dialogs, news) and the actions that report back |
+| [Server-driven UI](technical/server-ui.md) | What the server can make the client display (notices, dialogs, news, friend names), player text input, and the actions that report back |
+| [Content updates](technical/content-update.md) | Pushing modified game files (CSVs, texts) through the client's built-in update: manifest, URLs, login timing |
 | [Progress](progress.md) | What is implemented, partial or missing |
 | [Usage](usage.md) | Configuration, storage layout, logs and captures, admin API |
 | [Install](install.md) | Building, resources, patching the client, network setup |
