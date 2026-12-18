@@ -45,7 +45,7 @@ Overall weighting: features 50, turn commands 30, messages 20. Each part uses th
 
 Statuses describe implementation, not a live-test pass rate or release certification. Percentages are approximate implementation estimates: small values can represent scaffolding, while high values indicate mostly implemented behavior with remaining gaps. Notes identify verification limits. Changing checklist scope can change the percentage without changing the server.
 
-Research: the effect of **51** command types is known with high certainty and **92** with medium certainty; **87** of 236 message types are named.
+Research: the effect of **51** command types is known with high certainty and **92** with medium certainty; **88** of 236 message types are named.
 
 <!-- progress:end -->
 

@@ -239,7 +239,7 @@ Percentages estimate server support; ➖ means not needed (excluded). A builder 
 | 28185 | OtherFishingHomeDataMessage | S→C | ![0%](percent/0.svg) | |
 | 28328 | — | S→C | ![0%](percent/0.svg) | |
 | 28383 | AiHomeData | S→C | ![100%](percent/100.svg) | |
-| 28430 | — | S→C | ![0%](percent/0.svg) | |
+| 28430 | ServerCommand | S→C | ![0%](percent/0.svg) | Client executes one command as a player action and echoes it in 11292 (live-tested via --reply, cmd 10); no server-side sender |
 | 28439 | — | S→C | ![0%](percent/0.svg) | |
 | 28557 | AITownDataMessage | S→C | ![0%](percent/0.svg) | |
 | 28630 | — | S→C | ![0%](percent/0.svg) | |
