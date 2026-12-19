@@ -86,8 +86,9 @@ disable_visitors = true
 "localization/texts.csv" = "custom/texts.csv"
 ```
 
-Extract the original build 1598 APK assets into `client-assets`, including
-`fingerprint.json` and the original files that may need to be restored.
+Generate the original build 1598 APK assets with
+`hd-dumper --apk hayday.apk --out resources --client-assets`. This writes
+`client-assets/fingerprint.json` and the original packaged asset files.
 Paths are relative to the server's working directory. Every key in
 `updates.files` is a path in that original fingerprint; the value is a
 local replacement file. The server reads the replacements at startup,

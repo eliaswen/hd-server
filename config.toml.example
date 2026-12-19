@@ -58,8 +58,8 @@ storage_backend = "file"
 # testing only. Off by default.
 dev_friends = false
 
-# Optional managed client content updates. Extract the original game APK's
-# assets (including fingerprint.json) into a directory accessible to hd-server.
+# Optional managed client content updates. Generate the original assets with
+# hd-dumper --apk hayday.apk --out resources --client-assets.
 # The built-in HTTP listener serves updates under /content/; devices must reach
 # game_host at http_listen's port. Restart after changing this configuration.
 # Keep the section enabled with an empty files table and disable_visitors=false

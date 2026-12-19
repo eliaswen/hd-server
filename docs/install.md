@@ -48,6 +48,17 @@ The directory is not part of this repository and is ignored by git. Refresh
 older reduced runtime tables with hd-dumper to get the full columns used by
 expansion, pet feeding, decoration pricing, and service upgrade replay.
 
+For managed client content updates, also generate the original client asset
+directory:
+
+```sh
+hd-dumper --apk hayday.apk --out resources --client-assets
+```
+
+Set `updates.assets_dir = "client-assets"` in the server configuration.
+The optional path argument to `--client-assets` selects a different output
+directory. See [Content updates](technical/content-update.md).
+
 ## 3. Configure
 
 ```sh
