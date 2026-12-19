@@ -7,14 +7,14 @@ and research notes are in [messages](../technical/messages.md).
 
 Percentages estimate server support; ➖ means not needed (excluded). A builder alone has lower progress than a complete request/reply flow.
 
-🟩🟨⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ **10%** of 233 message types (✅ 17 · 🟡 19 · ❌ 197 · ➖ 3)
+🟩🟨⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ **10%** of 230 message types (✅ 17 · 🟡 19 · ❌ 194 · ➖ 6)
 
 ## By direction
 
 | Direction | Progress | | ✅ | 🟡 | ❌ |
 | --- | --- | ---: | :---: | :---: | :---: |
 | Connection layer | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **0%** | 0 | 0 | 1 |
-| C→S | 🟩⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **10%** | 9 | 8 | 97 |
+| C→S | 🟩⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **10%** | 9 | 8 | 94 |
 | S→C | 🟩⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **11%** | 8 | 11 | 99 |
 
 ## All messages
@@ -112,10 +112,10 @@ Percentages estimate server support; ➖ means not needed (excluded). A builder 
 | 17337 | — | C→S | ![0%](percent/0.svg) | |
 | 17462 | NewsInboxRequest (descriptive) | C→S | ![0%](percent/0.svg) | |
 | 17534 | EnterOwnFishing | C→S | ![10%](percent/10.svg) | Mode switch handled; no fishing home data is ever sent |
-| 17556 | — | C→S | ![0%](percent/0.svg) | |
-| 17776 | — | C→S | ![0%](percent/0.svg) | |
-| 17887 | — | C→S | ![0%](percent/0.svg) | |
-| 17914 | — | C→S | ![0%](percent/0.svg) | |
+| 17556 | — | C→S | ➖ | Body one LogicLong; never sent |
+| 17776 | — | C→S | ➖ | Body empty, never sent |
+| 17887 | BoatLeaderboardFriendTabRequest | C→S | ![0%](percent/0.svg) | body contains friend count, friend account IDs and an optional extra account ID; not handled |
+| 17914 | — | C→S | ➖ | Body empty, never sent |
 | 17920 | Block | C→S | ![0%](percent/0.svg) | |
 | 17970 | — | C→S | ![0%](percent/0.svg) | |
 | 18132 | RequestJoinNeighborhoodMessage | C→S | ![0%](percent/0.svg) | |

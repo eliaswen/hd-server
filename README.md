@@ -36,7 +36,7 @@ before using it.
 | [Deployment and operations](docs/progress.md#deployment-and-operations) | 🟩🟩🟩🟨🟨⬜⬜⬜⬜⬜ | **45%** | 4 | 8 | 4 |
 | **[All features](docs/progress.md)** | 🟩🟩🟨🟨⬜⬜⬜⬜⬜⬜ | **38%** | 22 | 62 | 42 |
 | **[Turn commands](docs/progress/commands.md)** (292 types) | 🟩🟨⬜⬜⬜⬜⬜⬜⬜⬜ | **18%** | 28 | 51 | 213 |
-| **[Messages](docs/progress/messages.md)** (233 types) | 🟩⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **10%** | 17 | 19 | 197 |
+| **[Messages](docs/progress/messages.md)** (230 types) | 🟩⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **10%** | 17 | 19 | 194 |
 
 ✅ 100% · 🟡 1–99% · ❌ 0% · ➖ not applicable (excluded). Every item has an editable percentage. Bars show credited completion: 🟩 completed items · 🟨 work on partial items · ⬜ remaining work.
 

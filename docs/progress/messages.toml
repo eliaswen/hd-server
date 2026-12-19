@@ -101,10 +101,10 @@
 17337 = { name = "—", progress = 0 }
 17462 = { name = "NewsInboxRequest (descriptive)", progress = 0 }
 17534 = { name = "EnterOwnFishing", progress = 10, note = "Mode switch handled; no fishing home data is ever sent" }
-17556 = { name = "—", progress = 0 }
-17776 = { name = "—", progress = 0 }
-17887 = { name = "—", progress = 0 }
-17914 = { name = "—", progress = 0 }
+17556 = { name = "—", status = "na", note = "Body one LogicLong; never sent" }
+17776 = { name = "—", status = "na", note = "Body empty, never sent" }
+17887 = { name = "BoatLeaderboardFriendTabRequest", progress = 0, note = "body contains friend count, friend account IDs and an optional extra account ID; not handled" }
+17914 = { name = "—", status = "na", note = "Body empty, never sent" }
 17920 = { name = "Block", progress = 0 }
 17970 = { name = "—", progress = 0 }
 18132 = { name = "RequestJoinNeighborhoodMessage", progress = 0 }

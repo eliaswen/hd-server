@@ -35,7 +35,7 @@
 23 = { name = "Clear harvested field", progress = 100 }
 24 = { name = "Instant-complete crop (diamond speed-up)", progress = 100 }
 25 = { name = "Paint building part", progress = 100 }
-26 = { name = "Mark truck orders as seen", progress = 100, note = "Generated orders save New=true; replay clears New across the addressed board. Static and local replay checks; live flag persistence unverified." }
+26 = { name = "Mark truck orders as seen", progress = 100, note = "Generated orders save New=true; replay clears New across the addressed board. Live-tested (user confirmation, 2026-12-19)." }
 27 = { name = "Trash truck order", progress = 100 }
 28 = { name = "Complete truck order", progress = 85, note = "Standard-farm travel implemented at 30 Hz with offline catch-up and native return-leg restart on reconnect. Other path lengths and special payout modifiers remain unmodelled" }
 29 = { name = "skip order trash wait (diamonds)", progress = 100 }
@@ -102,7 +102,7 @@
 90 = { name = "Unlock land expansion", progress = 40, note = "Expansion bits and pricing from runtime tables" }
 91 = { name = "Ask boat crate help", progress = 0 }
 92 = { name = "Ignore Facebook requirement", progress = 80, note = "Saved as an avatar stat" }
-93 = { name = "Store decoration", progress = 95, note = "Stores classes 3, 48 and 170 in avatar stats; command 4 restores stock. Client validator error 3 and live confirmation remain open." }
+93 = { name = "Store decoration", progress = 95, note = "Stores classes 3, 48 and 170 in avatar stats; command 4 restores stock. Live-tested (user confirmation, 2026-12-19); client validator error 3 remains unresolved." }
 94 = { name = "Offer manager action", progress = 0 }
 95 = { name = "Mark Facebook ad clicked", progress = 80, note = "Saved as an avatar stat" }
 96 = { name = "Instant-complete mastery", progress = 0 }

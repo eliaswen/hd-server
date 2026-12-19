@@ -37,8 +37,9 @@ The client refuses some storage requests with error code 3. Its precise
 eligibility condition remains unresolved; replay checks the feature,
 the target's existence and its class. Local tests cover saving stock,
 encoding it into the first 26017 stat map, storage and placement after
-reload, and paid purchases after stock is exhausted. Live confirmation
-of the storage-screen count and free placement remains pending.
+reload, and paid purchases after stock is exhausted. The user confirmed
+decoration storage works in a live client test on 2026-12-19; the exact
+items and test steps were not specified.
 
 ## Temporary shop object placement (command 4)
 
@@ -228,9 +229,9 @@ The key is omitted once an order has been seen.
   active slots on the addressed board, including any orders whose cooldown
   expired by the command tick. Already-seen orders and legacy
   saves without the key are handled as a no-op. This effect is limited
-  to the flag. Local regression tests cover generation and replay;
-  live confirmation of the persisted flag after opening the board
-  remains pending.
+  to the flag. Local regression tests cover generation and replay; the
+  user confirmed command 26 works in a live client test on 2026-12-19.
+  The exact test steps were not specified.
 - **Pending truck reward:** the client keeps the reward of the last
   completed order until the next completion (28) or collection (41). The
   truck (object `200000`, `LogicCar`) saves this payout in `Cash` and `Exp`

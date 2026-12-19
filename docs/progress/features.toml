@@ -252,7 +252,7 @@ note = "Painting changes are replayed into the farm."
 [[section.feature]]
 name = "Storing and restoring decorations"
 progress = 95
-note = "All three decoration classes persist in avatar stock and restore via command 4 without payment or XP; client validator error 3 and live confirmation remain open."
+note = "All three decoration classes persist in avatar stock and restore via command 4 without payment or XP; decoration storage is live-tested (user confirmation, 2026-12-19). Client validator error 3 remains unresolved."
 
 [[section.feature]]
 name = "Obstacle clearing"
@@ -298,7 +298,7 @@ title = "Orders and trading"
 [[section.feature]]
 name = "Truck order generation and replacement"
 progress = 100
-note = "Ordinary orders, trash waits and diamond replacement work; generation matches the client. New-order flags are generated and cleared by command 26; live flag persistence unverified."
+note = "Ordinary orders, trash waits and diamond replacement work; generation matches the client. New-order flags are generated and cleared by command 26, which is live-tested (user confirmation, 2026-12-19)."
 
 [[section.feature]]
 name = "Truck delivery and payout"

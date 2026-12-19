@@ -102,6 +102,7 @@ pub(super) const RAW: &[(u16, u32, u32)] = &[
     (15568, 0xb46e74, 0x198272),
     (15840, 0xb3ae30, 0x3beb92),
     (16026, 0xb13b7c, 0x198272),
+    // 16063: Boat leaderboard request for the non-friends (global) tab; probable reply 25886.
     (16063, 0xb1daf0, 0x126cd4),
     // 16368: AvatarHomeIdentityReport: client->server, 8-byte body, a raw copy of avatar
     // +0x00/+0x04. Sent once; own-account vs loaded-home identity unresolved.
@@ -126,9 +127,14 @@ pub(super) const RAW: &[(u16, u32, u32)] = &[
     (17462, 0xb3a158, 0x615010),
     // 17534: Mode-entry notification for mode 4 (ModeManager). Handler not yet added.
     (17534, 0xb3c584, 0x615010),
+    // 17556: One LogicLong. Never sent: the ctor is reached only from the message factory.
     (17556, 0xb3b510, 0x1945cc),
+    // 17776: Empty. Never sent: the ctor is reached only from the message factory.
     (17776, 0xb40f98, 0x615010),
+    // 17887: Boat leaderboard friends-tab request: friend account ids + optional own id;
+    // client times out after ~30 s without a reply. Probable reply 23917.
     (17887, 0xb1a0f0, 0x18e768),
+    // 17914: Empty. Never sent: the ctor is reached only from the message factory.
     (17914, 0xb3dce4, 0x615010),
     (17920, 0xb4af64, 0x198272),
     (17970, 0xb273e8, 0x2f783e),
@@ -250,7 +256,7 @@ pub(super) const RAW: &[(u16, u32, u32)] = &[
     // 23809: Own stand sold, index and buyer LogicLong.
     (23809, 0xb280fc, 0x4c77ce),
     (23899, 0xb2ab08, 0x3786f4),
-    // 23917: Game-switch arm 0x54faa1; no behaviour recorded.
+    // 23917: Boat leaderboard friends list (`boat_friends`, Leaderboard::setList); body untraced.
     (23917, 0xb24b70, 0x5f567c),
     (23933, 0xb3ba54, 0x466cd0),
     // 24285: String/int scalars.
@@ -272,7 +278,7 @@ pub(super) const RAW: &[(u16, u32, u32)] = &[
     // 25492: Int plus count-capped list of 48-byte entities. Not dispatched at all.
     (25492, 0xb2f04c, 0x6c8128),
     (25733, 0xb19a3c, 0x6719b2),
-    // 25886: Game-switch arm 0x550178; no behaviour recorded.
+    // 25886: Boat leaderboard global list (`boat_global`, Leaderboard::setList); body untraced.
     (25886, 0xb2aa0c, 0x534b22),
     // 25892: OtherDeviceConnected: server disconnect. Body: BE32 reason, then probably a string. Reason 1 =
     // another device is connecting (live-tested). Any other reason does not produce a disconnect.

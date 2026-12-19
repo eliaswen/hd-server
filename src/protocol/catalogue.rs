@@ -132,7 +132,7 @@ pub fn name(id: u16) -> Option<&'static str> {
         17263 => "FriendBookRefresh",
         17462 => "NewsInboxRequest",
         17534 => "EnterOwnFishing",
-        17887 => "FriendIdReport",
+        17887 => "BoatLeaderboardFriendTabRequest",
         17920 => "Block",
         18132 => "RequestJoinNeighborhoodMessage",
         18785 => "AskForAddableFriendsMessage",

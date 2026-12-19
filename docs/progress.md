@@ -29,7 +29,7 @@ Circular indicators show each item's estimated implementation percentage, colore
 | [Deployment and operations](progress.md#deployment-and-operations) | 🟩🟩🟩🟨🟨⬜⬜⬜⬜⬜ | **45%** | 4 | 8 | 4 |
 | **[All features](progress.md)** | 🟩🟩🟨🟨⬜⬜⬜⬜⬜⬜ | **38%** | 22 | 62 | 42 |
 | **[Turn commands](progress/commands.md)** (292 types) | 🟩🟨⬜⬜⬜⬜⬜⬜⬜⬜ | **18%** | 28 | 51 | 213 |
-| **[Messages](progress/messages.md)** (233 types) | 🟩⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **10%** | 17 | 19 | 197 |
+| **[Messages](progress/messages.md)** (230 types) | 🟩⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **10%** | 17 | 19 | 194 |
 
 ✅ 100% · 🟡 1–99% · ❌ 0% · ➖ not applicable (excluded). Every item has an editable percentage. Bars show credited completion: 🟩 completed items · 🟨 work on partial items · ⬜ remaining work.
 
@@ -113,7 +113,7 @@ Research: the effect of **53** command types is known with high certainty and **
 | Moving and flipping objects | ![100%](progress/percent/100.svg) | Position and mirror state persist for tested objects. |
 | Construction completion and acceleration | ![100%](progress/percent/100.svg) | Construction timers, claim and proportional diamond costs are implemented; latest pricing correction has local tests, not renewed live verification. |
 | Building painting | ![100%](progress/percent/100.svg) | Painting changes are replayed into the farm. |
-| Storing and restoring decorations | ![95%](progress/percent/95.svg) | All three decoration classes persist in avatar stock and restore via command 4 without payment or XP; client validator error 3 and live confirmation remain open. |
+| Storing and restoring decorations | ![95%](progress/percent/95.svg) | All three decoration classes persist in avatar stock and restore via command 4 without payment or XP; decoration storage is live-tested (user confirmation, 2026-12-19). Client validator error 3 remains unresolved. |
 | Obstacle clearing | ![80%](progress/percent/80.svg) | Works as expected for rocks, trees and swamps. |
 | Land expansion | ![40%](progress/percent/40.svg) | Expansion bits and table-driven ordinary/limited tool costs are replayed; full area restrictions, permit entitlement and reconnect behavior remain unverified. |
 | Farm layouts | ![0%](progress/percent/0.svg) | Saving, editing and activating alternate layouts are not implemented. |
@@ -131,7 +131,7 @@ Research: the effect of **53** command types is known with high certainty and **
 
 | Feature | Progress | Notes |
 | --- | :---: | --- |
-| Truck order generation and replacement | ![100%](progress/percent/100.svg) | Ordinary orders, trash waits and diamond replacement work; generation matches the client. New-order flags are generated and cleared by command 26; live flag persistence unverified. |
+| Truck order generation and replacement | ![100%](progress/percent/100.svg) | Ordinary orders, trash waits and diamond replacement work; generation matches the client. New-order flags are generated and cleared by command 26, which is live-tested (user confirmation, 2026-12-19). |
 | Truck delivery and payout | ![85%](progress/percent/85.svg) | Ordinary delivery and single collection persist; special payouts and modifiers remain incomplete. |
 | Truck travel and offline return | ![75%](progress/percent/75.svg) | Standard-farm travel and catch-up are implemented; live verification and other layout path lengths remain open. |
 | Farm visitor offers | ![35%](progress/percent/35.svg) | Tutorial offers are supported; generated goods and payouts can differ from the displayed offer. |

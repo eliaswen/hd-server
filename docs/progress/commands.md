@@ -46,7 +46,7 @@ Percentages estimate replay implementation; ➖ means never sent (excluded). Res
 | 23 | Clear harvested field | ![100%](percent/100.svg) | High | |
 | 24 | Instant-complete crop (diamond speed-up) | ![100%](percent/100.svg) | High | |
 | 25 | Paint building part | ![100%](percent/100.svg) | High | |
-| 26 | Mark truck orders as seen | ![100%](percent/100.svg) | High | Generated orders save New=true; replay clears New across the addressed board. Static and local replay checks; live flag persistence unverified. |
+| 26 | Mark truck orders as seen | ![100%](percent/100.svg) | High | Generated orders save New=true; replay clears New across the addressed board. Live-tested (user confirmation, 2026-12-19). |
 | 27 | Trash truck order | ![100%](percent/100.svg) | High | |
 | 28 | Complete truck order | ![85%](percent/85.svg) | High | Standard-farm travel implemented at 30 Hz with offline catch-up and native return-leg restart on reconnect. Other path lengths and special payout modifiers remain unmodelled |
 | 29 | skip order trash wait (diamonds) | ![100%](percent/100.svg) | High | |
@@ -113,7 +113,7 @@ Percentages estimate replay implementation; ➖ means never sent (excluded). Res
 | 90 | Unlock land expansion | ![40%](percent/40.svg) | Medium | Expansion bits and pricing from runtime tables |
 | 91 | Ask boat crate help | ![0%](percent/0.svg) | Medium | |
 | 92 | Ignore Facebook requirement | ![80%](percent/80.svg) | Medium | Saved as an avatar stat |
-| 93 | Store decoration | ![95%](percent/95.svg) | High | Stores classes 3, 48 and 170 in avatar stats; command 4 restores stock. Client validator error 3 and live confirmation remain open. |
+| 93 | Store decoration | ![95%](percent/95.svg) | High | Stores classes 3, 48 and 170 in avatar stats; command 4 restores stock. Live-tested (user confirmation, 2026-12-19); client validator error 3 remains unresolved. |
 | 94 | Offer manager action | ![0%](percent/0.svg) | Low | |
 | 95 | Mark Facebook ad clicked | ![80%](percent/80.svg) | Medium | Saved as an avatar stat |
 | 96 | Instant-complete mastery | ![0%](percent/0.svg) | Medium | |
