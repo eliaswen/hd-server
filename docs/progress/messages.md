@@ -7,14 +7,14 @@ and research notes are in [messages](../technical/messages.md).
 
 Percentages estimate server support; ➖ means not needed (excluded). A builder alone has lower progress than a complete request/reply flow.
 
-🟩🟨⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ **10%** of 230 message types (✅ 17 · 🟡 19 · ❌ 194 · ➖ 6)
+🟩🟨⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ **10%** of 229 message types (✅ 17 · 🟡 19 · ❌ 193 · ➖ 7)
 
 ## By direction
 
 | Direction | Progress | | ✅ | 🟡 | ❌ |
 | --- | --- | ---: | :---: | :---: | :---: |
 | Connection layer | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **0%** | 0 | 0 | 1 |
-| C→S | 🟩⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **10%** | 9 | 8 | 94 |
+| C→S | 🟩⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **10%** | 9 | 8 | 93 |
 | S→C | 🟩⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **11%** | 8 | 11 | 99 |
 
 ## All messages
@@ -28,16 +28,16 @@ Percentages estimate server support; ➖ means not needed (excluded). A builder 
 | 10102 | — | C→S | ➖ | No sender found: ctors have no direct callers, no factory arm |
 | 10108 | — | C→S | ![0%](percent/0.svg) | |
 | 10141 | ReserveDerbyTask | C→S | ![0%](percent/0.svg) | |
-| 10166 | — | C→S | ![0%](percent/0.svg) | |
+| 10166 | NeighborhoodDerbyOptOutMember | C→S | ![0%](percent/0.svg) | Derby opt-out button of a member popup (leader); bool false + member id; neighbourhoods not implemented |
 | 10213 | Unknown10213 | C→S | ![0%](percent/0.svg) | |
 | 10219 | ClientInfo | C→S | ![0%](percent/0.svg) | |
 | 10256 | — | C→S | ![0%](percent/0.svg) | |
 | 10268 | — | C→S | ![0%](percent/0.svg) | |
 | 10366 | PostLoginReady | C→S | ![100%](percent/100.svg) | |
-| 10520 | — | C→S | ![0%](percent/0.svg) | |
-| 10543 | — | C→S | ![0%](percent/0.svg) | |
-| 10556 | — | C→S | ![0%](percent/0.svg) | |
-| 10705 | — | C→S | ![0%](percent/0.svg) | |
+| 10520 | ReportPlayerOrMessage | C→S | ![0%](percent/0.svg) | Report a player (reason 1) or a neighbourhood public message (reason 2) from the neighbourhood menu; two ids + reason; not handled |
+| 10543 | — | C→S | ➖ | Body empty, never sent |
+| 10556 | AcceptNeighborhoodInvitation | C→S | ![0%](percent/0.svg) | Accept button of an inbox neighbourhood invitation; invitation entry id; not handled |
+| 10705 | FacebookDisconnect | C→S | ![0%](percent/0.svg) | Empty; sent by the Facebook logout method; no reply expected; not handled |
 | 10860 | — | C→S | ![0%](percent/0.svg) | |
 | 10901 | — | C→S | ![0%](percent/0.svg) | |
 | 10987 | ChangeLayoutNamesMessage | C→S | ![0%](percent/0.svg) | |
@@ -84,7 +84,7 @@ Percentages estimate server support; ➖ means not needed (excluded). A builder 
 | 14275 | — | C→S | ![0%](percent/0.svg) | |
 | 14435 | — | C→S | ![0%](percent/0.svg) | |
 | 14497 | — | C→S | ![0%](percent/0.svg) | |
-| 14543 | — | C→S | ![0%](percent/0.svg) | |
+| 14543 | DeclineNeighborhoodInvitation | C→S | ![0%](percent/0.svg) | Decline button of an inbox neighbourhood invitation; invitation entry id; not handled |
 | 14581 | EnterOtherTown | C→S | ![10%](percent/10.svg) | Mode switch handled; no town data is ever sent |
 | 14690 | — | C→S | ![0%](percent/0.svg) | |
 | 14796 | — | C→S | ![0%](percent/0.svg) | |
@@ -191,10 +191,10 @@ Percentages estimate server support; ➖ means not needed (excluded). A builder 
 | 23899 | AvatarInfoResponseMessage | S→C | ![0%](percent/0.svg) | |
 | 23917 | — | S→C | ![0%](percent/0.svg) | |
 | 23933 | NeighborhoodListMessage | S→C | ![0%](percent/0.svg) | |
-| 24285 | — | S→C | ![0%](percent/0.svg) | |
-| 24315 | — | S→C | ![0%](percent/0.svg) | |
-| 24728 | — | S→C | ![0%](percent/0.svg) | |
-| 24855 | — | S→C | ![0%](percent/0.svg) | |
+| 24285 | NeighborhoodMemberDerbyOptStatus | S→C | ![0%](percent/0.svg) | Sets a member's next-Derby opt-in flag in the member list; opt-out floater when the actor is the player; probably the result of 10166; not sent |
+| 24315 | NeighborhoodJoinRequestSent | S→C | ![0%](percent/0.svg) | Empty; join-request-sent floater; probably the success reply to 18132; not sent |
+| 24728 | — | S→C | ![0%](percent/0.svg) | VInt kind (1 or 2) + string; the client has no handler for it (logs an unknown message); never needs sending |
+| 24855 | — | S→C | ![0%](percent/0.svg) | 2x VInt; dropped by the client's game switch; never needs sending |
 | 24878 | — | S→C | ![0%](percent/0.svg) | |
 | 24979 | — | S→C | ![0%](percent/0.svg) | |
 | 25045 | — | S→C | ![0%](percent/0.svg) | |

@@ -17,16 +17,16 @@
 10102 = { name = "—", status = "na", note = "No sender found: ctors have no direct callers, no factory arm" }
 10108 = { name = "—", progress = 0 }
 10141 = { name = "ReserveDerbyTask", progress = 0 }
-10166 = { name = "—", progress = 0 }
+10166 = { name = "NeighborhoodDerbyOptOutMember", progress = 0, note = "Derby opt-out button of a member popup (leader); bool false + member id; neighbourhoods not implemented" }
 10213 = { name = "Unknown10213", progress = 0 }
 10219 = { name = "ClientInfo", progress = 0 }
 10256 = { name = "—", progress = 0 }
 10268 = { name = "—", progress = 0 }
 10366 = { name = "PostLoginReady", progress = 100 }
-10520 = { name = "—", progress = 0 }
-10543 = { name = "—", progress = 0 }
-10556 = { name = "—", progress = 0 }
-10705 = { name = "—", progress = 0 }
+10520 = { name = "ReportPlayerOrMessage", progress = 0, note = "Report a player (reason 1) or a neighbourhood public message (reason 2) from the neighbourhood menu; two ids + reason; not handled" }
+10543 = { name = "—", status = "na", note = "Body empty, never sent" }
+10556 = { name = "AcceptNeighborhoodInvitation", progress = 0, note = "Accept button of an inbox neighbourhood invitation; invitation entry id; not handled" }
+10705 = { name = "FacebookDisconnect", progress = 0, note = "Empty; sent by the Facebook logout method; no reply expected; not handled" }
 10860 = { name = "—", progress = 0 }
 10901 = { name = "—", progress = 0 }
 10987 = { name = "ChangeLayoutNamesMessage", progress = 0 }
@@ -73,7 +73,7 @@
 14275 = { name = "—", progress = 0 }
 14435 = { name = "—", progress = 0 }
 14497 = { name = "—", progress = 0 }
-14543 = { name = "—", progress = 0 }
+14543 = { name = "DeclineNeighborhoodInvitation", progress = 0, note = "Decline button of an inbox neighbourhood invitation; invitation entry id; not handled" }
 14581 = { name = "EnterOtherTown", progress = 10, note = "Mode switch handled; no town data is ever sent" }
 14690 = { name = "—", progress = 0 }
 14796 = { name = "—", progress = 0 }
@@ -180,10 +180,10 @@
 23899 = { name = "AvatarInfoResponseMessage", progress = 0 }
 23917 = { name = "—", progress = 0 }
 23933 = { name = "NeighborhoodListMessage", progress = 0 }
-24285 = { name = "—", progress = 0 }
-24315 = { name = "—", progress = 0 }
-24728 = { name = "—", progress = 0 }
-24855 = { name = "—", progress = 0 }
+24285 = { name = "NeighborhoodMemberDerbyOptStatus", progress = 0, note = "Sets a member's next-Derby opt-in flag in the member list; opt-out floater when the actor is the player; probably the result of 10166; not sent" }
+24315 = { name = "NeighborhoodJoinRequestSent", progress = 0, note = "Empty; join-request-sent floater; probably the success reply to 18132; not sent" }
+24728 = { name = "—", progress = 0, note = "VInt kind (1 or 2) + string; the client has no handler for it (logs an unknown message); never needs sending" }
+24855 = { name = "—", progress = 0, note = "2x VInt; dropped by the client's game switch; never needs sending" }
 24878 = { name = "—", progress = 0 }
 24979 = { name = "—", progress = 0 }
 25045 = { name = "—", progress = 0 }

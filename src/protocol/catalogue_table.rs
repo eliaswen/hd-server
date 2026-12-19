@@ -17,6 +17,7 @@ pub(super) const RAW: &[(u16, u32, u32)] = &[
     (10102, 0xb258cc, 0x53ab0a),
     (10108, 0xb34908, 0x50ae4c),
     (10141, 0xb15bc0, 0x1812c6),
+    // 10166: Leader opts a neighbourhood member out of the next Derby (bool false + member id).
     (10166, 0xb1fcac, 0x5cd6be),
     // 10213: Unknown10213: seen in a visit-session trace just before PostLoginReady. Role not
     // established.
@@ -29,9 +30,13 @@ pub(super) const RAW: &[(u16, u32, u32)] = &[
     // 10366: PostLoginReady: fieldless client->server message after LoginOk (ctor 0xdc646, empty
     // decoder). Also sent on return from a visit.
     (10366, 0xb34dbc, 0x615010),
+    // 10520: Report a player (reason 1) or a neighbourhood public message (reason 2).
     (10520, 0xb314fc, 0x3bc4cc),
+    // 10543: Empty. Never sent: the factory has no case for it and its ctors are uncalled.
     (10543, 0xb43bb8, 0x688084),
+    // 10556: Accept a received neighbourhood invitation; LogicLong from the invitation entry.
     (10556, 0xb4934c, 0x251ae6),
+    // 10705: Empty. Facebook logout notification from FacebookManager.
     (10705, 0xb4ab6c, 0x3459ce),
     (10860, 0xb465e4, 0x255bc4),
     // 10901: Empty decoder (send-shaped); never seen on the wire.
@@ -91,6 +96,7 @@ pub(super) const RAW: &[(u16, u32, u32)] = &[
     (14275, 0xb408d4, 0x234b4a),
     (14435, 0xb27240, 0x5013a4),
     (14497, 0xb24268, 0x66b70a),
+    // 14543: Decline a received neighbourhood invitation; LogicLong from the invitation entry.
     (14543, 0xb421cc, 0x32de46),
     // 14581: Mode-entry notification for mode 7 (ModeManager). Handler not yet added.
     (14581, 0xb3c3d8, 0x2dfc76),
@@ -259,10 +265,13 @@ pub(super) const RAW: &[(u16, u32, u32)] = &[
     // 23917: Boat leaderboard friends list (`boat_friends`, Leaderboard::setList); body untraced.
     (23917, 0xb24b70, 0x5f567c),
     (23933, 0xb3ba54, 0x466cd0),
-    // 24285: String/int scalars.
+    // 24285: Member next-Derby opt status: bool, member LogicLong, actor LogicLong.
     (24285, 0xb29384, 0x477110),
+    // 24315: Empty. "Join request sent" floater; probably the reply to 18132.
     (24315, 0xb40714, 0x200ab6),
+    // 24728: VInt kind (1 or 2) + string (notification object). Unhandled by this client build.
     (24728, 0xb227ec, 0x5b90ca),
+    // 24855: 2x VInt. Dropped by the game switch (like 24878).
     (24855, 0xb46cc4, 0x49b44c),
     (24878, 0xb46ce8, 0x4fecd4),
     (24979, 0xb12e98, 0x5cee22),
