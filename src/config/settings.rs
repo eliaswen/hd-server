@@ -13,6 +13,7 @@ pub struct FileConfig {
     pub game_listen: Option<String>,
     pub game_host: Option<String>,
     pub asset_url: Option<String>,
+    pub updates: Option<crate::ContentUpdateOptions>,
     pub key_file: Option<PathBuf>,
     pub dump_dir: Option<PathBuf>,
     /// `false` records no connection captures (`--no-dump`).

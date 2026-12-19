@@ -44,7 +44,11 @@ fn config() -> &'static Row {
     &tables()["people_spawners"][0]
 }
 impl Visitors {
+    #[cfg(test)]
     pub(super) fn load(home: &HomeData) -> Self {
+        Self::load_with_policy(home, false)
+    }
+    pub(super) fn load_with_policy(home: &HomeData, disabled: bool) -> Self {
         let mut state = Self::default();
         if let Some(names) = home.replay_state["TutorialVisitors"].as_array() {
             state.tutorial = names
@@ -53,7 +57,7 @@ impl Visitors {
                 .map(str::to_owned)
                 .collect();
         }
-        if let Some(saved) = home.replay_state["VisitorSavedAtMs"].as_u64() {
+        if !disabled && let Some(saved) = home.replay_state["VisitorSavedAtMs"].as_u64() {
             let elapsed = now_ms().saturating_sub(saved) / 1000;
             let count = (elapsed.saturating_mul(2)
                 / u64::from(number(config(), "MaxSpawnTime").unwrap_or(900).max(1)))
@@ -215,6 +219,9 @@ impl Replay {
         if !self.visitors.offers.is_empty() {
             self.extra["VisitorSavedAtMs"] = json!(now_ms());
         }
+        if self.disable_generated_visitors {
+            return Ok(());
+        }
         let tick = self.clock_tick;
         let elapsed = tick.saturating_sub(self.visitors.last_tick);
         self.visitors.last_tick = tick;
@@ -351,6 +358,20 @@ mod tests {
         let visitors = Visitors::load(&home);
         assert_eq!(visitors.offers.len(), 2);
     }
+    #[test]
+    fn disabled_generated_visitors_preserve_tutorial_offers() {
+        let mut home = crate::game::starter::new_home().unwrap();
+        home.avatar_stats.insert(1900002, 9);
+        home.replay_state["VisitorSavedAtMs"] = json!(now_ms().saturating_sub(1_800_000));
+        let mut replay = Replay::with_visitor_policy(&home, true).unwrap();
+        assert!(replay.visitors.offers.is_empty());
+        replay.clock_tick = 60_000;
+        replay.tick_visitors(&home).unwrap();
+        assert!(replay.visitors.offers.is_empty());
+        replay.start_tutorial_visitor(&home, 3600016).unwrap();
+        assert_eq!(replay.visitors.offers.len(), 1);
+    }
+
     #[test]
     fn _tutorial_offer_pays_plain_order_price() {
         let mut home = crate::game::starter::new_home().unwrap();

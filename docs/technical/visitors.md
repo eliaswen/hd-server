@@ -63,6 +63,8 @@ All rolls come from one generator shared by about 160 call sites (ambient animal
 
 ## Server behavior
 
+The optional `updates.disable_visitors` setting raises both generated visitor unlock levels to 9999 in the client content update and suppresses generated spawn and offline catch-up in replay. Tutorial visitors remain available. See [content updates](content-update.md).
+
 Implemented in [visitors.rs](../../src/replay/visitors.rs):
 
 - Tutorial visitors are registered when command 35 starts a tutorial row, using the tutorial table and the unmultiplied `OrderPrice`.

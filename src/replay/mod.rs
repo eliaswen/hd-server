@@ -367,6 +367,7 @@ pub struct Replay {
     greg_visit: Option<greg_shop::Visit>,
     mystery: mystery::Mystery,
     visitors: visitors::Visitors,
+    disable_generated_visitors: bool,
     extra: Value,
     warnings: Vec<String>,
     order_board_unlocked: bool,
@@ -383,6 +384,9 @@ pub struct Replay {
 }
 impl Replay {
     pub fn new(home: &HomeData) -> Result<Self> {
+        Self::with_visitor_policy(home, false)
+    }
+    pub(crate) fn with_visitor_policy(home: &HomeData, disable_generated_visitors: bool) -> Result<Self> {
         let values = home
             .c
             .get("Objects")
@@ -391,7 +395,8 @@ impl Replay {
         let mut replay = Self {
             greg_visit: None,
             mystery: mystery::Mystery::load(home),
-            visitors: visitors::Visitors::load(home),
+            visitors: visitors::Visitors::load_with_policy(home, disable_generated_visitors),
+            disable_generated_visitors,
             extra: home.replay_state.clone(),
             warnings: Vec::new(),
             order_board_unlocked: home.order_board_unlocked,

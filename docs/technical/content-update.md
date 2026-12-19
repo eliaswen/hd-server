@@ -75,15 +75,54 @@ Kind 7 must be the **Login reply**. The class is the client's
 
 ## Server side
 
-The server must:
+Configure the managed update system in `config.toml`:
 
-- advertise a base URL in `assetUrlList` (`--asset-url`) and serve files at
-  `<base>/<master>/<path>` with the exact bytes the manifest hashes. hd-server
-  does not serve these files itself; any static HTTP server works.
-- answer Login with the kind 7 notice only while the client's ClientHello hash
-  differs from the wanted master hash. Answering every login with kind 7 makes
-  the client loop: after the update the master hashes are equal, nothing is
-  downloaded, and the login is refused again.
+```toml
+[updates]
+assets_dir = "client-assets"
+disable_visitors = true
+
+[updates.files]
+"localization/texts.csv" = "custom/texts.csv"
+```
+
+Extract the original build 1598 APK assets into `client-assets`, including
+`fingerprint.json` and the original files that may need to be restored.
+Paths are relative to the server's working directory. Every key in
+`updates.files` is a path in that original fingerprint; the value is a
+local replacement file. The server reads the replacements at startup,
+recomputes their SHA-1 hashes and the master hash, and sends the complete
+manifest only to clients whose ClientHello reports a different master.
+Custom file mappings change client assets. Server replay still uses its
+separately generated runtime data tables, with explicit server-side
+behavior for the visitor toggle described below.
+
+The existing HTTP listener advertises `http://<game_host>:<http_listen port>/content/`
+in `assetUrlList` and serves `/content/<master>/<file>`. This replaces the
+configured asset URL while updates are enabled. Make sure that address is
+reachable from the device. Relative paths in requests must be present in
+the manifest. Original files are checked against the manifest before being
+served, so missing original assets can prevent a client from restoring them.
+
+The visitor option modifies `data/people_spawners.csv`, setting both
+`UnlockLevel` and `ForcedUnlockLevel` to 9999 (above the maximum game level).
+It applies to a custom replacement of that CSV if one is configured.
+Generated visitors are suppressed in server replay as well, including
+offline catch-up; scripted tutorial visitors remain available.
+The client-side CSV change was live-tested on December 19, 2026.
+
+Restart the server after changing the settings or replacement files. The
+explicit research option `--after-login` takes precedence over managed
+update negotiation. To undo
+an override, remove its mapping (or set `disable_visitors = false`) and keep
+the `[updates]` section configured. Clients with the previous master will
+download the original file from the asset directory. Removing the whole
+section disables managed updates, so clients retain their installed files
+until they receive another manifest. Newly introduced file paths are not
+supported because the client does not delete files absent from a manifest.
+
+The same options are available to callers of the Rust library through
+`Options::updates` and `ContentUpdateOptions`.
 
 Kind 7 body: BE32 `7`, string manifest JSON, null string (BE32 `-1`), BE32 `0`,
 bool `false`, null string, VInt `0`, VInt `0`. The string reader allows up to
@@ -105,13 +144,14 @@ hd-server --config config.toml --asset-url http://<host>:8090/ \
 python3 tools/test_status_notices.py 9 -- --asset-url http://<host>:8090/
 ```
 
-To undo it on a device, the update directory and the saved `fingerprint.json`
-must be removed (or the app data cleared, which also loses the account ID).
+To undo this manual experiment, use the managed update system with the original
+asset directory and no overrides, or remove the update directory and saved
+`fingerprint.json` on the device.
 
 ## Open questions
 
 - Whether changed `data/*.csv` logic tables load the same way as localization.
-  Only `texts.csv` has been tested.
+  Localization and the visitor spawner table have been tested.
 - Whether files removed from the manifest are cleaned up
   (`ResourceManager::removeUpdatedFiles`, `0x12c3d0`).
 - Behaviour after an APK update with an older built-in manifest.

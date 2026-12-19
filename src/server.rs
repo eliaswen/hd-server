@@ -79,7 +79,7 @@ pub struct Options {
     /// Game server hostname/IP (without a port). The client filters local IPv4 ranges.
     #[arg(long)]
     pub game_host: Option<String>,
-    /// Asset base URL; serving game assets is not implemented yet.
+    /// Asset base URL for clients when managed content updates are disabled.
     #[arg(long)]
     pub asset_url: Option<String>,
     /// Override bootstrap JSON; re-read on each request. Explicit --asset-url replaces assetUrlList.
@@ -179,6 +179,9 @@ pub struct Options {
     /// the `assetUrlList` of an `env_settings` override.
     #[arg(skip)]
     pub explicit_asset_url: bool,
+    /// Managed content updates (TOML or library configuration).
+    #[arg(skip)]
+    pub updates: Option<crate::ContentUpdateOptions>,
 }
 
 impl Options {
@@ -212,6 +215,7 @@ impl Options {
         if !explicit("asset_url") {
             self.asset_url = file.asset_url;
         }
+        self.updates = file.updates;
         merge!(key_file, file.key_file);
         merge!(dump_dir, file.dump_dir);
         if !explicit("no_dump")
@@ -689,10 +693,21 @@ impl Server {
         parse_resources(&args.resources_dir)?;
         let progress = args.progress()?;
         let game_host = args.game_host.clone().context("game_host is required")?;
-        let asset_url = args.asset_url.clone().context("asset_url is required")?;
+        let updates = args.updates.as_ref()
+            .map(crate::content_update::ContentUpdate::load)
+            .transpose()?
+            .map(Arc::new);
+        let http_listener = TcpListener::bind(&args.http_listen)
+            .await
+            .with_context(|| format!("binding the HTTP listener to {}", args.http_listen))?;
+        let asset_url = if updates.is_some() {
+            format!("http://{}:{}/content/", game_host, http_listener.local_addr()?.port())
+        } else {
+            args.asset_url.clone().context("asset_url is required")?
+        };
         let (replies, repeat_triggers) = configured_replies(&args)?;
         let initial_home = initial_home(&args, progress)?;
-        // Validate the starter and every existing account before opening listeners.
+        // Validate the starter and every existing account before serving clients.
         // Overrides are applied to message copies, never to the store's initializer.
         progress.apply(initial_home.message())?;
         let store = Arc::new(
@@ -732,6 +747,7 @@ impl Server {
             replay_commands: args.replay_commands,
             dev_friends: args.dev_friends,
             progress,
+            updates: updates.clone(),
             after_login: if args.after_login.is_empty() {
                 None
             } else {
@@ -789,12 +805,10 @@ impl Server {
         let bootstrap = Arc::new(net::http::Bootstrap {
             game_host,
             asset_url,
-            explicit_asset_url: args.explicit_asset_url,
+            explicit_asset_url: args.explicit_asset_url || updates.is_some(),
+            updates,
             override_path: args.env_settings.clone(),
         });
-        let http_listener = TcpListener::bind(&args.http_listen)
-            .await
-            .with_context(|| format!("binding the HTTP listener to {}", args.http_listen))?;
         let game = TcpListener::bind(&args.game_listen)
             .await
             .with_context(|| format!("binding the game listener to {}", args.game_listen))?;

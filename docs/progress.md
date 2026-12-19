@@ -8,7 +8,7 @@ Circular indicators show each item's estimated implementation percentage, colore
 
 ## Overview
 
-[![Overall progress: 26% (features 38%, turn commands 18%, messages 10%)](progress/overall.svg)](progress.md)
+[![Overall progress: 27% (features 39%, turn commands 18%, messages 10%)](progress/overall.svg)](progress.md)
 
 | Area | Progress | | ✅ | 🟡 | ❌ |
 | --- | --- | ---: | :---: | :---: | :---: |
@@ -26,8 +26,8 @@ Circular indicators show each item's estimated implementation percentage, colore
 | [Valley and map gameplay](progress.md#valley-and-map-gameplay) | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **0%** | 0 | 0 | 4 |
 | [Server API and administration](progress.md#server-api-and-administration) | 🟩🟩🟨🟨⬜⬜⬜⬜⬜⬜ | **36%** | 2 | 5 | 2 |
 | [Persistence and reliability](progress.md#persistence-and-reliability) | 🟩🟩🟨🟨🟨⬜⬜⬜⬜⬜ | **45%** | 2 | 8 | 1 |
-| [Deployment and operations](progress.md#deployment-and-operations) | 🟩🟩🟩🟨🟨⬜⬜⬜⬜⬜ | **45%** | 4 | 8 | 4 |
-| **[All features](progress.md)** | 🟩🟩🟨🟨⬜⬜⬜⬜⬜⬜ | **38%** | 22 | 62 | 42 |
+| [Deployment and operations](progress.md#deployment-and-operations) | 🟩🟩🟩🟨🟨⬜⬜⬜⬜⬜ | **50%** | 4 | 9 | 3 |
+| **[All features](progress.md)** | 🟩🟩🟨🟨⬜⬜⬜⬜⬜⬜ | **39%** | 22 | 63 | 41 |
 | **[Turn commands](progress/commands.md)** (292 types) | 🟩🟨⬜⬜⬜⬜⬜⬜⬜⬜ | **18%** | 28 | 51 | 213 |
 | **[Messages](progress/messages.md)** (229 types) | 🟩⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **10%** | 17 | 19 | 193 |
 
@@ -134,7 +134,7 @@ Research: the effect of **53** command types is known with high certainty and **
 | Truck order generation and replacement | ![100%](progress/percent/100.svg) | Ordinary orders, trash waits and diamond replacement work; generation matches the client. New-order flags are generated and cleared by command 26, which is live-tested (user confirmation, 2026-12-19). |
 | Truck delivery and payout | ![85%](progress/percent/85.svg) | Ordinary delivery and single collection persist; special payouts and modifiers remain incomplete. |
 | Truck travel and offline return | ![75%](progress/percent/75.svg) | Standard-farm travel and catch-up are implemented; live verification and other layout path lengths remain open. |
-| Farm visitor offers | ![35%](progress/percent/35.svg) | Tutorial offers are supported; generated goods and payouts can differ from the displayed offer. |
+| Farm visitor offers | ![35%](progress/percent/35.svg) | Tutorial offers are supported; generated goods and payouts can differ from the displayed offer. Managed content updates can disable generated visitors on both client and server. |
 | Roadside listings and sales | ![85%](progress/percent/85.svg) | Own stands, normal/helper stock, validation, daily counters, binary avatar snapshots, Greg request sales and offline catch-up are implemented and covered by local replay and encrypted-session tests. Client rendering and unknown sellability/advertisement gates remain unverified. |
 | Roadside shop expansion and advertising | ![75%](progress/percent/75.svg) | Starter count, friend-gate cap, diamond price progression, listing advertisement tokens, free cooldown and advert expiry are modeled. Running free-ad timer format, modifier and standalone advertising/discard behavior still need live confirmation. |
 | Buying from Greg's shop | ![80%](progress/percent/80.svg) | Deterministic stock and DumbValue prices drive transactional command-47 purchases with cash, item and mask persistence. UTC Unix-day refresh on visits is a local policy, not verified official timing. Repeat visits and return-home isolation tested through encrypted sessions; live-client stock and full storage-capacity parity remain unverified. |
@@ -230,13 +230,13 @@ Research: the effect of **53** command types is known with high certainty and **
 | Health and operational metrics | ![25%](progress/percent/25.svg) | Library exposes connection/activity status; dedicated health/readiness endpoints and metrics export are absent. |
 | Supported Linux and Android deployment | ![100%](progress/percent/100.svg) | CLI/library support and release build definitions exist; this is not a new verification of all release artifacts. |
 | Windows support | ![0%](progress/percent/0.svg) | Unix-specific storage and key handling prevent a supported Windows build. |
-| Game asset hosting | ![0%](progress/percent/0.svg) | Bootstrap advertises an asset URL; the server does not serve game assets. |
+| Game asset hosting | ![70%](progress/percent/70.svg) | Optional managed client manifest generation and HTTP hosting support custom overrides and restoration of original assets. Automated client update integration is pending a real-device test. |
 | macOS deployment | ![70%](progress/percent/70.svg) | An Apple Silicon release build is defined; full client connectivity, installation and upgrade validation on macOS is not established here. |
 | Service installation and upgrade lifecycle | ![70%](progress/percent/70.svg) | Systemd, deb and rpm packaging preserve configuration and define startup/upgrade behavior; complete upgrade/rollback and failure-recovery verification remains open. |
 | Network input limits and resource protection | ![35%](progress/percent/35.svg) | Frame/body/header limits, HTTP timeouts and game idle timeouts exist; connection limits, request rate limiting and aggregate memory/CPU backpressure are absent. |
 | Secret handling and account data protection | ![40%](progress/percent/40.svg) | Key/account file permissions are restricted; comprehensive credential redaction, capture retention and protected administrative transport remain incomplete. |
 | Log/capture retention and disk exhaustion | ![0%](progress/percent/0.svg) | Captures and turn logs grow without a supported rotation/retention policy; low-disk handling and bounded storage are incomplete. |
-| Runtime resource compatibility and updates | ![45%](progress/percent/45.svg) | External resource files are checked and loaded at startup; build/schema compatibility, atomic resource updates and recovery from incompatible data need a complete supported workflow. |
+| Runtime resource compatibility and updates | ![45%](progress/percent/45.svg) | External runtime tables are checked at startup; managed client manifests, custom asset overrides, HTTP delivery and generated visitor disabling are implemented. Runtime table compatibility, atomic runtime resource updates and recovery need a complete workflow. |
 | Automated integration and compatibility coverage | ![25%](progress/percent/25.svg) | Unit tests, resource-backed tests and library lifecycle integration tests exist; systematic protocol/gameplay/save-upgrade coverage for all target platforms is incomplete. |
 | Real-client end-to-end regression coverage | ![15%](progress/percent/15.svg) | Early-farm gameplay has documented live checks; complete reconnect/offline coverage across farming, fishing, town, social, events and Valley is absent. |
 | Load, soak and failure-injection validation | ![0%](progress/percent/0.svg) | No established capacity/latency target, sustained multi-account soak result or systematic disk/network/process failure campaign. |

@@ -19,7 +19,8 @@ paths are resolved from the working directory.
 | `http_listen` | `--http-listen` | `127.0.0.1:8080` | HTTP bootstrap listener |
 | `game_listen` | `--game-listen` | `127.0.0.1:9339` | Encrypted game listener |
 | `game_host` | `--game-host` | | Address advertised as `serverHost` |
-| `asset_url` | `--asset-url` | | Advertised in `assetUrlList` (not served) |
+| `asset_url` | `--asset-url` | | External asset URL when managed updates are disabled |
+| `updates` | | disabled | Optional managed client content updates (see below) |
 | `after_ready_delay_ms` | `--after-ready-delay-ms` | `7000` | Delay between PostLoginReady and the farm. Shorter delays are untested |
 | `idle_secs` | `--idle-secs` | `900` | Close a game connection after this long without client bytes |
 | `dev_friends` | `--dev-friends` | `false` | Development entries in the friends bar |
@@ -27,6 +28,28 @@ paths are resolved from the working directory.
 | `admin_enabled` | `--admin` / `--no-admin` | `false` | Admin API |
 | `admin_listen` | `--admin-listen` | `127.0.0.1:8081` | Admin listener |
 | `dump_enabled` | `--no-dump` | `true` | Record every game connection (see [Captures](#captures)) |
+
+### Client content updates
+
+The optional `[updates]` section enables manifest-based client file delivery:
+
+```toml
+[updates]
+assets_dir = "client-assets"
+disable_visitors = true
+
+[updates.files]
+"localization/texts.csv" = "custom/texts.csv"
+```
+
+Supply the original APK asset directory, including its `fingerprint.json`.
+Any file in the manifest can be replaced using its relative path as the
+key. The visitor toggle disables generated farm visitors on the client
+and in server replay. Clients download changes during login and reconnect
+automatically. Restart the server to apply configuration changes. Keep
+the section configured when restoring original files. See
+[Content updates](technical/content-update.md) for network requirements
+and rollback details.
 
 ### New-account options
 
@@ -116,10 +139,10 @@ the supplied raw notice body for that run.
 }
 ```
 
-- Other paths return 404, other methods 405, malformed requests 400.
+- With managed updates enabled, `/content/<master>/<file>` serves manifest assets and the bootstrap advertises that base URL. Other paths return 404, other methods 405, malformed requests 400.
 - Proxy-form requests (`GET http://host/env_settings`) are accepted.
 - `--env-settings FILE` serves a JSON file instead, re-read on every request.
-  `--asset-url` still overrides its `assetUrlList`.
+  Managed updates or an explicit `--asset-url` override its `assetUrlList`.
 - `"environment": "maintenance"` shows the client's maintenance dialog.
 - `"status": "update"` is refused with a 500, because it keeps the client from
   entering the game.

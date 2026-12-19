@@ -142,7 +142,7 @@ Percentages estimate server support; ➖ means not needed (excluded). A builder 
 | 20062 | OptionalIdsReply | S→C | ![25%](percent/25.svg) | Builder only; never sent automatically |
 | 20069 | — | S→C | ![0%](percent/0.svg) | |
 | 20100 | ServerHello | S→C | ![100%](percent/100.svg) | |
-| 20103 | StatusNotice | S→C | ![60%](percent/60.svg) | Builder only; never sent automatically |
+| 20103 | StatusNotice | S→C | ![60%](percent/60.svg) | Builder and automatic kind 7 content update during login; other kinds are experimental |
 | 20108 | — | S→C | ![0%](percent/0.svg) | |
 | 20162 | — | S→C | ![0%](percent/0.svg) | |
 | 20214 | AvatarDataMessage | S→C | ![0%](percent/0.svg) | |

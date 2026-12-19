@@ -313,7 +313,7 @@ note = "Standard-farm travel and catch-up are implemented; live verification and
 [[section.feature]]
 name = "Farm visitor offers"
 progress = 35
-note = "Tutorial offers are supported; generated goods and payouts can differ from the displayed offer."
+note = "Tutorial offers are supported; generated goods and payouts can differ from the displayed offer. Managed content updates can disable generated visitors on both client and server."
 
 [[section.feature]]
 name = "Roadside listings and sales"
@@ -638,8 +638,8 @@ note = "Unix-specific storage and key handling prevent a supported Windows build
 
 [[section.feature]]
 name = "Game asset hosting"
-progress = 0
-note = "Bootstrap advertises an asset URL; the server does not serve game assets."
+progress = 70
+note = "Optional managed client manifest generation and HTTP hosting support custom overrides and restoration of original assets. Automated client update integration is pending a real-device test."
 
 [[section.feature]]
 name = "macOS deployment"
@@ -669,7 +669,7 @@ note = "Captures and turn logs grow without a supported rotation/retention polic
 [[section.feature]]
 name = "Runtime resource compatibility and updates"
 progress = 45
-note = "External resource files are checked and loaded at startup; build/schema compatibility, atomic resource updates and recovery from incompatible data need a complete supported workflow."
+note = "External runtime tables are checked at startup; managed client manifests, custom asset overrides, HTTP delivery and generated visitor disabling are implemented. Runtime table compatibility, atomic runtime resource updates and recovery need a complete workflow."
 
 [[section.feature]]
 name = "Automated integration and compatibility coverage"

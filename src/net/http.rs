@@ -27,6 +27,7 @@ pub struct Bootstrap {
     pub explicit_asset_url: bool,
     /// JSON override, re-read on every request; explicit_asset_url replaces its asset list.
     pub override_path: Option<PathBuf>,
+    pub updates: Option<std::sync::Arc<crate::content_update::ContentUpdate>>,
 }
 
 impl Bootstrap {
@@ -103,12 +104,31 @@ pub async fn serve(mut stream: TcpStream, bootstrap: &Bootstrap) -> Result<()> {
     let target = parts.next().unwrap_or_default();
     let version = parts.next().unwrap_or_default();
     tracing::info!(%method, %target, "HTTP request");
+    let mut content_type = "application/json";
     let (status, body) = if !matches!(version, "HTTP/1.0" | "HTTP/1.1") || parts.next().is_some() {
         ("400 Bad Request", b"{}".to_vec())
     } else if method != "GET" {
         ("405 Method Not Allowed", b"{}".to_vec())
     } else if request_path(target) != "/env_settings" {
-        ("404 Not Found", b"{}".to_vec())
+        let file = match &bootstrap.updates {
+            Some(updates) => {
+                let updates = updates.clone();
+                let path = request_path(target).to_owned();
+                tokio::task::spawn_blocking(move || updates.file(&path)).await?
+            }
+            None => Ok(None),
+        };
+        match file {
+            Ok(Some(bytes)) => {
+                content_type = "application/octet-stream";
+                ("200 OK", bytes)
+            }
+            Ok(None) => ("404 Not Found", b"{}".to_vec()),
+            Err(error) => {
+                tracing::warn!(%error, "content asset unavailable");
+                ("404 Not Found", b"{}".to_vec())
+            }
+        }
     } else if let Some(path) = &bootstrap.override_path {
         match tokio::fs::read(path).await.map(|b| {
             let parsed = serde_json::from_slice::<serde_json::Value>(&b);
@@ -143,7 +163,7 @@ pub async fn serve(mut stream: TcpStream, bootstrap: &Bootstrap) -> Result<()> {
             "HTTP response selected; env_settings advertises the game address and asset URLs before TCP login");
     }
     let response = format!(
-        "HTTP/1.1 {status}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\nCache-Control: no-store\r\n\r\n",
+        "HTTP/1.1 {status}\r\nContent-Type: {content_type}\r\nContent-Length: {}\r\nConnection: close\r\nCache-Control: no-store\r\n\r\n",
         body.len()
     );
     timeout(Duration::from_secs(10), async {
@@ -172,6 +192,7 @@ mod tests {
             asset_url: "http://192.168.240.1:8080/assets/".into(),
             explicit_asset_url: false,
             override_path: None,
+            updates: None,
         }
     }
 
@@ -268,6 +289,21 @@ mod tests {
         );
         assert_eq!(request_path("http://example.com"), "/");
         assert_eq!(request_path("example.com:443"), "example.com:443");
+    }
+
+    #[tokio::test]
+    async fn serves_managed_content_bytes() {
+        let options = crate::content_update::tests::fixture("http");
+        let update = crate::content_update::ContentUpdate::load(&options).unwrap();
+        let path = format!("GET /content/{}/data/other.csv HTTP/1.1\r\n\r\n", update.master);
+        let bootstrap = Bootstrap {
+            updates: Some(std::sync::Arc::new(update)),
+            ..bootstrap()
+        };
+        let response = request_with(&[path.as_bytes()], bootstrap).await;
+        assert!(response.starts_with(b"HTTP/1.1 200 OK"));
+        assert!(response.ends_with(b"\r\n\r\nreplacement"));
+        std::fs::remove_dir_all(options.assets_dir).unwrap();
     }
 
     #[tokio::test]

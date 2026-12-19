@@ -28,7 +28,7 @@ game_listen = "127.0.0.1:9339"
 game_host = "198.18.0.1"
 
 # Asset base URL advertised to the client. Keep the trailing slash.
-# hd-server does not serve assets.
+# Used when managed client content updates are disabled (see [updates] below).
 asset_url = "http://game-assets.haydaygame.com/"
 
 # Delay in milliseconds between PostLoginReady (10366) and the home (26017).
@@ -57,3 +57,17 @@ storage_backend = "file"
 # diamonds, skip the tutorial, or finish every running timer. For local
 # testing only. Off by default.
 dev_friends = false
+
+# Optional managed client content updates. Extract the original game APK's
+# assets (including fingerprint.json) into a directory accessible to hd-server.
+# The built-in HTTP listener serves updates under /content/; devices must reach
+# game_host at http_listen's port. Restart after changing this configuration.
+# Keep the section enabled with an empty files table and disable_visitors=false
+# to restore original assets on clients that previously received overrides.
+# [updates]
+# assets_dir = "client-assets"
+# disable_visitors = true
+#
+# [updates.files]
+# "localization/texts.csv" = "custom/texts.csv"
+# "data/game_config.csv" = "custom/game_config.csv"

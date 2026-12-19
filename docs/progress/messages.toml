@@ -131,7 +131,7 @@
 20062 = { name = "OptionalIdsReply", progress = 25, note = "Builder only; never sent automatically" }
 20069 = { name = "—", progress = 0 }
 20100 = { name = "ServerHello", progress = 100 }
-20103 = { name = "StatusNotice", progress = 60, note = "Builder only; never sent automatically" }
+20103 = { name = "StatusNotice", progress = 60, note = "Builder and automatic kind 7 content update during login; other kinds are experimental" }
 20108 = { name = "—", progress = 0 }
 20162 = { name = "—", progress = 0 }
 20214 = { name = "AvatarDataMessage", progress = 0 }

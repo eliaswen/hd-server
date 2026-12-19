@@ -25,6 +25,7 @@
 //! installs one, and an app can install its own to show the log.
 
 mod config;
+mod content_update;
 mod data;
 mod game;
 mod net;
@@ -33,6 +34,7 @@ mod replay;
 mod server;
 mod storage;
 
+pub use content_update::ContentUpdateOptions;
 pub use net::connection::ServerStatus;
 pub use protocol::messages::LoginOkTail;
 pub use server::{Options, Server, TutorialMode, console_filter, public_key};

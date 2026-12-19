@@ -210,6 +210,7 @@ pub struct Config {
     /// Use the account's current stored home instead of an explicit experiment list.
     pub account_home: bool,
     pub replay_commands: bool,
+    pub updates: Option<std::sync::Arc<crate::content_update::ContentUpdate>>,
     pub dev_friends: bool,
     /// Nonpersistent overrides, reapplied whenever a stored home is sent.
     pub progress: crate::game::progression::Overrides,
@@ -241,6 +242,10 @@ pub struct Config {
 }
 
 impl Config {
+    fn generated_visitors_disabled(&self) -> bool {
+        self.updates.as_ref().is_some_and(|update| update.disable_visitors)
+    }
+
     /// Live-verified minimal farm data, sent after 10366 (verified with a 7 s delay).
     pub fn default_after_ready() -> Vec<Outgoing> {
         vec![Outgoing::new(&OwnHomeData::default())]
@@ -340,7 +345,9 @@ enum State {
     AwaitHello,
     AwaitLogin {
         challenge: [u8; 24],
+        fingerprint: String,
     },
+    UpdateSent,
     Established {
         rx: Cipher,
         tx: Cipher,
@@ -423,7 +430,7 @@ impl<'a> Session<'a> {
                     && message.avatar_stats == home.avatar_stats
                     && message.blobs == home.blobs()
                 {
-                    Some(crate::replay::Replay::new(&home)?)
+                    Some(crate::replay::Replay::with_visitor_policy(&home, self.config.generated_visitors_disabled())?)
                 } else {
                     None
                 };
@@ -482,17 +489,20 @@ impl<'a> Session<'a> {
                 tracing::info!(fingerprint = %hello.fingerprint, "ClientHello accepted");
                 let challenge = crypto::random::<24>()?;
                 push_clear(&mut step, &ServerHello { challenge });
-                self.state = State::AwaitLogin { challenge };
+                self.state = State::AwaitLogin { challenge, fingerprint: hello.fingerprint };
             }
-            State::AwaitLogin { challenge } => {
+            State::AwaitLogin { challenge, fingerprint } => {
                 ensure!(
                     frame.msg_type == ids::LOGIN,
                     "expected Login, got {}",
                     catalogue::label(frame.msg_type)
                 );
                 let challenge = *challenge;
-                self.login(frame, challenge, &mut step)?;
+                let needs_update = self.config.after_login.is_none()
+                    && self.config.updates.as_ref().is_some_and(|update| update.master != *fingerprint);
+                self.login(frame, challenge, needs_update, &mut step)?;
             }
+            State::UpdateSent => bail!("expected reconnect after content update"),
             State::Established {
                 rx,
                 tx,
@@ -639,7 +649,7 @@ impl<'a> Session<'a> {
                             // home immediately using this connection's cipher.
                             let message = home.message();
                             self.replay = if home.command_replay || self.config.replay_commands {
-                                Some(crate::replay::Replay::new(&home)?)
+                                Some(crate::replay::Replay::with_visitor_policy(&home, self.config.generated_visitors_disabled())?)
                             } else {
                                 None
                             };
@@ -720,7 +730,7 @@ impl<'a> Session<'a> {
                                                         && message.avatar_stats == home.avatar_stats
                                                         && message.blobs == home.blobs()
                                                     {
-                                                        Some(crate::replay::Replay::new(&home)?)
+                                                        Some(crate::replay::Replay::with_visitor_policy(&home, self.config.generated_visitors_disabled())?)
                                                     } else {
                                                         None
                                                     };
@@ -886,7 +896,7 @@ impl<'a> Session<'a> {
         Ok(step)
     }
 
-    fn login(&mut self, frame: &Frame, challenge: [u8; 24], step: &mut Step) -> Result<()> {
+    fn login(&mut self, frame: &Frame, challenge: [u8; 24], needs_update: bool, step: &mut Step) -> Result<()> {
         if frame.payload.len() < 32 {
             bail!("Login missing public key");
         }
@@ -913,12 +923,14 @@ impl<'a> Session<'a> {
 
         // Decode the ID high/low + token prefix; preserve presented credentials
         // on this local server, including after an account-data wipe.
-        self.account = self
-            .config
-            .accounts
-            .as_ref()
-            .map(|store| store.login(&plain[48..]))
-            .transpose()?;
+        if !needs_update {
+            self.account = self
+                .config
+                .accounts
+                .as_ref()
+                .map(|store| store.login(&plain[48..]))
+                .transpose()?;
+        }
         let (account_id, pass_token) = self
             .account
             .as_ref()
@@ -933,7 +945,15 @@ impl<'a> Session<'a> {
         let server_nonce = crypto::random::<24>()?;
         let session_key = crypto::random::<32>()?;
         let default_response;
-        let (first, remaining) = if let Some(messages) = &self.config.after_login {
+        let (first, remaining) = if needs_update {
+            let update = self.config.updates.as_ref().expect("update requested");
+            tracing::info!(master = %update.master, "client content update required");
+            let mut notice = StatusNotice::new(7, "");
+            notice.text = Some(update.manifest.clone());
+            notice.message = None;
+            default_response = Outgoing::new(&notice);
+            (&default_response, &[][..])
+        } else if let Some(messages) = &self.config.after_login {
             messages.split_first().expect("empty list handled above")
         } else {
             default_response = Outgoing::new(&LoginOk {
@@ -966,6 +986,10 @@ impl<'a> Session<'a> {
             payload: sealed,
         });
         tracing::info!(label = %catalogue::label(first.msg_type), corrupt = first.corrupt, "sent encrypted Login response");
+        if needs_update {
+            self.state = State::UpdateSent;
+            return Ok(());
+        }
         let mut tx = Cipher::new(
             session_key,
             server_nonce,
@@ -1225,6 +1249,7 @@ pub(crate) mod tests {
             accounts: None,
             account_home: false,
             replay_commands: false,
+            updates: None,
             dev_friends: false,
             progress: crate::game::progression::Overrides::default(),
             after_login: None,
@@ -1238,6 +1263,41 @@ pub(crate) mod tests {
             idle: std::time::Duration::from_secs(300),
             scenario: "test".into(),
         }
+    }
+
+    #[test]
+    fn update_notice_is_encrypted_and_only_sent_on_fingerprint_mismatch() {
+        let options = crate::content_update::tests::fixture("login");
+        let update = crate::content_update::ContentUpdate::load(&options).unwrap();
+        let master = update.master.clone();
+        let manifest = update.manifest.clone();
+        let mut cfg = config();
+        cfg.updates = Some(std::sync::Arc::new(update));
+        let client = TestClient::new(&cfg.secret);
+        for fingerprint in ["old", master.as_str()] {
+            let mut session = Session::new(&cfg);
+            let mut frame = TestClient::hello();
+            let mut hello = ClientHello::from_bytes(&frame.payload).unwrap();
+            hello.fingerprint = fingerprint.to_owned();
+            frame.payload = hello.to_bytes();
+            let step = session.handle(&frame).unwrap();
+            let step = session.handle(&client.login(&step.replies[0])).unwrap();
+            assert_eq!(step.replies.len(), 1);
+            let reply = &step.replies[0];
+            if fingerprint == master {
+                assert_eq!(reply.msg_type, LoginOk::TYPE);
+                client.login_ok(reply);
+            } else {
+                assert_eq!(reply.msg_type, StatusNotice::TYPE);
+                let (body, _) = client.login_response(reply);
+                let notice = StatusNotice::from_bytes(&body).unwrap();
+                assert_eq!(notice.kind, 7);
+                assert_eq!(notice.text.as_deref(), Some(manifest.as_str()));
+                assert_eq!(notice.message, None);
+                assert!(matches!(session.state, State::UpdateSent));
+            }
+        }
+        std::fs::remove_dir_all(options.assets_dir).unwrap();
     }
 
     #[test]
