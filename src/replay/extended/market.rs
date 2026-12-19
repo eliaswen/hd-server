@@ -90,15 +90,6 @@ pub(crate) fn validate(home: &HomeData) -> Result<()> {
     Ok(())
 }
 
-fn feature_enabled(name: &str, home: &HomeData) -> Result<bool> {
-    let rows = tables().get("features").context("features table missing")?;
-    let row = rows.iter().find(|r| r.get("Name").is_some_and(|n| n == name)).context("feature missing")?;
-    Ok(row.get("Enabled").is_some_and(|v| v.eq_ignore_ascii_case("true"))
-        && balance(home, 1900002).max(1) >= number(row, "UnlockLevel")?
-        && balance(home, 1900105) >= number(row, "ReputationUnlockLevel")?
-        && balance(home, 1900004) >= number(row, "AchievementUnlockPoints")?)
-}
-
 fn item_value(item: u32) -> Result<u32> {
     let row = definition(item)?;
     ensure!(

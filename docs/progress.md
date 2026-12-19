@@ -8,7 +8,7 @@ Circular indicators show each item's estimated implementation percentage, colore
 
 ## Overview
 
-[![Overall progress: 26% (features 37%, turn commands 17%, messages 10%)](progress/overall.svg)](progress.md)
+[![Overall progress: 26% (features 38%, turn commands 18%, messages 10%)](progress/overall.svg)](progress.md)
 
 | Area | Progress | | ✅ | 🟡 | ❌ |
 | --- | --- | ---: | :---: | :---: | :---: |
@@ -17,7 +17,7 @@ Circular indicators show each item's estimated implementation percentage, colore
 | [Crops and animals](progress.md#crops-and-animals) | 🟩🟩🟩🟩🟩🟨⬜⬜⬜⬜ | **57%** | 4 | 4 | 1 |
 | [Production and storage](progress.md#production-and-storage) | 🟩🟩🟩🟨🟨🟨⬜⬜⬜⬜ | **59%** | 2 | 4 | 2 |
 | [Mining and gathering](progress.md#mining-and-gathering) | 🟨⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **10%** | 0 | 2 | 1 |
-| [Farm building and customization](progress.md#farm-building-and-customization) | 🟩🟩🟩🟩🟨🟨⬜⬜⬜⬜ | **62%** | 4 | 3 | 2 |
+| [Farm building and customization](progress.md#farm-building-and-customization) | 🟩🟩🟩🟩🟨🟨🟨⬜⬜⬜ | **73%** | 4 | 4 | 1 |
 | [Helpers and building customization](progress.md#helpers-and-building-customization) | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **0%** | 0 | 0 | 3 |
 | [Orders and trading](progress.md#orders-and-trading) | 🟩🟨🟨🟨🟨🟨⬜⬜⬜⬜ | **56%** | 1 | 8 | 1 |
 | [Fishing and town](progress.md#fishing-and-town) | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **0%** | 0 | 0 | 6 |
@@ -27,8 +27,8 @@ Circular indicators show each item's estimated implementation percentage, colore
 | [Server API and administration](progress.md#server-api-and-administration) | 🟩🟩🟨🟨⬜⬜⬜⬜⬜⬜ | **36%** | 2 | 5 | 2 |
 | [Persistence and reliability](progress.md#persistence-and-reliability) | 🟩🟩🟨🟨🟨⬜⬜⬜⬜⬜ | **45%** | 2 | 8 | 1 |
 | [Deployment and operations](progress.md#deployment-and-operations) | 🟩🟩🟩🟨🟨⬜⬜⬜⬜⬜ | **45%** | 4 | 8 | 4 |
-| **[All features](progress.md)** | 🟩🟩🟨🟨⬜⬜⬜⬜⬜⬜ | **37%** | 22 | 61 | 43 |
-| **[Turn commands](progress/commands.md)** (292 types) | 🟩🟨⬜⬜⬜⬜⬜⬜⬜⬜ | **17%** | 28 | 50 | 214 |
+| **[All features](progress.md)** | 🟩🟩🟨🟨⬜⬜⬜⬜⬜⬜ | **38%** | 22 | 62 | 42 |
+| **[Turn commands](progress/commands.md)** (292 types) | 🟩🟨⬜⬜⬜⬜⬜⬜⬜⬜ | **18%** | 28 | 51 | 213 |
 | **[Messages](progress/messages.md)** (233 types) | 🟩⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **10%** | 17 | 19 | 197 |
 
 ✅ 100% · 🟡 1–99% · ❌ 0% · ➖ not applicable (excluded). Every item has an editable percentage. Bars show credited completion: 🟩 completed items · 🟨 work on partial items · ⬜ remaining work.
@@ -38,7 +38,7 @@ Overall weighting: features 50, turn commands 30, messages 20. Each part uses th
 
 Statuses describe implementation, not a live-test pass rate or release certification. Percentages are approximate implementation estimates: small values can represent scaffolding, while high values indicate mostly implemented behavior with remaining gaps. Notes identify verification limits. Changing checklist scope can change the percentage without changing the server.
 
-Research: the effect of **52** command types is known with high certainty and **91** with medium certainty; **88** of 236 message types are named.
+Research: the effect of **53** command types is known with high certainty and **91** with medium certainty; **88** of 236 message types are named.
 
 ## Connection and accounts
 
@@ -113,7 +113,7 @@ Research: the effect of **52** command types is known with high certainty and **
 | Moving and flipping objects | ![100%](progress/percent/100.svg) | Position and mirror state persist for tested objects. |
 | Construction completion and acceleration | ![100%](progress/percent/100.svg) | Construction timers, claim and proportional diamond costs are implemented; latest pricing correction has local tests, not renewed live verification. |
 | Building painting | ![100%](progress/percent/100.svg) | Painting changes are replayed into the farm. |
-| Storing and restoring decorations | ![0%](progress/percent/0.svg) | Returning a purchased decoration to inventory fails to persist. |
+| Storing and restoring decorations | ![95%](progress/percent/95.svg) | All three decoration classes persist in avatar stock and restore via command 4 without payment or XP; client validator error 3 and live confirmation remain open. |
 | Obstacle clearing | ![80%](progress/percent/80.svg) | Works as expected for rocks, trees and swamps. |
 | Land expansion | ![40%](progress/percent/40.svg) | Expansion bits and table-driven ordinary/limited tool costs are replayed; full area restrictions, permit entitlement and reconnect behavior remain unverified. |
 | Farm layouts | ![0%](progress/percent/0.svg) | Saving, editing and activating alternate layouts are not implemented. |

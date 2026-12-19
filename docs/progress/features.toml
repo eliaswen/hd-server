@@ -251,8 +251,8 @@ note = "Painting changes are replayed into the farm."
 
 [[section.feature]]
 name = "Storing and restoring decorations"
-progress = 0
-note = "Returning a purchased decoration to inventory fails to persist."
+progress = 95
+note = "All three decoration classes persist in avatar stock and restore via command 4 without payment or XP; client validator error 3 and live confirmation remain open."
 
 [[section.feature]]
 name = "Obstacle clearing"

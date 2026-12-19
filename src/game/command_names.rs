@@ -94,7 +94,7 @@ pub fn name(kind: u32) -> &'static str {
         90 => "Unlock land expansion",
         91 => "Ask boat crate help",
         92 => "Ignore Facebook requirement",
-        93 => "Collect and remove object",
+        93 => "Store decoration",
         94 => "Offer manager action",
         95 => "Mark Facebook ad clicked",
         96 => "Instant-complete mastery",

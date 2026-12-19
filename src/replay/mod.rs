@@ -55,6 +55,18 @@ fn replay_config() -> &'static BTreeMap<String, u32> {
         serde_json::from_str(&crate::data::resource_data::load("replay-config.json")).unwrap()
     })
 }
+fn feature_enabled(name: &str, home: &HomeData) -> Result<bool> {
+    let rows = tables().get("features").context("features table missing")?;
+    let row = rows.iter().find(|r| r.get("Name").is_some_and(|n| n == name)).context("feature missing")?;
+    let balance = |id| home.avatar_stats.get(&id).copied().unwrap_or(0);
+    Ok(row.get("Enabled").is_some_and(|v| v.eq_ignore_ascii_case("true"))
+        && balance(1900002).max(1) >= number(row, "UnlockLevel")?
+        && balance(1900105) >= number(row, "ReputationUnlockLevel")?
+        && balance(1900004) >= number(row, "AchievementUnlockPoints")?)
+}
+fn storable_decoration(id: u32) -> bool {
+    matches!(id / 100000, 3 | 48 | 170)
+}
 fn duration(row: &Row) -> Result<u32> {
     number(row, "TimeMin")?
         .checked_mul(60)
@@ -134,10 +146,18 @@ impl Replay {
     }
 }
 fn definition(id: u32) -> Result<&'static Row> {
-    let table = type_tables()
-        .get(&(id / 100000))
-        .context("no replay definition for data type")?;
-    tables()[table]
+    let kind = id / 100000;
+    // Older exported type maps omit these decoration classes even though
+    // their tables are present.
+    let table = match kind {
+        48 => "deco_fences",
+        170 => "deco_ditches",
+        _ => type_tables()
+            .get(&kind)
+            .map(String::as_str)
+            .context("no replay definition for data type")?,
+    };
+    tables().get(table).context("replay definition table missing")?
         .iter()
         .filter(|r| r.get("Name").is_some_and(|s| !s.is_empty()))
         .nth((id % 100000) as usize)
@@ -667,6 +687,17 @@ impl Replay {
                         .context("expected command integer")
                 };
                 match command_type {
+                    93 => {
+                        ensure!(feature_enabled("DecoStorage", home)?, "DecoStorage feature disabled");
+                        let index = self.position(int(0)?)?;
+                        let id = self.objects[index].value["ID"]
+                            .as_u64()
+                            .and_then(|id| u32::try_from(id).ok())
+                            .context("invalid decoration data ID")?;
+                        ensure!(storable_decoration(id), "object cannot be stored as a decoration");
+                        add(&mut home.avatar_stats, id, 1)?;
+                        self.objects.remove(index);
+                    }
                     26 => self.mark_orders_seen(home, int(0)?)?,
                     27 => self.trash_order(home, int(0)?)?,
                     28 => self.complete_order(home, int(0)?)?,
@@ -784,11 +815,26 @@ impl Replay {
                         award_xp(&mut home.avatar_stats, xp)?;
                     }
                     4 | 5 => {
+                        if *command_type == 4 {
+                            let temporary = fields
+                                .get(5)
+                                .and_then(Value::as_bool)
+                                .context("temporary shop object flag missing or invalid")?;
+                            ensure!(
+                                !temporary,
+                                "TempShopObject feature disabled (client error 0xb)"
+                            );
+                        }
                         let id = u32::try_from(int(0)?)?;
                         let row = definition(id)?;
                         let level = home.avatar_stats.get(&1900002).copied().unwrap_or(1);
+                        let decoration = storable_decoration(id);
+                        let from_storage = *command_type == 4
+                            && decoration
+                            && home.avatar_stats.get(&id).copied().unwrap_or(0) > 0
+                            && feature_enabled("DecoStorage", home)?;
                         ensure!(
-                            number(row, "UnlockLevel")? <= level,
+                            from_storage || number(row, "UnlockLevel")? <= level,
                             "purchase locked at current level"
                         );
                         let count = self
@@ -798,13 +844,13 @@ impl Replay {
                             .count() as u32;
                         let mut obj = json!({"ID":id});
                         if *command_type == 4 {
-                            ensure!(int(1)? == -1, "alternate placement mode unsupported");
+                            ensure!(int(1)? == -1, "replacement placement unsupported");
                             ensure!(
                                 int(2)? % 512 == 0 && int(3)? % 512 == 0,
                                 "object position is not tile-aligned"
                             );
                             ensure!(
-                                [3, 4, 6, 11, 62, 79].contains(&(id / 100000)),
+                                decoration || [4, 6, 11, 62, 79].contains(&(id / 100000)),
                                 "object purchase category unsupported"
                             );
                             if id / 100000 == 62 {
@@ -854,10 +900,6 @@ impl Replay {
                             if mirrored {
                                 obj["Mirrored"] = json!(true);
                             }
-                            ensure!(
-                                fields.get(5) == Some(&json!(false)),
-                                "alternate purchase flag unsupported"
-                            );
                             // Duration from the building CSV is an  hypothesis.
                             let seconds = if id / 100000 == 62 { 0 } else { duration(row)? };
                             if seconds > 0 {
@@ -914,17 +956,21 @@ impl Replay {
                             obj["AnimalHabitatIndex"] = json!(habitat_index);
                             obj["Fed"] = json!(false);
                         }
-                        if let Some(voucher) = row.get("Vouchers").filter(|name| !name.is_empty()) {
-                            let (id, _) = crate::game::starter::resolve(voucher)?;
-                            remove(&mut home.avatar_stats, id, number(row, "VoucherCount")?)?;
-                        }
-                        let price = purchase_price(row, count)?;
-                        spend(&mut home.avatar_stats, price)?;
-                        if id / 100000 == 3 {
-                            extended::bump(home, "MoneySpentOnDecorations", price)?;
-                        }
-                        if id / 100000 != 4 && row.contains_key("DiamondPrice") {
-                            spend_diamonds(&mut home.avatar_stats, number(row, "DiamondPrice")?)?;
+                        if from_storage {
+                            remove(&mut home.avatar_stats, id, 1)?;
+                        } else {
+                            if let Some(voucher) = row.get("Vouchers").filter(|name| !name.is_empty()) {
+                                let (id, _) = crate::game::starter::resolve(voucher)?;
+                                remove(&mut home.avatar_stats, id, number(row, "VoucherCount")?)?;
+                            }
+                            let price = purchase_price(row, count)?;
+                            spend(&mut home.avatar_stats, price)?;
+                            if decoration {
+                                extended::bump(home, "MoneySpentOnDecorations", price)?;
+                            }
+                            if id / 100000 != 4 && row.contains_key("DiamondPrice") {
+                                spend_diamonds(&mut home.avatar_stats, number(row, "DiamondPrice")?)?;
+                            }
                         }
                         let instance = self.create(obj)?;
                         if id / 100000 == 62 {
@@ -937,7 +983,7 @@ impl Replay {
                         }
                         // : only decorations grant BuyExp on purchase;
                         // processing buildings grant ExpToBuild at claim instead.
-                        if *command_type == 4 && id / 100000 == 3 && level < 700 {
+                        if *command_type == 4 && decoration && !from_storage && level < 700 {
                             award_xp(&mut home.avatar_stats, number(row, "BuyExp")?)?;
                         }
                     }
@@ -1582,7 +1628,7 @@ pub(crate) mod tests {
         w.raw(&[0x7f])
             .vint(512 * 26)
             .vint(512 * 25)
-            .raw(&[1]) // Mirrored=true, alternate purchase flag=false.
+            .raw(&[1]) // Mirrored=true, temporary shop object=false.
             .vint(1);
         let bytes = w.into_bytes();
         let t = EndClientTurn::parse(&bytes).unwrap();
@@ -1599,6 +1645,150 @@ pub(crate) mod tests {
         let before = home.clone();
         assert!(!apply(&mut state, &mut home, 607, &[vec![1, 999999, 400001, 2]]).is_empty());
         assert_eq!(home, before);
+    }
+    #[test]
+    fn decoration_storage_round_trip_uses_stock_for_all_three_classes() {
+        // Coin-priced, diamond-priced and voucher-priced decorations,
+        // along with a fence and a ditch.
+        for id in [300000, 300164, 300018, 4800000, 17000000] {
+            let mut home = crate::game::starter::new_home().unwrap();
+            home.avatar_stats.insert(1900002, 40);
+            home.avatar_stats.insert(1900003, 0);
+            home.avatar_stats.insert(1900000, 1000);
+            home.avatar_stats.insert(1900001, 1000);
+            let voucher = definition(id).unwrap().get("Vouchers").filter(|name| !name.is_empty());
+            if let Some(voucher) = voucher {
+                let (voucher_id, _) = crate::game::starter::resolve(voucher).unwrap();
+                home.avatar_stats.insert(voucher_id, 10);
+            }
+            home.c["Objects"] = json!([
+                {"ID":id,"X":10,"Y":25},
+                {"ID":400000,"X":12,"Y":25},
+                {"ID":id,"X":13,"Y":25}
+            ]);
+            let mut replay = Replay::new(&home).unwrap();
+            assert!(apply(&mut replay, &mut home, 0, &[]).is_empty());
+            let before = home.avatar_stats.clone();
+            let instance = id / 100000 * 100000;
+            assert!(apply(&mut replay, &mut home, 0, &[vec![93, instance, 0]]).is_empty());
+            assert_eq!(home.avatar_stats[&id], 1);
+            let mut expected = before.clone();
+            expected.insert(id, 1);
+            assert_eq!(home.avatar_stats, expected);
+            assert_eq!(home.c["Objects"], json!([
+                {"ID":400000,"X":12,"Y":25},
+                {"ID":id,"X":13,"Y":25}
+            ]));
+            assert_eq!(replay.objects[1].instance, instance + 1);
+
+            let saved: HomeData = serde_json::from_slice(&serde_json::to_vec(&home).unwrap()).unwrap();
+            let message = saved.message();
+            let decoded = OwnHomeData::from_bytes(&message.to_bytes()).unwrap();
+            assert_eq!(decoded.avatar_stats[&id], 1);
+            assert_eq!(decoded.helper_inventory, saved.helper_inventory);
+            let mut reloaded = Replay::new(&saved).unwrap();
+            assert_eq!(reloaded.objects[1].instance, instance);
+
+            let placement = |tick: u32, x: u32, flags: u8| {
+                let mut w = Writer::new();
+                w.vint(tick).vint(0).vint(1).vint(4).vint(id);
+                w.raw(&[0x7f]).vint(x * 512).vint(25 * 512).raw(&[flags]).vint(tick);
+                w.into_bytes()
+            };
+            let invalid = placement(0, 85, 1);
+            assert!(!replay.apply(&mut home, &EndClientTurn::parse(&invalid).unwrap(), &invalid).is_empty());
+            assert_eq!(home.avatar_stats, expected);
+            let bytes = placement(0, 26, 1);
+            let turn = EndClientTurn::parse(&bytes).unwrap();
+            assert!(replay.apply(&mut home, &turn, &bytes).is_empty());
+            expected.insert(id, 0);
+            assert_eq!(home.avatar_stats, expected);
+            assert_eq!(replay.objects.last().unwrap().instance, instance + 2);
+            assert_eq!(
+                home.c["Objects"].as_array().unwrap().last().unwrap(),
+                &json!({"ID":id,"X":26,"Y":25,"Mirrored":true})
+            );
+            let mut restored = saved;
+            assert!(reloaded.apply(&mut restored, &turn, &bytes).is_empty());
+            assert_eq!(restored.avatar_stats, expected);
+            assert_eq!(restored.c, home.c);
+
+            // With stock exhausted, the identical command is a paid purchase.
+            let bytes = placement(1, 27, 0);
+            let turn = EndClientTurn::parse(&bytes).unwrap();
+            assert!(replay.apply(&mut home, &turn, &bytes).is_empty());
+            let row = definition(id).unwrap();
+            assert_eq!(home.avatar_stats[&id], 0);
+            assert_eq!(home.avatar_stats[&1900000], before[&1900000] - purchase_price(row, 2).unwrap());
+            assert_eq!(home.avatar_stats[&1900001], before[&1900001] - number(row, "DiamondPrice").unwrap());
+            assert_eq!(home.avatar_stats[&1900003], before[&1900003] + number(row, "BuyExp").unwrap());
+            assert_eq!(
+                home.avatar_stats[&1900023],
+                before.get(&1900023).copied().unwrap_or(0) + purchase_price(row, 2).unwrap()
+            );
+            if let Some(voucher) = voucher {
+                let (voucher_id, _) = crate::game::starter::resolve(voucher).unwrap();
+                assert_eq!(
+                    home.avatar_stats[&voucher_id],
+                    before[&voucher_id] - number(row, "VoucherCount").unwrap()
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn decoration_storage_rejects_invalid_instances_without_creating_stock() {
+        let mut home = crate::game::starter::new_home().unwrap();
+        home.c["Objects"] = json!([
+            {"ID":300164,"X":10,"Y":25},
+            {"ID":400000,"X":12,"Y":25}
+        ]);
+        let mut replay = Replay::new(&home).unwrap();
+        assert!(apply(&mut replay, &mut home, 0, &[]).is_empty());
+        let before = home.clone();
+        let notes = apply(&mut replay, &mut home, 0, &[vec![93, 400000, 0], vec![93, 300001, 0]]);
+        assert_eq!(notes.len(), 2);
+        assert!(notes[0].contains("cannot be stored"));
+        assert!(notes[1].contains("not found"));
+        assert_eq!(home, before);
+        assert!(apply(&mut replay, &mut home, 0, &[vec![93, 300000, 0]]).is_empty());
+        let after = home.clone();
+        assert!(!apply(&mut replay, &mut home, 1, &[vec![93, 300000, 1]]).is_empty());
+        assert_eq!(home, after);
+    }
+
+    #[test]
+    fn temporary_shop_object_flag_rejects_placement_before_payment() {
+        let mut home = crate::game::starter::new_home().unwrap();
+        home.avatar_stats.insert(1900000, 1000);
+        home.avatar_stats.insert(1900002, 3);
+        let mut state = Replay::new(&home).unwrap();
+        let before = home.clone();
+        let placement = |flags| {
+            let mut w = Writer::new();
+            w.vint(0).vint(0).vint(1).vint(4).vint(400000);
+            w.raw(&[0x7f])
+                .vint(512 * 26)
+                .vint(512 * 25)
+                .raw(&[flags])
+                .vint(0);
+            w.into_bytes()
+        };
+        // Both combinations with the second packed boolean set are rejected.
+        for flags in [2, 3] {
+            let bytes = placement(flags);
+            let notes = state.apply(&mut home, &EndClientTurn::parse(&bytes).unwrap(), &bytes);
+            assert_eq!(notes.len(), 1);
+            assert!(notes[0].contains("TempShopObject feature disabled (client error 0xb)"));
+            assert_eq!(home, before);
+        }
+        let bytes = placement(0);
+        assert!(state.apply(&mut home, &EndClientTurn::parse(&bytes).unwrap(), &bytes).is_empty());
+        assert_eq!(home.avatar_stats[&1900000], 999);
+        assert_eq!(
+            home.c["Objects"].as_array().unwrap().last().unwrap(),
+            &json!({"ID":400000,"X":26,"Y":25})
+        );
     }
     #[test]
     fn errors_unknown_commands_and_old_ticks_never_suspend_replay() {

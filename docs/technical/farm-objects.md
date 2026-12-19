@@ -5,6 +5,60 @@ how the server must write them. Static analysis of the x86 `libg.so` unless
 marked live-tested. See also
 [end-client-turn-commands.md](end-client-turn-commands.md).
 
+## Decoration storage (commands 93 and 4)
+
+Stored decorations are quantities in the first avatar stat map delivered
+by OwnHomeData (26017), keyed by their **data ID**. For example, stat
+`300164 = 1` represents one stored Panda Statue. The stock is independent
+of the farm's `Objects` list and the helper inventories. There is no
+separate decoration-storage key in the farm JSON.
+
+The `DecoStorage` feature is enabled in the shipped feature table. It
+permits storing decorations (class 3), deco fences (48) and deco ditches
+(170).
+
+- **Command 93** receives the instance ID of a placed decoration. Replay
+  increments its data-ID stock by one and removes the addressed object,
+  preserving the order of the remaining objects and the live per-class
+  instance allocation counter. No currency or XP changes.
+- **Command 4** is used for both purchases and placement from storage.
+  If the item is storable, DecoStorage is enabled and its stock is
+  positive, replay consumes one stored item and places the object with
+  the supplied coordinates and orientation. It bypasses coin, diamond
+  and voucher charges, BuyExp and MoneySpentOnDecorations. When stock
+  is exhausted, ordinary purchase rules apply.
+- The second VInt in command 4 identifies an existing instance to replace
+  (`-1` for no replacement). Storage placement uses the same wire format
+  as a purchase. Support for replacing an existing instance remains open.
+- Reload reconstructs instance IDs in Objects order. The live counter
+  continues increasing after removal and subsequent placement.
+
+The client refuses some storage requests with error code 3. Its precise
+eligibility condition remains unresolved; replay checks the feature,
+the target's existence and its class. Local tests cover saving stock,
+encoding it into the first 26017 stat map, storage and placement after
+reload, and paid purchases after stock is exhausted. Live confirmation
+of the storage-screen count and free placement remains pending.
+
+## Temporary shop object placement (command 4)
+
+The second packed boolean in command 4 requests temporary shop object
+placement. The client registers the `TempShopObject` feature at 0x5ad6a0;
+the shipped feature table disables it. Validator 0x4533a6 returns error
+0xb when this boolean is true and the feature is disabled. Server replay
+rejects this flag before creating or charging for an object. A false flag
+follows the ordinary purchase and placement path.
+
+Static analysis of the feature-enabled path (0x406682–0x406694) shows
+that temporary placement would take effect only when the flag is true
+and the normal placement check fails. The client creates and marks the
+object (0x4067b1), notifies the UI and returns success (0x406925–0x40694c),
+bypassing the storage check, price, XP and spend tracking. The strings
+`addAvatarDataObject with temp shop object` and `All decos to shop`
+suggest the flag would allow decorations to be parked in the shop for
+free when they cannot fit on the farm. This purpose is inferred; the
+feature gate and execution branch are established by static analysis.
+
 ## Production building state
 
 Class-6 buildings store purchased queue capacity in their own `Rank` key.
