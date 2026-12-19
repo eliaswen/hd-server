@@ -259,7 +259,7 @@ fn generate(
             .context("order reward outside uint32")
     };
     Ok((
-        json!({"Lvl":level,"Cash":split(cash,100+shift)?,"Exp":split(xp,100-shift)?,
+        json!({"Lvl":level,"New":true,"Cash":split(cash,100+shift)?,"Exp":split(xp,100-shift)?,
         "CashExpMultiplier":shift,"Datas":items.iter().map(|(id,_)| id).collect::<Vec<_>>(),
         "Amounts":items.iter().map(|(_,n)| n).collect::<Vec<_>>(),"Receiver":RECEIVER_BASE+recv as u64}),
         is_special,
@@ -412,6 +412,25 @@ impl Replay {
         board["Seed"] = json!(rng.0);
         self.predefined_orders = home.predefined_orders;
         self.special_order_slots = home.special_order_slots.clone();
+        Ok(())
+    }
+    pub(super) fn mark_orders_seen(&mut self, home: &mut HomeData, board_id: i32) -> Result<()> {
+        let board = self.position(board_id)?;
+        ensure!(
+            self.objects[board].instance / 100000 == 32,
+            "mark orders seen requires an order board"
+        );
+        // A cooldown may have expired while advancing to the command tick.
+        // Generate those ready orders before acknowledging the displayed board.
+        self.fill_orders(home)?;
+        let orders = self.objects[board].value["Orders"]
+            .as_array_mut()
+            .context("order board has no Orders array")?;
+        for order in orders.iter_mut().filter(|order| active(order)) {
+            if let Some(order) = order.as_object_mut() {
+                order.remove("New");
+            }
+        }
         Ok(())
     }
     fn order_slot(&self, slot: i32) -> Result<(usize, usize)> {
@@ -722,6 +741,57 @@ mod tests {
         let mut home = crate::game::starter::new_home().unwrap();
         home.avatar_stats.insert(1900002, level);
         prepare(home).unwrap()
+    }
+    #[test]
+    fn mark_orders_seen_clears_generated_flags_and_persists() {
+        let mut home = farm(10);
+        let mut expected = board(&home).clone();
+        let slots = expected["Orders"].as_array_mut().unwrap();
+        assert!(slots.iter().filter(|order| active(order)).count() > 1);
+        for order in slots.iter_mut().filter(|order| active(order)) {
+            assert_eq!(order["New"], true);
+            order.as_object_mut().unwrap().remove("New");
+        }
+        let stats = home.avatar_stats.clone();
+        let mut replay = Replay::new(&home).unwrap();
+        let invalid = apply(&mut replay, &mut home, 0, &[vec![26, 400000, 0]]);
+        assert_eq!(invalid.len(), 1);
+        assert!(invalid[0].contains("requires an order board"));
+        assert_ne!(board(&home), &expected);
+        assert!(apply(&mut replay, &mut home, 0, &[vec![26, 3200000, 0]]).is_empty());
+        assert_eq!(board(&home), &expected);
+        assert_eq!(home.avatar_stats, stats);
+
+        let saved: HomeData = serde_json::from_slice(&serde_json::to_vec(&home).unwrap()).unwrap();
+        let mut home = prepare(saved).unwrap();
+        assert_eq!(board(&home), &expected);
+        let mut replay = Replay::new(&home).unwrap();
+        assert!(apply(&mut replay, &mut home, 1, &[vec![26, 3200000, 1]]).is_empty());
+        assert_eq!(board(&home), &expected);
+        assert_eq!(home.avatar_stats, stats);
+    }
+    #[test]
+    fn mark_orders_seen_includes_order_ready_at_command_tick() {
+        let mut home = farm(10);
+        let mut replay = Replay::new(&home).unwrap();
+        assert!(apply(&mut replay, &mut home, 0, &[vec![27, 0, 0]]).is_empty());
+        assert!(!active(&board(&home)["Orders"][0]));
+
+        // Compare an ordinary timer-only refill with opening the board at expiry.
+        let mut expected = home.clone();
+        let mut expected_replay = replay.clone();
+        assert!(apply(&mut expected_replay, &mut expected, 12600, &[]).is_empty());
+        assert_eq!(board(&expected)["Orders"][0]["New"], true);
+        let mut expected_board = board(&expected).clone();
+        for order in expected_board["Orders"].as_array_mut().unwrap() {
+            order.as_object_mut().unwrap().remove("New");
+        }
+
+        assert!(apply(&mut replay, &mut home, 12600, &[vec![26, 3200000, 12600]]).is_empty());
+        assert_eq!(board(&home), &expected_board);
+        assert_eq!(home.avatar_stats, expected.avatar_stats);
+        assert_eq!(home.predefined_orders, expected.predefined_orders);
+        assert_eq!(home.special_order_slots, expected.special_order_slots);
     }
     #[test]
     fn _trash_uses_order_level_and_preserves_seed_until_timer_finishes() {

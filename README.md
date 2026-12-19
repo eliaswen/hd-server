@@ -35,7 +35,7 @@ before using it.
 | [Persistence and reliability](docs/progress.md#persistence-and-reliability) | 🟩🟩🟨🟨🟨⬜⬜⬜⬜⬜ | **45%** | 2 | 8 | 1 |
 | [Deployment and operations](docs/progress.md#deployment-and-operations) | 🟩🟩🟩🟨🟨⬜⬜⬜⬜⬜ | **45%** | 4 | 8 | 4 |
 | **[All features](docs/progress.md)** | 🟩🟩🟨🟨⬜⬜⬜⬜⬜⬜ | **37%** | 22 | 61 | 43 |
-| **[Turn commands](docs/progress/commands.md)** (292 types) | 🟩🟨⬜⬜⬜⬜⬜⬜⬜⬜ | **17%** | 27 | 50 | 215 |
+| **[Turn commands](docs/progress/commands.md)** (292 types) | 🟩🟨⬜⬜⬜⬜⬜⬜⬜⬜ | **17%** | 28 | 50 | 214 |
 | **[Messages](docs/progress/messages.md)** (233 types) | 🟩⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **10%** | 17 | 19 | 197 |
 
 ✅ 100% · 🟡 1–99% · ❌ 0% · ➖ not applicable (excluded). Every item has an editable percentage. Bars show credited completion: 🟩 completed items · 🟨 work on partial items · ⬜ remaining work.
@@ -45,7 +45,7 @@ Overall weighting: features 50, turn commands 30, messages 20. Each part uses th
 
 Statuses describe implementation, not a live-test pass rate or release certification. Percentages are approximate implementation estimates: small values can represent scaffolding, while high values indicate mostly implemented behavior with remaining gaps. Notes identify verification limits. Changing checklist scope can change the percentage without changing the server.
 
-Research: the effect of **51** command types is known with high certainty and **92** with medium certainty; **88** of 236 message types are named.
+Research: the effect of **52** command types is known with high certainty and **91** with medium certainty; **88** of 236 message types are named.
 
 <!-- progress:end -->
 

@@ -7,14 +7,14 @@ Replay status of every command type the client sends in
 
 Percentages estimate replay implementation; ➖ means never sent (excluded). Research certainty is separate from implementation progress.
 
-🟩🟩🟨🟨⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ **17%** of 292 command types (✅ 27 · 🟡 50 · ❌ 215 · ➖ 12)
+🟩🟩🟨🟨⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ **17%** of 292 command types (✅ 28 · 🟡 50 · ❌ 214 · ➖ 12)
 
 ## By research certainty
 
 | Certainty | Progress | | ✅ | 🟡 | ❌ |
 | --- | --- | ---: | :---: | :---: | :---: |
-| High (51) | 🟩🟩🟩🟩🟩🟨🟨🟨⬜⬜ | **81%** | 22 | 17 | 1 |
-| Medium (92) | 🟨⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **15%** | 3 | 29 | 59 |
+| High (52) | 🟩🟩🟩🟩🟩🟩🟨🟨⬜⬜ | **82%** | 23 | 17 | 1 |
+| Medium (91) | 🟨⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **16%** | 3 | 29 | 58 |
 | Low (161) | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **2%** | 2 | 4 | 155 |
 
 ## All commands
@@ -46,7 +46,7 @@ Percentages estimate replay implementation; ➖ means never sent (excluded). Res
 | 23 | Clear harvested field | ![100%](percent/100.svg) | High | |
 | 24 | Instant-complete crop (diamond speed-up) | ![100%](percent/100.svg) | High | |
 | 25 | Paint building part | ![100%](percent/100.svg) | High | |
-| 26 | order board action (take / complete order) | ![0%](percent/0.svg) | Medium | |
+| 26 | Mark truck orders as seen | ![100%](percent/100.svg) | High | Generated orders save New=true; replay clears New across the addressed board. Static and local replay checks; live flag persistence unverified. |
 | 27 | Trash truck order | ![100%](percent/100.svg) | High | |
 | 28 | Complete truck order | ![85%](percent/85.svg) | High | Standard-farm travel implemented at 30 Hz with offline catch-up and native return-leg restart on reconnect. Other path lengths and special payout modifiers remain unmodelled |
 | 29 | skip order trash wait (diamonds) | ![100%](percent/100.svg) | High | |

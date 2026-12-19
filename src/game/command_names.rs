@@ -27,7 +27,7 @@ pub fn name(kind: u32) -> &'static str {
         23 => "Clear harvested field",
         24 => "instant-complete crop",
         25 => "Paint building part",
-        26 => "order board action (take / complete order)",
+        26 => "Mark truck orders as seen",
         27 => "Trash truck order",
         28 => "Complete truck order",
         29 => "skip order trash wait (diamonds)",

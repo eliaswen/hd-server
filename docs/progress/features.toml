@@ -298,7 +298,7 @@ title = "Orders and trading"
 [[section.feature]]
 name = "Truck order generation and replacement"
 progress = 100
-note = "Ordinary orders, trash waits and diamond replacement work; generation matches the client"
+note = "Ordinary orders, trash waits and diamond replacement work; generation matches the client. New-order flags are generated and cleared by command 26; live flag persistence unverified."
 
 [[section.feature]]
 name = "Truck delivery and payout"

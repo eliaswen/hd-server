@@ -145,7 +145,8 @@ applies offline catch-up itself (live-confirmed).
 
 `Seed` plus nine `Orders` slots. An active order has `Lvl`, `Cash`, `Exp`,
 `CashExpMultiplier`, `Datas`, `Amounts` and `Receiver`; an empty slot has
-`Lvl` and `Timer`.
+`Lvl` and `Timer`. Newly generated orders also carry `"New": true`.
+The key is omitted once an order has been seen.
 
 - **`Receiver` is a global ID**, `3400000 + row` of `orders.csv` (kind 34),
   as in every client-written farm we have. Writing the bare row index makes
@@ -161,6 +162,21 @@ applies offline catch-up itself (live-confirmed).
   Receivers can therefore repeat. The 2026-12-12 Waydroid test matched a
   replacement for School requiring 23 wheat and paying 31 coins / 30 XP;
   the client and saved order agreed on its receiver, goods and payout.
+- **Mark orders as seen (command 26):** the client executor (0x6c1ea4)
+  looks up the class-32 board by instance ID. Its validator (0x31a7ce)
+  requires world state 1, 4 or 6, an existing board and at least one
+  occupied slot with the new flag set. The scan (0x4a5878) clears the flag
+  at order offset +0x28 for every new order. The order loader (0x2002d6)
+  defaults that flag to zero, and the saver (0x5b0dbc) writes `New` only
+  when true. Generation (0x3b223e) sets it; the card state picker (0x559e96)
+  selects state 2 for new orders, likely the new-order badge.
+  Server generation sets `"New": true`, and replay removes the key from
+  active slots on the addressed board, including any orders whose cooldown
+  expired by the command tick. Already-seen orders and legacy
+  saves without the key are handled as a no-op. This effect is limited
+  to the flag. Local regression tests cover generation and replay;
+  live confirmation of the persisted flag after opening the board
+  remains pending.
 - **Pending truck reward:** the client keeps the reward of the last
   completed order until the next completion (28) or collection (41). The
   truck (object `200000`, `LogicCar`) saves this payout in `Cash` and `Exp`
@@ -203,9 +219,10 @@ order's three-minute cooldown also expired naturally into the same
 Kindergarten order on both sides: four sugarcane and four eggs, paying
 51 coins / 47 XP. Test goods
 were added only to the isolated farm copy for the consecutive deliveries.
-Opening the board also emitted command 26, whose persistent effect remains
-unresolved and is still warned about by replay. These checks do not cover
-mastery, bonus/item rewards, boosters, or level-up transitions.
+Opening the board also emitted command 26, subsequently identified by
+static analysis as marking orders as seen. These checks covered ordinary
+rewards and replacement; mastery, bonus/item rewards, boosters and level-up
+transitions remain outside their scope.
 
 ## Mirrored objects (command 53)
 

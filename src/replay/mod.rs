@@ -667,6 +667,7 @@ impl Replay {
                         .context("expected command integer")
                 };
                 match command_type {
+                    26 => self.mark_orders_seen(home, int(0)?)?,
                     27 => self.trash_order(home, int(0)?)?,
                     28 => self.complete_order(home, int(0)?)?,
                     29 => self.speed_up_order(home, int(0)?)?,
