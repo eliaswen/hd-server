@@ -2,7 +2,7 @@
 //!
 //! Goods, quantities and DumbValue prices use external tables. Daily refresh
 //! uses a server policy of UTC Unix days, not a traced official-server epoch.
-use super::{Row, tables};
+use super::{Row, rng::LogicRandom as Random, tables};
 use crate::{game::home::HomeData, protocol::messages::OwnHomeData};
 use anyhow::{Context, Result, ensure};
 use std::collections::BTreeMap;
@@ -363,23 +363,6 @@ impl StockRules {
             );
         }
         Ok(stands)
-    }
-}
-
-/// Private x86 signed xorshift, independent of the world's random stream.
-struct Random(i32);
-impl Random {
-    fn draw(&mut self, bound: i32) -> i32 {
-        if bound <= 0 {
-            return 0;
-        }
-        if self.0 == 0 {
-            self.0 = -1;
-        }
-        self.0 ^= self.0.wrapping_shl(13);
-        self.0 ^= self.0 >> 17;
-        self.0 ^= self.0.wrapping_shl(5);
-        self.0.wrapping_abs() % bound
     }
 }
 

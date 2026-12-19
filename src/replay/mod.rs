@@ -11,12 +11,14 @@ use std::{
     sync::OnceLock,
 };
 pub(crate) mod achievements;
+mod checksum;
 mod extended;
 pub(crate) use extended::market;
 pub(crate) mod greg_shop;
 mod mystery;
 pub(crate) mod orders;
 mod production;
+mod rng;
 mod timers;
 mod visitors;
 
@@ -374,6 +376,8 @@ pub struct Replay {
     next: BTreeMap<u32, u32>,
     seen: BTreeSet<Vec<u8>>,
     last_turn: Option<u32>,
+    // Session-local shared world stream, reset on each farm load.
+    world_rng: rng::LogicRandom,
     clock_tick: u32,
     clock_fraction: u64,
 }
@@ -397,6 +401,7 @@ impl Replay {
             next: BTreeMap::new(),
             seen: BTreeSet::new(),
             last_turn: None,
+            world_rng: rng::LogicRandom(-1),
             clock_tick: 0,
             clock_fraction: 0,
         };
@@ -408,10 +413,18 @@ impl Replay {
         }
         Ok(replay)
     }
+    pub(crate) fn estimated_checksum(&self, home: &HomeData, tick: u32) -> Result<Option<u32>> {
+        if self.greg_visit.is_some() {
+            return Ok(None);
+        }
+        checksum::estimate(home, tick, self.world_rng.0).map(Some)
+    }
     fn advance_to(&mut self, tick: u32) -> u64 {
         if tick <= self.clock_tick {
             return 0;
         }
+        // TODO: Advance world_rng at the actual client tick and command RNG
+        // call sites once their order and predicates are established.
         orders::advance_travel(&mut self.extra, u64::from(tick - self.clock_tick) * 1000);
         // ticks * 1000/(30*66); carry the fractional 66-ms unit between calls.
         let numerator = u64::from(tick - self.clock_tick) * 1000 + self.clock_fraction;

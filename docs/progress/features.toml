@@ -581,12 +581,12 @@ note = "Load-time catch-up covers ordinary timers; visitor reconstruction and un
 [[section.feature]]
 name = "Replay validation and recovery"
 progress = 55
-note = "Candidate state is validated and unsupported effects warn; complete action validation and client resynchronization are absent."
+note = "Candidate state is validated and unsupported effects warn; own-farm checksum mismatches warn using a provisional model. Complete action validation and client resynchronization are absent."
 
 [[section.feature]]
 name = "Deterministic generated content and RNG parity"
 progress = 10
-note = "Private mystery-box reward RNG has an implementation; shared-world randomness and generated content remain approximate across systems."
+note = "Private mystery-box reward RNG has an implementation; shared-world signed Xorshift and session state exist, but the client draw schedule and generated content remain incomplete."
 
 [[section.feature]]
 name = "Duplicate/reordered actions and reconnect idempotency"

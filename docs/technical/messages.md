@@ -181,6 +181,15 @@ VInt command type (1 to 304); its fields are read from a schema recovered by
 static analysis, and the last field is always the execution tick. Command
 meanings come from the client's own analytics labels and from runtime capture.
 
+After replaying an own-farm turn, the server calculates a provisional checksum
+using the client's wrapping 32-bit accumulator, simulation tick, avatar
+capacity values and session-local shared RNG. The turn log records the
+calculated `server_checksum` alongside the received `b`. A mismatch warns of a
+possible desync or incomplete checksum simulation and replay continues. The
+shared RNG starts at -1 on load. Its per-tick and command-driven advances,
+visitor/object contributions and some avatar capacity mappings remain
+incomplete. Comparisons are currently limited to own-farm replay.
+
 ### ServerCommand (28430)
 
 The reverse direction: the server sends one command, the client executes it as

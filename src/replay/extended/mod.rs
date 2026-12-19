@@ -21,7 +21,7 @@ fn ids() -> &'static BTreeMap<String, u32> {
 pub(super) fn preload() {
     ids();
 }
-fn stat(name: &str) -> Result<u32> {
+pub(super) fn stat(name: &str) -> Result<u32> {
     ids()
     .get(name)
     .copied()

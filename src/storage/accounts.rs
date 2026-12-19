@@ -285,6 +285,7 @@ impl Store {
             Vec::new()
         };
         let mut replay_notes = Vec::new();
+        let mut server_checksum = None;
         if !completed.is_empty() || (replay.is_some() && turn.is_some()) {
             let mut home = backend.load_home(id)?;
             let previous = home.clone();
@@ -306,6 +307,23 @@ impl Store {
                 home.tutorial_words[(row >> 5) as usize] |= 1 << (row & 31);
             }
             home.validate()?;
+            if !market_only && replay_notes != ["duplicate turn ignored"] {
+                if let Some((state, turn)) = candidate.as_ref().zip(turn.as_ref()) {
+                    match state.estimated_checksum(&home, turn.a) {
+                        Ok(Some(calculated)) => {
+                            server_checksum = Some(calculated);
+                            if calculated != turn.b {
+                                tracing::warn!(account_id=id, turn_tick=turn.a,
+                                    client_checksum=turn.b, server_checksum=calculated,
+                                    "turn checksum mismatch: possible desync or incomplete checksum simulation; replay continues");
+                            }
+                        }
+                        Ok(None) => {}
+                        Err(error) => tracing::warn!(account_id=id, turn_tick=turn.a, %error,
+                            "could not calculate turn checksum; replay continues"),
+                    }
+                }
+            }
             if home != previous {
                 backend.save_home(id, &home)?;
                 tracing::debug!(account_id=id,turn_tick=?turn.as_ref().map(|t|t.a),"account home snapshot saved");
@@ -325,7 +343,7 @@ impl Store {
         }
         tracing::debug!(account_id=id,turn_tick=?turn.as_ref().map(|t|t.a),replay_context=replay.is_some(),
             persist_tutorials,notes=?replay_notes,"recording client turn and replay outcome in account corpus");
-        let row = json!({"time":chrono::Utc::now().to_rfc3339(),"a":turn.as_ref().map(|t|t.a),"b":turn.as_ref().map(|t|t.b),"n":turn.as_ref().map(|t|t.n),"first_command_type":turn.as_ref().and_then(|t|t.first_command_type),"commands":turn.as_ref().map(|t|crate::net::connection::hex(&t.commands)),"decoded_commands":turn.as_ref().map(|t| &t.decoded),"raw_remainder":turn.as_ref().map(|t|crate::net::connection::hex(&t.raw_remainder)),"decoded_count":turn.as_ref().map(|t|t.decoded.len()),"body":crate::net::connection::hex(body),"parsed":turn.is_some(),"replay_notes":replay_notes,"replay_active":replay.is_some()});
+        let row = json!({"time":chrono::Utc::now().to_rfc3339(),"a":turn.as_ref().map(|t|t.a),"b":turn.as_ref().map(|t|t.b),"server_checksum":server_checksum,"n":turn.as_ref().map(|t|t.n),"first_command_type":turn.as_ref().and_then(|t|t.first_command_type),"commands":turn.as_ref().map(|t|crate::net::connection::hex(&t.commands)),"decoded_commands":turn.as_ref().map(|t| &t.decoded),"raw_remainder":turn.as_ref().map(|t|crate::net::connection::hex(&t.raw_remainder)),"decoded_count":turn.as_ref().map(|t|t.decoded.len()),"body":crate::net::connection::hex(body),"parsed":turn.is_some(),"replay_notes":replay_notes,"replay_active":replay.is_some()});
         backend.append_turn(id, &row)
     }
 
@@ -492,6 +510,30 @@ mod tests {
         login.long(account.id).string(&account.pass_token);
         assert_eq!(store.login(&login.into_bytes()).unwrap().id, account.id);
         assert_eq!(store.home(account.id).unwrap(), home);
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn mismatched_checksum_is_recorded_and_replay_continues() {
+        let (store, dir) = test_store("turn-checksum");
+        let account = store.login(&[0; 12]).unwrap();
+        let home = store.home(account.id).unwrap();
+        let mut replay = crate::replay::Replay::new(&home).unwrap();
+        let expected = replay.estimated_checksum(&home, 304).unwrap().unwrap();
+        let mut w = crate::protocol::stream::Writer::new();
+        w.vint(304).vint(expected ^ 1).vint(0);
+        let body = w.into_bytes();
+        store.capture_turn_with_replay(account.id, &body, Some(&mut replay)).unwrap();
+        let rows = store.turns(account.id).unwrap();
+        assert_eq!(rows[0]["b"], expected ^ 1);
+        assert_eq!(rows[0]["server_checksum"], expected);
+
+        let mut w = crate::protocol::stream::Writer::new();
+        let expected = replay.estimated_checksum(&store.home(account.id).unwrap(), 607).unwrap().unwrap();
+        w.vint(607).vint(expected).vint(0);
+        store.capture_turn_with_replay(account.id, &w.into_bytes(), Some(&mut replay)).unwrap();
+        let rows = store.turns(account.id).unwrap();
+        assert_eq!(rows[1]["b"], rows[1]["server_checksum"]);
         fs::remove_dir_all(dir).unwrap();
     }
 
