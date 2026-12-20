@@ -70,8 +70,11 @@ continue.
 Greg replay never writes his farm objects into the player's saved home. Other
 visit commands are captured with warnings and left unapplied. The player's home
 replay is suspended separately and resumes on return without a new snapshot.
-Storage checks use the server's existing basic barn/silo model: missing storage
-buildings are unlimited, and full client capacity/category parity is unverified.
+Storage checks use the player’s avatar rank stats and the client’s fixed barn
+and silo item-type lists. A missing storage rank selects the initial capacity
+of 50, irrespective of the presence of storage buildings. The purchase checks
+the full requested quantity against remaining space. See
+[Barn and silo capacity](farm-objects.md#barn-and-silo-capacity).
 
 ## Daily refresh policy
 

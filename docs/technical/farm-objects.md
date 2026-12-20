@@ -60,6 +60,39 @@ suggest the flag would allow decorations to be parked in the shop for
 free when they cannot fit on the farm. This purpose is inferred; the
 feature gate and execution branch are established by static analysis.
 
+## Barn and silo capacity
+
+Static analysis of the x86 client establishes that the capacity and usage
+calculations read the player's avatar rather than farm objects. The server
+shares the same capacity lookup between storage validation and the turn
+checksum.
+
+| Storage | Avatar rank stat | Capacity table |
+| --- | --- | --- |
+| Silo | SiloRank (1900006) | `silos.csv` |
+| Barn | WarehouseRank (1900007) | `warehouses.csv` |
+
+Capacity is the `Capacity` value at the zero-based row
+`clamp(max(rank, 1) - 1, 0, lastRow)`. A missing or zero rank gives the
+first row (50 units); ranks 2 and 3 give 75 and 100. The farm object's
+`Rank` and the presence of the barn or silo object do not affect the
+calculation (native readers 0x2cb1f6 and 0xf9750).
+
+Usage is the sum of avatar inventory counts for the following fixed data
+types (the data ID divided by 100000).
+
+- Silo (0x14c154) — 4 (crops), 61 (fruits).
+- Barn (0x6b1150) — 15, 16, 22–30, 38, 60, 64–66, 69, 75, 82, 84,
+  101, 109, 117–119, 121, 129, 145, 150, 152, 153, 166–169, 176, 177,
+  202 (38 types).
+
+Decoration stock, achievement cells, currencies, special item storage and
+helper inventory do not contribute to these sums. Ordinary production and
+animal collection and Greg purchases check the requested amount against
+remaining space. Mystery-box eligibility checks whether at least one unit
+of space is available. Additional action-specific overflow and special
+inventory rules remain to be established.
+
 ## Production building state
 
 Class-6 buildings store purchased queue capacity in their own `Rank` key.
@@ -72,13 +105,23 @@ Command 11 type 0 charges diamonds from the `Price` continuation row at
 index `rank - 1` and saves `Rank = rank + 1`. Bakery purchases cost 6, 9,
 12, 15, 18, 21 and 24 diamonds. The server clamps rank to the CSV block row
 count and rejects further purchases at that rank. This interpretation of
-maximum rank M remains a hypothesis; the client HUD hides the button at
-9 slots. Slot state,
-prices and command type come from static analysis. The user confirmed the
-implemented extra-slot behavior works in a live client test (2026-12-17).
-Command 10 currently appends production to the queue without enforcing this
-capacity, so the server can
-accept more entries than the player has purchased slots.
+maximum rank M remains inferred; the client HUD hides the button at
+9 slots. Slot state, prices and command type come from static analysis.
+
+Command 10 checks the active production count against this capacity before
+consuming ingredients. The same calculation applies to classes 6, 100 and
+106, using the addressed building’s data table. A separate validation checks
+the number of finished products against `MaxSurplusProductionGoods` (50 by
+default). The native predicate at 0x70ca70 reads active and finished list
+counts separately through 0x334ecc and 0x483dbe; the configuration loader
+at 0x13c7ac–0x13c7d1 identifies the finished-product limit. Both checks precede
+automatic collection. A rejected command leaves its ingredients and queue
+untouched. Existing over-capacity saves can finish or collect their queued
+items and must return below the limit before adding more.
+
+The exact native maximum rank and any separate nine-slot command limit
+remain open. The capacity checks have local regression coverage; further
+client verification at the limits remains outstanding.
 
 Building-level `ProductionTime` is a separate field. It is not the slot
 count and must be preserved during slot purchases. Command 11 type 1 changes

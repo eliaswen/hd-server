@@ -54,53 +54,92 @@ fn units(row: &Row) -> Result<u32> {
         Ok(1)
     }
 }
-/// Basic barn/silo accounting for ordinary items. Vouchers, boosters, currencies
-/// and puzzle pieces use other storage. Missing storage buildings are unlimited
-/// in this development server. Capacity/category parity is not runtime tested.
-pub(super) fn storage_room(home: &HomeData, id: u32, amount: u32) -> Result<bool> {
-    let silo = [4, 61].contains(&(id / 100000));
-    let building_kind = if silo { 18 } else { 14 };
-    let objects = home.c["Objects"]
-        .as_array()
-        .context("home objects missing")?;
-    let Some(building) = objects
+/// Capacity at the avatar's storage rank. The named row starts the item and
+/// unnamed continuation rows are its higher ranks. Missing and zero ranks
+/// select the first row; out-of-range ranks select the last.
+pub(super) fn storage_capacity(
+    home: &HomeData,
+    table: &str,
+    item: &str,
+    rank_stat: &str,
+) -> Result<u32> {
+    let rows = tables()
+        .get(table)
+        .with_context(|| format!("storage table {table} missing"))?;
+    let base = rows
         .iter()
-        .find(|o| o["ID"].as_u64().unwrap_or(0) / 100000 == building_kind)
-    else {
+        .find(|row| row.get("Name").is_some_and(|name| name == item))
+        .with_context(|| format!("storage item {item} missing"))?;
+    let rank = home
+        .avatar_stats
+        .get(&extended::stat(rank_stat)?)
+        .copied()
+        .unwrap_or(0)
+        .max(1);
+    let row = std::iter::once(base)
+        .chain(extended::continuation_rows(rows, base)?)
+        .take(rank as usize)
+        .last()
+        .unwrap_or(base);
+    number(row, "Capacity")
+}
+
+// Item type lists from the native silo (0x14c154) and barn (0x6b1150)
+// usage functions. Decorations, currencies and other special storage are
+// outside these lists.
+const SILO_TYPES: &[u32] = &[4, 61];
+const BARN_TYPES: &[u32] = &[
+    15, 16, 22, 23, 24, 25, 26, 27, 28, 29, 30, 38, 60, 64, 65, 66, 69, 75, 82, 84,
+    101, 109, 117, 118, 119, 121, 129, 145, 150, 152, 153, 166, 167, 168, 169, 176, 177, 202,
+];
+
+/// Checks ordinary inventory against the player's avatar capacity and usage,
+/// including during visits. Special item types have their own storage rules.
+pub(super) fn storage_room(home: &HomeData, id: u32, amount: u32) -> Result<bool> {
+    let kind = id / 100000;
+    let (types, capacity) = if SILO_TYPES.contains(&kind) {
+        (SILO_TYPES, storage_capacity(home, "silos", "Silo", "SiloRank")?)
+    } else if BARN_TYPES.contains(&kind) {
+        (
+            BARN_TYPES,
+            storage_capacity(home, "warehouses", "Shed", "WarehouseRank")?,
+        )
+    } else {
         return Ok(true);
     };
-    let data_id = building["ID"].as_u64().context("storage ID missing")? as u32;
-    let table = type_tables()
-        .get(&(data_id / 100000))
-        .context("storage table missing")?;
-    let definition = definition(data_id)?;
-    let rows = &tables()[table];
-    let start = rows
-        .iter()
-        .position(|r| r.get("Name") == definition.get("Name"))
-        .context("storage row missing")?;
-    let rank = building
-        .get("Rank")
-        .and_then(Value::as_u64)
-        .unwrap_or(1)
-        .max(1) as usize;
-    let row = rows.get(start + rank - 1).context("storage rank missing")?;
-    let capacity = number(row, "Capacity")?;
     let held: u64 = home
         .avatar_stats
         .iter()
-        .filter(|(id, _)| {
-            let kind = **id / 100000;
-            if silo {
-                [4, 61].contains(&kind)
-            } else {
-                kind != 0 && ![4, 61, 17, 19, 77, 185].contains(&kind)
-            }
-        })
+        .filter(|(id, _)| types.contains(&(**id / 100000)))
         .map(|(_, n)| u64::from(*n))
         .sum();
     Ok(held + u64::from(amount) <= u64::from(capacity))
 }
+
+/// Slot purchases and queue validation use the same clamped building rank.
+pub(super) fn production_rank(building: &Value, max_rank: usize) -> usize {
+    building["Rank"]
+        .as_u64()
+        .unwrap_or(1)
+        .clamp(1, max_rank as u64) as usize
+}
+
+fn production_capacity(building: &Value, base: &'static Row) -> Result<usize> {
+    let id = building["ID"]
+        .as_u64()
+        .and_then(|id| u32::try_from(id).ok())
+        .context("production building ID missing or invalid")?;
+    let table = type_tables()
+        .get(&(id / 100000))
+        .context("production building table missing")?;
+    let rows = tables()
+        .get(table)
+        .context("production building rows missing")?;
+    // The CSV block's row count is the same inferred maximum used by slot purchases.
+    let max_rank = extended::continuation_rows(rows, base)?.count() + 1;
+    Ok(number(base, "Slots")? as usize + production_rank(building, max_rank) - 1)
+}
+
 impl Replay {
     fn building(&self, id: i32, collect: bool) -> Result<usize> {
         let i = self.position(id)?;
@@ -161,11 +200,22 @@ impl Replay {
             "product belongs to a different processing building"
         );
         timers::advance_object(&mut self.objects[i].value, 0);
-        if !queue(&mut self.objects[i].value)?["FinishedProductions"]
-            .as_array()
-            .unwrap()
-            .is_empty()
-        {
+        let capacity = production_capacity(&self.objects[i].value, building_data)?;
+        let list = queue(&mut self.objects[i].value)?;
+        let active = list["Productions"].as_array().unwrap().len();
+        let finished = list["FinishedProductions"].as_array().unwrap().len();
+        // Native validator 0x70ca70 checks active slots and finished surplus
+        // separately, before the executor attempts auto-collection.
+        ensure!(active < capacity, "production queue full ({active}/{capacity})");
+        let surplus_limit = replay_config()
+            .get("MaxSurplusProductionGoods")
+            .copied()
+            .unwrap_or(50) as usize;
+        ensure!(
+            finished < surplus_limit,
+            "finished production surplus full ({finished}/{surplus_limit})"
+        );
+        if finished != 0 {
             self.collect_finished(home, i, 0)?;
         }
         for (id, amount) in recipe(product)? {
@@ -348,6 +398,112 @@ mod tests {
             .find(|v| v["ID"] == id)
             .unwrap()
     }
+    #[test]
+    fn storage_capacity_uses_avatar_ranks_and_exact_item_categories() {
+        let mut home = HomeData::default();
+        home.avatar_stats.clear();
+        // Contradictory building ranks must have no effect on avatar capacity.
+        home.c["Objects"] = json!([{"ID":1800000,"Rank":10},{"ID":1400000,"Rank":99}]);
+        home.avatar_stats.extend([
+            (400001, 30), (6100000, 19), // Both silo categories.
+            (1600000, 20), (3800000, 28), (20200000, 1), // Barn goods, tools, flowers.
+            (300164, 100), (5900000, 100), (1900000, 100), // Decoration, achievement, coins.
+        ]);
+        home.helper_inventory[0].insert(1600000, 100);
+        home.helper_inventory[1].insert(2300000, 100);
+        assert!(storage_room(&home, 400001, 1).unwrap());
+        assert!(!storage_room(&home, 6100000, 2).unwrap());
+        assert!(storage_room(&home, 1600000, 1).unwrap());
+        assert!(!storage_room(&home, 2200000, 2).unwrap());
+        assert!(storage_room(&home, 300164, 100).unwrap());
+
+        // Avatar ranks are authoritative even without any storage objects.
+        home.c["Objects"] = json!([]);
+        home.avatar_stats.insert(1900006, 2);
+        home.avatar_stats.insert(1900007, 3);
+        assert!(storage_room(&home, 6100000, 26).unwrap());
+        assert!(!storage_room(&home, 400001, 27).unwrap());
+        assert!(storage_room(&home, 1600000, 51).unwrap());
+        assert!(!storage_room(&home, 20200000, 52).unwrap());
+
+        home.avatar_stats.insert(1900006, 0);
+        home.avatar_stats.insert(1900007, u32::MAX);
+        assert!(storage_room(&home, 400001, 1).unwrap());
+        assert!(!storage_room(&home, 400001, 2).unwrap());
+        assert!(storage_room(&home, 1600000, 14951).unwrap());
+        assert!(!storage_room(&home, 1600000, 14952).unwrap());
+    }
+
+    #[test]
+    fn production_queue_limit_follows_purchase_and_survives_reload() {
+        let mut home = farm(3);
+        let mut state = Replay::new(&home).unwrap();
+        let bread = vec![10, 2400000, 600000, 0];
+        let notes = apply(&mut state, &mut home, 0, &[bread.clone(), bread.clone(), bread]);
+        assert_eq!(notes.len(), 1);
+        assert!(notes[0].contains("production queue full (2/2)"), "{notes:?}");
+        assert_eq!(home.avatar_stats[&400001], 14);
+        assert_eq!(object(&home, 600000)["ProductionList"]["Productions"].as_array().unwrap().len(), 2);
+
+        // A successful slot purchase immediately permits one more entry.
+        assert!(apply(&mut state, &mut home, 1, &[vec![11, 600000, 0, 1], vec![10, 2400000, 600000, 1]]).is_empty());
+        assert_eq!(home.avatar_stats[&1900001], 4);
+        assert_eq!(home.avatar_stats[&400001], 11);
+        assert_eq!(object(&home, 600000)["Rank"], 2);
+
+        let mut state = Replay::new(&home).unwrap();
+        let notes = apply(&mut state, &mut home, 0, &[vec![10, 2400000, 600000, 0]]);
+        assert_eq!(notes.len(), 1);
+        assert!(notes[0].contains("production queue full (3/3)"), "{notes:?}");
+        assert_eq!(home.avatar_stats[&400001], 11);
+        // When an active entry finishes, its slot becomes available and
+        // the next command can auto-collect the finished good.
+        assert!(apply(&mut state, &mut home, 9000, &[vec![10, 2400000, 600000, 9000]]).is_empty());
+        assert_eq!(home.avatar_stats[&2400000], 1);
+        assert_eq!(home.avatar_stats[&400001], 8);
+        assert_eq!(object(&home, 600000)["ProductionList"]["Productions"].as_array().unwrap().len(), 3);
+    }
+
+    #[test]
+    fn finished_production_has_a_separate_surplus_limit() {
+        let mut home = farm(3);
+        let limit = replay_config()["MaxSurplusProductionGoods"] as usize;
+        let mut state = Replay::new(&home).unwrap();
+        let i = state.position(600000).unwrap();
+        let finished = json!({"ID":2400000,"Timer":null});
+        state.objects[i].value["ProductionList"] = json!({
+            "Productions": [],
+            "FinishedProductions": vec![finished; limit]
+        });
+        state.save_objects(&mut home);
+        let before = home.avatar_stats.clone();
+        let notes = apply(&mut state, &mut home, 0, &[vec![10, 2400000, 600000, 0]]);
+        assert_eq!(notes.len(), 1);
+        assert!(notes[0].contains("finished production surplus full"), "{notes:?}");
+        assert_eq!(home.avatar_stats, before);
+
+        // One fewer waiting product allows another queue entry, even with
+        // a full barn preventing automatic collection.
+        state.objects[i].value["ProductionList"]["FinishedProductions"].as_array_mut().unwrap().pop();
+        home.avatar_stats.insert(1600000, 50);
+        state.save_objects(&mut home);
+        assert!(apply(&mut state, &mut home, 1, &[vec![10, 2400000, 600000, 1]]).is_empty());
+        let list = &object(&home, 600000)["ProductionList"];
+        assert_eq!(list["Productions"].as_array().unwrap().len(), 1);
+        assert_eq!(list["FinishedProductions"].as_array().unwrap().len(), limit - 1);
+    }
+
+    #[test]
+    fn production_capacity_uses_the_building_table_and_clamps_legacy_ranks() {
+        for (id, slots) in [(600000, 2), (600001, 3), (10000000, 2), (10600001, 2)] {
+            let base = definition(id).unwrap();
+            assert_eq!(production_capacity(&json!({"ID":id}), base).unwrap(), slots);
+            assert_eq!(production_capacity(&json!({"ID":id,"Rank":0}), base).unwrap(), slots);
+            assert_eq!(production_capacity(&json!({"ID":id,"Rank":2}), base).unwrap(), slots + 1);
+            assert_eq!(production_capacity(&json!({"ID":id,"Rank":999}), base).unwrap(), slots + 7);
+        }
+    }
+
     #[test]
     fn feed_wait_collect_and_visual_selection() {
         let mut home = farm(3);

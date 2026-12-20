@@ -13,7 +13,7 @@ Percentages estimate replay implementation; ➖ means never sent (excluded). Res
 
 | Certainty | Progress | | ✅ | 🟡 | ❌ |
 | --- | --- | ---: | :---: | :---: | :---: |
-| High (59) | 🟩🟩🟩🟩🟩🟨🟨🟨⬜⬜ | **80%** | 23 | 24 | 1 |
+| High (59) | 🟩🟩🟩🟩🟩🟨🟨🟨⬜⬜ | **81%** | 23 | 24 | 1 |
 | Medium (88) | 🟨⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **14%** | 3 | 26 | 58 |
 | Low (157) | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **1%** | 2 | 2 | 153 |
 
@@ -30,7 +30,7 @@ Percentages estimate replay implementation; ➖ means never sent (excluded). Res
 | 7 | use booster on field | ![10%](percent/10.svg) | Medium | Booster consumed; its timer effect is not traced |
 | 8 | Buy extra field or crop seed | ![100%](percent/100.svg) | High | Sugarcane and carrot seed purchases live-confirmed across reconnect |
 | 9 | Feed animal | ![100%](percent/100.svg) | High | |
-| 10 | Start production | ![90%](percent/90.svg) | High | Recipe validation, ingredient consumption and queue persistence work; starting production does not enforce purchased slot capacity. |
+| 10 | Start production | ![95%](percent/95.svg) | High | Recipe, purchased active queue capacity and finished surplus limit are enforced before automatic collection and ingredient consumption. Maximum rank remains inferred. |
 | 11 | Upgrade a building | ![90%](percent/90.svg) | High | Barn/silo upgrades and production-slot purchases persist with diamond costs. Production-slot behavior is live-tested (user confirmation, 2026-12-17). Production maximum uses inferred CSV row count; other upgrade effects remain incomplete. |
 | 12 | instant-complete production slot and collect | ![100%](percent/100.svg) | High | |
 | 13 | collect finished product | ![100%](percent/100.svg) | High | |
@@ -67,7 +67,7 @@ Percentages estimate replay implementation; ➖ means never sent (excluded). Res
 | 44 | Open mystery box | ![70%](percent/70.svg) | High | Home reward preparation, coin conversion and free-open cooldown replay; static/local checks only, special storage and exact eligibility unresolved |
 | 45 | Discard mystery box | ![65%](percent/65.svg) | High | Home discard updates spawner and removes box; friend/town flow unresolved |
 | 46 | Check mystery box lock | ![50%](percent/50.svg) | High | Reconstructs home spawn with private reward RNG; ambiguous world-RNG lock defaults to free with a warning |
-| 47 | Buy from AI roadside shop | ![85%](percent/85.svg) | Medium | Generated goods, quantities and DumbValue prices; debit cash, credit item and set mask atomically in loaded Greg visits. Duplicate, day, balance and basic storage checks implemented. Live-client and full capacity parity unverified. |
+| 47 | Buy from AI roadside shop | ![85%](percent/85.svg) | Medium | Generated goods, quantities and DumbValue prices; debit cash, credit item and set mask atomically in loaded Greg visits. Duplicate, day, balance and avatar-rank storage capacity checks implemented. Live-client purchase parity unverified. |
 | 48 | Take mystery box reward | ![65%](percent/65.svg) | High | Home diamond spend, ordinary reward delivery and seed advance; booster/puzzle entitlements retained pending client storage format |
 | 49 | set app-rating prompt state | ![80%](percent/80.svg) | Medium | Saved as an avatar stat |
 | 50 | spawn ambient animal (butterfly/bird) | ![35%](percent/35.svg) | High | Target flags and AI motion not replayed |

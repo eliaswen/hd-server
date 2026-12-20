@@ -19,7 +19,7 @@
 7 = { name = "use booster on field", progress = 10, note = "Booster consumed; its timer effect is not traced" }
 8 = { name = "Buy extra field or crop seed", progress = 100, note = "Sugarcane and carrot seed purchases live-confirmed across reconnect" }
 9 = { name = "Feed animal", progress = 100 }
-10 = { name = "Start production", progress = 90, note = "Recipe validation, ingredient consumption and queue persistence work; starting production does not enforce purchased slot capacity." }
+10 = { name = "Start production", progress = 95, note = "Recipe, purchased active queue capacity and finished surplus limit are enforced before automatic collection and ingredient consumption. Maximum rank remains inferred." }
 11 = { name = "Upgrade a building", progress = 90, note = "Barn/silo upgrades and production-slot purchases persist with diamond costs. Production-slot behavior is live-tested (user confirmation, 2026-12-17). Production maximum uses inferred CSV row count; other upgrade effects remain incomplete." }
 12 = { name = "instant-complete production slot and collect", progress = 100 }
 13 = { name = "collect finished product", progress = 100 }
@@ -56,7 +56,7 @@
 44 = { name = "Open mystery box", progress = 70, note = "Home reward preparation, coin conversion and free-open cooldown replay; static/local checks only, special storage and exact eligibility unresolved" }
 45 = { name = "Discard mystery box", progress = 65, note = "Home discard updates spawner and removes box; friend/town flow unresolved" }
 46 = { name = "Check mystery box lock", progress = 50, note = "Reconstructs home spawn with private reward RNG; ambiguous world-RNG lock defaults to free with a warning" }
-47 = { name = "Buy from AI roadside shop", progress = 85, note = "Generated goods, quantities and DumbValue prices; debit cash, credit item and set mask atomically in loaded Greg visits. Duplicate, day, balance and basic storage checks implemented. Live-client and full capacity parity unverified." }
+47 = { name = "Buy from AI roadside shop", progress = 85, note = "Generated goods, quantities and DumbValue prices; debit cash, credit item and set mask atomically in loaded Greg visits. Duplicate, day, balance and avatar-rank storage capacity checks implemented. Live-client purchase parity unverified." }
 48 = { name = "Take mystery box reward", progress = 65, note = "Home diamond spend, ordinary reward delivery and seed advance; booster/puzzle entitlements retained pending client storage format" }
 49 = { name = "set app-rating prompt state", progress = 80, note = "Saved as an avatar stat" }
 50 = { name = "spawn ambient animal (butterfly/bird)", progress = 35, note = "Target flags and AI motion not replayed" }

@@ -2,13 +2,12 @@
 //! visitor state are still incomplete, so the RNG state is recovered from the
 //! client's checksum, which works while no visitor is present.
 use super::{
-    extended::{continuation_rows, stat},
     level_row, number,
+    production::storage_capacity,
     rng::LogicRandom,
-    tables,
 };
 use crate::game::home::HomeData;
-use anyhow::{Context, Result};
+use anyhow::Result;
 
 /// Last numbered row of exp_levels.
 const MAX_LEVEL: u32 = 700;
@@ -30,24 +29,6 @@ impl Accumulator {
     }
 }
 
-/// Capacity of a storage building at its rank. A named row starts an item and
-/// the unnamed rows below it are its further levels, so `LobsterPoolBroken`
-/// and `LobsterPool` are separate items. A missing rank is level 1.
-fn capacity(home: &HomeData, table: &str, item: &str, rank_stat: &str) -> Result<u32> {
-    let rows = tables().get(table).with_context(|| format!("checksum table {table} missing"))?;
-    let base = rows
-        .iter()
-        .find(|row| row.get("Name").is_some_and(|name| name == item))
-        .with_context(|| format!("checksum item {item} missing"))?;
-    let rank = home.avatar_stats.get(&stat(rank_stat)?).copied().unwrap_or(0).max(1);
-    let row = std::iter::once(base)
-        .chain(continuation_rows(rows, base)?)
-        .take(rank as usize)
-        .last()
-        .unwrap_or(base);
-    number(row, "Capacity")
-}
-
 /// The seven table values in the avatar term, read from the current stats on
 /// every turn so level-ups and upgrades apply at once. Recorded turns confirm
 /// the barn mapping across two upgrades; the other tables are inferred from
@@ -57,11 +38,11 @@ fn capacities(home: &HomeData) -> Result<[u32; 7]> {
     let level = home.avatar_stats.get(&1900002).copied().unwrap_or(1).clamp(1, MAX_LEVEL);
     let level = level_row(level)?;
     Ok([
-        capacity(home, "silos", "Silo", "SiloRank")?,
-        capacity(home, "warehouses", "Shed", "WarehouseRank")?,
-        capacity(home, "tackle_box", "TackleBox", "TackleBoxRank")?,
-        capacity(home, "lobster_pool", "LobsterPool", "LobsterPoolRank")?,
-        capacity(home, "duck_salon", "DuckSalon", "DuckSalonRank")?,
+        storage_capacity(home, "silos", "Silo", "SiloRank")?,
+        storage_capacity(home, "warehouses", "Shed", "WarehouseRank")?,
+        storage_capacity(home, "tackle_box", "TackleBox", "TackleBoxRank")?,
+        storage_capacity(home, "lobster_pool", "LobsterPool", "LobsterPoolRank")?,
+        storage_capacity(home, "duck_salon", "DuckSalon", "DuckSalonRank")?,
         number(level, "CaretakerStorageCapacity")?,
         number(level, "MillerStorageCapacity")?,
     ])
@@ -207,6 +188,7 @@ mod tests {
     }
 
     fn home(stats: &[(&str, u32)]) -> HomeData {
+        use crate::replay::extended::stat;
         let mut home = crate::game::starter::new_home().unwrap();
         for name in ["SiloRank", "WarehouseRank", "TackleBoxRank", "LobsterPoolRank", "DuckSalonRank"] {
             home.avatar_stats.remove(&stat(name).unwrap());

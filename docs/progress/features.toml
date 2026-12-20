@@ -170,8 +170,8 @@ title = "Production and storage"
 
 [[section.feature]]
 name = "Recipe production and queues"
-progress = 95
-note = "Ordinary ingredient consumption, queued production and collection persist; command 10 does not enforce the purchased queue capacity."
+progress = 100
+note = "Ordinary ingredient consumption, queued production and collection persist; active slot capacity and the separate finished-product surplus limit are enforced."
 
 [[section.feature]]
 name = "Production acceleration"
@@ -181,7 +181,7 @@ note = "Selected queue entries can be completed and collected for diamonds."
 [[section.feature]]
 name = "Extra production queue slots"
 progress = 95
-note = "Type-0 purchases charge table diamond prices and persist building Rank; user confirmed extra-slot behavior works in a live client test (2026-12-17). The CSV row-count maximum remains inferred; command 10 does not enforce purchased capacity."
+note = "Type-0 purchases charge table diamond prices and persist building Rank; command 10 enforces purchased capacity. The CSV row-count maximum and any separate nine-slot command cap remain unresolved."
 
 [[section.feature]]
 name = "Production mastery and bonuses"
@@ -190,8 +190,8 @@ note = "Mastery progression and its bonuses are not modeled."
 
 [[section.feature]]
 name = "Barn and silo capacity"
-progress = 75
-note = "Ordinary item capacity checks exist; complete special-item storage parity is unresolved."
+progress = 90
+note = "Avatar ranks and the client’s exact silo/barn type lists drive production, animal collection, Greg purchase and mystery-box space checks. Additional action-specific overflow rules and special storage remain incomplete."
 
 [[section.feature]]
 name = "Barn and silo upgrades"
@@ -328,7 +328,7 @@ note = "Starter count, friend-gate cap, diamond price progression, listing adver
 [[section.feature]]
 name = "Buying from Greg's shop"
 progress = 80
-note = "Deterministic stock and DumbValue prices drive transactional command-47 purchases with cash, item and mask persistence. UTC Unix-day refresh on visits is a local policy, not verified official timing. Repeat visits and return-home isolation tested through encrypted sessions; live-client stock and full storage-capacity parity remain unverified."
+note = "Deterministic stock and DumbValue prices drive transactional command-47 purchases with cash, item and mask persistence. UTC Unix-day refresh on visits is a local policy, not verified official timing. Repeat visits and return-home isolation tested through encrypted sessions; live-client stock and purchase behavior remain unverified."
 
 [[section.feature]]
 name = "Player-to-player shop purchases and discovery"

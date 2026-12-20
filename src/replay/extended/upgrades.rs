@@ -66,10 +66,7 @@ impl Replay {
             // Static capacity/purchase traces establish Rank and Price indexing.
             // The maximum rank being the CSV block's row count remains inferred.
             let max_rank = prices.len() + 1;
-            let rank = self.objects[i].value["Rank"]
-                .as_u64()
-                .unwrap_or(1)
-                .clamp(1, max_rank as u64) as usize;
+            let rank = super::super::production::production_rank(&self.objects[i].value, max_rank);
             ensure!(rank < max_rank, "production slots already at maximum");
             let price = prices[rank - 1];
             ensure!(price.get("Price").is_some_and(|p| !p.trim().is_empty()), "production slot price missing; regenerate resources");
@@ -101,8 +98,7 @@ impl Replay {
             self.unknown("service upgrade counter saved in replay metadata; client JSON keys unresolved");
             return Ok(());
         }
-        // Storage-style upgrades (0xdeae2; see hayday-research
-        // analysis/r48-silo-barn-upgrade-cost.md). The rank lives in an
+        // Storage-style upgrades (0xdeae2). The rank lives in an
         // avatar stat, read as max(1, rank) by 0x65d2fe: a missing rank is
         // level 1. Each of the base row's CollectionTool1..3 costs that
         // many units, unless its upgrade bit is set (see command 39,

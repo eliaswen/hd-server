@@ -44,7 +44,7 @@ feature is unavailable.
 
 Eligibility checks box level, home mode, reward level, the table's booster and
 voucher feature switches, and remaining ordinary storage space. Home rows have
-no reputation requirement. Storage uses the existing barn/silo capacity model
+no reputation requirement. Storage uses the [avatar-based barn/silo capacity model](farm-objects.md#barn-and-silo-capacity)
 and asks whether any space remains, irrespective of the entire reward amount.
 The client's exact per-good feature gates and special storage capacity checks
 remain unverified, so eligibility is explicitly reported as partial. These
