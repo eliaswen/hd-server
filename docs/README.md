@@ -104,6 +104,7 @@ Things to keep in mind when working on replay:
 | [EndClientTurn commands](technical/end-client-turn-commands.md) | Command IDs, payload layouts and how certain each label is |
 | [Visitors](technical/visitors.md) | How the client generates visitor deals, and how the server approximates them |
 | [Greg's shop](technical/greg-shop.md) | Deterministic stock reconstruction, avatar inputs and remaining purchase replay gaps |
+| [Mystery boxes](technical/mystery-boxes.md) | Private reward RNG, lock checks, opening, settlement and cooldowns |
 | [Roadside shop](technical/roadside-shop.md) | The player's own stands: stand count, stand record and login encoding, commands 30–32 |
 | [Neighborhoods](technical/neighborhoods.md) | Membership, roles, search, chat, invitations, request board and wire formats |
 | [Server-injected commands](technical/server-commands.md) | Message 28430: making the client execute a gameplay command, its echo, validation and how to test it |

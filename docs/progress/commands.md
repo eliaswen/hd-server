@@ -7,15 +7,15 @@ Replay status of every command type the client sends in
 
 Percentages estimate replay implementation; ➖ means never sent (excluded). Research certainty is separate from implementation progress.
 
-🟩🟩🟨🟨⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ **18%** of 292 command types (✅ 28 · 🟡 51 · ❌ 213 · ➖ 12)
+🟩🟩🟨🟨⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ **18%** of 292 command types (✅ 28 · 🟡 52 · ❌ 212 · ➖ 12)
 
 ## By research certainty
 
 | Certainty | Progress | | ✅ | 🟡 | ❌ |
 | --- | --- | ---: | :---: | :---: | :---: |
-| High (54) | 🟩🟩🟩🟩🟩🟨🟨🟨⬜⬜ | **80%** | 23 | 18 | 2 |
-| Medium (91) | 🟨⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **16%** | 3 | 29 | 58 |
-| Low (159) | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **2%** | 2 | 4 | 153 |
+| High (59) | 🟩🟩🟩🟩🟩🟨🟨🟨⬜⬜ | **80%** | 23 | 24 | 1 |
+| Medium (88) | 🟨⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **14%** | 3 | 26 | 58 |
+| Low (157) | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **1%** | 2 | 2 | 153 |
 
 ## All commands
 
@@ -30,7 +30,7 @@ Percentages estimate replay implementation; ➖ means never sent (excluded). Res
 | 7 | use booster on field | ![10%](percent/10.svg) | Medium | Booster consumed; its timer effect is not traced |
 | 8 | Buy extra field or crop seed | ![100%](percent/100.svg) | High | Sugarcane and carrot seed purchases live-confirmed across reconnect |
 | 9 | Feed animal | ![100%](percent/100.svg) | High | |
-| 10 | Start production | ![100%](percent/100.svg) | High | |
+| 10 | Start production | ![90%](percent/90.svg) | High | Recipe validation, ingredient consumption and queue persistence work; starting production does not enforce purchased slot capacity. |
 | 11 | Upgrade a building | ![90%](percent/90.svg) | High | Barn/silo upgrades and production-slot purchases persist with diamond costs. Production-slot behavior is live-tested (user confirmation, 2026-12-17). Production maximum uses inferred CSV row count; other upgrade effects remain incomplete. |
 | 12 | instant-complete production slot and collect | ![100%](percent/100.svg) | High | |
 | 13 | collect finished product | ![100%](percent/100.svg) | High | |
@@ -54,7 +54,7 @@ Percentages estimate replay implementation; ➖ means never sent (excluded). Res
 | 31 | collect roadside sale | ![85%](percent/85.svg) | High | Requires persisted buyer; credits FreeCash and sale/profit counters once, tested through encrypted session and reconnect. Client payout display unverified. |
 | 32 | put item in roadside stand | ![85%](percent/85.svg) | High | Regular/helper inventory, sellability, price and unlock gates, advert tokens/cooldown and counters; listings persist in binary home avatar. Unknown client sellability flag and live parity remain. |
 | 33 | level-up unlock acknowledgement | ![70%](percent/70.svg) | High | |
-| 34 | Complete tutorial row | ![0%](percent/0.svg) | High | |
+| 34 | Complete tutorial row | ![100%](percent/100.svg) | High | Valid tutorial data IDs set their completion bit in the persisted six-word avatar bitmap. |
 | 35 | Start tutorial row | ![35%](percent/35.svg) | High | Tutorial visitors only |
 | 36 | advertise stand in newspaper | ![40%](percent/40.svg) | Medium | |
 | 37 | discard roadside stand contents | ![55%](percent/55.svg) | Medium | |
@@ -64,11 +64,11 @@ Percentages estimate replay implementation; ➖ means never sent (excluded). Res
 | 41 | Collect pending truck reward | ![85%](percent/85.svg) | High | Ordinary payout is collected exactly once without resetting travel; arrival does not pay automatically. Special payout modifiers remain unmodelled |
 | 42 | tap ambient animal | ![100%](percent/100.svg) | Medium | |
 | 43 | Decline visitor deal | ![60%](percent/60.svg) | High | |
-| 44 | Open mystery box | ![70%](percent/70.svg) | Medium | Home reward preparation, coin conversion and free-open cooldown replay; static/local checks only, special storage and exact eligibility unresolved |
-| 45 | Discard mystery box | ![65%](percent/65.svg) | Medium | Home discard updates spawner and removes box; friend/town flow unresolved |
-| 46 | Check mystery box lock | ![50%](percent/50.svg) | Low | Reconstructs home spawn with private reward RNG; ambiguous world-RNG lock defaults to free with a warning |
+| 44 | Open mystery box | ![70%](percent/70.svg) | High | Home reward preparation, coin conversion and free-open cooldown replay; static/local checks only, special storage and exact eligibility unresolved |
+| 45 | Discard mystery box | ![65%](percent/65.svg) | High | Home discard updates spawner and removes box; friend/town flow unresolved |
+| 46 | Check mystery box lock | ![50%](percent/50.svg) | High | Reconstructs home spawn with private reward RNG; ambiguous world-RNG lock defaults to free with a warning |
 | 47 | Buy from AI roadside shop | ![85%](percent/85.svg) | Medium | Generated goods, quantities and DumbValue prices; debit cash, credit item and set mask atomically in loaded Greg visits. Duplicate, day, balance and basic storage checks implemented. Live-client and full capacity parity unverified. |
-| 48 | Take mystery box reward | ![65%](percent/65.svg) | Low | Home diamond spend, ordinary reward delivery and seed advance; booster/puzzle entitlements retained pending client storage format |
+| 48 | Take mystery box reward | ![65%](percent/65.svg) | High | Home diamond spend, ordinary reward delivery and seed advance; booster/puzzle entitlements retained pending client storage format |
 | 49 | set app-rating prompt state | ![80%](percent/80.svg) | Medium | Saved as an avatar stat |
 | 50 | spawn ambient animal (butterfly/bird) | ![35%](percent/35.svg) | High | Target flags and AI motion not replayed |
 | 51 | claim achievement reward | ![80%](percent/80.svg) | High | Map-0 completion and claimed cells persist; claims require state 1, grant XP/diamonds once and retain score through FBScore. Decoration/custom rewards remain unresolved. |
@@ -81,7 +81,7 @@ Percentages estimate replay implementation; ➖ means never sent (excluded). Res
 | 58 | speed up boat with diamonds | ![0%](percent/0.svg) | Medium | |
 | 59 | instant-complete tree or mine (diamonds) | ![60%](percent/60.svg) | Medium | |
 | 60 | start tree regrow or mine | ![50%](percent/50.svg) | Medium | |
-| 61 | remove dead tree | ![75%](percent/75.svg) | Medium | |
+| 61 | remove dead tree | ![75%](percent/75.svg) | High | XP and removal persist; the client uses CounterForestCollect for bonus drops, which this command does not yet update. |
 | 62 | pick one fruit from tree/bush | ![70%](percent/70.svg) | High | |
 | 63 | revive dead tree | ![10%](percent/10.svg) | Low | Cost and XP unknown |
 | 64 | start mining (mine) | ![10%](percent/10.svg) | Medium | Tool consumed; ore yields not applied |

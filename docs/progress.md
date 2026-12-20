@@ -15,7 +15,7 @@ Circular indicators show each item's estimated implementation percentage, colore
 | [Connection and accounts](progress.md#connection-and-accounts) | 🟩🟩🟩🟨⬜⬜⬜⬜⬜⬜ | **39%** | 3 | 2 | 5 |
 | [Progression and economy](progress.md#progression-and-economy) | 🟨🟨🟨🟨🟨⬜⬜⬜⬜⬜ | **45%** | 0 | 9 | 1 |
 | [Crops and animals](progress.md#crops-and-animals) | 🟩🟩🟩🟩🟩🟨⬜⬜⬜⬜ | **57%** | 4 | 4 | 1 |
-| [Production and storage](progress.md#production-and-storage) | 🟩🟩🟩🟨🟨🟨⬜⬜⬜⬜ | **59%** | 2 | 4 | 2 |
+| [Production and storage](progress.md#production-and-storage) | 🟩🟨🟨🟨🟨🟨⬜⬜⬜⬜ | **59%** | 1 | 5 | 2 |
 | [Mining and gathering](progress.md#mining-and-gathering) | 🟨⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **10%** | 0 | 2 | 1 |
 | [Farm building and customization](progress.md#farm-building-and-customization) | 🟩🟩🟩🟩🟨🟨🟨⬜⬜⬜ | **73%** | 4 | 4 | 1 |
 | [Helpers and building customization](progress.md#helpers-and-building-customization) | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **0%** | 0 | 0 | 3 |
@@ -27,8 +27,8 @@ Circular indicators show each item's estimated implementation percentage, colore
 | [Server API and administration](progress.md#server-api-and-administration) | 🟩🟩🟨🟨⬜⬜⬜⬜⬜⬜ | **36%** | 2 | 5 | 2 |
 | [Persistence and reliability](progress.md#persistence-and-reliability) | 🟩🟩🟨🟨🟨⬜⬜⬜⬜⬜ | **46%** | 2 | 8 | 1 |
 | [Deployment and operations](progress.md#deployment-and-operations) | 🟩🟩🟩🟨🟨⬜⬜⬜⬜⬜ | **50%** | 4 | 9 | 3 |
-| **[All features](progress.md)** | 🟩🟩🟨🟨⬜⬜⬜⬜⬜⬜ | **39%** | 22 | 63 | 41 |
-| **[Turn commands](progress/commands.md)** (292 types) | 🟩🟨⬜⬜⬜⬜⬜⬜⬜⬜ | **18%** | 28 | 51 | 213 |
+| **[All features](progress.md)** | 🟩🟩🟨🟨⬜⬜⬜⬜⬜⬜ | **39%** | 21 | 64 | 41 |
+| **[Turn commands](progress/commands.md)** (292 types) | 🟩🟨⬜⬜⬜⬜⬜⬜⬜⬜ | **18%** | 28 | 52 | 212 |
 | **[Messages](progress/messages.md)** (216 types) | 🟩⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **11%** | 17 | 19 | 180 |
 
 ✅ 100% · 🟡 1–99% · ❌ 0% · ➖ not applicable (excluded). Every item has an editable percentage. Bars show credited completion: 🟩 completed items · 🟨 work on partial items · ⬜ remaining work.
@@ -38,7 +38,7 @@ Overall weighting: features 50, turn commands 30, messages 20. Each part uses th
 
 Statuses describe implementation, not a live-test pass rate or release certification. Percentages are approximate implementation estimates: small values can represent scaffolding, while high values indicate mostly implemented behavior with remaining gaps. Notes identify verification limits. Changing checklist scope can change the percentage without changing the server.
 
-Research: the effect of **54** command types is known with high certainty and **91** with medium certainty; **187** of 236 message types are named.
+Research: the effect of **59** command types is known with high certainty and **88** with medium certainty; **187** of 236 message types are named.
 
 ## Connection and accounts
 
@@ -50,7 +50,7 @@ Research: the effect of **54** command types is known with high certainty and **
 | Account recovery and device linking | ![0%](progress/percent/0.svg) | No supported way to recover or link the same account on another device. |
 | Concurrent sessions for one farm | ![0%](progress/percent/0.svg) | No enforced session replacement or another-device disconnect flow. |
 | Farm naming | ![100%](progress/percent/100.svg) | Names persist and receive a server response; invalid-name rejection is unverified. |
-| Tutorial progression | ![80%](progress/percent/80.svg) | The introductory tutorial is reported playable; general tutorial-row start/completion replay remains incomplete. |
+| Tutorial progression | ![80%](progress/percent/80.svg) | The introductory tutorial is reported playable; completed rows persist in the avatar bitmap. Row-start effects beyond tutorial visitors remain incomplete. |
 | Player settings and notification preferences | ![10%](progress/percent/10.svg) | Some settings bits are recorded; a complete saved player-preference and notification subscription flow is absent. |
 | Push notification delivery | ![0%](progress/percent/0.svg) | Client token registration is ignored; subscriptions, opt-out, notification scheduling and provider delivery are not implemented. |
 | Account deletion and data lifecycle | ![0%](progress/percent/0.svg) | No supported account deletion, credential revocation or associated-data cleanup workflow. |
@@ -65,7 +65,7 @@ Research: the effect of **54** command types is known with high certainty and **
 | Level-up rewards | ![75%](progress/percent/75.svg) | Level-up goods are granted; acknowledgement and reward parity remain incomplete. |
 | Buying missing goods with diamonds | ![80%](progress/percent/80.svg) | Crop seed and ordinary production ingredient purchases persist; special delivery contexts are incomplete. |
 | Achievements and farm score | ![90%](progress/percent/90.svg) | Known counter/object objectives become claimable in map 0; tier claims and XP/diamond rewards persist with duplicate protection. FBScore retains earned XP score; claimed cells drive client house rank. Timed/per-item objectives and special rewards remain incomplete. |
-| Random tools and bonus drops | ![30%](progress/percent/30.svg) | Some obstacle, animal and production drop accounting exists; crop/fruit drops, threshold rewards and shared RNG parity are incomplete. |
+| Random tools and bonus drops | ![30%](progress/percent/30.svg) | Some obstacle, animal and production drop accounting exists; dead-tree removal does not yet apply CounterForestCollect. Crop/fruit drops, threshold rewards and shared RNG parity are incomplete. |
 | Vouchers, boosters and puzzle rewards | ![20%](progress/percent/20.svg) | Ordinary voucher rewards can be granted; booster/puzzle rewards are retained only in metadata because their client storage format is unresolved. |
 | Threshold rewards and reward limits | ![0%](progress/percent/0.svg) | Level-up threshold reward sets and per-source eligibility/claim limits need complete accounting; ordinary level-up rewards are tracked separately. |
 | In-game offers and resource packages | ![5%](progress/percent/5.svg) | Coin package actions are recognized but not applied. Tool offers, timed offers and resource package entitlement/pricing are incomplete; external payment processing is excluded. |
@@ -78,7 +78,7 @@ Research: the effect of **54** command types is known with high certainty and **
 | Crop acceleration | ![100%](progress/percent/100.svg) | Diamond speed-up and resulting growth state were verified across reconnect. |
 | Extra fields and seed purchases | ![100%](progress/percent/100.svg) | Extra fields and planting-palette seed purchases persist. |
 | Boosters and duration modifiers | ![10%](progress/percent/10.svg) | Field boosters can be consumed, but their timer effects and a complete booster activation/storage flow are not implemented. |
-| Fruit trees and bushes | ![55%](progress/percent/55.svg) | Picking, clearing and speed-up have replay support; exhaustion, regrowth and revive accounting are incomplete. |
+| Fruit trees and bushes | ![55%](progress/percent/55.svg) | Picking, clearing and speed-up have replay support; exhaustion, regrowth, revive accounting and the dead-tree removal bonus-drop counter are incomplete. |
 | Farm animal feeding and collection | ![100%](progress/percent/100.svg) | Feeding, production timers, collection and diamond acceleration are implemented. |
 | Pets | ![10%](progress/percent/10.svg) | Feeding can consume food, but habitat ownership/capacity, pet movement/sleep/wake state, collection rewards and persistent pet state are incomplete. |
 | Sanctuary animals | ![0%](progress/percent/0.svg) | No complete puzzle collection/unlocks, habitat ownership, feeding/collection, sanctuary events or town-visitor interaction loop. |
@@ -88,9 +88,9 @@ Research: the effect of **54** command types is known with high certainty and **
 
 | Feature | Progress | Notes |
 | --- | :---: | --- |
-| Recipe production and queues | ![100%](progress/percent/100.svg) | Ordinary ingredient consumption, queued production and collection persist. |
+| Recipe production and queues | ![95%](progress/percent/95.svg) | Ordinary ingredient consumption, queued production and collection persist; command 10 does not enforce the purchased queue capacity. |
 | Production acceleration | ![100%](progress/percent/100.svg) | Selected queue entries can be completed and collected for diamonds. |
-| Extra production queue slots | ![95%](progress/percent/95.svg) | Type-0 purchases charge table diamond prices and persist building Rank; user confirmed extra-slot behavior works in a live client test (2026-12-17). CSV row-count maximum and forged-command cap remain unverified. |
+| Extra production queue slots | ![95%](progress/percent/95.svg) | Type-0 purchases charge table diamond prices and persist building Rank; user confirmed extra-slot behavior works in a live client test (2026-12-17). The CSV row-count maximum remains inferred; command 10 does not enforce purchased capacity. |
 | Production mastery and bonuses | ![0%](progress/percent/0.svg) | Mastery progression and its bonuses are not modeled. |
 | Barn and silo capacity | ![75%](progress/percent/75.svg) | Ordinary item capacity checks exist; complete special-item storage parity is unresolved. |
 | Barn and silo upgrades | ![95%](progress/percent/95.svg) | Rank (missing = 1), per-rank tool cost and buying missing tools with diamonds follow the client; upgrades persist across reconnect. Tools from purchase offers are not modeled. |

@@ -73,10 +73,12 @@ index `rank - 1` and saves `Rank = rank + 1`. Bakery purchases cost 6, 9,
 12, 15, 18, 21 and 24 diamonds. The server clamps rank to the CSV block row
 count and rejects further purchases at that rank. This interpretation of
 maximum rank M remains a hypothesis; the client HUD hides the button at
-9 slots, but a separate cap on forged commands is unresolved. Slot state,
+9 slots. Slot state,
 prices and command type come from static analysis. The user confirmed the
 implemented extra-slot behavior works in a live client test (2026-12-17).
-The maximum-rank inference and forged-command cap remain unverified.
+Command 10 currently appends production to the queue without enforcing this
+capacity, so the server can
+accept more entries than the player has purchased slots.
 
 Building-level `ProductionTime` is a separate field. It is not the slot
 count and must be preserved during slot purchases. Command 11 type 1 changes
@@ -286,33 +288,30 @@ Objects carry `"Mirrored": true` when flipped; the key is absent otherwise
 
 ## Mystery boxes (commands 44–46 and 48)
 
-- Class 53, data rows in `mystery_boxes.csv`; object ID = `5300000 + row`
-  (Box1 = 5300000, a bronze box with 1 Bolt). Boxes are 2×2 tiles.
-- The reward is rolled when the box spawns and stored on the box (amount at
-  object +0x50, item at +0x6c). Opening (44) grants that stored reward;
-  nothing is rolled at open time. The JSON key names for these two fields
-  are **not yet known**.
-- The client spawns boxes itself during play, probably seeded by the
-  avatar's `MysteryBoxRandomSeed`; the server does not simulate this, so a
-  box spawned on the client is missing from the stored farm and command 44
-  will not find it.
-- Command 44 removes the box and grants its pre-rolled reward when the save
-  supplies `MysteryBoxReward: {"ID": ..., "Amount": ...}` in the corresponding
-  `replay_state.ObjectStates` entry. With no reward record it logs the missing
-  reward. Command 45 removes the box. Commands 46 and 48 log the unresolved
-  reveal steps.
+Class 53 contains the 2×2 boxes defined in `mystery_boxes.csv`, with data IDs
+`5300000 + row`. The client spawns them locally. Each spawned instance has a pre-rolled reward selected
+from the table using the spawner's private RNG, seeded from the avatar stat
+`MysteryBoxRandomSeed` (1900094). The reward amount and item are held at
+object offsets +0x50 and +0x6c.
 
-### Finding the reward keys
+The server reconstructs an unknown home-farm box instance when it receives
+command 46 and selects its reward using the private RNG. It models the
+following lifecycle.
 
-1. Add a bare box to a test account's stored farm through the admin API
-   (`PUT /accounts/<id>/home`), e.g. `{"ID":5300000,"X":20,"Y":20}` on free
-   ground.
-2. Log in and check it appears. If the client rejects it, the reward keys
-   are required and must be found statically.
-3. Dump the farm from the running client using its native serializer. It writes
-   every field, so the box object shows the key names for its item and
-   amount.
-4. Open the box and compare the reward with the dumped values.
+| Command | Replay effect |
+| --- | --- |
+| 46 | Reconstructs a client-spawned box if necessary and checks its lock once. |
+| 44 | Prepares the reward and diamond cost, removes the box, and updates the spawner and free-open cooldown. |
+| 45 | Discards a checked box, updates the spawner, and preserves the cooldown. |
+| 48 | Deducts the prepared diamond cost, credits the reward once, and advances the private RNG seed. |
 
-Then command 44 can read those keys, add the amount of that item to the
-avatar stats, and remove the box.
+Class 54 is the spawner object. Its saved state includes `Timer` (count-up),
+`LastOpened` and `OpenedBoxTimer`, with corresponding friend variants.
+The 24-hour free-open cooldown advances across turns and reconnects.
+Server reconstruction uses `GoodGlobalId`, `GoodAmount` and `DiamondCost`
+on the reconstructed box. The pending opening and special reward
+entitlements use replay metadata.
+
+The shared-world lock draw, exact client eligibility and special reward
+storage still have unresolved behavior. For the full RNG, timer, reward,
+reconnect and verification details, see [Mystery box replay](mystery-boxes.md).

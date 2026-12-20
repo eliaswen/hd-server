@@ -47,7 +47,7 @@ note = "Names persist and receive a server response; invalid-name rejection is u
 [[section.feature]]
 name = "Tutorial progression"
 progress = 80
-note = "The introductory tutorial is reported playable; general tutorial-row start/completion replay remains incomplete."
+note = "The introductory tutorial is reported playable; completed rows persist in the avatar bitmap. Row-start effects beyond tutorial visitors remain incomplete."
 
 [[section.feature]]
 name = "Player settings and notification preferences"
@@ -100,7 +100,7 @@ note = "Known counter/object objectives become claimable in map 0; tier claims a
 [[section.feature]]
 name = "Random tools and bonus drops"
 progress = 30
-note = "Some obstacle, animal and production drop accounting exists; crop/fruit drops, threshold rewards and shared RNG parity are incomplete."
+note = "Some obstacle, animal and production drop accounting exists; dead-tree removal does not yet apply CounterForestCollect. Crop/fruit drops, threshold rewards and shared RNG parity are incomplete."
 
 [[section.feature]]
 name = "Vouchers, boosters and puzzle rewards"
@@ -143,7 +143,7 @@ note = "Field boosters can be consumed, but their timer effects and a complete b
 [[section.feature]]
 name = "Fruit trees and bushes"
 progress = 55
-note = "Picking, clearing and speed-up have replay support; exhaustion, regrowth and revive accounting are incomplete."
+note = "Picking, clearing and speed-up have replay support; exhaustion, regrowth, revive accounting and the dead-tree removal bonus-drop counter are incomplete."
 
 [[section.feature]]
 name = "Farm animal feeding and collection"
@@ -170,8 +170,8 @@ title = "Production and storage"
 
 [[section.feature]]
 name = "Recipe production and queues"
-progress = 100
-note = "Ordinary ingredient consumption, queued production and collection persist."
+progress = 95
+note = "Ordinary ingredient consumption, queued production and collection persist; command 10 does not enforce the purchased queue capacity."
 
 [[section.feature]]
 name = "Production acceleration"
@@ -181,7 +181,7 @@ note = "Selected queue entries can be completed and collected for diamonds."
 [[section.feature]]
 name = "Extra production queue slots"
 progress = 95
-note = "Type-0 purchases charge table diamond prices and persist building Rank; user confirmed extra-slot behavior works in a live client test (2026-12-17). CSV row-count maximum and forged-command cap remain unverified."
+note = "Type-0 purchases charge table diamond prices and persist building Rank; user confirmed extra-slot behavior works in a live client test (2026-12-17). The CSV row-count maximum remains inferred; command 10 does not enforce purchased capacity."
 
 [[section.feature]]
 name = "Production mastery and bonuses"
