@@ -186,9 +186,45 @@ using the client's wrapping 32-bit accumulator, simulation tick, avatar
 capacity values and session-local shared RNG. The turn log records the
 calculated `server_checksum` alongside the received `b`. A mismatch warns of a
 possible desync or incomplete checksum simulation and replay continues. The
-shared RNG starts at -1 on load. Its per-tick and command-driven advances,
-visitor/object contributions and some avatar capacity mappings remain
-incomplete. Comparisons are currently limited to own-farm replay.
+shared RNG starts at -1 on load. Its per-tick and command-driven advances are
+not simulated yet, and visitor and object contributions are missing.
+Comparisons are currently limited to own-farm replay.
+
+Instead, the server recovers the RNG state from `b`. Every checksum step is invertible, so it undoes them using the tick and
+the table values below, then steps the generator forward from the last known
+state until it reaches one of the resulting candidates. A match verifies the
+other hashed values and gives the client's exact state at the end of the turn.
+The turn log's `rng_recovery` holds the result:
+
+- `recovered`: includes the state, the draws since the last recovered turn and
+  the total since load. `server_checksum` equals `b` by construction.
+- `unsolved`: no reachable state fits. `server_checksum` is calculated from the
+  last recovered state and a warning is logged. Usually a visitor is present;
+  otherwise a hashed value differs. The last good state is kept and later turns
+  are still tried.
+
+This works with either `disable_visitors` setting. With visitors enabled, turns
+are unsolved while a generated visitor is on the farm. Setting
+`disable_visitors = true` removes generated visitors, but scripted tutorial
+visitors still appear.
+
+The avatar term includes seven table values, recomputed from the current stats
+on every turn:
+
+| Value | Table and column | Selecting stat |
+| --- | --- | --- |
+| Silo | `silos.csv` Capacity | SiloRank (1900006) |
+| Barn | `warehouses.csv` Capacity | WarehouseRank (1900007) |
+| Tackle box | `tackle_box.csv` Capacity | TackleBoxRank (1900082) |
+| Lobster pool | `lobster_pool.csv` Capacity | LobsterPoolRank (1900084) |
+| Duck salon | `duck_salon.csv` Capacity | DuckSalonRank (1900137) |
+| Caretaker | `exp_levels.csv` CaretakerStorageCapacity | ExpLevel (1900002) |
+| Miller | `exp_levels.csv` MillerStorageCapacity | ExpLevel (1900002) |
+
+Building rows are the levels of the named item (for example `LobsterPool`, not
+`LobsterPoolBroken`), at index `max(1, rank) - 1`, clamped to the last level.
+Recorded turns on both sides of two barn upgrades confirm the barn mapping
+(High); the other tables are inferred from matching values (Medium).
 
 ### ServerCommand (28430)
 

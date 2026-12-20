@@ -7,12 +7,15 @@ impl LogicRandom {
         if bound <= 0 {
             return 0;
         }
+        self.step();
+        self.0.wrapping_abs() % bound
+    }
+    pub(super) fn step(&mut self) {
         if self.0 == 0 {
             self.0 = -1;
         }
         self.0 ^= self.0.wrapping_shl(13);
         self.0 ^= self.0 >> 17;
         self.0 ^= self.0.wrapping_shl(5);
-        self.0.wrapping_abs() % bound
     }
 }

@@ -286,6 +286,7 @@ impl Store {
         };
         let mut replay_notes = Vec::new();
         let mut server_checksum = None;
+        let mut rng_recovery = Value::Null;
         if !completed.is_empty() || (replay.is_some() && turn.is_some()) {
             let mut home = backend.load_home(id)?;
             let previous = home.clone();
@@ -308,15 +309,20 @@ impl Store {
             }
             home.validate()?;
             if !market_only && replay_notes != ["duplicate turn ignored"] {
-                if let Some((state, turn)) = candidate.as_ref().zip(turn.as_ref()) {
-                    match state.estimated_checksum(&home, turn.a) {
-                        Ok(Some(calculated)) => {
-                            server_checksum = Some(calculated);
-                            if calculated != turn.b {
-                                tracing::warn!(account_id=id, turn_tick=turn.a,
-                                    client_checksum=turn.b, server_checksum=calculated,
-                                    "turn checksum mismatch: possible desync or incomplete checksum simulation; replay continues");
-                            }
+                if let Some((state, turn)) = candidate.as_mut().zip(turn.as_ref()) {
+                    use crate::replay::ChecksumCheck;
+                    match state.check_checksum(&home, turn.a, turn.b) {
+                        Ok(Some(ChecksumCheck::Recovered { checksum, state, draws, total_draws })) => {
+                            server_checksum = Some(checksum);
+                            rng_recovery = json!({"status":"recovered","state":state,"draws":draws,"total_draws":total_draws});
+                            tracing::debug!(account_id=id, turn_tick=turn.a, rng_state=state, draws, total_draws,
+                                "turn checksum verified; client RNG state recovered");
+                        }
+                        Ok(Some(ChecksumCheck::Unsolved { estimate })) => {
+                            server_checksum = Some(estimate);
+                            rng_recovery = json!({"status":"unsolved"});
+                            tracing::warn!(account_id=id, turn_tick=turn.a, client_checksum=turn.b, server_checksum=estimate,
+                                "turn checksum fits no reachable RNG state, so it was calculated from the last recovered state: a visitor is present or the state has diverged; replay continues");
                         }
                         Ok(None) => {}
                         Err(error) => tracing::warn!(account_id=id, turn_tick=turn.a, %error,
@@ -343,7 +349,7 @@ impl Store {
         }
         tracing::debug!(account_id=id,turn_tick=?turn.as_ref().map(|t|t.a),replay_context=replay.is_some(),
             persist_tutorials,notes=?replay_notes,"recording client turn and replay outcome in account corpus");
-        let row = json!({"time":chrono::Utc::now().to_rfc3339(),"a":turn.as_ref().map(|t|t.a),"b":turn.as_ref().map(|t|t.b),"server_checksum":server_checksum,"n":turn.as_ref().map(|t|t.n),"first_command_type":turn.as_ref().and_then(|t|t.first_command_type),"commands":turn.as_ref().map(|t|crate::net::connection::hex(&t.commands)),"decoded_commands":turn.as_ref().map(|t| &t.decoded),"raw_remainder":turn.as_ref().map(|t|crate::net::connection::hex(&t.raw_remainder)),"decoded_count":turn.as_ref().map(|t|t.decoded.len()),"body":crate::net::connection::hex(body),"parsed":turn.is_some(),"replay_notes":replay_notes,"replay_active":replay.is_some()});
+        let row = json!({"time":chrono::Utc::now().to_rfc3339(),"a":turn.as_ref().map(|t|t.a),"b":turn.as_ref().map(|t|t.b),"server_checksum":server_checksum,"rng_recovery":rng_recovery,"n":turn.as_ref().map(|t|t.n),"first_command_type":turn.as_ref().and_then(|t|t.first_command_type),"commands":turn.as_ref().map(|t|crate::net::connection::hex(&t.commands)),"decoded_commands":turn.as_ref().map(|t| &t.decoded),"raw_remainder":turn.as_ref().map(|t|crate::net::connection::hex(&t.raw_remainder)),"decoded_count":turn.as_ref().map(|t|t.decoded.len()),"body":crate::net::connection::hex(body),"parsed":turn.is_some(),"replay_notes":replay_notes,"replay_active":replay.is_some()});
         backend.append_turn(id, &row)
     }
 
@@ -514,26 +520,33 @@ mod tests {
     }
 
     #[test]
-    fn mismatched_checksum_is_recorded_and_replay_continues() {
+    fn checksums_are_recovered_or_estimated_and_replay_continues() {
         let (store, dir) = test_store("turn-checksum");
         let account = store.login(&[0; 12]).unwrap();
+        // A checksum that fits the starting state is recovered. One that fits
+        // no reachable state falls back to the calculated estimate.
         let home = store.home(account.id).unwrap();
-        let mut replay = crate::replay::Replay::new(&home).unwrap();
-        let expected = replay.estimated_checksum(&home, 304).unwrap().unwrap();
-        let mut w = crate::protocol::stream::Writer::new();
-        w.vint(304).vint(expected ^ 1).vint(0);
-        let body = w.into_bytes();
-        store.capture_turn_with_replay(account.id, &body, Some(&mut replay)).unwrap();
+        let expected = crate::replay::Replay::new(&home).unwrap();
+        let expected = match expected.clone().check_checksum(&home, 304, 0).unwrap() {
+            Some(crate::replay::ChecksumCheck::Unsolved { estimate }) => estimate,
+            other => panic!("expected no solution for checksum 0, got {other:?}"),
+        };
+        for visitors_disabled in [false, true] {
+            let mut replay = crate::replay::Replay::with_visitor_policy(&home, visitors_disabled).unwrap();
+            for checksum in [expected, expected ^ 1] {
+                let mut w = crate::protocol::stream::Writer::new();
+                w.vint(304).vint(checksum).vint(0);
+                store.capture_turn_with_replay(account.id, &w.into_bytes(), Some(&mut replay)).unwrap();
+            }
+        }
         let rows = store.turns(account.id).unwrap();
-        assert_eq!(rows[0]["b"], expected ^ 1);
-        assert_eq!(rows[0]["server_checksum"], expected);
-
-        let mut w = crate::protocol::stream::Writer::new();
-        let expected = replay.estimated_checksum(&store.home(account.id).unwrap(), 607).unwrap().unwrap();
-        w.vint(607).vint(expected).vint(0);
-        store.capture_turn_with_replay(account.id, &w.into_bytes(), Some(&mut replay)).unwrap();
-        let rows = store.turns(account.id).unwrap();
-        assert_eq!(rows[1]["b"], rows[1]["server_checksum"]);
+        for pair in rows.as_array().unwrap().chunks(2) {
+            assert_eq!(pair[0]["server_checksum"], expected);
+            assert_eq!(pair[0]["rng_recovery"], json!({"status":"recovered","state":-1,"draws":0,"total_draws":0}));
+            assert_eq!(pair[1]["b"], expected ^ 1);
+            assert_eq!(pair[1]["server_checksum"], expected);
+            assert_eq!(pair[1]["rng_recovery"]["status"], "unsolved");
+        }
         fs::remove_dir_all(dir).unwrap();
     }
 

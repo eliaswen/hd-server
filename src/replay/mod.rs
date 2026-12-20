@@ -362,6 +362,16 @@ struct Object {
     harvested: bool,
     state: Value,
 }
+/// Result of checking a turn's checksum.
+#[derive(Clone, Copy, Debug)]
+pub(crate) enum ChecksumCheck {
+    /// A reachable RNG state explains the checksum, so the other hashed
+    /// values match too.
+    Recovered { checksum: u32, state: i32, draws: u32, total_draws: u64 },
+    /// No reachable RNG state explains the checksum, usually because a
+    /// visitor is present. `estimate` uses the last recovered state.
+    Unsolved { estimate: u32 },
+}
 #[derive(Clone, Debug)]
 pub struct Replay {
     greg_visit: Option<greg_shop::Visit>,
@@ -379,6 +389,9 @@ pub struct Replay {
     last_turn: Option<u32>,
     // Session-local shared world stream, reset on each farm load.
     world_rng: rng::LogicRandom,
+    // Tick and draw count at which world_rng was last recovered.
+    rng_tick: u32,
+    rng_draws: u64,
     clock_tick: u32,
     clock_fraction: u64,
 }
@@ -407,6 +420,8 @@ impl Replay {
             seen: BTreeSet::new(),
             last_turn: None,
             world_rng: rng::LogicRandom(-1),
+            rng_tick: 0,
+            rng_draws: 0,
             clock_tick: 0,
             clock_fraction: 0,
         };
@@ -418,18 +433,35 @@ impl Replay {
         }
         Ok(replay)
     }
-    pub(crate) fn estimated_checksum(&self, home: &HomeData, tick: u32) -> Result<Option<u32>> {
+    /// Check an own-farm turn's checksum and move `world_rng` to the client's
+    /// state. Recovery assumes no visitor is present; an unsolved turn keeps
+    /// the last good state so that a later turn can still be solved.
+    pub(crate) fn check_checksum(&mut self, home: &HomeData, tick: u32, client: u32) -> Result<Option<ChecksumCheck>> {
         if self.greg_visit.is_some() {
             return Ok(None);
         }
-        checksum::estimate(home, tick, self.world_rng.0).map(Some)
+        let elapsed = tick.saturating_sub(self.rng_tick);
+        let Some((rng, draws)) = checksum::recover(home, tick, client, self.world_rng, elapsed)? else {
+            let estimate = checksum::estimate(home, tick, self.world_rng.0)?;
+            return Ok(Some(ChecksumCheck::Unsolved { estimate }));
+        };
+        self.world_rng = rng;
+        self.rng_tick = tick;
+        self.rng_draws += u64::from(draws);
+        Ok(Some(ChecksumCheck::Recovered {
+            checksum: checksum::estimate(home, tick, rng.0)?,
+            state: rng.0,
+            draws,
+            total_draws: self.rng_draws,
+        }))
     }
     fn advance_to(&mut self, tick: u32) -> u64 {
         if tick <= self.clock_tick {
             return 0;
         }
         // TODO: Advance world_rng at the actual client tick and command RNG
-        // call sites once their order and predicates are established.
+        // call sites once their order and predicates are established. Until
+        // then check_checksum recovers it at the end of visitor-free turns.
         orders::advance_travel(&mut self.extra, u64::from(tick - self.clock_tick) * 1000);
         // ticks * 1000/(30*66); carry the fractional 66-ms unit between calls.
         let numerator = u64::from(tick - self.clock_tick) * 1000 + self.clock_fraction;

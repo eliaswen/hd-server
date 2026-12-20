@@ -43,7 +43,7 @@ fn droppable(id: u32) -> bool {
     })
 }
 
-fn continuation_rows(
+pub(super) fn continuation_rows(
     table: &'static [Row],
     base: &'static Row,
 ) -> Result<impl Iterator<Item = &'static Row>> {

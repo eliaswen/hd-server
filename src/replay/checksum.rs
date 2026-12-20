@@ -1,8 +1,17 @@
-//! EndClientTurn checksum for an own farm. Runtime world state and some
-//! avatar capacity mappings are still incomplete, so comparisons are diagnostic.
-use super::{extended::stat, number, tables};
+//! EndClientTurn checksum for an own farm. The shared RNG's draw schedule and
+//! visitor state are still incomplete, so the RNG state is recovered from the
+//! client's checksum, which works while no visitor is present.
+use super::{
+    extended::{continuation_rows, stat},
+    level_row, number,
+    rng::LogicRandom,
+    tables,
+};
 use crate::game::home::HomeData;
 use anyhow::{Context, Result};
+
+/// Last numbered row of exp_levels.
+const MAX_LEVEL: u32 = 700;
 
 #[derive(Default)]
 struct Accumulator(u32);
@@ -21,29 +30,40 @@ impl Accumulator {
     }
 }
 
-/// The capacity columns and their rank selectors are inferred from the storage
-/// tables. The last two building mappings still need client-side confirmation.
+/// Capacity of a storage building at its rank. A named row starts an item and
+/// the unnamed rows below it are its further levels, so `LobsterPoolBroken`
+/// and `LobsterPool` are separate items. A missing rank is level 1.
+fn capacity(home: &HomeData, table: &str, item: &str, rank_stat: &str) -> Result<u32> {
+    let rows = tables().get(table).with_context(|| format!("checksum table {table} missing"))?;
+    let base = rows
+        .iter()
+        .find(|row| row.get("Name").is_some_and(|name| name == item))
+        .with_context(|| format!("checksum item {item} missing"))?;
+    let rank = home.avatar_stats.get(&stat(rank_stat)?).copied().unwrap_or(0).max(1);
+    let row = std::iter::once(base)
+        .chain(continuation_rows(rows, base)?)
+        .take(rank as usize)
+        .last()
+        .unwrap_or(base);
+    number(row, "Capacity")
+}
+
+/// The seven table values in the avatar term, read from the current stats on
+/// every turn so level-ups and upgrades apply at once. Recorded turns confirm
+/// the barn mapping across two upgrades; the other tables are inferred from
+/// matching values.
 fn capacities(home: &HomeData) -> Result<[u32; 7]> {
-    let capacity = |table: &str, rank_stat: &str, default_rank: u32| -> Result<u32> {
-        let rows = tables().get(table).context("checksum capacity table missing")?;
-        let rank = home.avatar_stats.get(&stat(rank_stat)?).copied().unwrap_or(default_rank);
-        let index = (rank.max(1) as usize - 1).min(rows.len().saturating_sub(1));
-        number(rows.get(index).context("empty checksum capacity table")?, "Capacity")
-    };
-    let levels = tables().get("exp_levels").context("checksum level table missing")?;
-    let level = home.avatar_stats.get(&1900002).copied().unwrap_or(1).max(1);
-    let row = levels.get((level as usize - 1).min(levels.len().saturating_sub(1)))
-        .context("empty checksum level table")?;
+    // Look levels up by key: exp_levels also holds unnumbered reward rows.
+    let level = home.avatar_stats.get(&1900002).copied().unwrap_or(1).clamp(1, MAX_LEVEL);
+    let level = level_row(level)?;
     Ok([
-        capacity("silos", "SiloRank", 1)?,
-        capacity("warehouses", "WarehouseRank", 1)?,
-        capacity("tackle_box", "TackleBoxRank", 1)?,
-        // Missing ranks use the capacity of an unupgraded repaired building,
-        // matching the observed avatar term even when the features are locked.
-        capacity("lobster_pool", "LobsterPoolRank", 2)?,
-        capacity("duck_salon", "DuckSalonRank", 2)?,
-        number(row, "CaretakerStorageCapacity")?,
-        number(row, "MillerStorageCapacity")?,
+        capacity(home, "silos", "Silo", "SiloRank")?,
+        capacity(home, "warehouses", "Shed", "WarehouseRank")?,
+        capacity(home, "tackle_box", "TackleBox", "TackleBoxRank")?,
+        capacity(home, "lobster_pool", "LobsterPool", "LobsterPoolRank")?,
+        capacity(home, "duck_salon", "DuckSalon", "DuckSalonRank")?,
+        number(level, "CaretakerStorageCapacity")?,
+        number(level, "MillerStorageCapacity")?,
     ])
 }
 
@@ -51,7 +71,8 @@ pub(super) fn estimate(home: &HomeData, tick: u32, rng_state: i32) -> Result<u32
     Ok(own_farm(tick, rng_state, capacities(home)?))
 }
 
-fn own_farm(tick: u32, rng_state: i32, capacity: [u32; 7]) -> u32 {
+/// Accumulator before the RNG word is hashed.
+fn before_rng(tick: u32) -> Accumulator {
     let mut acc = Accumulator::default();
     // CCheckEnabled is true in the shipped config. The own-farm seed is zero.
     acc.add(0, 13);
@@ -62,35 +83,109 @@ fn own_farm(tick: u32, rng_state: i32, capacity: [u32; 7]) -> u32 {
     acc.int(7);
     acc.int(tick);
     acc.int(tick >> 1);
+    acc
+}
+
+#[derive(Clone, Copy)]
+enum Step {
+    Int(u32),
+    Word(u32),
+    Repeat,
+}
+
+/// Everything hashed after the RNG word, in order. Each step is invertible,
+/// so the same list calculates a checksum and recovers the RNG from one.
+fn after_rng(capacity: [u32; 7]) -> [Step; 23] {
+    use Step::*;
+    let [silo, barn, tackle, lobster, duck, caretaker, miller] = capacity;
+    [
+        // The own-home encoder sends zero identity/version fields.
+        Int(0), Repeat,
+        Word(0), Word(0), Word(0), Word(0),
+        Int(0), Repeat,
+        Int(silo), Int(barn), Repeat,
+        Int(tackle), Int(lobster), Int(duck), Repeat,
+        Int(caretaker), Int(miller), Repeat,
+        Repeat, // Avatar checksum return value.
+        // TODO: Hash visitors and subsequent world classes when the visitor
+        // list is nonempty. The empty traversal contributes no object fields.
+        Repeat,
+        Int(0), // Empty mode-dependent list.
+        Repeat,
+        Int(0xb),
+    ]
+}
+
+fn own_farm(tick: u32, rng_state: i32, capacity: [u32; 7]) -> u32 {
+    let mut acc = before_rng(tick);
     acc.add(rng_state as u32, 9);
-
-    // The own-home encoder sends zero identity/version fields.
-    acc.int(0);
-    acc.repeat();
-    for _ in 0..4 {
-        acc.add(0, 9);
+    for step in after_rng(capacity) {
+        match step {
+            Step::Int(value) => acc.int(value),
+            Step::Word(value) => acc.add(value, 9),
+            Step::Repeat => acc.repeat(),
+        }
     }
-    acc.int(0);
-    acc.repeat();
-    acc.int(capacity[0]);
-    acc.int(capacity[1]);
-    acc.repeat();
-    acc.int(capacity[2]);
-    acc.int(capacity[3]);
-    acc.int(capacity[4]);
-    acc.repeat();
-    acc.int(capacity[5]);
-    acc.int(capacity[6]);
-    acc.repeat();
-    acc.repeat(); // Avatar checksum return value.
-
-    // TODO: Hash visitors and subsequent world classes when the visitor list
-    // is nonempty. The empty-list traversal contributes no object fields.
-    acc.repeat();
-    acc.int(0); // Empty mode-dependent list.
-    acc.repeat();
-    acc.int(0xb);
     acc.0
+}
+
+/// Accumulators that `Accumulator::repeat` turns into `after`. It computes
+/// 3a + (top bit of a) + 0x21, so there are at most two.
+fn before_repeat(after: u32) -> impl Iterator<Item = u32> {
+    const INVERSE_OF_3: u32 = 0xaaaa_aaab;
+    (0..2).filter_map(move |top| {
+        let value = after.wrapping_sub(0x21 + top).wrapping_mul(INVERSE_OF_3);
+        (value >> 31 == top).then_some(value)
+    })
+}
+
+/// RNG words for which a visitor-free farm has this checksum.
+fn rng_candidates(tick: u32, checksum: u32, capacity: [u32; 7]) -> Vec<i32> {
+    let undo = |after: u32, value: u32, offset: u32| {
+        after.wrapping_sub(value).wrapping_sub(offset).rotate_right(1)
+    };
+    let mut states = vec![checksum];
+    for step in after_rng(capacity).into_iter().rev() {
+        states = match step {
+            Step::Int(value) => states.into_iter().map(|s| undo(s, value, 0x21)).collect(),
+            Step::Word(value) => states.into_iter().map(|s| undo(s, value, 9)).collect(),
+            Step::Repeat => states.into_iter().flat_map(before_repeat).collect(),
+        };
+    }
+    let prefix = before_rng(tick).0.rotate_left(1);
+    states.into_iter().map(|s| s.wrapping_sub(prefix).wrapping_sub(9) as i32).collect()
+}
+
+/// Recorded visitor-free turns use up to 131 draws per tick. The bounds leave
+/// room for busier farms while keeping an accidental match unlikely (under
+/// 0.1% even for the longest search) and the search short.
+const DRAWS_PER_TICK: u32 = 300;
+const EXTRA_DRAWS: u32 = 10_000;
+const MAX_DRAWS: u32 = 3_000_000;
+
+/// Recover the client's RNG after a visitor-free turn: undo the checksum, then
+/// walk the generator forward from the last known state. `None` means that the
+/// tick, capacities, RNG stream or visitor-free assumption does not fit.
+pub(super) fn recover(
+    home: &HomeData,
+    tick: u32,
+    checksum: u32,
+    from: LogicRandom,
+    elapsed: u32,
+) -> Result<Option<(LogicRandom, u32)>> {
+    let candidates = rng_candidates(tick, checksum, capacities(home)?);
+    if candidates.is_empty() {
+        return Ok(None);
+    }
+    let limit = elapsed.saturating_mul(DRAWS_PER_TICK).saturating_add(EXTRA_DRAWS).min(MAX_DRAWS);
+    let mut rng = from;
+    for draws in 0..=limit {
+        if candidates.contains(&rng.0) {
+            return Ok(Some((rng, draws)));
+        }
+        rng.step();
+    }
+    Ok(None)
 }
 
 #[cfg(test)]
@@ -100,7 +195,7 @@ mod tests {
     #[test]
     fn matches_captured_visitor_free_checksum() {
         let capacity = [75, 75, 20, 1, 1, 30, 30];
-        let mut rng = super::super::rng::LogicRandom(-1);
+        let mut rng = LogicRandom(-1);
         for _ in 0..297838 {
             rng.draw(1);
         }
@@ -109,5 +204,63 @@ mod tests {
             rng.draw(1);
         }
         assert_eq!(own_farm(11425, rng.0, capacity), 354339980);
+    }
+
+    fn home(stats: &[(&str, u32)]) -> HomeData {
+        let mut home = crate::game::starter::new_home().unwrap();
+        for name in ["SiloRank", "WarehouseRank", "TackleBoxRank", "LobsterPoolRank", "DuckSalonRank"] {
+            home.avatar_stats.remove(&stat(name).unwrap());
+        }
+        for (name, value) in stats {
+            home.avatar_stats.insert(stat(name).unwrap(), *value);
+        }
+        home
+    }
+
+    #[test]
+    fn captured_barn_upgrade_changes_the_checksum() {
+        // Turns on both sides of a live barn upgrade from rank 2 to 3.
+        let mut rng = LogicRandom(-1);
+        for _ in 0..11145 {
+            rng.draw(1);
+        }
+        let before = home(&[("ExpLevel", 11), ("SiloRank", 2), ("WarehouseRank", 2)]);
+        assert_eq!(estimate(&before, 303, rng.0).unwrap(), 1056735993);
+        for _ in 11145..49526 {
+            rng.draw(1);
+        }
+        let after = home(&[("ExpLevel", 11), ("SiloRank", 2), ("WarehouseRank", 3)]);
+        assert_eq!(estimate(&after, 1212, rng.0).unwrap(), 2312511687);
+    }
+
+    #[test]
+    fn capacities_follow_ranks_within_the_named_item() {
+        assert_eq!(capacities(&home(&[("ExpLevel", 1)])).unwrap(), [50, 50, 20, 1, 1, 30, 30]);
+        let ranks = [("TackleBoxRank", 2), ("LobsterPoolRank", 2), ("DuckSalonRank", 3)];
+        assert_eq!(capacities(&home(&ranks)).unwrap()[2..5], [25, 2, 3]);
+        // Ranks and levels past the table use its last row.
+        let last = capacities(&home(&[("LobsterPoolRank", 99), ("ExpLevel", 9999)])).unwrap();
+        assert_eq!(last[3], 6);
+        assert!(last[5] >= 30 && last[6] >= 30);
+    }
+
+    #[test]
+    fn recovery_follows_captured_turns_and_survives_a_bad_one() {
+        use crate::replay::{ChecksumCheck, Replay};
+        let rank_2 = home(&[("ExpLevel", 11), ("SiloRank", 2), ("WarehouseRank", 2)]);
+        let rank_3 = home(&[("ExpLevel", 11), ("SiloRank", 2), ("WarehouseRank", 3)]);
+        let mut replay = Replay::with_visitor_policy(&rank_2, true).unwrap();
+        let first = replay.check_checksum(&rank_2, 303, 1056735993).unwrap();
+        assert!(matches!(first, Some(ChecksumCheck::Recovered { checksum: 1056735993, draws: 11145, total_draws: 11145, .. })));
+        // A wrong barn capacity cannot be explained by any reachable state,
+        // and leaves the last good state in place for the next attempt.
+        let wrong = replay.check_checksum(&rank_2, 1212, 2312511687).unwrap();
+        assert!(matches!(wrong, Some(ChecksumCheck::Unsolved { .. })));
+        let right = replay.check_checksum(&rank_3, 1212, 2312511687).unwrap();
+        assert!(matches!(right, Some(ChecksumCheck::Recovered { draws: 38381, total_draws: 49526, .. })));
+        // Recovery does not depend on the visitor setting.
+        let mut replay = Replay::new(&rank_2).unwrap();
+        let first = replay.check_checksum(&rank_2, 303, 1056735993).unwrap();
+        assert!(matches!(first, Some(ChecksumCheck::Recovered { draws: 11145, .. })));
     }
 }
