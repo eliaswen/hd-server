@@ -10,7 +10,7 @@ them, and reconnects by itself.
 `localization/texts.csv` was downloaded, the client reconnected with the new
 manifest hash, and the edited text appeared in game. The mechanism details
 below come from static analysis of the x86 `libg.so` (ELF virtual addresses)
-unless marked live-tested. Research reports: `hayday-research/analysis/r57-*.md`.
+unless marked live-tested.
 
 ## Summary
 
@@ -131,16 +131,17 @@ bool `false`, null string, VInt `0`, VInt `0`. The string reader allows up to
 
 ### Manual test
 
-`hayday-research/analysis/r57-kit/` (generator `scratch/r57/lead_kit.py`)
-changes `TID_NATIVE_DIALOG_BANNED_TITLE` in `localization/texts.csv` to
-"R57 UPDATE OK" (new master `f3931b49939ba821fa342e9bd94454d411898fe0`).
+The manual test changed `TID_NATIVE_DIALOG_BANNED_TITLE` in
+`localization/texts.csv`. To reproduce it, prepare a modified asset tree and
+manifest, and encode the manifest in a kind 7 message body as described above
+(save it as `kind7.bin`). Serve the assets under the new master hash.
 
 ```sh
 # content server
-cd hayday-research/analysis/r57-kit/content && python3 -m http.server 8090 --bind 0.0.0.0
+python3 -m http.server 8090 --bind 0.0.0.0 --directory /path/to/content
 # one login with the update, then stop the server
 hd-server --config config.toml --asset-url http://<host>:8090/ \
-  --after-login 20103@hayday-research/analysis/r57-kit/r57-20103-kind7.bin
+  --after-login 20103@/path/to/kind7.bin
 # normal server; the kind 9 dialog title shows the new text
 python3 tools/test_status_notices.py 9 -- --asset-url http://<host>:8090/
 ```

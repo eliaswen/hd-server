@@ -106,7 +106,7 @@ Percentages estimate server support; ➖ means not needed (excluded). A builder 
 | 16858 | Unfollow | C→S | ![0%](percent/0.svg) | |
 | 16986 | EnterOtherFishing | C→S | ![10%](percent/10.svg) | Mode switch handled; no fishing home data is ever sent |
 | 16990 | UnlockAccountMessage | C→S | ![0%](percent/0.svg) | |
-| 17096 | — | C→S | ![0%](percent/0.svg) | Purpose not established; body: empty |
+| 17096 | LeaveNeighborhood (descriptive) | C→S | ![0%](percent/0.svg) | Empty leave request; membership changes and notifications absent. |
 | 17263 | FriendBookRefresh (descriptive) | C→S | ![0%](percent/0.svg) | |
 | 17274 | OptionalIds | C→S | ![0%](percent/0.svg) | |
 | 17337 | — | C→S | ![0%](percent/0.svg) | Purpose not established; body: BE32 signed length + opaque bytes (-1 null) |

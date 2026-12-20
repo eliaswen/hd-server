@@ -1,10 +1,7 @@
 # Roadside shop (player stands)
 
 Evidence: static analysis of the Hay Day 1.43.150 x86 client (`libg.so`); no
-live capture of these commands yet. Research reports:
-`hayday-research/analysis/r55-a-cmd30.md`, `r55-b-cmd32.md`, `r55-c-cmd31.md`
-and `r55-d-stand-json.md` in the research repository. Addresses are ELF virtual
-addresses. Greg's AI shop (command 47) is a separate system; see
+live capture of these commands yet. Addresses are ELF virtual addresses. Greg's AI shop (command 47) is a separate system; see
 [Greg's shop](greg-shop.md).
 
 The player's roadside shop is a list of stands owned by the **avatar**, not by
@@ -105,8 +102,7 @@ advertised, 1 Egg 1500000 for 8 coins), starting at byte 368:
 ```
 
 Every byte after the list shifts by its length (22 bytes here, since the empty
-list was one byte), including the presence byte at 395. Static derivation
-(`hayday-research/analysis/r56-c-login-encoding.md`), not live-tested.
+list was one byte), including the presence byte at 395. Static derivation, not live-tested.
 
 Previously listings disappeared on reconnect because the server kept listings
 only in replay metadata and sent an empty list. The server now stores typed
@@ -124,8 +120,7 @@ putting it there.
 
 ## Shared checks
 
-Commands 30, 31 and 32 share three kinds of check
-(`hayday-research/analysis/r56-d-cmd32-gates.md`):
+Commands 30, 31 and 32 share three kinds of check:
 
 - **Game mode** (`0x16101c`, context `+0x14`) must be 1, 4 or 6. The home
   loader `0x104ec4` uses these numbers for the Farm, Fishing and Town areas, so
@@ -284,8 +279,7 @@ records the UTC day index using the same policy as Greg visit stock.
 
 Only `0x5bb7d2` sets a stand's buyer. It is called by command 47 (when the
 player buys at Greg's) and by three server-to-client messages
-(`hayday-research/analysis/r56-a-sold-message.md`; the type IDs, decoders and
-dispatch compares below were checked in the binary). None of these messages
+(the type IDs, decoders and dispatch compares below were checked in the binary). None of these messages
 carries an item, price or coins; the stand keeps its listing until command 31.
 
 | Type | Body | Handler behaviour |
@@ -304,14 +298,13 @@ visited. It is rejected on the own farm and sets no buyer.
 The buyer ID is an 8-byte account-style ID; `(0, 0)` means not sold. Greg's own
 identity in the client is `(0xFFFFFFFF, 0xFFFFFFFF)` (`0x368e9e` builds it with
 `0x571d60(−1, −1)`; lead-checked). The stand screen that shows a buyer has not
-been traced, so the on-screen result for any ID still needs a live check
-(`hayday-research/analysis/r58-f-buyer-display.md`).
+been traced, so the on-screen result for any ID still needs a live check.
 
 ## Greg's purchases (AI buyer)
 
 The client does time the AI purchase, then asks the server to carry it out
-(`hayday-research/analysis/r58-e-stand-ai-arrays.md`; the formula, the 12215
-class and encoder, and the sender's stand choice were lead-checked). The buyer is
+(the formula, the 12215 class and encoder, and the sender's stand choice
+were checked against the binary). The buyer is
 Greg: the config key is `MinTimeHoursGregComesToBuy`.
 
 **Timers.** The RoadsideShop farm object (ctor `0x44f670`, vtable `0xb215a4`)

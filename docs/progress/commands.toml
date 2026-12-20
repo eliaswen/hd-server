@@ -143,11 +143,11 @@
 131 = { name = "Toggle settings/notification bit", progress = 50 }
 132 = { name = "—", progress = 0 }
 133 = { name = "Add resource (likely) (generic helper only)", progress = 0 }
-134 = { name = "Neighborhood tutorial steps 89-92", progress = 0 }
-135 = { name = "—", progress = 0 }
+134 = { name = "Join neighborhood (server command)", progress = 0, note = "Sets membership ID; injected through 28430. Membership replay absent." }
+135 = { name = "Clear neighborhood membership (server command)", progress = 0, note = "Clears matching membership ID; state and server sender absent." }
 136 = { name = "—", progress = 0 }
 137 = { name = "—", progress = 0 }
-138 = { name = "Neighborhood member right change (likely)", progress = 0 }
+138 = { name = "Kick out neighborhood member", progress = 0, note = "Role-checked kick action; membership and notification handling absent." }
 139 = { name = "Add resource (likely) (generic helper only)", progress = 0 }
 140 = { name = "Town visitor: send away (variant A)", progress = 0 }
 141 = { name = "—", progress = 0 }

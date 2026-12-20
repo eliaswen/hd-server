@@ -12,9 +12,11 @@ tap on a field plants a crop immediately, with no round trip. The server does
 not validate or run that simulation. Instead the client reports what the player
 did, and the server **replicates** those actions into its own saved copy of the
 farm. The saved copy is what the client receives the next time it loads the
-farm. The server never needs to push gameplay changes to a connected client,
-although it can make the client execute a command with
-[28430](technical/server-commands.md).
+farm. For ordinary farm replay, updates can be delivered on the next load.
+The server can also make the client execute a command with
+[28430](technical/server-commands.md). Social systems such as
+[neighborhoods](technical/neighborhoods.md) require server-driven updates
+to connected clients.
 
 ## Connection lifecycle
 
@@ -103,6 +105,7 @@ Things to keep in mind when working on replay:
 | [Visitors](technical/visitors.md) | How the client generates visitor deals, and how the server approximates them |
 | [Greg's shop](technical/greg-shop.md) | Deterministic stock reconstruction, avatar inputs and remaining purchase replay gaps |
 | [Roadside shop](technical/roadside-shop.md) | The player's own stands: stand count, stand record and login encoding, commands 30–32 |
+| [Neighborhoods](technical/neighborhoods.md) | Membership, roles, search, chat, invitations, request board and wire formats |
 | [Server-injected commands](technical/server-commands.md) | Message 28430: making the client execute a gameplay command, its echo, validation and how to test it |
 | [Server-driven UI](technical/server-ui.md) | What the server can make the client display (notices, dialogs, news, friend names), player text input, and the actions that report back |
 | [Content updates](technical/content-update.md) | Pushing modified game files (CSVs, texts) through the client's built-in update: manifest, URLs, login timing |

@@ -95,7 +95,7 @@
 16858 = { name = "Unfollow", progress = 0 }
 16986 = { name = "EnterOtherFishing", progress = 10, note = "Mode switch handled; no fishing home data is ever sent" }
 16990 = { name = "UnlockAccountMessage", progress = 0 }
-17096 = { name = "—", progress = 0, note = "Purpose not established; body: empty" }
+17096 = { name = "LeaveNeighborhood (descriptive)", progress = 0, note = "Empty leave request; membership changes and notifications absent." }
 17263 = { name = "FriendBookRefresh (descriptive)", progress = 0 }
 17274 = { name = "OptionalIds", progress = 0 }
 17337 = { name = "—", progress = 0, note = "Purpose not established; body: BE32 signed length + opaque bytes (-1 null)" }

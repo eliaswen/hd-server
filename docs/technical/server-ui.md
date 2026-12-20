@@ -165,8 +165,7 @@ Candidate test body for 26279 with one type-3 entry
   **string custom body**, VInt, VInt, then two fields from stream reader
   `0x718cc0` (format unknown). Sent unprompted after login it had no visible
   effect (live-tested); the client handler is not found, so it may need to
-  answer a request such as opening the mailbox. Annotated example:
-  `hayday-research/analysis/mailbox-custom-text.md`.
+  answer a request such as opening the mailbox.
 - **DynamicAdEntry** has link URL and pre-tap text fields; carrier unknown.
 - **ManagerEvent (26306)** reads one string, but it is an event key, not
   displayed text.

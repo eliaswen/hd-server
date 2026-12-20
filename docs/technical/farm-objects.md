@@ -309,8 +309,7 @@ Objects carry `"Mirrored": true` when flipped; the key is absent otherwise
    ground.
 2. Log in and check it appears. If the client rejects it, the reward keys
    are required and must be found statically.
-3. Dump the farm from the running client with
-   `hayday-research/scratch/r30-dump.sh`. The client's serializer writes
+3. Dump the farm from the running client using its native serializer. It writes
    every field, so the box object shows the key names for its item and
    amount.
 4. Open the box and compare the reward with the dumped values.

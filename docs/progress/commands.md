@@ -13,9 +13,9 @@ Percentages estimate replay implementation; ➖ means never sent (excluded). Res
 
 | Certainty | Progress | | ✅ | 🟡 | ❌ |
 | --- | --- | ---: | :---: | :---: | :---: |
-| High (53) | 🟩🟩🟩🟩🟩🟨🟨🟨⬜⬜ | **82%** | 23 | 18 | 1 |
+| High (54) | 🟩🟩🟩🟩🟩🟨🟨🟨⬜⬜ | **80%** | 23 | 18 | 2 |
 | Medium (91) | 🟨⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **16%** | 3 | 29 | 58 |
-| Low (160) | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **2%** | 2 | 4 | 154 |
+| Low (159) | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **2%** | 2 | 4 | 153 |
 
 ## All commands
 
@@ -154,11 +154,11 @@ Percentages estimate replay implementation; ➖ means never sent (excluded). Res
 | 131 | Toggle settings/notification bit | ![50%](percent/50.svg) | High | |
 | 132 | — | ![0%](percent/0.svg) | Low | |
 | 133 | Add resource (likely) (generic helper only) | ![0%](percent/0.svg) | Low | |
-| 134 | Neighborhood tutorial steps 89-92 | ![0%](percent/0.svg) | Medium | |
-| 135 | — | ![0%](percent/0.svg) | Low | |
+| 134 | Join neighborhood (server command) | ![0%](percent/0.svg) | High | Sets membership ID; injected through 28430. Membership replay absent. |
+| 135 | Clear neighborhood membership (server command) | ![0%](percent/0.svg) | Medium | Clears matching membership ID; state and server sender absent. |
 | 136 | — | ![0%](percent/0.svg) | Low | |
 | 137 | — | ![0%](percent/0.svg) | Low | |
-| 138 | Neighborhood member right change (likely) | ![0%](percent/0.svg) | Medium | |
+| 138 | Kick out neighborhood member | ![0%](percent/0.svg) | Medium | Role-checked kick action; membership and notification handling absent. |
 | 139 | Add resource (likely) (generic helper only) | ![0%](percent/0.svg) | Low | |
 | 140 | Town visitor: send away (variant A) | ![0%](percent/0.svg) | Medium | |
 | 141 | — | ![0%](percent/0.svg) | Low | |
