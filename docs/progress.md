@@ -25,7 +25,7 @@ Circular indicators show each item's estimated implementation percentage, colore
 | [Events and special rewards](progress.md#events-and-special-rewards) | 🟨⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **10%** | 0 | 2 | 5 |
 | [Valley and map gameplay](progress.md#valley-and-map-gameplay) | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **0%** | 0 | 0 | 4 |
 | [Server API and administration](progress.md#server-api-and-administration) | 🟩🟩🟨🟨⬜⬜⬜⬜⬜⬜ | **36%** | 2 | 5 | 2 |
-| [Persistence and reliability](progress.md#persistence-and-reliability) | 🟩🟩🟨🟨🟨⬜⬜⬜⬜⬜ | **45%** | 2 | 8 | 1 |
+| [Persistence and reliability](progress.md#persistence-and-reliability) | 🟩🟩🟨🟨🟨⬜⬜⬜⬜⬜ | **46%** | 2 | 8 | 1 |
 | [Deployment and operations](progress.md#deployment-and-operations) | 🟩🟩🟩🟨🟨⬜⬜⬜⬜⬜ | **50%** | 4 | 9 | 3 |
 | **[All features](progress.md)** | 🟩🟩🟨🟨⬜⬜⬜⬜⬜⬜ | **39%** | 22 | 63 | 41 |
 | **[Turn commands](progress/commands.md)** (292 types) | 🟩🟨⬜⬜⬜⬜⬜⬜⬜⬜ | **18%** | 28 | 51 | 213 |
@@ -214,8 +214,8 @@ Research: the effect of **53** command types is known with high certainty and **
 | Save versioning and migration | ![0%](progress/percent/0.svg) | No stable save-version contract or supported upgrade migration workflow. |
 | Backup and restore workflow | ![35%](progress/percent/35.svg) | Stopped-server file copies and validated home replacement are possible; no coordinated online backup/restore tooling. |
 | Offline farm simulation | ![70%](progress/percent/70.svg) | Load-time catch-up covers ordinary timers; visitor reconstruction and unsupported systems remain approximate. |
-| Replay validation and recovery | ![55%](progress/percent/55.svg) | Candidate state is validated and unsupported effects warn; own-farm checksum mismatches warn using a provisional model. Complete action validation and client resynchronization are absent. |
-| Deterministic generated content and RNG parity | ![10%](progress/percent/10.svg) | Private mystery-box reward RNG has an implementation; shared-world signed Xorshift and session state exist, but the client draw schedule and generated content remain incomplete. |
+| Replay validation and recovery | ![60%](progress/percent/60.svg) | Candidate state is validated and unsupported effects warn; own-farm checksums are verified on visitor-free turns and estimated, with a warning, otherwise. Complete action validation and client resynchronization are absent. |
+| Deterministic generated content and RNG parity | ![20%](progress/percent/20.svg) | Private mystery-box reward RNG has an implementation; shared-world RNG state is recovered from visitor-free turn checksums, but the client draw schedule and generated content remain incomplete. |
 | Duplicate/reordered actions and reconnect idempotency | ![35%](progress/percent/35.svg) | Exact duplicate packets are suppressed within a replay session; reordered ticks still replay in arrival order, and durable cross-reconnect idempotency is not established. |
 | Atomic account operations and crash recovery | ![40%](progress/percent/40.svg) | Individual snapshots/index files are synced and atomically replaced; multi-file account/turn transactions, interrupted-operation recovery and corrupt-data repair are incomplete. |
 | Clock changes and timer boundary handling | ![20%](progress/percent/20.svg) | Tick and wall-clock catch-up exist; system clock jumps, long absences, daily reset boundaries and restart timing need a consistent verified policy. |
