@@ -25,6 +25,20 @@ fn schema() -> &'static BTreeMap<String, Vec<Field>> {
         serde_json::from_str(&crate::data::resource_data::load("command-schema.json")).unwrap()
     })
 }
+// These membership layouts supersede the extracted generic schema, which
+// omitted the length-prefixed name/blob in command 134.
+fn fields_for(kind: u32) -> Option<&'static [Field]> {
+    static MEMBERSHIP: OnceLock<BTreeMap<String, Vec<Field>>> = OnceLock::new();
+    if matches!(kind, 134 | 135 | 138) {
+        let map = MEMBERSHIP.get_or_init(|| serde_json::from_str(r#"{
+            "134": [{"t":"pair"},{"t":"blob"},{"t":"bool"},{"t":"vint"},{"t":"vint"},{"t":"vint"},{"t":"vint"},{"t":"vint"},{"t":"bool"},{"t":"vint","role":"id"},{"t":"vint","role":"tick"}],
+            "135": [{"t":"pair"},{"t":"vint","role":"id"},{"t":"vint","role":"tick"}],
+            "138": [{"t":"pair"},{"t":"vint","role":"tick"}]
+        }"#).expect("membership schema"));
+        return map.get(&kind.to_string()).map(Vec::as_slice);
+    }
+    schema().get(&kind.to_string()).map(Vec::as_slice)
+}
 struct Reader<'a> {
     bytes: &'a [u8],
     pos: usize,
@@ -118,7 +132,7 @@ pub fn decode(input: &mut &[u8]) -> Option<(u32, Vec<Value>, Vec<u8>)> {
         budget: 100000,
     };
     let kind = u32::try_from(r.number("vint")?).ok()?;
-    let fields = schema().get(&kind.to_string())?;
+    let fields = fields_for(kind)?;
     // Empty schemas are invalid or special handlers, not zero-byte commands.
     if fields.is_empty() {
         return None;
@@ -144,7 +158,7 @@ pub fn tick(kind: u32, values: &[Value]) -> Option<u32> {
         None
     }
 
-    find(schema().get(&kind.to_string())?, values)
+    find(fields_for(kind)?, values)
 }
 
 #[path = "command_names.rs"]

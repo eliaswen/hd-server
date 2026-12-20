@@ -301,6 +301,9 @@ impl Replay {
                     self.unknown("signed leaderboard hash saved in replay metadata; outgoing stat encoding is unsigned");
                 }
             }
+            // Membership state is authoritative in Store. Echoes and kick
+            // requests have no independent farm replay effect.
+            134 | 135 | 138 => {}
             131 => {
                 let id = arg(0)? as u32;
                 let table = arg(1)? as u32;

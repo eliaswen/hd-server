@@ -156,6 +156,8 @@ All account data lives under the directory of `--accounts-file` (default
 | --- | --- |
 | `data/accounts.json` | Account index: ID, token, creation time |
 | `data/<id>/home.json` | The saved farm |
+| `data/neighborhoods.json` | Shared neighborhood memberships, settings, chat, pending requests, inbox and reports |
+| `data/.hd-neighborhood-creation.json` | Temporary durable creation intent, recovered automatically at startup |
 | `data/<id>/turns.jsonl` | Every client turn received, one JSON object per line |
 | `data/.hd-server.lock` | Lock that stops two servers sharing the directory |
 
@@ -172,8 +174,10 @@ All account data lives under the directory of `--accounts-file` (default
 - Greg's AI farm, shown when visiting Greg, is read from
   `resources/home-greg.json`. Without that file, Greg visits are disabled.
 
-To back up or reset an account, stop the server and copy or delete its
-directory and index entry, or use the [admin API](#admin-api).
+To back up account and neighborhood state together, stop the server and copy
+the entire account data directory, including `neighborhoods.json` and any
+creation intent. To reset a farm, use the [admin API](#admin-api). A player
+should leave their neighborhood before manually removing their account.
 
 ## Logs
 

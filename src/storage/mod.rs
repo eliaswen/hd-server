@@ -4,6 +4,8 @@
 
 mod accounts;
 mod file;
+mod neighborhoods;
+pub(crate) use neighborhoods::Subscription;
 
 pub use accounts::{Account, Store};
 
@@ -42,6 +44,10 @@ trait Backend: Send {
     /// Load and validate the saved home, applying any format migrations in memory.
     fn load_home(&self, id: u64) -> Result<HomeData>;
     fn save_home(&mut self, id: u64, home: &HomeData) -> Result<()>;
+
+    fn load_neighborhoods(&self) -> Result<crate::game::neighborhood::Neighborhoods>;
+    fn save_neighborhoods(&mut self, state: &crate::game::neighborhood::Neighborhoods) -> Result<()>;
+    fn save_neighborhood_creation(&mut self, state: &crate::game::neighborhood::Neighborhoods, id: u64, home: &HomeData) -> Result<()>;
 
     /// Restore the starter home and clear turn history without replacing credentials.
     /// Persist the cooldown and return false when a recent reset makes this a retry.

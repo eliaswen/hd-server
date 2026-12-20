@@ -2,15 +2,78 @@
 
 Target: Hay Day 1.43.150 (build 1598).
 
-Status: the membership, chat, and request-board protocols below are derived
-from static analysis of the x86 client native library. Neighborhood gameplay
-is not implemented in the server. The proposed flows and example payloads
-have not been live-tested.
+Status: the server implements persistent neighborhood membership, roles,
+invitations, join requests, chat, public notices, history, reports and online
+notifications. The protocol is derived from static analysis of the x86 client
+native library. Local storage, encrypted-session and two-client TCP tests
+cover creation, joining, chat, kicking, persistence and avatar refresh.
+Real-client validation of the neighborhood UI is still outstanding. Item
+request posting, donation settlement and collection still lack complete wire
+and replay specifications.
 
 The avatar block, event-kind table, role and membership-type labels, and
 command class strings were checked against the native binary. Addresses are
 ELF virtual addresses. Confidence labels are H (high), M (medium), and L (low).
 Derby gameplay is outside the scope of this specification.
+
+## Server implementation
+
+Neighborhood state is stored in `neighborhoods.json` alongside the account
+index. It contains groups, member roles, settings, join delays, pending join
+requests, inbox entries, stream entries, per-member seen flags and reports.
+Membership has one authoritative record. The optional block in 26017 and
+28383 is derived from that record at delivery. Existing accounts without a
+membership keep the original empty avatar block.
+
+The neighborhood building can be repaired from level 10 using command 4,
+replacing broken data ID 12400000 with a construction site targeting 12400001.
+The shipped building table sets the repair price to 200 coins, construction
+time to 120 minutes, full speed-up to 19 diamonds and claim reward to 8 XP.
+The repair cost is debited when construction starts, including when the client
+creates the broken building at the fixed farm spot (9,37). Duplicate repairs
+and repairs with insufficient coins are rejected. Commands 16 and 17 speed up
+and claim the site respectively. The 500-coin neighborhood creation charge is
+separate.
+
+The shared account-store lock serializes membership and chat updates. Creation
+charges 500 coins through the normal economy helper, saving the new
+neighborhood and the debited home using a durable creation intent. Startup
+replays an interrupted intent before loading the account data. All membership,
+chat and inbox IDs come from a persisted monotonic counter.
+
+Connected sessions register when their own farm is delivered. Committed
+changes are sent using per-session bounded queues and the normal session
+cipher, including to idle TCP connections. Unique account IDs determine
+the online count. On initial delivery the server sends 26968, recent 27171
+history, pending inbox entries and 26973. Ordinary chat is visible to all
+members; join requests are restricted to members with acceptance rights.
+
+Commands 134 and 135 are sent via 28430 when membership changes. Their 11292
+echoes only acknowledge the change; the backend membership is already committed.
+Command 138 is handled using the signed-in actor's rights and the target account
+ID. An exact repeated kick turn is suppressed within the current session.
+After a membership echo, or a role or badge change on the next own-farm turn,
+the server delivers a fresh 26017 so the client receives the complete avatar
+membership block. Real-client acceptance of this refresh sequence remains open.
+
+The local policy preserves a single leader and prevents co-leaders from
+promoting or removing equal- or higher-ranked members. Leadership transfers
+demote the previous leader to co-leader; a leaving leader is replaced by the
+highest-ranked remaining member. Empty neighborhoods are removed.
+Join delays use the shipped delay table, escalating after short stays and
+resetting after the configured stay duration. Name search matches substrings;
+default recommendations prefer neighborhoods with friends and the requested
+language. Advanced search filters and the exact native delay escalation rules
+remain unverified. Motto and preferred language are saved; the native header
+fields for displaying them have not been identified. Recent history retains 100 ordinary chats/events separately
+from pending requests and the maximum of five pinned notices.
+
+The board returns an empty 29318 list while posting, collection and donation
+semantics remain unresolved. Donation requests do not debit goods. Trading
+statistics requests are decoded and logged. Reports are persisted and return
+a provisional outcome; there is no moderation workflow yet. Deleting a public
+notice removes it from stored history, but a live removal notification for
+other clients has not been identified.
 
 ## 0. Overview
 
@@ -169,17 +232,17 @@ unknown fields are proposed for minimal test payloads.
 | C→S | Body | Server reply | Minimal reply | Conf. |
 |---|---|---|---|---|
 | 13902 JoinNeighborhood | LogicLong neighborhood | 28057: `bool 1, FullEntry, VInt 7, VInt 0` on success; `bool 0, VInt r, VInt d` on failure (r: 1 full, 2 not open, 3 already in one, 4 level too low, 5 banned, 6 not until \<TIME\> (d), other = generic) | `000200` (failure, neighborhood not open) | H wire / M codes |
-| 18132 RequestJoinNeighborhood | LogicLong neighborhood, string msg | 24315 (empty) = "request sent" floater. Leader(s) get a 27171 subtype-3 entry | empty | H |
+| 18132 RequestJoinNeighborhood | LogicLong neighborhood, string msg | 24315 (empty) = "request sent" floater; 20162 (VInt detail, VInt reason) on failure. Authorized members get a 27171 subtype-3 entry | empty | H |
 | 15174 NeighborhoodRequestResponse (leader) | LogicLong requester, bool accept | none to the leader. On accept: inject 134 to the requester + 26968 to all + 27171 kind 2 | — | M |
 | 12651 InvitePlayerToNeighborhood | LogicLong target | 28630 (empty) on success / 20360 VInt reason on failure. Target gets a 26279/23698 family-A subtype 4 entry | empty | H/M |
 | 10556 / 14543 Accept / Decline invitation | LogicLong entry id | none. On accept: treat as join (134 + 26968 + 27171 kind 3) | — | M |
 | 12793 CreateNeighborhood | empty writer, 3 VInt badge, name, motto, description, VInt type, VInt (min level?), bool, language, LogicLong (0 for create) | no reply found. Do: inject 134 + 26968 (player as leader, role 2) | — | M wire / L reply |
-| 11362 ChangeNeighborhoodSettings | as 12793 minus the LogicLong (encoder and decoder disagree on trailing objects: unresolved) | failure: 21876 VInt code (2 = profanity in text, 5 = profanity in description, 4 = dialog only, others silent). The editor sets a wait flag `[editor+0x10e]` that only 0x36bc24 clears (link from 21876 unproven). Success: 26968 to all + family-A subtype 6 | — | M |
+| 11362 ChangeNeighborhoodSettings | 3 VInts badge, 2 VInts type/min level, bool, 3 strings (motto, description, language), 2 BE32 trailing words | failure: 21876 VInt code (2 = profanity in text, 5 = profanity in description, 4 = dialog only, others silent). The editor sets a wait flag `[editor+0x10e]` that only 0x36bc24 clears (link from 21876 unproven). Success: 21876 code 0 (provisional editor release), 26968 to all + family-A subtype 6 | — | M |
 | 13765 ChangeNeighborhoodMemberRole | VInt role, LogicLong member | none. Push 26968 + 27171 kind 5/6. Role 2 = transfer leadership (confirm popup first) | — | M |
 | 17096 (unnamed: **leave**) | empty | none. Inject 135 to the leaver + 26968 to the rest + 27171 kind 4 | — | M-H |
 | cmd 138 KickOutMember (inside 11292) | LogicLong member, tick | client checks rights. Server: inject 135 to the victim (+ family-A subtype 5 kick entry) + 26968 + 27171 kind 1 | — | M-H |
-| 12392 SearchNeighborhood | string, 3 BE32, object 0x5f2da0 (undecoded), LogicLong | 23933 (probable) | `0000000000` (0 results, empty string) | M |
-| 14690 NeighborhoodDefaultSearch | VInt n, n LogicLong friend ids, string lang | 23933 or 21895 (probable) | `00` | M-L |
+| 12392 SearchNeighborhood | string, 3 BE32, optional LogicLong (end-of-stream test 0x5f2da0) | 23933 (probable) | `0000000000` (0 results, empty string) | M |
+| 14690 NeighborhoodDefaultSearch | VInt n, n LogicLong friend ids, string lang | 21895 (probable; used by server) | `00` | M-L |
 | 11023 ChatToNeighborhoodStream | string text | none. **Echo** a 27171 subtype-2 entry (new id) to every member including the sender | see §6 | H |
 | 12857 PostNeighborhoodNotificationStream | string | 25733 `VInt 0, bool 1, entry` (probable) or `0100` = too many public messages | `0000` | M-L |
 | 10860 DeleteNeighborhoodPublicMessage | LogicLong entry | none found | — | M |
@@ -202,7 +265,7 @@ Unsolicited S→C:
 | 22220 | chat silence | VInt kind, **1 only** |
 | 22533 | request board update | list + cooldown VInt |
 
-## 4. Proposed server flows
+## 4. Server flows
 
 1. **Login.** Write the avatar block (2.1) in 26017. After login, send 26968 for the player's neighborhood, then 27171 with the
    recent history (the chat window sends **no** history request, so the server must push it), then 26973.
@@ -258,10 +321,10 @@ Unsolicited S→C:
    send 26968 / 23933 and watch the spinner/flags.
 4. **Header fields** other than type, count, name, id and badge, plus member VInts +0x10..+0x20: live field toggles.
 5. **Header +0x10 as COUNT vs MAX in the chat header:** send +0x10 = 5.
-6. **12793 vs 11362 trailing-object mismatch**: decode one captured 11362.
+6. **Settings editor:** decoder 0x604078 allocates the trailing object using 0x6539a0 and reads two BE32 words through 0x6bb7f0. Encoder 0x41dc40 writes the same two words. The meaning of the words, the settings field interpretations and the editor-release reply need a live check.
 7. **Command 135's class name** and **138's right index 0 = KickOutMember** (M-H).
 
-## 8. Proposed implementation order
+## 8. Implemented scope and remaining validation
 
 1. Storage: neighborhoods {id, name, type, badge, motto, description, language, min level, members {id, name, role}}
    and the stream {entry id counter, entries}.
@@ -271,5 +334,5 @@ Unsolicited S→C:
    Decode and log the rest.
 4. Replay: accept 134/135 echoes in 11292, and command 138.
 5. Login push: avatar block, 26968, 27171 history, 26973.
-6. Live tests in this order: login with a pre-made neighborhood (avatar block + 26968) → chat echo → join/leave via 134/135 →
+6. Remaining live tests in this order: login with a pre-made neighborhood (avatar block + 26968) → chat echo → join/leave via 134/135 →
    create → role change → search.

@@ -211,7 +211,7 @@ pub(super) const RAW: &[(u16, u32, u32)] = &[
     // 16986: Mode-entry notification for mode 5 (ModeManager). Handler not yet added.
     (16986, 0xb1b834, 0x45f57c),
     (16990, 0xb35d0c, 0x189b24),
-    // 17096: purpose not established. Body: empty.
+    // 17096: LeaveNeighborhood (descriptive). Body: empty.
     (17096, 0xb46ea8, 0x1f9650),
     (17263, 0xb4b400, 0x615010),
     // 17274: OptionalIds: phase-4 request with two optional int64s. Its send path has no caller in

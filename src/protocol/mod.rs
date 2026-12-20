@@ -8,3 +8,4 @@ pub mod scframe;
 pub mod stream;
 
 pub use messages::Message;
+pub(crate) mod neighborhood;

@@ -130,6 +130,7 @@ pub fn name(id: u16) -> Option<&'static str> {
         16487 => "LikeFarm",
         16843 => "VerifyBillingReceiptMessage",
         16858 => "Unfollow",
+        17096 => "LeaveNeighborhood",
         16986 => "EnterOtherFishing",
         16990 => "UnlockAccountMessage",
         17263 => "FriendBookRefresh",

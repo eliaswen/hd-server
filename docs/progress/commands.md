@@ -7,14 +7,14 @@ Replay status of every command type the client sends in
 
 Percentages estimate replay implementation; ➖ means never sent (excluded). Research certainty is separate from implementation progress.
 
-🟩🟩🟨🟨⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ **18%** of 292 command types (✅ 28 · 🟡 52 · ❌ 212 · ➖ 12)
+🟩🟩🟨🟨⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ **19%** of 292 command types (✅ 28 · 🟡 55 · ❌ 209 · ➖ 12)
 
 ## By research certainty
 
 | Certainty | Progress | | ✅ | 🟡 | ❌ |
 | --- | --- | ---: | :---: | :---: | :---: |
-| High (59) | 🟩🟩🟩🟩🟩🟨🟨🟨⬜⬜ | **81%** | 23 | 24 | 1 |
-| Medium (88) | 🟨⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **14%** | 3 | 26 | 58 |
+| High (59) | 🟩🟩🟩🟩🟩🟨🟨🟨⬜⬜ | **82%** | 23 | 25 | 0 |
+| Medium (88) | 🟨⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **16%** | 3 | 28 | 56 |
 | Low (157) | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **1%** | 2 | 2 | 153 |
 
 ## All commands
@@ -24,7 +24,7 @@ Percentages estimate replay implementation; ➖ means never sent (excluded). Res
 | 1 | Plant crop | ![100%](percent/100.svg) | High | |
 | 2 | Harvest crop | ![100%](percent/100.svg) | High | |
 | 3 | move placed object | ![100%](percent/100.svg) | Medium | |
-| 4 | buy/place building or decoration | ![100%](percent/100.svg) | High | Temporary shop flag rejected (client error 0xb); stored decorations consume stock before any purchase charges. |
+| 4 | buy/place building or decoration | ![100%](percent/100.svg) | High | Temporary shop flag rejected (client error 0xb); stored decorations consume stock before any purchase charges. Neighborhood repair debits 200 coins and starts construction. |
 | 5 | buy animal into habitat | ![100%](percent/100.svg) | High | |
 | 6 | Tap animal enclosure | ![10%](percent/10.svg) | High | No persistent effect; world RNG not reproduced |
 | 7 | use booster on field | ![10%](percent/10.svg) | Medium | Booster consumed; its timer effect is not traced |
@@ -37,7 +37,7 @@ Percentages estimate replay implementation; ➖ means never sent (excluded). Res
 | 14 | collect animal good | ![100%](percent/100.svg) | High | |
 | 15 | instant-complete animal production | ![100%](percent/100.svg) | High | |
 | 16 | construction speed-up | ![100%](percent/100.svg) | High | Proportional construction diamond deduction implemented |
-| 17 | claim finished construction | ![100%](percent/100.svg) | High | |
+| 17 | claim finished construction | ![100%](percent/100.svg) | High | Claims production and neighborhood construction XP; neighborhood repair grants 8 XP. |
 | 18 | start clearing obstacle (tree/stump/rock) | ![100%](percent/100.svg) | High | Tested obstacles clear immediately; tool consumption persists. Pond/lake untested |
 | 19 | instant-clear obstacle (diamonds) | ➖ | High | Clearing is immediate in Hay Day 1.43.150, presumbly command 19 is left over from previous builds |
 | 20 | collect cleared obstacle | ![100%](percent/100.svg) | High | Obstacle removal and XP persist across reconnect; rock yielded 3 XP. Pond/lake untested |
@@ -154,11 +154,11 @@ Percentages estimate replay implementation; ➖ means never sent (excluded). Res
 | 131 | Toggle settings/notification bit | ![50%](percent/50.svg) | High | |
 | 132 | — | ![0%](percent/0.svg) | Low | |
 | 133 | Add resource (likely) (generic helper only) | ![0%](percent/0.svg) | Low | |
-| 134 | Join neighborhood (server command) | ![0%](percent/0.svg) | High | Sets membership ID; injected through 28430. Membership replay absent. |
-| 135 | Clear neighborhood membership (server command) | ![0%](percent/0.svg) | Medium | Clears matching membership ID; state and server sender absent. |
+| 134 | Join neighborhood (server command) | ![85%](percent/85.svg) | High | Membership persists before injection; the echo triggers updated avatar delivery. Client refresh behavior remains unverified. |
+| 135 | Clear neighborhood membership (server command) | ![85%](percent/85.svg) | Medium | Removal persists, server sends the matching membership ID, and accepts the echo. |
 | 136 | — | ![0%](percent/0.svg) | Low | |
 | 137 | — | ![0%](percent/0.svg) | Low | |
-| 138 | Kick out neighborhood member | ![0%](percent/0.svg) | Medium | Role-checked kick action; membership and notification handling absent. |
+| 138 | Kick out neighborhood member | ![90%](percent/90.svg) | Medium | Decoded LogicLong and tick, validates actor rights, persists removal and sends clear/inbox/member notifications. |
 | 139 | Add resource (likely) (generic helper only) | ![0%](percent/0.svg) | Low | |
 | 140 | Town visitor: send away (variant A) | ![0%](percent/0.svg) | Medium | |
 | 141 | — | ![0%](percent/0.svg) | Low | |

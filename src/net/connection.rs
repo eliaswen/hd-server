@@ -17,7 +17,7 @@ use tokio::{
     fs::File,
     io::{AsyncReadExt, AsyncWriteExt},
     net::TcpStream,
-    time::{sleep_until, timeout, Instant},
+    time::{sleep_until, Instant},
 };
 
 use crate::protocol::scframe::Frame;
@@ -189,11 +189,12 @@ pub async fn serve(
     let mut total = 0;
     let mut scheduled: VecDeque<(Instant, crate::net::session::Outgoing)> = VecDeque::new();
     let mut reason = "client closed";
+    let mut idle_deadline = Instant::now() + config.idle;
     let result = async {
         loop {
             let next = scheduled.front().map(|(at, ..)| *at);
             let n = tokio::select! {
-                read = timeout(config.idle, stream.read(&mut chunk)) => match read {
+                read = tokio::time::timeout_at(idle_deadline, stream.read(&mut chunk)) => match read {
                     Ok(result) => result?,
                     Err(_) => {
                         reason = "idle timeout";
@@ -201,6 +202,15 @@ pub async fn serve(
                         break;
                     }
                 },
+                social = session.next_social() => {
+                    let Some(out) = social else {
+                        reason = "neighborhood notification queue closed";
+                        break;
+                    };
+                    let (record, frame) = session.seal_social(&out)?;
+                    dumps.send(&mut stream, &record, &frame).await?;
+                    continue;
+                }
                 _ = sleep_until(next.unwrap_or_else(Instant::now)), if next.is_some() => {
                     let (_, out) = scheduled.pop_front().unwrap();
                     let (record, frame) = session.seal_deferred(&out)?;
@@ -212,6 +222,7 @@ pub async fn serve(
             if n == 0 {
                 break;
             }
+            idle_deadline = Instant::now() + config.idle;
             connection.record_read();
             dumps.capture_c2s(&chunk[..n]).await?;
             total += n;
@@ -330,7 +341,7 @@ mod tests {
     async fn read(client: &mut TcpStream) -> Frame {
         use tokio::io::AsyncReadExt;
         let mut pending = Vec::new();
-        timeout(Duration::from_secs(2), async {
+        tokio::time::timeout(Duration::from_secs(2), async {
             loop {
                 if let Some(frame) = crate::protocol::scframe::try_parse(&mut pending, MAX_PAYLOAD).unwrap() {
                     return frame;
@@ -343,6 +354,102 @@ mod tests {
         })
         .await
         .unwrap()
+    }
+
+    #[tokio::test]
+    async fn neighborhood_chat_pushes_to_an_idle_tcp_connection() {
+        use crate::net::session::tests::ClientCiphers;
+        use crate::protocol::stream::Writer;
+
+        async fn receive(stream: &mut TcpStream, pending: &mut Vec<u8>) -> Frame {
+            tokio::time::timeout(Duration::from_secs(3), async {
+                loop {
+                    if let Some(frame) = crate::protocol::scframe::try_parse(pending, MAX_PAYLOAD).unwrap() {
+                        return frame;
+                    }
+                    let mut chunk = [0; 4096];
+                    let n = stream.read(&mut chunk).await.unwrap();
+                    assert!(n > 0);
+                    pending.extend_from_slice(&chunk[..n]);
+                }
+            }).await.unwrap()
+        }
+        async fn connect(addr: std::net::SocketAddr, id: u64) -> (TcpStream, ClientCiphers, Vec<u8>) {
+            let client = TestClient::new(&config().secret);
+            let mut socket = TcpStream::connect(addr).await.unwrap();
+            let mut pending = Vec::new();
+            socket.write_all(&TestClient::hello().to_wire()).await.unwrap();
+            let hello = receive(&mut socket, &mut pending).await;
+            let mut body = Writer::new();
+            body.long(id).string("test");
+            socket.write_all(&client.login_body(&hello, &body.into_bytes()).to_wire()).await.unwrap();
+            let ok = receive(&mut socket, &mut pending).await;
+            let (_, mut ciphers) = client.login_ok(&ok);
+            socket.write_all(&ciphers.send(10366, &[]).to_wire()).await.unwrap();
+            let home = receive(&mut socket, &mut pending).await;
+            assert_eq!(home.msg_type, 26017);
+            ciphers.receive(&home);
+            (socket, ciphers, pending)
+        }
+        async fn until(socket: &mut TcpStream, pending: &mut Vec<u8>, cipher: &mut ClientCiphers, kind: u16) -> Vec<u8> {
+            for _ in 0..10 {
+                let frame = receive(socket, pending).await;
+                let body = cipher.receive(&frame);
+                if frame.msg_type == kind { return body; }
+            }
+            panic!("expected message {kind}");
+        }
+
+        let (old, dir) = crate::storage::test_store("neighborhood-tcp");
+        drop(old);
+        let mut initial = crate::game::home::HomeData::default();
+        initial.avatar_stats.extend([(1900000, 1000), (1900002, 10)]);
+        let store = Arc::new(crate::storage::open_file(dir.join("accounts.json"), initial).unwrap());
+        let cfg = Arc::new(Config {
+            accounts: Some(store.clone()),
+            account_home: true,
+            after_ready: Config::default_after_ready(),
+            ..config()
+        });
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        let server = tokio::spawn(async move {
+            let mut tasks = Vec::new();
+            for _ in 0..2 {
+                let (stream, _) = listener.accept().await.unwrap();
+                let cfg = cfg.clone();
+                tasks.push(tokio::spawn(async move {
+                    let activity = Arc::new(ConnectionActivity::default()).open();
+                    serve(stream, Dumps::disabled(), &cfg, &activity).await
+                }));
+            }
+            for task in tasks { task.await.unwrap().ok(); }
+        });
+        let (mut owner, mut owner_cipher, mut owner_pending) = connect(addr, 1).await;
+        let (mut guest, mut guest_cipher, mut guest_pending) = connect(addr, 2).await;
+        let mut create = Writer::new();
+        create.vint(1).vint(2).vint(3).string("Club").string("").string("")
+            .vint(0).vint(10).bool(false).string("EN").long(0);
+        owner.write_all(&owner_cipher.send(12793, &create.into_bytes()).to_wire()).await.unwrap();
+        until(&mut owner, &mut owner_pending, &mut owner_cipher, 26973).await;
+        let id = store.neighborhood_avatar(1).unwrap().unwrap().id;
+        let mut join = Writer::new();
+        join.long(id);
+        guest.write_all(&guest_cipher.send(13902, &join.into_bytes()).to_wire()).await.unwrap();
+        until(&mut guest, &mut guest_pending, &mut guest_cipher, 26973).await;
+        // Consume the owner's join event and count update. No input from the
+        // owner's socket is needed for either these pushes or the next chat.
+        until(&mut owner, &mut owner_pending, &mut owner_cipher, 26973).await;
+        let mut chat = Writer::new();
+        chat.string("hello over TCP");
+        guest.write_all(&guest_cipher.send(11023, &chat.into_bytes()).to_wire()).await.unwrap();
+        let body = until(&mut owner, &mut owner_pending, &mut owner_cipher, 27171).await;
+        assert!(body.ends_with(b"hello over TCP"));
+        drop(guest);
+        drop(owner);
+        tokio::time::timeout(Duration::from_secs(3), server).await.unwrap().unwrap();
+        drop(store);
+        std::fs::remove_dir_all(dir).unwrap();
     }
 
     #[tokio::test]

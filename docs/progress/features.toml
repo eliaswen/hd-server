@@ -403,13 +403,13 @@ note = "No complete cross-account help, tree revive or boat-help flow."
 
 [[section.feature]]
 name = "Neighborhood membership and roles"
-progress = 0
-note = "Creation/search, join/invite/leave, member rights, leadership changes, badges and join delays are not implemented."
+progress = 80
+note = "200-coin neighborhood building repair with construction and claim; persistent creation, name search and recommendations, membership, invitations, roles, leadership, settings and local join-delay policy. Avatar delivery and command echoes covered by local encrypted tests; client UI and some header fields remain unverified."
 
 [[section.feature]]
 name = "Neighborhood chat and requests"
-progress = 0
-note = "Persistent chat/history, neighborhood notifications, item requests, donations, cooldowns and delivery are not implemented."
+progress = 65
+note = "Persistent chat/history, seen flags, membership and inbox events, public notices and unsolicited TCP broadcasts. Request board refresh returns an empty list; item posting, donation and collection settlement remain unresolved."
 
 [[section.feature]]
 name = "Derby"
@@ -433,8 +433,8 @@ note = "No complete lookup/profile flow or discovery of friends and players need
 
 [[section.feature]]
 name = "Player reports and social moderation"
-progress = 0
-note = "No complete abuse-report, chat moderation or player-report review workflow."
+progress = 25
+note = "Neighborhood player/public-notice reports persist with duplicate detection and result replies. Review, sanctions and broader moderation remain absent."
 
 [[section]]
 title = "Events and special rewards"

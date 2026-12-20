@@ -7,8 +7,10 @@ command locally, then reports it back in an immediate
 replay applies it and both sides stay in sync.
 
 Status: the path below comes from static analysis of the client and was
-live-tested once with command 10 (start production). The server has no
-built-in sender yet; use `--reply` to send it (see [Testing](#testing)).
+live-tested once with command 10 (start production). The server now sends
+commands 134 and 135 for [neighborhood membership](neighborhoods.md).
+Those flows have local encrypted-session coverage. For other experimental
+commands, use `--reply` (see [Testing](#testing)).
 
 ## Wire format
 
@@ -123,4 +125,4 @@ A diamond check follows. Which condition fired is unknown.
   field `+8` is zero. What that object is, and when the pending list is
   drained, is not traced. Whether a command sent during farm load (on
   16368) runs later was not separated from the command 52 failure.
-- No server-side API sends 28430 yet; only `--reply`.
+- A general server-side API for arbitrary 28430 commands remains absent; the neighborhood sender handles membership commands.

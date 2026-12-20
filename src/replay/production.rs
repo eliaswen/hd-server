@@ -329,6 +329,65 @@ impl Replay {
         self.objects[i].value["Timer"] = Value::Null;
         Ok(())
     }
+    /// Command 4 replaces the broken neighborhood building with a construction
+    /// site. The client can spawn the broken building from the fixed level_0
+    /// spot (9,37) even when it is absent from the saved Objects list.
+    pub(super) fn repair_neighborhood_building(
+        &mut self,
+        home: &mut HomeData,
+        instance: i32,
+        x: i32,
+        y: i32,
+        mirrored: bool,
+    ) -> Result<()> {
+        const BROKEN: u32 = 12400000;
+        const REPAIRED: u32 = 12400001;
+        ensure!(home.avatar_stats.get(&1900002).copied().unwrap_or(1) >= 10,
+            "neighborhood building locked at current level");
+        ensure!(instance / 100000 == 124, "repair requires a neighborhood building");
+        ensure!(x % 512 == 0 && y % 512 == 0, "repair position is not tile-aligned");
+        ensure!(!self.objects.iter().any(|o|
+            o.value["ID"] == REPAIRED || o.value["TargetData"] == REPAIRED
+        ), "neighborhood building already repaired or under construction");
+
+        let old = self.objects.iter().position(|o| o.instance == instance as u32);
+        let (expected_x, expected_y) = if let Some(i) = old {
+            let object = &self.objects[i].value;
+            ensure!(object["ID"] == BROKEN, "repair target is not the broken neighborhood building");
+            (object["X"].as_i64().unwrap_or(0), object["Y"].as_i64().unwrap_or(0))
+        } else {
+            // Fixed farm spot from level_0 and the captured repair command.
+            ensure!(instance == BROKEN as i32 && !self.objects.iter().any(|o| o.value["ID"] == BROKEN),
+                "broken neighborhood building instance missing");
+            (9, 37)
+        };
+        ensure!((i64::from(x / 512), i64::from(y / 512)) == (expected_x, expected_y),
+            "neighborhood repair must use the existing building position");
+
+        let broken = definition(BROKEN)?;
+        let repaired = definition(REPAIRED)?;
+        let site = construction_site(repaired)?;
+        let seconds = duration(repaired)?;
+        spend(&mut home.avatar_stats, number(broken, "RepairPrice")?)?;
+        if let Some(i) = old {
+            self.objects.remove(i);
+        } else {
+            // The first instance already exists on the client. A later
+            // claim must allocate the next serial in this loaded session.
+            self.next.entry(124).and_modify(|next| *next = (*next).max(1)).or_insert(1);
+        }
+        let mut object = json!({
+            "ID": site, "TargetData": REPAIRED,
+            "X": expected_x, "Y": expected_y,
+            "ConstructionTimer": timers::new(seconds),
+        });
+        if mirrored {
+            object["Mirrored"] = json!(true);
+        }
+        self.create(object)?;
+        Ok(())
+    }
+
     pub(super) fn instant_construction(&mut self, home: &mut HomeData, site: i32) -> Result<()> {
         let i = self.position(site)?;
         ensure!(
@@ -398,6 +457,42 @@ mod tests {
             .find(|v| v["ID"] == id)
             .unwrap()
     }
+    #[test]
+    fn neighborhood_repair_charges_once_and_survives_reconnect() {
+        use crate::game::home::{CASH, DIAMONDS, FREE_CASH};
+        let mut home = farm(10);
+        home.avatar_stats.extend([(CASH, 199), (FREE_CASH, 0), (DIAMONDS, 30), (1900003, 0)]);
+        let mut state = Replay::with_visitor_policy(&home, true).unwrap();
+        let repair = |tick| vec![4, 12400001, 12400000, 4608, 18944, 0, tick];
+        assert!(!apply(&mut state, &mut home, 1, &[repair(1)]).is_empty());
+        assert_eq!(home.avatar_stats[&CASH], 199);
+        home.avatar_stats.insert(FREE_CASH, 401);
+        let notes = apply(&mut state, &mut home, 2, &[repair(2)]);
+        assert!(notes.is_empty(), "{notes:?}");
+        assert_eq!(home.avatar_stats[&CASH], 0);
+        assert_eq!(home.avatar_stats[&FREE_CASH], 400);
+        let site = object(&home, 2100001);
+        assert_eq!(site["TargetData"], 12400001);
+        assert_eq!(site["ConstructionTimer"]["StartSeconds"], 7200);
+        assert_eq!(home.avatar_stats[&1900003], 0);
+        assert!(!apply(&mut state, &mut home, 3, &[repair(3)]).is_empty());
+        assert!(!apply(&mut state, &mut home, 4, &[vec![17, 2100000, 4]]).is_empty());
+        let mut state = Replay::with_visitor_policy(&home, true).unwrap();
+        let notes = apply(&mut state, &mut home, 5, &[vec![16, 2100000, 5]]);
+        assert!(notes.is_empty(), "{notes:?}");
+        assert_eq!(home.avatar_stats[&DIAMONDS], 11);
+        assert_eq!(home.avatar_stats[&1900003], 0);
+        let notes = apply(&mut state, &mut home, 6, &[vec![17, 2100000, 6]]);
+        assert!(notes.is_empty(), "{notes:?}");
+        assert_eq!(object(&home, 12400001)["X"], 9);
+        assert_eq!(object(&home, 12400001)["Y"], 37);
+        assert_eq!(home.avatar_stats[&1900003], 8);
+        assert!(!apply(&mut state, &mut home, 7, &[repair(7)]).is_empty());
+        assert_eq!(home.avatar_stats[&FREE_CASH], 400);
+        let message = home.message();
+        assert_eq!(OwnHomeData::from_bytes(&message.to_bytes()).unwrap(), message);
+    }
+
     #[test]
     fn storage_capacity_uses_avatar_ranks_and_exact_item_categories() {
         let mut home = HomeData::default();

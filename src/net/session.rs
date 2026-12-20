@@ -293,6 +293,7 @@ pub struct Step {
     pub close: bool,
     /// A replacement home invalidates snapshots queued before the reset.
     pub clear_deferred: bool,
+    account_home_delivered: bool,
 }
 
 /// One direction of the session cipher. Nonces advance (little-endian)
@@ -369,6 +370,10 @@ pub struct Session<'a> {
     away_replay: Option<crate::replay::Replay>,
     greg_replay: Option<crate::replay::Replay>,
     mode: Option<u8>,
+    social: Option<crate::storage::Subscription>,
+    delivered_neighborhood: Option<crate::protocol::neighborhood::AvatarNeighborhood>,
+    membership_echoed: bool,
+    neighborhood_kicks: std::collections::VecDeque<[u8; 24]>,
 }
 
 impl<'a> Session<'a> {
@@ -381,6 +386,10 @@ impl<'a> Session<'a> {
             away_replay: None,
             greg_replay: None,
             mode: None,
+            social: None,
+            delivered_neighborhood: None,
+            membership_echoed: false,
+            neighborhood_kicks: Default::default(),
         }
     }
 
@@ -425,7 +434,10 @@ impl<'a> Session<'a> {
             if let Some((store, account)) = self.config.accounts.as_ref().zip(self.account.as_ref())
             {
                 let home = store.home_for_delivery(account.id)?;
-                let message = self.config.progress.apply(home.message())?;
+                let mut message = self.config.progress.apply(home.message())?;
+                message.neighborhood = store.neighborhood_avatar(account.id)?;
+                self.delivered_neighborhood = message.neighborhood.clone();
+                self.membership_echoed = false;
                 self.replay = if (home.command_replay || self.config.replay_commands)
                     && message.avatar_stats == home.avatar_stats
                     && message.blobs == home.blobs()
@@ -445,9 +457,41 @@ impl<'a> Session<'a> {
             None
         };
         let out = current_home.as_ref().unwrap_or(out);
-        match &mut self.state {
-            State::Established { tx, .. } => Ok(seal(tx, out)),
+        let sealed = match &mut self.state {
+            State::Established { tx, .. } => seal(tx, out),
             _ => bail!("deferred send before login"),
+        };
+        if out.msg_type == OwnHomeData::TYPE && self.config.account_home {
+            self.register_social()?;
+        }
+        Ok(sealed)
+    }
+
+    fn register_social(&mut self) -> Result<()> {
+        if let Some((store, account)) = self.config.accounts.as_ref().zip(self.account.as_ref()) {
+            self.social = Some(store.subscribe_neighborhood(
+                account.id,
+                self.delivered_neighborhood.as_ref().map(|n| n.id),
+            )?);
+            self.neighborhood_kicks.clear();
+        }
+        Ok(())
+    }
+
+    pub(crate) async fn next_social(&mut self) -> Option<Outgoing> {
+        match self.social.as_mut() {
+            Some(social) => social.receiver.recv().await,
+            None => std::future::pending().await,
+        }
+    }
+
+    pub(crate) fn seal_social(&mut self, out: &Outgoing) -> Result<(Record, Frame)> {
+        match &mut self.state {
+            State::Established { tx, sent, .. } => {
+                *sent += 1;
+                Ok(seal(tx, out))
+            }
+            _ => bail!("neighborhood update before login"),
         }
     }
 
@@ -469,6 +513,40 @@ impl<'a> Session<'a> {
     }
 
     pub fn handle(&mut self, frame: &Frame) -> Result<Step> {
+        let mut step = self.handle_inner(frame)?;
+        if frame.msg_type == 11292 && self.social.is_some() {
+            if step.records.first().and_then(|r| EndClientTurn::parse(&r.body))
+                .is_some_and(|turn| turn.decoded.iter().any(|c| matches!(c.command_type(), 134 | 135)))
+            {
+                self.membership_echoed = true;
+            }
+            if self.mode == Some(1) && self.config.account_home
+                && let Some((store, account)) = self.config.accounts.as_ref().zip(self.account.as_ref())
+            {
+                let current = store.neighborhood_avatar(account.id)?;
+                let same_id = current.as_ref().map(|n| n.id) == self.delivered_neighborhood.as_ref().map(|n| n.id);
+                if current != self.delivered_neighborhood && (same_id || self.membership_echoed) {
+                    // A join command updates the client ID only. Deliver the updated
+                    // avatar once the client echoes it, using the authoritative home.
+                    let (record, reply) = self.seal_deferred(&Outgoing::new(&OwnHomeData::default()))?;
+                    step.records.push(record);
+                    step.replies.push(reply);
+                    if let State::Established { sent, .. } = &mut self.state { *sent += 1; }
+                }
+            }
+        }
+        if step.account_home_delivered {
+            self.register_social()?;
+        }
+        while let Some(out) = self.social.as_mut().and_then(|s| s.receiver.try_recv().ok()) {
+            let (record, reply) = self.seal_social(&out)?;
+            step.records.push(record);
+            step.replies.push(reply);
+        }
+        Ok(step)
+    }
+
+    fn handle_inner(&mut self, frame: &Frame) -> Result<Step> {
         let mut step = Step::default();
         match &mut self.state {
             State::AwaitHello => {
@@ -560,6 +638,71 @@ impl<'a> Session<'a> {
                         }
                     }
                 }
+                if self.config.account_home && self.social.is_some()
+                    && let Some((store, account)) = self.config.accounts.as_ref().zip(self.account.as_ref())
+                {
+                    if frame.msg_type == 11292 && self.mode == Some(1) {
+                        if let Some(turn) = EndClientTurn::parse(&body)
+                            && turn.decoded.iter().any(|c| c.command_type() == 138)
+                        {
+                            let hash = crypto::nonce(&[&body]);
+                            if !self.neighborhood_kicks.contains(&hash) {
+                                self.neighborhood_kicks.push_back(hash);
+                                if self.neighborhood_kicks.len() > 256 {
+                                    self.neighborhood_kicks.pop_front();
+                                }
+                                for command in turn.decoded {
+                                    if let crate::protocol::messages::TurnCommand::Schema {
+                                        command_type: 138, fields, ..
+                                    } = command
+                                        && let Some(pair) = fields.first().and_then(serde_json::Value::as_array)
+                                        && let (Some(high), Some(low)) = (
+                                            pair.first().and_then(serde_json::Value::as_u64),
+                                            pair.get(1).and_then(serde_json::Value::as_u64),
+                                        )
+                                    {
+                                        let target = (high << 32) | low;
+                                        if let Err(error) = store.neighborhood_request(
+                                            account.id,
+                                            crate::protocol::neighborhood::Request::Kick(target),
+                                        ) {
+                                            tracing::warn!(%error, "neighborhood kick rejected");
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    } else if !self.config.replies.iter().any(|(trigger, _)| *trigger == frame.msg_type) {
+                        match crate::protocol::neighborhood::Request::decode(frame.msg_type, &body) {
+                            Ok(Some(request)) => {
+                                match store.neighborhood_request(account.id, request) {
+                                    Ok(replies) => for out in replies {
+                                        let (record, reply) = seal(tx, &out);
+                                        step.records.push(record);
+                                        step.replies.push(reply);
+                                        *sent += 1;
+                                    },
+                                    Err(error) => {
+                                        tracing::warn!(account_id=account.id, %error, "neighborhood request rejected");
+                                        if frame.msg_type == 11362 {
+                                            let out = crate::protocol::neighborhood::value(21876, 1);
+                                            let (record, reply) = seal(tx, &out);
+                                            step.records.push(record);
+                                            step.replies.push(reply);
+                                            *sent += 1;
+                                        }
+                                    }
+                                }
+                                return Ok(step);
+                            }
+                            Ok(None) => {}
+                            Err(error) => {
+                                tracing::warn!(%error, "malformed neighborhood request");
+                                return Ok(step);
+                            }
+                        }
+                    }
+                }
                 if frame.msg_type == GregPurchaseRequest::TYPE
                     && self.config.account_home
                     && matches!(self.mode, Some(1 | 4 | 6))
@@ -607,6 +750,7 @@ impl<'a> Session<'a> {
                             (Some(name), Some((store, account))) => {
                                 tracing::info!(account_id = account.id, %name, "farm renamed");
                                 store.rename_home(account.id, name)?;
+                                store.refresh_neighborhood_profile(account.id)?;
                                 ChangeHomeNameResponse::Ok
                             }
                             (None, _) => {
@@ -647,7 +791,10 @@ impl<'a> Session<'a> {
                             let home = store.home_for_delivery(account.id)?;
                             // Development actions refresh the authoritative
                             // home immediately using this connection's cipher.
-                            let message = home.message();
+                            let mut message = home.message();
+                            message.neighborhood = store.neighborhood_avatar(account.id)?;
+                            self.delivered_neighborhood = message.neighborhood.clone();
+                            self.membership_echoed = false;
                             self.replay = if home.command_replay || self.config.replay_commands {
                                 Some(crate::replay::Replay::with_visitor_policy(&home, self.config.generated_visitors_disabled())?)
                             } else {
@@ -658,6 +805,7 @@ impl<'a> Session<'a> {
                             self.mode = Some(1);
                             *ready_handled = true;
                             step.clear_deferred = true;
+                            step.account_home_delivered = self.config.account_home;
                             log_home_delivery(
                                 account.id,
                                 &home,
@@ -722,8 +870,10 @@ impl<'a> Session<'a> {
                                         store
                                             .home_for_delivery(account.id)
                                             .and_then(|home| {
-                                                let message =
-                                                    self.config.progress.apply(home.message())?;
+                                                let mut message = self.config.progress.apply(home.message())?;
+                                                message.neighborhood = store.neighborhood_avatar(account.id)?;
+                                                self.delivered_neighborhood = message.neighborhood.clone();
+                                                self.membership_echoed = false;
                                                 if self.config.after_ready_delay.is_zero() {
                                                     self.replay = if (home.command_replay
                                                         || self.config.replay_commands)
@@ -750,6 +900,7 @@ impl<'a> Session<'a> {
                             } else {
                                 None
                             };
+                            step.account_home_delivered = account_home.is_some() && self.config.after_ready_delay.is_zero();
                             for out in account_home.as_ref().unwrap_or(&self.config.after_ready) {
                                 if self.config.after_ready_delay.is_zero() {
                                     let (record, frame) = seal(tx, out);
@@ -799,7 +950,8 @@ impl<'a> Session<'a> {
                                                         account.id, crate::replay::now_ms(),
                                                     )?)?;
                                                     let original = home.message();
-                                                    let player = self.config.progress.apply(original.clone())?;
+                                                    let mut player = self.config.progress.apply(original.clone())?;
+                                                    player.neighborhood = store.neighborhood_avatar(account.id)?;
                                                     if (home.command_replay || self.config.replay_commands)
                                                         && player.avatar_stats == original.avatar_stats
                                                         && player.unlocked == original.unlocked
@@ -1172,7 +1324,7 @@ pub(crate) mod tests {
         pub fn login(&self, server_hello: &Frame) -> Frame {
             self.login_body(server_hello, &[0; 12])
         }
-        fn login_body(&self, server_hello: &Frame, body: &[u8]) -> Frame {
+        pub(crate) fn login_body(&self, server_hello: &Frame, body: &[u8]) -> Frame {
             let challenge = ServerHello::from_bytes(&server_hello.payload)
                 .unwrap()
                 .challenge;
@@ -1263,6 +1415,89 @@ pub(crate) mod tests {
             idle: std::time::Duration::from_secs(300),
             scenario: "test".into(),
         }
+    }
+
+    #[test]
+    fn encrypted_neighborhood_creation_join_chat_and_avatar_refresh() {
+        use crate::protocol::stream::Writer;
+        let (store, dir) = crate::storage::test_store("encrypted-neighborhood");
+        let cfg = Config {
+            accounts: Some(store.clone()),
+            account_home: true,
+            after_ready: Config::default_after_ready(),
+            ..config()
+        };
+        let client=TestClient::new(&cfg.secret);
+        let connect=|id:u64| {
+            let mut login_body=Writer::new();
+            login_body.long(id).string("neighborhood-test");
+            let mut session=Session::new(&cfg);
+            let hello=session.handle(&TestClient::hello()).unwrap();
+            let login=session.handle(&client.login_body(&hello.replies[0],&login_body.into_bytes())).unwrap();
+            let (_,mut cipher)=client.login_ok(&login.replies[0]);
+            let mut home=store.home(id).unwrap();
+            home.farm_name=Some(format!("Farm {id}"));
+            home.avatar_stats.extend([(1900000,1000),(1900002,10)]);
+            store.replace_home(id,home).unwrap();
+            let ready=session.handle(&cipher.send(10366,&[])).unwrap();
+            for frame in &ready.replies {cipher.receive(frame);}
+            (session,cipher)
+        };
+        let (mut owner,mut owner_cipher)=connect(1);
+        let (mut other,mut other_cipher)=connect(2);
+        let mut create=Writer::new();
+        create.vint(1).vint(2).vint(3).string("Club").string("Motto").string("Description")
+            .vint(0).vint(10).bool(false).string("EN").long(0);
+        let step=owner.handle(&owner_cipher.send(12793,&create.into_bytes())).unwrap();
+        let mut command=None;
+        for frame in &step.replies {
+            let body=owner_cipher.receive(frame);
+            if frame.msg_type==28430 {command=Some(body);}
+        }
+        let group=store.neighborhood_avatar(1).unwrap().unwrap().id;
+        let mut turn=Writer::new();
+        turn.vint(0).vint(0).vint(1).raw(&command.unwrap());
+        let step=owner.handle(&owner_cipher.send(11292,&turn.into_bytes())).unwrap();
+        let mut found=false;
+        for frame in &step.replies {
+            let body=owner_cipher.receive(frame);
+            if frame.msg_type==26017 {
+                let avatar=OwnHomeData::from_bytes(&body).unwrap().neighborhood.unwrap();
+                assert_eq!(avatar.id,group);assert_eq!(avatar.role,2);found=true;
+            }
+        }
+        assert!(found);
+        let mut join=Writer::new();join.long(group);
+        let step=other.handle(&other_cipher.send(13902,&join.into_bytes())).unwrap();
+        assert_eq!(step.replies[0].msg_type,28057);
+        assert_eq!(step.replies[1].msg_type,28430);
+        for frame in &step.replies {other_cipher.receive(frame);}
+        let mut chat=Writer::new();chat.string("hello");
+        let step=other.handle(&other_cipher.send(11023,&chat.into_bytes())).unwrap();
+        assert!(step.replies.iter().any(|f|f.msg_type==27171));
+        for frame in &step.replies {other_cipher.receive(frame);}
+        // Deliver unsolicited frames through the same nonce sequence used by TCP.
+        let mut got_chat=false;
+        while let Some(out)=owner.social.as_mut().and_then(|s|s.receiver.try_recv().ok()) {
+            let (_,frame)=owner.seal_social(&out).unwrap();
+            let body=owner_cipher.receive(&frame);
+            if frame.msg_type==27171 && body.ends_with(b"hello") {got_chat=true;}
+        }
+        assert!(got_chat);
+        let mut kick=Writer::new();
+        kick.vint(1).vint(0).vint(1).vint(138).long(2).vint(1);
+        let step=owner.handle(&owner_cipher.send(11292,&kick.into_bytes())).unwrap();
+        for frame in &step.replies {owner_cipher.receive(frame);}
+        assert!(store.neighborhood_avatar(2).unwrap().is_none());
+        let mut got_clear=false;
+        while let Some(out)=other.social.as_mut().and_then(|s|s.receiver.try_recv().ok()) {
+            let (_,frame)=other.seal_social(&out).unwrap();
+            let body=other_cipher.receive(&frame);
+            if frame.msg_type==28430 && body.starts_with(&[0x87,0x02]) {got_clear=true;}
+        }
+        assert!(got_clear);
+        assert_eq!(store.home(1).unwrap().avatar_stats[&1900000],500);
+        drop(owner);drop(other);drop(cfg);drop(store);std::fs::remove_dir_all(dir).unwrap();
     }
 
     #[test]

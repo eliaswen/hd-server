@@ -197,6 +197,7 @@ impl HomeData {
             avatar_stats: delivery.avatar_stats,
             helper_inventory: self.helper_inventory.clone(),
             roadside_stands: self.roadside_stands.clone(),
+            neighborhood: None,
             fields_unlocked: crate::game::progression::fields_unlocked(level),
             tutorial_words: self.tutorial_words,
             farm_name: self.farm_name.clone(),

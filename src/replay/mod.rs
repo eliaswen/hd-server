@@ -45,6 +45,12 @@ fn number(row: &Row, key: &str) -> Result<u32> {
         None => Ok(0),
     }
 }
+pub(crate) fn neighborhood_join_delay(level: u32) -> Result<(u64, u64)> {
+    let rows = tables().get("neighborhood_join_delays").context("neighborhood join delays missing")?;
+    let row = rows.iter().find(|r| r.get("Level").and_then(|s| s.parse::<u32>().ok()) == Some(level))
+        .context("neighborhood join delay level missing")?;
+    Ok((u64::from(number(row, "JoinDelayMinutes")?), u64::from(number(row, "LevelStayTimeMinutes")?)))
+}
 fn type_tables() -> &'static BTreeMap<u32, String> {
     static DATA: OnceLock<BTreeMap<u32, String>> = OnceLock::new();
     DATA.get_or_init(|| {
@@ -218,7 +224,7 @@ fn grant(stats: &mut BTreeMap<u32, u32>, id: u32, amount: u32) -> Result<()> {
     add(stats, id, amount)?;
     Ok(())
 }
-fn spend(stats: &mut BTreeMap<u32, u32>, amount: u32) -> Result<()> {
+pub(crate) fn spend(stats: &mut BTreeMap<u32, u32>, amount: u32) -> Result<()> {
     use crate::game::home::{CASH, FREE_CASH};
     let cash = stats.get(&CASH).copied().unwrap_or(0);
     let free = stats.get(&FREE_CASH).copied().unwrap_or(0);
@@ -855,7 +861,7 @@ impl Replay {
                         let target = u32::try_from(target)?;
                         // : construction XP belongs to claim, not purchase
                         // or speed-up. ExpToBuild column mapping is static/inferred.
-                        let xp = if target / 100000 == 6 {
+                        let xp = if target / 100000 == 6 || target == 12400001 {
                             number(definition(target)?, "ExpToBuild")?
                         } else {
                             0
@@ -863,6 +869,12 @@ impl Replay {
                         self.replace(i, target)?;
                         extended::bump(home, "BuildingsConstructedCount", 1)?;
                         award_xp(&mut home.avatar_stats, xp)?;
+                    }
+                    4 if int(0)? == 12400001 => {
+                        ensure!(fields.get(5) == Some(&json!(false)), "TempShopObject feature disabled (client error 0xb)");
+                        let mirrored = fields.get(4).and_then(Value::as_bool)
+                            .context("placement mirrored flag missing or invalid")?;
+                        self.repair_neighborhood_building(home, int(1)?, int(2)?, int(3)?, mirrored)?;
                     }
                     4 | 5 => {
                         if *command_type == 4 {

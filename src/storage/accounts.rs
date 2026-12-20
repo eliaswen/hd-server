@@ -17,21 +17,24 @@ pub struct Store {
     initial: HomeData,
     // Hold the lock across read/modify/write operations, including replay and login.
     backend: Mutex<Box<dyn Backend>>,
+    pub(super) neighborhood_hub: Mutex<super::neighborhoods::Hub>,
 }
 
 impl Store {
     pub(super) fn new(backend: impl Backend + 'static, initial: HomeData) -> Result<Self> {
         initial.validate()?;
+        backend.load_neighborhoods()?;
         for account in backend.accounts()? {
             backend.load_home(account.id)?;
         }
         Ok(Self {
             initial,
             backend: Mutex::new(Box::new(backend)),
+            neighborhood_hub: Mutex::new(Default::default()),
         })
     }
 
-    fn lock(&self) -> Result<MutexGuard<'_, Box<dyn Backend>>> {
+    pub(super) fn lock(&self) -> Result<MutexGuard<'_, Box<dyn Backend>>> {
         self.backend
             .lock()
             .map_err(|_| anyhow::anyhow!("account store lock poisoned"))

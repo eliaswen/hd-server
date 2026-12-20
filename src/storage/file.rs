@@ -1,6 +1,6 @@
 //! JSON account index, home snapshots, and append-only turn logs.
 use super::{Account, Backend};
-use crate::game::home::HomeData;
+use crate::game::{home::HomeData, neighborhood::Neighborhoods};
 use anyhow::{Context, Result, ensure};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -15,6 +15,13 @@ use std::{
 #[derive(Default, Serialize, Deserialize)]
 struct Index {
     accounts: Vec<Account>,
+}
+
+#[derive(Serialize, Deserialize)]
+struct NeighborhoodCreation {
+    state: Neighborhoods,
+    id: u64,
+    home: HomeData,
 }
 
 pub(super) struct FileBackend {
@@ -91,13 +98,32 @@ impl FileBackend {
             );
             ensure!(accounts.insert(a.id, a).is_none(), "duplicate account id");
         }
-        Ok(Self {
-            _lock: lock,
-            path,
-            root,
-            accounts,
-        })
+        let backend = Self { _lock: lock, path, root, accounts };
+        backend.recover_neighborhood_creation()?;
+        Ok(backend)
     }
+    fn neighborhood_path(&self) -> PathBuf { self.root.join("neighborhoods.json") }
+    fn creation_path(&self) -> PathBuf { self.root.join(".hd-neighborhood-creation.json") }
+
+    // A durable intent makes both the cash debit and creation idempotent on
+    // restart. While the intent exists, ordinary home reads/writes recover it
+    // first so subsequent gameplay cannot overwrite an incomplete transaction.
+    fn recover_neighborhood_creation(&self) -> Result<()> {
+        let path = self.creation_path();
+        let pending: NeighborhoodCreation = match fs::read(&path) {
+            Ok(bytes) => serde_json::from_slice(&bytes).context("invalid neighborhood creation intent")?,
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(()),
+            Err(e) => return Err(e.into()),
+        };
+        pending.state.validate()?;
+        pending.home.validate()?;
+        atomic_json(&self.home_path(pending.id), &pending.home)?;
+        atomic_json(&self.neighborhood_path(), &pending.state)?;
+        fs::remove_file(path)?;
+        fs::File::open(&self.root)?.sync_all()?;
+        Ok(())
+    }
+
     fn home_path(&self, id: u64) -> PathBuf {
         self.root.join(id.to_string()).join("home.json")
     }
@@ -152,14 +178,44 @@ impl Backend for FileBackend {
     }
 
     fn load_home(&self, id: u64) -> Result<HomeData> {
+        self.recover_neighborhood_creation()?;
         HomeData::load(&self.home_path(id))
     }
 
     fn save_home(&mut self, id: u64, home: &HomeData) -> Result<()> {
+        self.recover_neighborhood_creation()?;
         atomic_json(&self.home_path(id), home)
     }
 
+    fn load_neighborhoods(&self) -> Result<Neighborhoods> {
+        self.recover_neighborhood_creation()?;
+        match fs::read(self.neighborhood_path()) {
+            Ok(bytes) => {
+                let state: Neighborhoods = serde_json::from_slice(&bytes).context("invalid neighborhood data")?;
+                state.validate()?;
+                Ok(state)
+            },
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(Neighborhoods::default()),
+            Err(e) => Err(e.into()),
+        }
+    }
+
+    fn save_neighborhoods(&mut self, state: &Neighborhoods) -> Result<()> {
+        self.recover_neighborhood_creation()?;
+        state.validate()?;
+        atomic_json(&self.neighborhood_path(), state)
+    }
+
+    fn save_neighborhood_creation(&mut self, state: &Neighborhoods, id: u64, home: &HomeData) -> Result<()> {
+        self.recover_neighborhood_creation()?;
+        state.validate()?;
+        home.validate()?;
+        atomic_json(&self.creation_path(), &NeighborhoodCreation { state: state.clone(), id, home: home.clone() })?;
+        self.recover_neighborhood_creation()
+    }
+
     fn reset_home(&mut self, id: u64, initial: &HomeData, now_ms: u64) -> Result<bool> {
+        self.recover_neighborhood_creation()?;
         // Outside the deleted directory: survives credential adoption,
         // reconnects and server restarts. The account mutex serializes
         // this check with reset/login, including concurrent sessions.
@@ -230,5 +286,54 @@ impl Backend for FileBackend {
             }
         }
         Ok(Value::Array(last.into_iter().collect()))
+    }
+}
+
+#[cfg(test)]
+mod neighborhood_recovery_tests {
+    use super::*;
+    use crate::game::neighborhood::{Member, Neighborhood, Settings, LEADER};
+    use crate::protocol::stream::Writer;
+
+    #[test]
+    fn interrupted_neighborhood_creation_recovers_cash_and_membership_once() {
+        let (store, dir) = crate::storage::test_store("neighborhood-recovery");
+        let mut login = Writer::new();
+        login.long(1).string("token");
+        store.login(&login.into_bytes()).unwrap();
+        let mut home = store.home(1).unwrap();
+        home.avatar_stats.extend([(1900000, 1000), (1900002, 10)]);
+        store.replace_home(1, home.clone()).unwrap();
+        drop(store);
+
+        let group = Neighborhood {
+            id: 1,
+            settings: Settings {
+                name: "Recovery Club".into(), motto: String::new(), description: String::new(),
+                badge: [0; 3], kind: 0, min_level: 10, flag: false, language: "EN".into(),
+            },
+            members: BTreeMap::from([(1, Member {
+                name: "Farmer".into(), role: LEADER, level: 10, joined_at: 0,
+            })]),
+            stream: vec![], requests: BTreeMap::new(),
+        };
+        let state = Neighborhoods {
+            next_id: 1, groups: BTreeMap::from([(1, group)]), ..Default::default()
+        };
+        home.avatar_stats.insert(1900000, 500);
+        // Simulate interruption after the durable intent and home debit
+        // were written, before the neighborhood snapshot.
+        atomic_json(&dir.join(".hd-neighborhood-creation.json"), &NeighborhoodCreation {
+            state, id: 1, home: home.clone(),
+        }).unwrap();
+        atomic_json(&dir.join("1/home.json"), &home).unwrap();
+        for _ in 0..2 {
+            let store = super::super::open_file(dir.join("accounts.json"), HomeData::default()).unwrap();
+            assert_eq!(store.home(1).unwrap().avatar_stats[&1900000], 500);
+            assert_eq!(store.neighborhood_avatar(1).unwrap().unwrap().id, 1);
+            assert!(!dir.join(".hd-neighborhood-creation.json").exists());
+            drop(store);
+        }
+        fs::remove_dir_all(dir).unwrap();
     }
 }

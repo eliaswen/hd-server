@@ -879,6 +879,7 @@ pub struct OwnHomeData {
     /// Farm helper item maps 1 and 2, following the ordinary inventory.
     pub helper_inventory: [BTreeMap<u32, u32>; 2],
     pub roadside_stands: Vec<RoadsideStand>,
+    pub neighborhood: Option<super::neighborhood::AvatarNeighborhood>,
     /// Row unlock bitmap for fields.csv data type 4.
     pub fields_unlocked: u32,
     /// Six fixed-width BE32 words for tutorial data type 36.
@@ -908,6 +909,7 @@ impl Default for OwnHomeData {
             avatar_stats: BTreeMap::new(),
             helper_inventory: Default::default(),
             roadside_stands: Vec::new(),
+            neighborhood: None,
             fields_unlocked: 3,
             tutorial_words: [0; 6],
             farm_name: None,
@@ -962,7 +964,9 @@ impl Message for OwnHomeData {
         for stand in &self.roadside_stands {
             stand.encode(w);
         }
-        w.raw(&prefix[OWN_HOME_STANDS_END..OWN_HOME_AVATAR_VECTOR_OFFSET])
+        w.bool(self.neighborhood.is_some());
+        if let Some(neighborhood) = &self.neighborhood { neighborhood.encode(w); }
+        w.raw(&prefix[OWN_HOME_STANDS_END + 1..OWN_HOME_AVATAR_VECTOR_OFFSET])
             .vint(self.unknown_avatar_vector_count);
         write_home(w, &prefix[OWN_HOME_AVATAR_VECTOR_END..], &self.blobs);
     }
@@ -1006,9 +1010,10 @@ impl Message for OwnHomeData {
         let count = r.vint()?;
         ensure!(count <= 500, "roadside stand count exceeds maximum");
         let roadside_stands = (0..count).map(|_| RoadsideStand::decode(r)).collect::<Result<Vec<_>>>()?;
+        let neighborhood = if r.bool()? { Some(super::neighborhood::AvatarNeighborhood::decode(r)?) } else { None };
         ensure!(
-            r.raw(OWN_HOME_AVATAR_VECTOR_OFFSET - OWN_HOME_STANDS_END)?
-                == &OWN_HOME_PREFIX[OWN_HOME_STANDS_END..OWN_HOME_AVATAR_VECTOR_OFFSET],
+            r.raw(OWN_HOME_AVATAR_VECTOR_OFFSET - OWN_HOME_STANDS_END - 1)?
+                == &OWN_HOME_PREFIX[OWN_HOME_STANDS_END + 1..OWN_HOME_AVATAR_VECTOR_OFFSET],
             "OwnHomeData prefix after stats differs from verified prefix"
         );
         let unknown_avatar_vector_count = r.vint()?;
@@ -1021,6 +1026,7 @@ impl Message for OwnHomeData {
             avatar_stats,
             helper_inventory,
             roadside_stands,
+            neighborhood,
             fields_unlocked,
             tutorial_words,
             farm_name,

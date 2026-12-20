@@ -8,7 +8,7 @@ Circular indicators show each item's estimated implementation percentage, colore
 
 ## Overview
 
-[![Overall progress: 27% (features 39%, turn commands 18%, messages 11%)](progress/overall.svg)](progress.md)
+[![Overall progress: 31% (features 40%, turn commands 19%, messages 24%)](progress/overall.svg)](progress.md)
 
 | Area | Progress | | ✅ | 🟡 | ❌ |
 | --- | --- | ---: | :---: | :---: | :---: |
@@ -21,15 +21,15 @@ Circular indicators show each item's estimated implementation percentage, colore
 | [Helpers and building customization](progress.md#helpers-and-building-customization) | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **0%** | 0 | 0 | 3 |
 | [Orders and trading](progress.md#orders-and-trading) | 🟩🟨🟨🟨🟨🟨⬜⬜⬜⬜ | **56%** | 1 | 8 | 1 |
 | [Fishing and town](progress.md#fishing-and-town) | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **0%** | 0 | 0 | 6 |
-| [Social and cooperative play](progress.md#social-and-cooperative-play) | 🟨⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **10%** | 0 | 6 | 5 |
+| [Social and cooperative play](progress.md#social-and-cooperative-play) | 🟨🟨🟨⬜⬜⬜⬜⬜⬜⬜ | **25%** | 0 | 9 | 2 |
 | [Events and special rewards](progress.md#events-and-special-rewards) | 🟨⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **10%** | 0 | 2 | 5 |
 | [Valley and map gameplay](progress.md#valley-and-map-gameplay) | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **0%** | 0 | 0 | 4 |
 | [Server API and administration](progress.md#server-api-and-administration) | 🟩🟩🟨🟨⬜⬜⬜⬜⬜⬜ | **36%** | 2 | 5 | 2 |
 | [Persistence and reliability](progress.md#persistence-and-reliability) | 🟩🟩🟨🟨🟨⬜⬜⬜⬜⬜ | **46%** | 2 | 8 | 1 |
 | [Deployment and operations](progress.md#deployment-and-operations) | 🟩🟩🟩🟨🟨⬜⬜⬜⬜⬜ | **50%** | 4 | 9 | 3 |
-| **[All features](progress.md)** | 🟩🟩🟨🟨⬜⬜⬜⬜⬜⬜ | **39%** | 22 | 63 | 41 |
-| **[Turn commands](progress/commands.md)** (292 types) | 🟩🟨⬜⬜⬜⬜⬜⬜⬜⬜ | **18%** | 28 | 52 | 212 |
-| **[Messages](progress/messages.md)** (216 types) | 🟩⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **11%** | 17 | 19 | 180 |
+| **[All features](progress.md)** | 🟩🟩🟨🟨⬜⬜⬜⬜⬜⬜ | **40%** | 22 | 66 | 38 |
+| **[Turn commands](progress/commands.md)** (292 types) | 🟩🟨⬜⬜⬜⬜⬜⬜⬜⬜ | **19%** | 28 | 55 | 209 |
+| **[Messages](progress/messages.md)** (216 types) | 🟩🟨⬜⬜⬜⬜⬜⬜⬜⬜ | **24%** | 17 | 58 | 141 |
 
 ✅ 100% · 🟡 1–99% · ❌ 0% · ➖ not applicable (excluded). Every item has an editable percentage. Bars show credited completion: 🟩 completed items · 🟨 work on partial items · ⬜ remaining work.
 
@@ -161,13 +161,13 @@ Research: the effect of **59** command types is known with high certainty and **
 | Visiting Greg's farm | ![65%](progress/percent/65.svg) | Farm loads with the current player's avatar and persisted visit-day/mask. Greg purchases use a separate replay context; returning resumes home object identities. Encrypted session tests pass; live HUD/shop parity awaits client validation. |
 | Visiting other players | ![10%](progress/percent/10.svg) | Visit requests are decoded without returning the player farm. |
 | Farm help and revives | ![5%](progress/percent/5.svg) | No complete cross-account help, tree revive or boat-help flow. |
-| Neighborhood membership and roles | ![0%](progress/percent/0.svg) | Creation/search, join/invite/leave, member rights, leadership changes, badges and join delays are not implemented. |
-| Neighborhood chat and requests | ![0%](progress/percent/0.svg) | Persistent chat/history, neighborhood notifications, item requests, donations, cooldowns and delivery are not implemented. |
+| Neighborhood membership and roles | ![80%](progress/percent/80.svg) | 200-coin neighborhood building repair with construction and claim; persistent creation, name search and recommendations, membership, invitations, roles, leadership, settings and local join-delay policy. Avatar delivery and command echoes covered by local encrypted tests; client UI and some header fields remain unverified. |
+| Neighborhood chat and requests | ![65%](progress/percent/65.svg) | Persistent chat/history, seen flags, membership and inbox events, public notices and unsolicited TCP broadcasts. Request board refresh returns an empty list; item posting, donation and collection settlement remain unresolved. |
 | Derby | ![5%](progress/percent/5.svg) | An opt-in flag is recorded; task assignment/trash/expiry, task logs, scoring, league/promotion, bingo/variant rules, thresholds and rewards are absent. |
 | Gifts and gift cards | ![0%](progress/percent/0.svg) | Sending, receiving and redeeming gifts is not implemented. |
 | Leaderboards and player statistics | ![5%](progress/percent/5.svg) | A leaderboard hash is retained in metadata; rankings, boat scores, statistics and friend score comparisons are not served. |
 | Player search, profiles and help discovery | ![0%](progress/percent/0.svg) | No complete lookup/profile flow or discovery of friends and players needing help. |
-| Player reports and social moderation | ![0%](progress/percent/0.svg) | No complete abuse-report, chat moderation or player-report review workflow. |
+| Player reports and social moderation | ![25%](progress/percent/25.svg) | Neighborhood player/public-notice reports persist with duplicate detection and result replies. Review, sanctions and broader moderation remain absent. |
 
 ## Events and special rewards
 

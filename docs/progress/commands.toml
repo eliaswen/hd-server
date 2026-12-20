@@ -13,7 +13,7 @@
 1 = { name = "Plant crop", progress = 100 }
 2 = { name = "Harvest crop", progress = 100 }
 3 = { name = "move placed object", progress = 100 }
-4 = { name = "buy/place building or decoration", progress = 100, note = "Temporary shop flag rejected (client error 0xb); stored decorations consume stock before any purchase charges." }
+4 = { name = "buy/place building or decoration", progress = 100, note = "Temporary shop flag rejected (client error 0xb); stored decorations consume stock before any purchase charges. Neighborhood repair debits 200 coins and starts construction." }
 5 = { name = "buy animal into habitat", progress = 100 }
 6 = { name = "Tap animal enclosure", progress = 10, note = "No persistent effect; world RNG not reproduced" }
 7 = { name = "use booster on field", progress = 10, note = "Booster consumed; its timer effect is not traced" }
@@ -26,7 +26,7 @@
 14 = { name = "collect animal good", progress = 100 }
 15 = { name = "instant-complete animal production", progress = 100 }
 16 = { name = "construction speed-up", progress = 100, note = "Proportional construction diamond deduction implemented" }
-17 = { name = "claim finished construction", progress = 100 }
+17 = { name = "claim finished construction", progress = 100, note = "Claims production and neighborhood construction XP; neighborhood repair grants 8 XP." }
 18 = { name = "start clearing obstacle (tree/stump/rock)", progress = 100, note = "Tested obstacles clear immediately; tool consumption persists. Pond/lake untested" }
 19 = { name = "instant-clear obstacle (diamonds)", status = "na", note = "Clearing is immediate in Hay Day 1.43.150, presumbly command 19 is left over from previous builds" }
 20 = { name = "collect cleared obstacle", progress = 100, note = "Obstacle removal and XP persist across reconnect; rock yielded 3 XP. Pond/lake untested" }
@@ -143,11 +143,11 @@
 131 = { name = "Toggle settings/notification bit", progress = 50 }
 132 = { name = "—", progress = 0 }
 133 = { name = "Add resource (likely) (generic helper only)", progress = 0 }
-134 = { name = "Join neighborhood (server command)", progress = 0, note = "Sets membership ID; injected through 28430. Membership replay absent." }
-135 = { name = "Clear neighborhood membership (server command)", progress = 0, note = "Clears matching membership ID; state and server sender absent." }
+134 = { name = "Join neighborhood (server command)", progress = 85, note = "Membership persists before injection; the echo triggers updated avatar delivery. Client refresh behavior remains unverified." }
+135 = { name = "Clear neighborhood membership (server command)", progress = 85, note = "Removal persists, server sends the matching membership ID, and accepts the echo." }
 136 = { name = "—", progress = 0 }
 137 = { name = "—", progress = 0 }
-138 = { name = "Kick out neighborhood member", progress = 0, note = "Role-checked kick action; membership and notification handling absent." }
+138 = { name = "Kick out neighborhood member", progress = 90, note = "Decoded LogicLong and tick, validates actor rights, persists removal and sends clear/inbox/member notifications." }
 139 = { name = "Add resource (likely) (generic helper only)", progress = 0 }
 140 = { name = "Town visitor: send away (variant A)", progress = 0 }
 141 = { name = "—", progress = 0 }
