@@ -316,8 +316,20 @@ fn remove_helper_stock(home: &mut HomeData, item: u32, amount: u32) -> Result<()
 impl Replay {
     pub(super) fn market(&mut self, home: &mut HomeData, kind: u32, f: &[Value]) -> Result<()> {
         let config = replay_config();
-        let count = total(home);
+        let mut count = total(home);
         ensure!(count <= MAX_STANDS, "invalid roadside stand count");
+        // The client adds free stands for its number of friends and never
+        // reports them. Listing goods on the next stand shows that it has one.
+        let gates = tables()["roadside_shop"].iter().filter(|row| number(row, "FriendGateRequiredFriends").is_ok_and(|n| n > 0)).count();
+        if kind == 32 && usize::try_from(int(f, 0)?).is_ok_and(|index| index == count)
+            && (balance(home, FRIEND_COUNT) as usize) < gates && count < MAX_STANDS
+        {
+            add(&mut home.avatar_stats, FRIEND_COUNT, 1)?;
+            count += 1;
+            let (ai, ads) = timer_arrays(home);
+            write_arrays(home, &ai, &ads);
+            self.unknown("roadside stand from the friend gate added");
+        }
         if kind == 30 {
             ensure!(shop(home).is_some(), "roadside shop object missing");
             ensure!(count < config["MaxRoadsideShopStandCount"] as usize, "roadside shop is full");
@@ -510,6 +522,24 @@ mod tests {
         assert!(!turn(&mut replay, &mut home, 6, &[collect(0, 6)]).is_empty());
         assert_eq!(balance(&home, 1900131), 10);
         home.validate().unwrap();
+    }
+
+    #[test]
+    fn friend_gate_stand_is_added_when_the_client_uses_it() {
+        let mut home = crate::game::starter::new_home().unwrap();
+        home.avatar_stats.extend([(1900002, 14), (COUNT, 3), (400001, 30)]);
+        let mut state = Replay::new(&home).unwrap();
+        let list = |state: &mut Replay, home: &mut HomeData, index: u32| {
+            let mut next = home.clone();
+            state.market(&mut next, 32, &[json!(index), json!(400001), json!(1), json!(1), json!(false), json!(true), json!(1)])?;
+            *home = next;
+            anyhow::Ok(())
+        };
+        assert!(list(&mut state, &mut home, 4).is_err());
+        list(&mut state, &mut home, 3).unwrap();
+        assert_eq!((balance(&home, COUNT), balance(&home, FRIEND_COUNT), total(&home)), (3, 1, 4));
+        assert_eq!(home.roadside_stands[3].item, 400001);
+        assert_eq!(shop(&home).unwrap()["AITimer"].as_array().unwrap().len(), 4);
     }
 
     #[test]
