@@ -5,6 +5,7 @@ mod farm;
 mod math;
 mod mystery;
 mod spawner;
+mod truck;
 
 use super::{Object, Row, TurnCommand, definition, rng::LogicRandom, tables};
 use crate::game::special_objects;
@@ -118,6 +119,7 @@ pub(super) struct World {
     has_box_spawner: bool,
     mystery: mystery::Spawner,
     boat_blocks_fish: bool,
+    truck: truck::Truck,
 }
 
 impl World {
@@ -144,12 +146,17 @@ impl World {
                 _ => {}
             }
         }
+        // Animals look up the truck on their first tick, when it is not yet
+        // available to those loaded with the farm. They never avoid it.
+        for animal in &mut ambient { animal.sees_truck = false; }
+        let truck = objects.iter().find(|o| class(o) == 2);
         // The load draws initialize animation state. The stream is then reset.
         Self {
             rng: LogicRandom::new(0), wheel_shuffle, board_draws, tick: 0,
             habitats, farm, ambient, landmarks: landmarks(objects),
             spawner: spawner::Spawner::default(), has_box_spawner, mystery,
             boat_blocks_fish: boat_blocks_fish(objects),
+            truck: truck::Truck::load(truck.map_or(1, |o| o.value["State"].as_i64().unwrap_or(1))),
         }
     }
 
@@ -241,6 +248,7 @@ impl World {
                 }
             }
             21 => self.select(field(0) as u32, field(1) as u32),
+            28 => self.truck.leave(),
             _ => {}
         }
     }
@@ -317,13 +325,14 @@ impl World {
                 for n in (1..=11).rev() { self.rng.draw(n); }
             }
         }
+        self.truck.tick();
         for animal in &mut self.farm {
             if let Some(habitat) = self.habitats.iter_mut().find(|h| h.instance == animal.habitat) {
                 animal.fast(habitat, &mut self.rng);
             }
         }
         for animal in &mut self.ambient {
-            animal.tick(&self.spawner.lists[animal.kind], &mut self.rng);
+            animal.tick(&self.spawner.lists[animal.kind], self.truck.position(), &mut self.rng);
         }
         self.spawner.tick(&self.landmarks, &mut self.ambient, &mut self.rng, self.boat_blocks_fish);
         self.mystery.tick(&mut self.rng);
@@ -433,5 +442,50 @@ mod external_fixture_check {
             eprintln!("{name}: {} ticks exact", world.tick);
         }
         super::super::rng::TEST_DRAWS.with(|draws| *draws.borrow_mut() = None);
+    }
+}
+
+#[cfg(test)]
+mod external_command_check {
+    use crate::{protocol::messages::EndClientTurn, replay::{ChecksumCheck, Replay}};
+    use serde_json::Value;
+
+    /// Replays recorded sessions, with commands, against client checksums.
+    #[test]
+    #[ignore = "requires external recorded command sessions"]
+    fn verify_recorded_command_sessions() {
+        let root = std::env::var("COMMAND_RNG_FIXTURES").unwrap();
+        let mut failures = Vec::new();
+        for entry in std::fs::read_dir(root).unwrap() {
+            let path = entry.unwrap().path();
+            let name = path.file_stem().unwrap().to_string_lossy().into_owned();
+            let data: Value = serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
+            let mut home = crate::game::starter::new_home().unwrap();
+            home.c = data["farm"].clone();
+            home.avatar_stats = serde_json::from_value(data["avatar_stats"].clone()).unwrap();
+            let mut replay = Replay::with_visitor_policy(&home, true).unwrap()
+                .for_account(data["account_id"].as_u64().unwrap());
+            let mut drops = Vec::new();
+            for turn in data["turns"].as_array().unwrap() {
+                let body: Vec<u8> = turn["body"].as_str().unwrap().as_bytes().chunks(2)
+                    .map(|pair| u8::from_str_radix(std::str::from_utf8(pair).unwrap(), 16).unwrap()).collect();
+                let parsed = EndClientTurn::parse(&body).unwrap();
+                let notes = replay.apply(&mut home, &parsed, &body);
+                drops.extend(replay.turn_drops.iter().copied());
+                let check = replay.check_checksum(&home, parsed.a, parsed.b).unwrap();
+                let matched = matches!(check, Some(ChecksumCheck::Matched { synchronized: true, .. }));
+                replay.settle_drops(&mut home, matched).unwrap();
+                if !matched {
+                    let commands: Vec<_> = parsed.decoded.iter().map(|c| c.command_type()).collect();
+                    failures.push(format!("{name} tick {}: {check:?}\n  {commands:?}\n  {notes:?}", parsed.a));
+                    break;
+                }
+            }
+            eprintln!("{name}: matched to tick {:?}, drops {drops:?}", replay.last_turn);
+            if failures.is_empty() {
+                assert_eq!(serde_json::json!(drops), data["drops"], "{name}");
+            }
+        }
+        assert!(failures.is_empty(), "{}", failures.join("\n"));
     }
 }

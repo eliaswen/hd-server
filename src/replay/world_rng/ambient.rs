@@ -51,6 +51,7 @@ pub(super) struct Animal {
     previous_land: bool,
     wave_ending: bool,
     fleeing_frog: bool,
+    pub sees_truck: bool,
 }
 
 impl Animal {
@@ -61,7 +62,7 @@ impl Animal {
             speed: (rng.draw(12) + offset) * scale / 100,
             heading: rng.draw(360) * 8,
             lift: if kind == 0 { 160 } else { 8 },
-            avoid_scan: 2, attract_scan: 4,
+            avoid_scan: 2, attract_scan: 4, sees_truck: true,
             ..Self::default()
         }
     }
@@ -152,6 +153,16 @@ impl Animal {
         }
     }
 
+    fn near_truck(&mut self, truck: Option<Point>) -> bool {
+        let Some(truck) = truck.filter(|_| self.sees_truck) else { return false };
+        let d = self.position - truck;
+        // The client compares the squared distance as unsigned.
+        if d.squared() as u32 > 0x3fffff { return false; }
+        self.avoid_timer = 8;
+        self.away_vector = d;
+        true
+    }
+
     fn turn_away(&mut self, direction: Point, rng: &mut LogicRandom) {
         self.state = 3;
         self.turn_timer = self.rest(rng);
@@ -169,7 +180,7 @@ impl Animal {
         }
     }
 
-    pub fn tick(&mut self, lists: &Lists, rng: &mut LogicRandom) {
+    pub fn tick(&mut self, lists: &Lists, truck: Option<Point>, rng: &mut LogicRandom) {
         let k = self.kind;
         let Point { x, y } = self.position;
         self.turn_timer -= 1;
@@ -212,7 +223,10 @@ impl Animal {
                 }
             }
             3 => {
-                if self.turn_timer > 0 { return; }
+                if self.turn_timer > 0 {
+                    if matches!(k, 2 | 3) && self.near_truck(truck) { self.state = 0; self.motion_ticks = 0; }
+                    return;
+                }
                 match k {
                     0 => { self.climb = rng.draw(8) + 2; self.climb_timer = 25; self.lift = 8; }
                     1 => {
@@ -256,8 +270,9 @@ impl Animal {
             }
         }
         self.scan_avoid(lists);
+        let truck = k != 1 && self.near_truck(truck);
+        if truck { self.near_avoid = true; }
         self.scan_attract(lists);
-        // Moving trucks are an additional, currently unmodelled avoidance input.
         if self.turn_timer <= 0 {
             self.state = match k { 0 | 1 => rng.draw(2) + 1, 2 => rng.draw(3), _ => 0 };
             self.turn = match k {
@@ -299,7 +314,9 @@ impl Animal {
         }
         let mut delta = Point::heading(self.heading / 8, self.speed);
         if self.near_avoid || (self.avoid_timer > 0 && k <= 1) {
-            if k == 2 || k == 3 {
+            if truck {
+                delta += self.away_vector.push(64);
+            } else if k == 2 || k == 3 {
                 if angle_difference((-self.away_vector).angle(), delta.angle()) <= 119 {
                     self.turn_away(self.away_vector, rng);
                     return;
