@@ -8,7 +8,7 @@ Circular indicators show each item's estimated implementation percentage, colore
 
 ## Overview
 
-[![Overall progress: 34% (features 43%, turn commands 24%, messages 25%)](progress/overall.svg)](progress.md)
+[![Overall progress: 34% (features 44%, turn commands 24%, messages 25%)](progress/overall.svg)](progress.md)
 
 | Area | Progress | | ✅ | 🟡 | ❌ |
 | --- | --- | ---: | :---: | :---: | :---: |
@@ -25,9 +25,9 @@ Circular indicators show each item's estimated implementation percentage, colore
 | [Events and special rewards](progress.md#events-and-special-rewards) | 🟨🟨⬜⬜⬜⬜⬜⬜⬜⬜ | **21%** | 0 | 3 | 4 |
 | [Valley and map gameplay](progress.md#valley-and-map-gameplay) | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **0%** | 0 | 0 | 4 |
 | [Server API and administration](progress.md#server-api-and-administration) | 🟩🟩🟨🟨⬜⬜⬜⬜⬜⬜ | **36%** | 2 | 5 | 2 |
-| [Persistence and reliability](progress.md#persistence-and-reliability) | 🟩🟩🟨🟨🟨⬜⬜⬜⬜⬜ | **50%** | 2 | 8 | 1 |
+| [Persistence and reliability](progress.md#persistence-and-reliability) | 🟩🟩🟩🟩🟨🟨🟨⬜⬜⬜ | **66%** | 4 | 7 | 0 |
 | [Deployment and operations](progress.md#deployment-and-operations) | 🟩🟩🟩🟨🟨⬜⬜⬜⬜⬜ | **50%** | 4 | 9 | 3 |
-| **[All features](progress.md)** | 🟩🟩🟨🟨⬜⬜⬜⬜⬜⬜ | **43%** | 22 | 67 | 37 |
+| **[All features](progress.md)** | 🟩🟩🟨🟨⬜⬜⬜⬜⬜⬜ | **44%** | 24 | 66 | 36 |
 | **[Turn commands](progress/commands.md)** (292 types) | 🟩🟨⬜⬜⬜⬜⬜⬜⬜⬜ | **24%** | 30 | 60 | 202 |
 | **[Messages](progress/messages.md)** (206 types) | 🟩🟨🟨⬜⬜⬜⬜⬜⬜⬜ | **25%** | 17 | 58 | 131 |
 
@@ -210,9 +210,9 @@ Research: the effect of **70** command types is known with high certainty and **
 | --- | :---: | --- |
 | File-backed account and farm storage | ![100%](progress/percent/100.svg) | Per-account homes, index and append-only turn history use a shared store API; snapshot and index writes are atomic. |
 | Storage isolation and concurrent access | ![100%](progress/percent/100.svg) | An OS directory lock prevents competing server processes; a store mutex serializes related operations. |
-| Alternative storage backends | ![25%](progress/percent/25.svg) | Shared backend interface and configuration selector exist; only the file backend is available. |
-| Save versioning and migration | ![0%](progress/percent/0.svg) | No stable save-version contract or supported upgrade migration workflow. |
-| Backup and restore workflow | ![35%](progress/percent/35.svg) | Stopped-server file copies and validated home replacement are possible; no coordinated online backup/restore tooling. |
+| Alternative storage backends | ![100%](progress/percent/100.svg) | Versioned JSON, SQLite, and PostgreSQL share the storage API, with native reads and writes for individual balances, items and map objects. |
+| Save versioning and migration | ![100%](progress/percent/100.svg) | Versioned saves accept legacy imports. Offline migration verifies account data, farm state, client snapshots, turn history, neighborhoods and reset metadata. |
+| Backup and restore workflow | ![35%](progress/percent/35.svg) | Stopped-server file copies, SQLite backups, PostgreSQL dump and restore, and validated home replacement are documented. |
 | Offline farm simulation | ![70%](progress/percent/70.svg) | Load-time catch-up covers ordinary timers; unsupported systems remain approximate. |
 | Replay validation and recovery | ![60%](progress/percent/60.svg) | Candidate state is validated and unsupported effects warn; own-farm checksum prediction and forward RNG recovery warn on mismatches and continue replay. Complete action validation and recovery of earlier game-state divergence are absent. |
 | Deterministic generated content and RNG parity | ![65%](progress/percent/65.svg) | Private mystery-box reward RNG and tick-by-tick own-farm animal, ambient-spawner and mystery-box spawn RNG prediction are implemented, with level- and checksum-selected startup and forward recovery. All eight external fixtures match the expected tick draw bounds and RNG states. Bonus drops, enclosure and animal commands, finished buildings and truck drives are reproduced; so are visitors. All 28 recorded sessions match, up to 10.8 hours. Higher-level draw schedules and generated content remain incomplete. |

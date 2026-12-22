@@ -47,18 +47,32 @@ def main() -> int:
 
     try:
         home = json.loads(args.home.read_text())
-        stats = home.get("avatar_stats", {})
-        names = read_names()
-    except (OSError, json.JSONDecodeError, KeyError, TypeError, ValueError) as exc:
+        version = home.get("version")
+        if version == 1:
+            progress = home.get("progress", {})
+            balances = home.get("balances", {})
+            level = int(progress.get("level") if progress.get("level") is not None else 1)
+            xp = int(progress.get("within_level_xp") or 0)
+            cash, free_cash = int(balances.get("coins") or 0), int(balances.get("roadside_coins") or 0)
+            diamonds = int(balances.get("diamonds") or 0)
+            items = home.get("inventory", {}).items()
+        elif version is None:
+            stats = home.get("avatar_stats", {})
+            names = read_names()
+            level, xp = int(stats.get("1900002", 1)), int(stats.get("1900003", 0))
+            cash, free_cash = int(stats.get("1900000", 0)), int(stats.get("1900131", 0))
+            diamonds = int(stats.get("1900001", 0))
+            items = [
+                (names.get(int(data_id), f"Unknown item ({data_id})"), quantity)
+                for data_id, quantity in stats.items() if int(data_id) // 100_000 != 19
+            ]
+        else:
+            raise ValueError(f"unsupported farm save version {version}")
+        needed = level_threshold(level)
+        nonzero_items = [(name, int(quantity)) for name, quantity in items if int(quantity)]
+    except (OSError, KeyError, TypeError, ValueError, AttributeError) as exc:
         print(f"Could not read farm data: {exc}", file=sys.stderr)
         return 1
-
-    def amount(data_id: str) -> int:
-        return int(stats.get(data_id, 0))
-
-    cash, free_cash = amount("1900000"), amount("1900131")
-    level, xp = amount("1900002"), amount("1900003")
-    needed = level_threshold(level)
 
     print(f"Saved farm: {args.home}")
     print("\nProgress")
@@ -72,17 +86,9 @@ def main() -> int:
     print(f"  Cash:        {cash}")
     print(f"  Free cash:   {free_cash}")
     print(f"  Total gold:  {cash + free_cash}")
-    print(f"  Diamonds:    {amount('1900001')}")
+    print(f"  Diamonds:    {diamonds}")
 
     print("\nInventory")
-    nonzero_items: list[tuple[str, int]] = []
-    for data_id, quantity in stats.items():
-        item_id = int(data_id)
-        # Kind 19 holds balances, level and XP (shown above); everything else is an item.
-        if item_id // 100_000 != 19:
-            quantity = int(quantity)
-            if quantity:
-                nonzero_items.append((names.get(item_id, f"Unknown item ({item_id})"), quantity))
     for name, quantity in sorted(nonzero_items, key=lambda item: item[0].casefold()):
         print(f"  {name}: {quantity}")
     if not nonzero_items:

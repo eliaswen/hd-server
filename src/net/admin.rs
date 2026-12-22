@@ -1,5 +1,5 @@
 //! Optional, bounded HTTP/1 admin listener. One request per connection.
-use crate::{game::home::HomeData, storage::Store};
+use crate::storage::Store;
 use anyhow::{bail, ensure, Context, Result};
 use serde_json::{json, Value};
 use std::{net::SocketAddr, sync::Arc, time::Duration};
@@ -94,7 +94,8 @@ fn route(store: &Store, request: Request) -> Result<(u16, Value)> {
         };
     }
     let parts: Vec<_> = request.path.split('/').collect();
-    if parts.len() != 4 || parts[1] != "accounts" || !matches!(parts[3], "home" | "turns") {
+    if parts.len() != 4 || parts[1] != "accounts" || !matches!(parts[3], "home" | "turns" | "progress")
+    {
         return Ok((404, json!({"error":"not found"})));
     }
     let id = match parts[2].parse::<u64>() {
@@ -106,13 +107,10 @@ fn route(store: &Store, request: Request) -> Result<(u16, Value)> {
     }
     match (request.method.as_str(), parts[3]) {
         ("GET", "turns") => Ok((200, store.turns(id)?)),
+        ("GET", "home") => Ok((200, store.editable_home(id)?)),
+        ("GET", "progress") => Ok((200, serde_json::to_value(store.progress(id)?)?)),
         ("PUT", "home") => {
-            let home = serde_json::from_slice::<HomeData>(&request.body)
-                .context("invalid home JSON")
-                .and_then(|home| {
-                    home.validate()?;
-                    Ok(home)
-                });
+            let home = crate::storage::decode_home(&request.body).context("invalid home JSON");
             match home {
                 Ok(home) => {
                     store.replace_home(id, home)?;
@@ -159,6 +157,7 @@ pub async fn serve(mut stream: TcpStream, store: Arc<Store>) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::game::home::HomeData;
     async fn request(store: Arc<Store>, method: &str, path: &str, body: &[u8]) -> (u16, Value) {
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
         let mut client = TcpStream::connect(listener.local_addr().unwrap())
@@ -218,6 +217,27 @@ mod tests {
             200
         );
         assert_eq!(store.home(account.id).unwrap(), home);
+        let (code, mut editable) = request(store.clone(), "GET", &path, b"").await;
+        assert_eq!(code, 200);
+        assert_eq!(editable["version"], 1);
+        editable["balances"]["coins"] = json!(480);
+        let (code, _) = request(
+            store.clone(),
+            "PUT",
+            &path,
+            &serde_json::to_vec(&editable).unwrap(),
+        )
+        .await;
+        assert_eq!(code, 200);
+        let (code, progress) = request(
+            store.clone(),
+            "GET",
+            &format!("/accounts/{}/progress", account.id),
+            b"",
+        )
+        .await;
+        assert_eq!(code, 200);
+        assert_eq!(progress["coins"], 480);
         store.capture_turn(account.id, &[0, 0, 0]).unwrap();
         let (code, turns) = request(
             store.clone(),

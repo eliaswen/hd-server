@@ -1,6 +1,6 @@
 //! Persistent JSON representation; wire bytes stay in protocol::messages.
 use crate::protocol::{Message, messages::{OwnHomeData, RoadsideStand}};
-use anyhow::{Context, Result, ensure};
+use anyhow::{Result, ensure};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::{collections::BTreeMap, path::Path};
@@ -96,6 +96,13 @@ pub fn balance_id(id: u32) -> u32 {
         other => other,
     }
 }
+/// Split a cash payment in spending order.
+pub(crate) fn cash_debit(cash: u32, roadside_cash: u32, cost: u32) -> Result<(u32, u32)> {
+    let from_cash = cash.min(cost);
+    let from_roadside = cost - from_cash;
+    ensure!(roadside_cash >= from_roadside, "insufficient cash");
+    Ok((from_cash, from_roadside))
+}
 /// Move FreeCash/FreeDiamonds into plain cash/diamonds (saturating at the VInt range).
 pub fn merge_free_balances(stats: &mut BTreeMap<u32, u32>) {
     for (free_id, plain_id) in [(FREE_CASH, CASH), (FREE_DIAMONDS, DIAMONDS)] {
@@ -138,19 +145,15 @@ impl HomeData {
         [self.a.clone(), self.b.clone(), self.c.clone()]
     }
     pub fn load(path: &Path) -> Result<Self> {
-        let bytes =
-            std::fs::read(path).with_context(|| format!("reading home {}", path.display()))?;
-        let mut home: Self = serde_json::from_slice(&bytes)
-            .with_context(|| format!("invalid home JSON {} (requires a, b, c)", path.display()))?;
-        // Migrates older saves; persisted by the next write of this home.
-        if home.roadside_saved_at_ms.is_none() {
-            merge_free_balances(&mut home.avatar_stats);
+        crate::storage::load_home(path)
+    }
+    pub(crate) fn migrate_legacy(&mut self) -> Result<()> {
+        if self.roadside_saved_at_ms.is_none() {
+            merge_free_balances(&mut self.avatar_stats);
         } else {
-            merge_free_diamonds(&mut home.avatar_stats);
+            merge_free_diamonds(&mut self.avatar_stats);
         }
-        crate::replay::market::migrate(&mut home)?;
-        home.validate()?;
-        Ok(home)
+        crate::replay::market::migrate(self)
     }
     pub fn validate(&self) -> Result<()> {
         crate::game::progression::validate_stats(&self.avatar_stats)?;
@@ -174,13 +177,19 @@ impl HomeData {
                 "home JSON blob exceeds 1 MiB"
             );
         }
-        let body = self.message().to_bytes();
+        let message = self.message();
+        for (&kind, words) in &message.unlocked {
+            let count = crate::game::starter::layout().iter().find(|row| row.0 == kind)
+                .map(|row| row.4);
+            ensure!(count == Some(words.len()), "invalid saved unlock word count for type {kind}");
+        }
+        let body = message.to_bytes();
         ensure!(
             body.len() <= crate::net::connection::MAX_PAYLOAD,
             "encoded home exceeds frame limit"
         );
         ensure!(
-            OwnHomeData::from_bytes(&body)? == self.message(),
+            OwnHomeData::from_bytes(&body)? == message,
             "home encoding did not round-trip"
         );
         Ok(())

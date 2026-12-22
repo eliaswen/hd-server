@@ -77,7 +77,7 @@ sends about 10 s after the farm loads:
 
 Pick a command the account has already sent itself: copy its decoded fields
 from `data/<id>/turns.jsonl`, and check its preconditions (ingredients, free
-slots, balances) in `data/<id>/home.json`. The field order in the command
+slots, balances) through the account store. The field order in the command
 table can be wrong; the capture is authoritative.
 
 VInt encoding (Supercell format): the first byte holds 6 value bits, the sign

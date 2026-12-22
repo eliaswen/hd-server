@@ -168,6 +168,44 @@ impl Replay {
         Ok(())
     }
 }
+fn named_data_rows(table: &[Row]) -> impl Iterator<Item = &Row> {
+    table.iter().filter(|row| row.get("Name").is_some_and(|name| !name.is_empty()))
+}
+
+/// Namespaced resource identifiers used in human-editable saves. Ambiguous
+/// names retain their numeric IDs so loading a save never guesses a data row.
+pub(crate) fn saved_data_names() -> &'static (BTreeMap<u32, String>, BTreeMap<String, u32>) {
+    static NAMES: OnceLock<(BTreeMap<u32, String>, BTreeMap<String, u32>)> = OnceLock::new();
+    NAMES.get_or_init(|| {
+        let mut types = type_tables().clone();
+        types.insert(48, "deco_fences".to_owned());
+        types.insert(170, "deco_ditches".to_owned());
+        let mut by_id = BTreeMap::new();
+        let mut by_name = BTreeMap::new();
+        let mut ambiguous = BTreeSet::new();
+        for (kind, table) in types {
+            if let Some(table_rows) = tables().get(&table) {
+                for (index, row) in named_data_rows(table_rows).enumerate() {
+                    let id = kind * 100_000 + index as u32;
+                    let name = format!("{table}/{}", row["Name"]);
+                    if by_name.insert(name.clone(), id).is_some() {
+                        ambiguous.insert(name.clone());
+                    }
+                    by_id.insert(id, name);
+                }
+            }
+        }
+        for (name, &id) in extended::ids() {
+            let name = format!("money/{name}");
+            by_name.insert(name.clone(), id);
+            by_id.entry(id).or_insert(name);
+        }
+        by_id.retain(|_, name| !ambiguous.contains(name));
+        by_name.retain(|name, _| !ambiguous.contains(name));
+        (by_id, by_name)
+    })
+}
+
 fn definition(id: u32) -> Result<&'static Row> {
     let kind = id / 100000;
     // Older exported type maps omit these decoration classes even though
@@ -180,9 +218,7 @@ fn definition(id: u32) -> Result<&'static Row> {
             .map(String::as_str)
             .context("no replay definition for data type")?,
     };
-    tables().get(table).context("replay definition table missing")?
-        .iter()
-        .filter(|r| r.get("Name").is_some_and(|s| !s.is_empty()))
+    named_data_rows(tables().get(table).context("replay definition table missing")?)
         .nth((id % 100000) as usize)
         .context("data row out of range")
 }
@@ -240,14 +276,13 @@ fn grant(stats: &mut BTreeMap<u32, u32>, id: u32, amount: u32) -> Result<()> {
     Ok(())
 }
 pub(crate) fn spend(stats: &mut BTreeMap<u32, u32>, amount: u32) -> Result<()> {
-    use crate::game::home::{CASH, FREE_CASH};
+    use crate::game::home::{CASH, FREE_CASH, cash_debit};
     let cash = stats.get(&CASH).copied().unwrap_or(0);
     let free = stats.get(&FREE_CASH).copied().unwrap_or(0);
-    ensure!(u64::from(cash) + u64::from(free) >= u64::from(amount), "insufficient cash");
-    let paid = cash.min(amount);
-    stats.insert(CASH, cash - paid);
-    if amount > paid {
-        stats.insert(FREE_CASH, free - (amount - paid));
+    let (from_cash, from_roadside) = cash_debit(cash, free, amount)?;
+    stats.insert(CASH, cash - from_cash);
+    if from_roadside > 0 {
+        stats.insert(FREE_CASH, free - from_roadside);
     }
     Ok(())
 }

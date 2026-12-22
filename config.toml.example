@@ -1,4 +1,4 @@
-# Copy to config.toml and run from the repository root:
+# Copy to config.toml, set storage_backend below, and run from the repository root:
 #   cargo run -- --config config.toml
 # The deb and rpm packages install this file as /etc/hd-server/config.toml
 # and run the server from /var/lib/hd-server.
@@ -38,8 +38,14 @@ after_ready_delay_ms = 7000
 idle_secs = 900
 
 # Account storage backend. "file" uses the JSON account index (data/accounts.json by default).
-# Override with --storage-backend.
-storage_backend = "file"
+# "file" stores JSON next to accounts_file (default data/accounts.json).
+# "sqlite" stores saves in sqlite_file (default data/accounts.sqlite3).
+# "postgres" uses HD_POSTGRES_URL or the connection file below.
+# Select one of "file", "sqlite", or "postgres" before starting the server.
+# storage_backend = "file"
+# accounts_file = "data/accounts.json"
+# sqlite_file = "data/accounts.sqlite3"
+# postgres_connection_file = "/etc/hd-server/postgres-connection"
 
 # Starting HUD balances for NEW accounts only. Omit to use the built-in values.
 # cash and diamonds set the total balances (starter FreeCash/FreeDiamonds are merged in).
@@ -47,7 +53,7 @@ storage_backend = "file"
 # diamonds = 30
 
 # Opt existing homes into supported command replay. New starter homes already
-# replay automatically. Existing farms are not reset or migrated.
+# replay automatically. Existing farms keep their progress.
 # replay_commands = true
 
 # Greg's AI farm for visit mode is read from <resources_dir>/home-greg.json.

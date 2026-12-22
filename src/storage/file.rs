@@ -1,10 +1,14 @@
 //! JSON account index, home snapshots, and append-only turn logs.
-use super::{Account, Backend};
+use super::{
+    Account, Backend, PlayerProgress,
+    json_save::DiskFarm,
+    model::{Counter, Farm, TurnRecord},
+};
 use crate::game::{home::HomeData, neighborhood::Neighborhoods};
 use anyhow::{Context, Result, ensure};
 use serde::{Deserialize, Serialize};
-use serde_json::{Value, json};
 use std::{
+    cell::RefCell,
     collections::{BTreeMap, VecDeque},
     fs::{self, OpenOptions},
     io::{BufRead, BufReader, Read, Seek, SeekFrom, Write},
@@ -14,6 +18,8 @@ use std::{
 
 #[derive(Default, Serialize, Deserialize)]
 struct Index {
+    #[serde(default)]
+    version: Option<u32>,
     accounts: Vec<Account>,
 }
 
@@ -24,12 +30,37 @@ struct NeighborhoodCreation {
     home: HomeData,
 }
 
+#[derive(Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+enum Pending {
+    CreateAccount {
+        account: Account,
+        farm: Box<DiskFarm>,
+    },
+    Reset {
+        id: u64,
+        farm: Box<DiskFarm>,
+        resets: BTreeMap<u64, u64>,
+    },
+    Turn {
+        id: u64,
+        farm: Box<DiskFarm>,
+        offset: u64,
+        row: TurnRecord,
+    },
+    CreateNeighborhood {
+        id: u64,
+        farm: Box<DiskFarm>,
+        state: Neighborhoods,
+    },
+}
+
 pub(super) struct FileBackend {
     // OS advisory lock is released even if the process exits unexpectedly.
     _lock: fs::File,
     path: PathBuf,
     root: PathBuf,
-    accounts: BTreeMap<u64, Account>,
+    accounts: RefCell<BTreeMap<u64, Account>>,
 }
 
 static TEMP_ID: AtomicU64 = AtomicU64::new(0);
@@ -90,6 +121,10 @@ impl FileBackend {
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => Index::default(),
             Err(e) => return Err(e.into()),
         };
+        ensure!(
+            index.version.is_none_or(|version| version == 1),
+            "unsupported accounts save version"
+        );
         let mut accounts = BTreeMap::new();
         for a in index.accounts {
             ensure!(
@@ -98,29 +133,229 @@ impl FileBackend {
             );
             ensure!(accounts.insert(a.id, a).is_none(), "duplicate account id");
         }
-        let backend = Self { _lock: lock, path, root, accounts };
-        backend.recover_neighborhood_creation()?;
+        let backend = Self {
+            _lock: lock,
+            path,
+            root,
+            accounts: RefCell::new(accounts),
+        };
+        backend.recover_legacy_neighborhood_creation()?;
+        backend.recover()?;
         Ok(backend)
     }
-    fn neighborhood_path(&self) -> PathBuf { self.root.join("neighborhoods.json") }
-    fn creation_path(&self) -> PathBuf { self.root.join(".hd-neighborhood-creation.json") }
+    fn neighborhood_path(&self) -> PathBuf {
+        self.root.join("neighborhoods.json")
+    }
+    fn creation_path(&self) -> PathBuf {
+        self.root.join(".hd-neighborhood-creation.json")
+    }
 
-    // A durable intent makes both the cash debit and creation idempotent on
-    // restart. While the intent exists, ordinary home reads/writes recover it
-    // first so subsequent gameplay cannot overwrite an incomplete transaction.
-    fn recover_neighborhood_creation(&self) -> Result<()> {
+    fn pending_path(&self) -> PathBuf {
+        self.root.join(".hd-save-transaction.json")
+    }
+
+    fn remove_intent(&self, path: &Path) -> Result<()> {
+        fs::remove_file(path)?;
+        fs::File::open(&self.root)?.sync_all()?;
+        Ok(())
+    }
+
+    fn recover_legacy_neighborhood_creation(&self) -> Result<()> {
         let path = self.creation_path();
-        let pending: NeighborhoodCreation = match fs::read(&path) {
-            Ok(bytes) => serde_json::from_slice(&bytes).context("invalid neighborhood creation intent")?,
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(()),
-            Err(e) => return Err(e.into()),
+        let pending: NeighborhoodCreation = match read_optional(&path)? {
+            Some(pending) => pending,
+            None => return Ok(()),
         };
         pending.state.validate()?;
         pending.home.validate()?;
-        atomic_json(&self.home_path(pending.id), &pending.home)?;
+        let farm = Farm::from_home(pending.home)?;
+        self.write_farm(pending.id, &DiskFarm::from_farm(&farm))?;
         atomic_json(&self.neighborhood_path(), &pending.state)?;
-        fs::remove_file(path)?;
-        fs::File::open(&self.root)?.sync_all()?;
+        self.remove_intent(&path)
+    }
+
+    fn write_index(&self, account: Account) -> Result<()> {
+        let mut next = self.accounts.borrow().clone();
+        next.insert(account.id, account);
+        atomic_json(
+            &self.path,
+            &Index {
+                version: Some(1),
+                accounts: next.values().cloned().collect(),
+            },
+        )?;
+        self.accounts.replace(next);
+        Ok(())
+    }
+
+    fn write_farm(&self, id: u64, farm: &DiskFarm) -> Result<()> {
+        atomic_json(&self.home_path(id), farm)
+    }
+
+    // The intent is published first, then each write is safe to repeat.
+    // Log offsets make turn recovery idempotent even after a partial append.
+    fn recover(&self) -> Result<()> {
+        let path = self.pending_path();
+        let Some(pending) = read_optional(&path)? else {
+            return Ok(());
+        };
+        match pending {
+            Pending::CreateAccount { account, farm } => {
+                self.write_farm(account.id, &farm)?;
+                self.write_index(account)?;
+            }
+            Pending::Reset { id, farm, resets } => {
+                self.write_farm(id, &farm)?;
+                match fs::remove_file(self.turns_path(id)) {
+                    Ok(()) => fs::File::open(self.root.join(id.to_string()))?.sync_all()?,
+                    Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+                    Err(error) => return Err(error.into()),
+                }
+                atomic_json(&self.reset_path(), &resets)?;
+            }
+            Pending::Turn {
+                id,
+                farm,
+                offset,
+                row,
+            } => {
+                self.write_farm(id, &farm)?;
+                self.write_turn(id, offset, &row)?;
+            }
+            Pending::CreateNeighborhood { id, farm, state } => {
+                self.write_farm(id, &farm)?;
+                atomic_json(&self.neighborhood_path(), &state)?;
+            }
+        }
+        self.remove_intent(&path)
+    }
+
+    fn transaction(&mut self, pending: Pending) -> Result<()> {
+        self.recover()?;
+        atomic_json(&self.pending_path(), &pending)?;
+        self.recover()
+    }
+
+    fn reset_path(&self) -> PathBuf {
+        self.root.join(".hd-development-resets.json")
+    }
+
+    pub(super) fn reset_times(&self) -> Result<BTreeMap<u64, u64>> {
+        Ok(read_optional(&self.reset_path())?.unwrap_or_default())
+    }
+
+    fn turn_offset(&self, id: u64) -> Result<u64> {
+        match fs::metadata(self.turns_path(id)) {
+            Ok(metadata) => Ok(metadata.len()),
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(0),
+            Err(error) => Err(error.into()),
+        }
+    }
+
+    fn write_turn(&self, id: u64, offset: u64, row: &TurnRecord) -> Result<()> {
+        use std::os::unix::fs::OpenOptionsExt;
+        let path = self.turns_path(id);
+        let mut file = OpenOptions::new()
+            .create(true)
+            .truncate(false)
+            .read(true)
+            .write(true)
+            .mode(0o600)
+            .open(&path)?;
+        ensure!(
+            file.metadata()?.len() >= offset,
+            "turn log was truncated during a save transaction"
+        );
+        file.set_len(offset)?;
+        if offset != 0 {
+            file.seek(SeekFrom::Start(offset - 1))?;
+            let mut last = [0];
+            file.read_exact(&mut last)?;
+            if last[0] != b'\n' {
+                file.write_all(b"\n")?;
+            }
+        }
+        serde_json::to_writer(&mut file, row)?;
+        file.write_all(b"\n")?;
+        file.sync_all()?;
+        fs::File::open(path.parent().unwrap())?.sync_all()?;
+        Ok(())
+    }
+
+    pub(super) fn read_turns(&self, id: u64, limit: Option<usize>) -> Result<Vec<TurnRecord>> {
+        let file = match fs::File::open(self.turns_path(id)) {
+            Ok(file) => file,
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
+            Err(error) => return Err(error.into()),
+        };
+        let mut rows = VecDeque::new();
+        // Interrupted legacy appends may leave a malformed row. The old
+        // reader skipped these and kept later valid records.
+        for line in BufReader::new(file).split(b'\n') {
+            if let Ok(row) = serde_json::from_slice::<TurnRecord>(&line?) {
+                if limit == Some(rows.len()) {
+                    rows.pop_front();
+                }
+                rows.push_back(row);
+            }
+        }
+        Ok(rows.into())
+    }
+
+    pub(super) fn check_orphan_farms(
+        &self,
+        accounts: &std::collections::BTreeSet<u64>,
+    ) -> Result<()> {
+        for entry in fs::read_dir(&self.root)? {
+            let entry = entry?;
+            if let Some(id) = entry
+                .file_name()
+                .to_str()
+                .and_then(|name| name.parse::<u64>().ok())
+                && !accounts.contains(&id)
+                && entry.path().join("home.json").try_exists()?
+            {
+                anyhow::bail!(
+                    "orphaned farm {id}; restore its account index entry before migration"
+                );
+            }
+        }
+        Ok(())
+    }
+
+    pub(super) fn import(&mut self, data: &super::migration::Archive) -> Result<()> {
+        use std::os::unix::fs::OpenOptionsExt;
+        for entry in &data.accounts {
+            let id = entry.account.id;
+            self.write_farm(id, &DiskFarm::from_farm(&entry.farm))?;
+            let path = self.turns_path(id);
+            if !entry.turns.is_empty() {
+                let mut file = OpenOptions::new()
+                    .create_new(true)
+                    .write(true)
+                    .mode(0o600)
+                    .open(&path)?;
+                for turn in &entry.turns {
+                    serde_json::to_writer(&mut file, turn)?;
+                    file.write_all(b"\n")?;
+                }
+                file.sync_all()?;
+                fs::File::open(path.parent().unwrap())?.sync_all()?;
+            }
+        }
+        atomic_json(
+            &self.path,
+            &Index {
+                version: Some(1),
+                accounts: data
+                    .accounts
+                    .iter()
+                    .map(|entry| entry.account.clone())
+                    .collect(),
+            },
+        )?;
+        atomic_json(&self.neighborhood_path(), &data.neighborhoods)?;
+        atomic_json(&self.reset_path(), &data.resets)?;
         Ok(())
     }
 
@@ -132,168 +367,259 @@ impl FileBackend {
     }
 }
 
+fn read_optional<T: serde::de::DeserializeOwned>(path: &Path) -> Result<Option<T>> {
+    match fs::read(path) {
+        Ok(bytes) => {
+            Ok(Some(serde_json::from_slice(&bytes).with_context(|| {
+                format!("invalid JSON in {}", path.display())
+            })?))
+        }
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(None),
+        Err(error) => Err(error.into()),
+    }
+}
+
 impl Backend for FileBackend {
     fn accounts(&self) -> Result<Vec<Account>> {
-        Ok(self.accounts.values().cloned().collect())
+        self.recover()?;
+        Ok(self.accounts.borrow().values().cloned().collect())
     }
 
     fn account(&self, id: u64) -> Result<Option<Account>> {
-        Ok(self.accounts.get(&id).cloned())
+        self.recover()?;
+        Ok(self.accounts.borrow().get(&id).cloned())
     }
 
     fn next_account_id(&self) -> Result<u64> {
+        self.recover()?;
         let mut next = self
             .accounts
+            .borrow()
             .keys()
             .next_back()
             .copied()
             .unwrap_or(0)
             .checked_add(1)
             .context("account IDs exhausted")?;
-        while self.root.join(next.to_string()).exists() {
+        while self.root.join(next.to_string()).try_exists()? {
             next = next.checked_add(1).context("account IDs exhausted")?;
         }
         Ok(next)
     }
 
-    fn save_account(&mut self, account: &Account, initial: &HomeData) -> Result<()> {
-        if !self.accounts.contains_key(&account.id) {
-            let path = self.home_path(account.id);
-            if path.exists() {
-                HomeData::load(&path)?;
-            } else {
-                atomic_json(&path, initial)?;
-            }
+    fn save_account(&mut self, account: &Account, initial: &Farm) -> Result<()> {
+        self.recover()?;
+        if self.accounts.borrow().contains_key(&account.id) {
+            return self.write_index(account.clone());
         }
-        let mut next = self.accounts.clone();
-        next.insert(account.id, account.clone());
-        atomic_json(
-            &self.path,
-            &Index {
-                accounts: next.values().cloned().collect(),
-            },
-        )?;
-        self.accounts = next;
+        let path = self.home_path(account.id);
+        if path.try_exists()? {
+            HomeData::load(&path)?;
+            return self.write_index(account.clone());
+        }
+        self.transaction(Pending::CreateAccount {
+            account: account.clone(),
+            farm: Box::new(DiskFarm::from_farm(initial)),
+        })
+    }
+
+    fn load_farm(&self, id: u64) -> Result<Farm> {
+        self.recover()?;
+        Farm::from_home(HomeData::load(&self.home_path(id))?)
+    }
+
+    fn save_farm(&mut self, id: u64, farm: &Farm) -> Result<()> {
+        self.recover()?;
+        self.write_farm(id, &DiskFarm::from_farm(farm))
+    }
+
+    fn progress(&self, id: u64) -> Result<PlayerProgress> {
+        Ok(self.load_farm(id)?.player.progress())
+    }
+
+    fn player_identity(&self, id: u64) -> Result<(Option<String>, u32)> {
+        let player = self.load_farm(id)?.player;
+        let level = player.progress().level;
+        Ok((player.name, level))
+    }
+
+    fn inventory_quantity(&self, id: u64, item: u32) -> Result<u32> {
+        Ok(self
+            .load_farm(id)?
+            .player
+            .inventory
+            .get(&item)
+            .copied()
+            .unwrap_or_default())
+    }
+
+    fn adjust_counters(&mut self, id: u64, changes: &[(Counter, i64)]) -> Result<Vec<u32>> {
+        let mut farm = self.load_farm(id)?;
+        let totals = farm.player.adjust(changes)?;
+        self.save_farm(id, &farm)?;
+        Ok(totals)
+    }
+
+    fn rename_farm(&mut self, id: u64, name: String) -> Result<()> {
+        let mut farm = self.load_farm(id)?;
+        if farm.player.name.as_ref() != Some(&name) {
+            farm.player.name = Some(name);
+            self.save_farm(id, &farm)?;
+        }
         Ok(())
     }
 
-    fn load_home(&self, id: u64) -> Result<HomeData> {
-        self.recover_neighborhood_creation()?;
-        HomeData::load(&self.home_path(id))
-    }
-
-    fn save_home(&mut self, id: u64, home: &HomeData) -> Result<()> {
-        self.recover_neighborhood_creation()?;
-        atomic_json(&self.home_path(id), home)
+    fn move_object(&mut self, id: u64, position: usize, x: i32, y: i32) -> Result<()> {
+        let mut farm = self.load_farm(id)?;
+        let object = farm
+            .map
+            .objects
+            .as_mut()
+            .and_then(|objects| objects.get_mut(position))
+            .context("farm object does not exist")?;
+        ensure!(
+            object.x.is_some() && object.y.is_some(),
+            "farm object has no position"
+        );
+        object.x = Some(x);
+        object.y = Some(y);
+        self.save_farm(id, &farm)
     }
 
     fn load_neighborhoods(&self) -> Result<Neighborhoods> {
-        self.recover_neighborhood_creation()?;
-        match fs::read(self.neighborhood_path()) {
-            Ok(bytes) => {
-                let state: Neighborhoods = serde_json::from_slice(&bytes).context("invalid neighborhood data")?;
-                state.validate()?;
-                Ok(state)
-            },
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(Neighborhoods::default()),
-            Err(e) => Err(e.into()),
-        }
+        self.recover()?;
+        let state: Neighborhoods = read_optional(&self.neighborhood_path())?.unwrap_or_default();
+        state.validate()?;
+        Ok(state)
     }
 
-    fn save_neighborhoods(&mut self, state: &Neighborhoods) -> Result<()> {
-        self.recover_neighborhood_creation()?;
+    fn save_neighborhoods(
+        &mut self,
+        _previous: &Neighborhoods,
+        state: &Neighborhoods,
+    ) -> Result<()> {
+        self.recover()?;
         state.validate()?;
         atomic_json(&self.neighborhood_path(), state)
     }
 
-    fn save_neighborhood_creation(&mut self, state: &Neighborhoods, id: u64, home: &HomeData) -> Result<()> {
-        self.recover_neighborhood_creation()?;
+    fn save_neighborhood_creation(
+        &mut self,
+        _previous: &Neighborhoods,
+        state: &Neighborhoods,
+        id: u64,
+        changes: &[(Counter, i64)],
+    ) -> Result<()> {
         state.validate()?;
-        home.validate()?;
-        atomic_json(&self.creation_path(), &NeighborhoodCreation { state: state.clone(), id, home: home.clone() })?;
-        self.recover_neighborhood_creation()
+        let mut farm = self.load_farm(id)?;
+        farm.player.adjust(changes)?;
+        self.transaction(Pending::CreateNeighborhood {
+            id,
+            state: state.clone(),
+            farm: Box::new(DiskFarm::from_farm(&farm)),
+        })
     }
 
-    fn reset_home(&mut self, id: u64, initial: &HomeData, now_ms: u64) -> Result<bool> {
-        self.recover_neighborhood_creation()?;
-        // Outside the deleted directory: survives credential adoption,
-        // reconnects and server restarts. The account mutex serializes
-        // this check with reset/login, including concurrent sessions.
-        let marker = self.root.join(".hd-development-resets.json");
-        let mut done: BTreeMap<u64, u64> = match fs::read(&marker) {
-            Ok(bytes) => {
-                serde_json::from_slice(&bytes).context("invalid development reset timestamps")?
-            }
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => BTreeMap::new(),
-            Err(e) => return Err(e.into()),
-        };
-        if let Some(&reset_done_at_ms) = done.get(&id) {
-            if now_ms.saturating_sub(reset_done_at_ms) < 30_000 {
-                tracing::info!(
-                    account_id = id,
-                    reset_done_at_ms,
-                    "development reset retry within 30 seconds; keeping current home for resend"
-                );
-                return Ok(false);
-            }
+    fn reset_home(&mut self, id: u64, initial: &Farm, now_ms: u64) -> Result<bool> {
+        self.recover()?;
+        let mut done = self.reset_times()?;
+        if done
+            .get(&id)
+            .is_some_and(|&last| now_ms.saturating_sub(last) < 30_000)
+        {
+            return Ok(false);
         }
-        // Replace per-account state but retain credentials for this session.
-        fs::remove_dir_all(self.root.join(id.to_string()))?;
-        atomic_json(&self.home_path(id), initial)?;
         done.retain(|_, time| now_ms.saturating_sub(*time) < 30_000);
         done.insert(id, now_ms);
-        atomic_json(&marker, &done)?;
+        self.transaction(Pending::Reset {
+            id,
+            farm: Box::new(DiskFarm::from_farm(initial)),
+            resets: done,
+        })?;
         Ok(true)
     }
 
-    fn append_turn(&mut self, id: u64, row: &Value) -> Result<()> {
-        use std::os::unix::fs::OpenOptionsExt;
-        let mut file = OpenOptions::new()
-            .create(true)
-            .read(true)
-            .append(true)
-            .mode(0o600)
-            .open(self.turns_path(id))?;
-        // Isolate any unterminated record left by an interrupted write so a
-        // subsequent valid turn does not get concatenated with the partial JSON.
-        if file.metadata()?.len() > 0 {
-            file.seek(SeekFrom::End(-1))?;
-            let mut last = [0];
-            file.read_exact(&mut last)?;
-            if last[0] != b'\n' {
-                file.write_all(b"\n")?;
-            }
+    fn commit_turn(&mut self, id: u64, farm: Option<&Farm>, row: &TurnRecord) -> Result<()> {
+        self.recover()?;
+        let offset = self.turn_offset(id)?;
+        if let Some(farm) = farm {
+            self.transaction(Pending::Turn {
+                id,
+                farm: Box::new(DiskFarm::from_farm(farm)),
+                offset,
+                row: row.clone(),
+            })
+        } else {
+            self.write_turn(id, offset, row)
         }
-        file.write_all(format!("{row}\n").as_bytes())?;
-        file.sync_data()?;
-        Ok(())
     }
 
-    fn turns(&self, id: u64) -> Result<Value> {
-        let file = match fs::File::open(self.turns_path(id)) {
-            Ok(f) => f,
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(json!([])),
-            Err(e) => return Err(e.into()),
-        };
-        let mut last = VecDeque::new();
-        for line in BufReader::new(file).lines() {
-            let line = line?;
-            if let Ok(v) = serde_json::from_str::<Value>(&line) {
-                if last.len() == 100 {
-                    last.pop_front();
-                }
-                last.push_back(v);
-            }
-        }
-        Ok(Value::Array(last.into_iter().collect()))
+    fn turns(&self, id: u64) -> Result<Vec<TurnRecord>> {
+        self.recover()?;
+        self.read_turns(id, Some(100))
     }
 }
 
 #[cfg(test)]
 mod neighborhood_recovery_tests {
     use super::*;
-    use crate::game::neighborhood::{Member, Neighborhood, Settings, LEADER};
+    use crate::game::neighborhood::{LEADER, Member, Neighborhood, Settings};
     use crate::protocol::stream::Writer;
+
+    #[test]
+    fn interrupted_turn_and_reset_recover_across_multiple_reopens() {
+        let (store, dir) = crate::storage::test_store("turn-recovery");
+        let account = store.login(&[0; 12]).unwrap();
+        let id = account.id;
+        let mut farm = Farm::from_home(store.home(id).unwrap()).unwrap();
+        drop(store);
+
+        let backend = FileBackend::open(dir.join("accounts.json")).unwrap();
+        let first = TurnRecord(serde_json::json!({"turn": 1}));
+        let second = TurnRecord(serde_json::json!({"turn": 2}));
+        backend.write_turn(id, 0, &first).unwrap();
+        let offset = backend.turn_offset(id).unwrap();
+        farm.player.stats.insert(1900000, 7);
+        let disk = DiskFarm::from_farm(&farm);
+        atomic_json(
+            &backend.pending_path(),
+            &Pending::Turn {
+                id,
+                farm: Box::new(disk),
+                offset,
+                row: second.clone(),
+            },
+        )
+        .unwrap();
+        // Simulate exit after both writes but before clearing the intent.
+        backend.write_farm(id, &DiskFarm::from_farm(&farm)).unwrap();
+        backend.write_turn(id, offset, &second).unwrap();
+        drop(backend);
+
+        let backend = FileBackend::open(dir.join("accounts.json")).unwrap();
+        assert_eq!(backend.turns(id).unwrap(), vec![first, second]);
+        assert_eq!(backend.progress(id).unwrap().coins, 7);
+        assert!(!backend.pending_path().exists());
+        let initial = Farm::from_home(HomeData::default()).unwrap();
+        atomic_json(
+            &backend.pending_path(),
+            &Pending::Reset {
+                id,
+                farm: Box::new(DiskFarm::from_farm(&initial)),
+                resets: BTreeMap::from([(id, 12_345)]),
+            },
+        )
+        .unwrap();
+        drop(backend);
+
+        let mut backend = FileBackend::open(dir.join("accounts.json")).unwrap();
+        assert_eq!(backend.account(id).unwrap(), Some(account));
+        assert_eq!(backend.load_farm(id).unwrap(), initial);
+        assert!(backend.turns(id).unwrap().is_empty());
+        assert!(!backend.reset_home(id, &initial, 12_346).unwrap());
+        assert!(!backend.pending_path().exists());
+        fs::remove_dir_all(dir).unwrap();
+    }
 
     #[test]
     fn interrupted_neighborhood_creation_recovers_cash_and_membership_once() {
@@ -309,26 +635,48 @@ mod neighborhood_recovery_tests {
         let group = Neighborhood {
             id: 1,
             settings: Settings {
-                name: "Recovery Club".into(), motto: String::new(), description: String::new(),
-                badge: [0; 3], kind: 0, min_level: 10, flag: false, language: "EN".into(),
+                name: "Recovery Club".into(),
+                motto: String::new(),
+                description: String::new(),
+                badge: [0; 3],
+                kind: 0,
+                min_level: 10,
+                flag: false,
+                language: "EN".into(),
             },
-            members: BTreeMap::from([(1, Member {
-                name: "Farmer".into(), role: LEADER, level: 10, joined_at: 0,
-            })]),
-            stream: vec![], requests: BTreeMap::new(),
+            members: BTreeMap::from([(
+                1,
+                Member {
+                    name: "Farmer".into(),
+                    role: LEADER,
+                    level: 10,
+                    joined_at: 0,
+                },
+            )]),
+            stream: vec![],
+            requests: BTreeMap::new(),
         };
         let state = Neighborhoods {
-            next_id: 1, groups: BTreeMap::from([(1, group)]), ..Default::default()
+            next_id: 1,
+            groups: BTreeMap::from([(1, group)]),
+            ..Default::default()
         };
         home.avatar_stats.insert(1900000, 500);
         // Simulate interruption after the durable intent and home debit
         // were written, before the neighborhood snapshot.
-        atomic_json(&dir.join(".hd-neighborhood-creation.json"), &NeighborhoodCreation {
-            state, id: 1, home: home.clone(),
-        }).unwrap();
+        atomic_json(
+            &dir.join(".hd-neighborhood-creation.json"),
+            &NeighborhoodCreation {
+                state,
+                id: 1,
+                home: home.clone(),
+            },
+        )
+        .unwrap();
         atomic_json(&dir.join("1/home.json"), &home).unwrap();
         for _ in 0..2 {
-            let store = super::super::open_file(dir.join("accounts.json"), HomeData::default()).unwrap();
+            let store =
+                super::super::open_file(dir.join("accounts.json"), HomeData::default()).unwrap();
             assert_eq!(store.home(1).unwrap().avatar_stats[&1900000], 500);
             assert_eq!(store.neighborhood_avatar(1).unwrap().unwrap().id, 1);
             assert!(!dir.join(".hd-neighborhood-creation.json").exists());

@@ -2,7 +2,7 @@
 //! is queued only after the backend commits the state.
 use super::{Backend, Store};
 use crate::{
-    game::{home::HomeData, neighborhood::*},
+    game::neighborhood::*,
     net::session::Outgoing,
     protocol::neighborhood::{self as wire, AvatarNeighborhood, Request},
 };
@@ -49,20 +49,15 @@ impl Drop for Subscription {
     }
 }
 
-fn member(home: &HomeData, role: u32, now: u64) -> Member {
-    Member {
-        name: home.farm_name.clone().unwrap_or_else(|| "Farmer".into()),
-        role,
-        level: home.avatar_stats.get(&1900002).copied().unwrap_or(1),
-        joined_at: now,
-    }
-}
 fn account_member(backend: &dyn Backend, id: u64, role: u32, now: u64) -> Result<Member> {
-    ensure!(
-        backend.account(id)?.is_some(),
-        "unknown neighborhood account"
-    );
-    Ok(member(&backend.load_home(id)?, role, now))
+    ensure!(backend.account(id)?.is_some(), "unknown neighborhood account");
+    let (name, level) = backend.player_identity(id)?;
+    Ok(Member {
+        name: name.unwrap_or_else(|| "Farmer".into()),
+        role,
+        level,
+        joined_at: now,
+    })
 }
 fn avatar(state: &Neighborhoods, player: u64) -> Option<AvatarNeighborhood> {
     let n = state.membership(player)?;
@@ -335,7 +330,8 @@ fn leave_member(
 impl Store {
     pub(crate) fn refresh_neighborhood_profile(&self, player: u64) -> Result<()> {
         let mut backend = self.lock()?;
-        let mut state = backend.load_neighborhoods()?;
+        let previous = backend.load_neighborhoods()?;
+        let mut state = previous.clone();
         let Some(group) = state.membership_id(player) else {
             return Ok(());
         };
@@ -345,7 +341,7 @@ impl Store {
         if m.name != profile.name || m.level != profile.level {
             m.name = profile.name;
             m.level = profile.level;
-            backend.save_neighborhoods(&state)?;
+            backend.save_neighborhoods(&previous, &state)?;
             let n = &state.groups[&group];
             let mut hub = self.neighborhood_hub.lock().unwrap();
             for &id in n.members.keys() {
@@ -450,9 +446,14 @@ impl Store {
                     state.next_join_at.get(&player).copied().unwrap_or(0) <= now,
                     "neighborhood join cooldown"
                 );
-                let mut home = backend.load_home(player)?;
-                crate::replay::spend(&mut home.avatar_stats, 500)?;
-                home.validate()?;
+                use super::{Balance, model::Counter};
+                let progress = backend.progress(player)?;
+                let (from_coins, from_roadside) =
+                    crate::game::home::cash_debit(progress.coins, progress.roadside_coins, 500)?;
+                let mut changes = vec![(Counter::Balance(Balance::Coins), -i64::from(from_coins))];
+                if from_roadside > 0 {
+                    changes.push((Counter::Balance(Balance::RoadsideCoins), -i64::from(from_roadside)));
+                }
                 let group = state.allocate()?;
                 let mut leader = actor.clone();
                 leader.role = LEADER;
@@ -467,7 +468,7 @@ impl Store {
                     },
                 );
                 add_member(&mut state, group, player, leader, None, &mut deliveries)?;
-                creation = Some(home);
+                creation = Some(changes);
             }
             Request::Join(group) => {
                 if let Some((reason, detail)) =
@@ -882,10 +883,10 @@ impl Store {
                 );
             }
         }
-        if let Some(home) = creation {
-            backend.save_neighborhood_creation(&state, player, &home)?;
+        if let Some(changes) = creation {
+            backend.save_neighborhood_creation(&previous, &state, player, &changes)?;
         } else if state != previous {
-            backend.save_neighborhoods(&state)?;
+            backend.save_neighborhoods(&previous, &state)?;
         }
         let mut hub = self.neighborhood_hub.lock().unwrap();
         for (target, message) in deliveries {
@@ -908,7 +909,7 @@ impl Store {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::protocol::stream::Writer;
+    use crate::{game::home::HomeData, protocol::stream::Writer};
 
     fn player(store: &Store, id: u64, level: u32, cash: u32) {
         let mut w = Writer::new();

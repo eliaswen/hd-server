@@ -68,15 +68,15 @@ For each turn the server:
 
 1. **Decodes** the commands. Unknown or truncated commands are kept raw and the
    rest of the turn still replays.
-2. **Records** the raw turn in `data/<id>/turns.jsonl`, whether or not it can be
-   replayed.
+2. **Prepares** a diagnostic record for every turn, including turns it cannot replay.
 3. **Replays** each supported command against a candidate copy of the farm
    (`src/replay/`): plant, harvest, feed, produce, orders, XP, coins and so on.
    Game data tables from `resources/` supply costs, durations and rewards.
 4. **Commits or skips.** If a command fails or is not understood, only that
    command is rolled back and a warning is logged. Replay continues with the
    next one. Arrival order wins; duplicate turns are ignored.
-5. **Saves** the farm atomically to `data/<id>/home.json`.
+5. **Saves** any farm changes and the turn record together. See
+   [Saved games](storage-redesign.md) for the file, SQLite, and PostgreSQL layouts.
 
 Things to keep in mind when working on replay:
 

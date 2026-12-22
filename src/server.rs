@@ -55,12 +55,21 @@ pub struct Options {
     /// Console verbosity; overrides TOML log_level and RUST_LOG.
     #[arg(long, value_parser = ["off", "error", "warn", "info", "debug", "trace"])]
     pub log_level: Option<String>,
-    /// Account storage backend. Overrides the TOML storage_backend setting.
-    #[arg(long, value_enum, default_value_t = storage::BackendKind::default())]
-    pub storage_backend: storage::BackendKind,
+    /// Account storage backend. Required here or as storage_backend in TOML.
+    #[arg(long, value_enum)]
+    pub storage_backend: Option<storage::BackendKind>,
     /// JSON account index; per-account files live beside it in <id>/.
     #[arg(long, default_value = "data/accounts.json")]
     pub accounts_file: PathBuf,
+    /// Path to the SQLite account database.
+    #[arg(long, default_value = "data/accounts.sqlite3")]
+    pub sqlite_file: PathBuf,
+    /// Read a PostgreSQL connection string from this file, or set HD_POSTGRES_URL.
+    #[arg(long)]
+    pub postgres_connection_file: Option<PathBuf>,
+    /// Verify and migrate a stopped server's file saves into the configured empty destination.
+    #[arg(long, value_name = "SOURCE_ACCOUNTS_FILE")]
+    pub migrate_saves_from: Option<PathBuf>,
     /// Enable the separate admin listener (disabled by default).
     #[arg(long, conflicts_with = "no_admin")]
     pub admin: bool,
@@ -185,6 +194,40 @@ pub struct Options {
 }
 
 impl Options {
+    fn storage_config(&self) -> Result<storage::StorageConfig> {
+        let backend = self.storage_backend.as_ref().context(
+            "storage backend is required; set storage_backend in TOML or pass --storage-backend",
+        )?;
+        match backend {
+            storage::BackendKind::File => Ok(storage::StorageConfig::File {
+                accounts_file: self.accounts_file.clone(),
+            }),
+            storage::BackendKind::Sqlite => Ok(storage::StorageConfig::Sqlite {
+                database_file: self.sqlite_file.clone(),
+            }),
+            storage::BackendKind::Postgres => {
+                let connection = match &self.postgres_connection_file {
+                    Some(path) => std::fs::read_to_string(path)
+                        .with_context(|| format!("reading PostgreSQL connection file {}", path.display()))?,
+                    None => std::env::var("HD_POSTGRES_URL")
+                        .context("PostgreSQL storage requires HD_POSTGRES_URL or --postgres-connection-file")?,
+                };
+                let connection = connection.trim().to_owned();
+                ensure!(!connection.is_empty(), "PostgreSQL connection string is empty");
+                Ok(storage::StorageConfig::Postgres { connection })
+            }
+        }
+    }
+
+    /// Migrate the specified file saves and return the number of verified accounts.
+    pub fn migrate_saves(&self, source: PathBuf) -> Result<usize> {
+        let storage = self.storage_config()?;
+        check_resources(&self.resources_dir)?;
+        data::resource_data::configure(self.resources_dir.clone())?;
+        parse_resources(&self.resources_dir)?;
+        storage.migrate_from_file(source)
+    }
+
     /// Fill in settings from the TOML file named by `config`, for every
     /// option `matches` did not get explicitly on the command line.
     pub fn apply_config(&mut self, matches: &clap::ArgMatches) -> Result<()> {
@@ -227,6 +270,10 @@ impl Options {
             self.storage_backend = file.storage_backend;
         }
         merge!(accounts_file, file.accounts_file);
+        merge!(sqlite_file, file.sqlite_file);
+        if !explicit("postgres_connection_file") {
+            self.postgres_connection_file = file.postgres_connection_file;
+        }
         merge!(after_ready_delay_ms, file.after_ready_delay_ms);
         merge!(idle_secs, file.idle_secs);
         merge!(admin_listen, file.admin_listen);
@@ -653,6 +700,7 @@ impl Options {
         for path in [
             &mut options.resources_dir,
             &mut options.accounts_file,
+            &mut options.sqlite_file,
             &mut options.key_file,
             &mut options.dump_dir,
         ] {
@@ -688,6 +736,7 @@ impl Server {
     /// the listeners and start serving on the current Tokio runtime.
     pub async fn start(options: Options) -> Result<Self> {
         let args = options;
+        let storage = args.storage_config()?;
         check_resources(&args.resources_dir)?;
         data::resource_data::configure(args.resources_dir.clone())?;
         parse_resources(&args.resources_dir)?;
@@ -710,10 +759,7 @@ impl Server {
         // Validate the starter and every existing account before serving clients.
         // Overrides are applied to message copies, never to the store's initializer.
         progress.apply(initial_home.message())?;
-        let store = Arc::new(
-            args.storage_backend
-                .open(args.accounts_file.clone(), initial_home)?,
-        );
+        let store = Arc::new(tokio::task::spawn_blocking(move || storage.open(initial_home)).await??);
         store.validate_progress(progress)?;
         let admin_listener = if args.admin && !args.no_admin {
             Some(TcpListener::bind(net::admin::address(&args.admin_listen, args.admin_insecure)?).await?)
@@ -1052,6 +1098,7 @@ home_delay_ms = 7500
 idle_secs = 1800
 storage_backend = "file"
 accounts_file = "data/test-accounts.json"
+sqlite_file = "data/test-accounts.sqlite3"
 starter_home_file = "home-starter.json"
 admin_enabled = true
 admin_listen = "127.0.0.1:18081"
@@ -1078,8 +1125,9 @@ xp = 30
         assert_eq!(args.idle_secs, 1800);
         assert!(args.admin);
         assert!(args.no_dump);
-        assert_eq!(args.storage_backend, storage::BackendKind::File);
+        assert_eq!(args.storage_backend, Some(storage::BackendKind::File));
         assert_eq!(args.accounts_file, PathBuf::from("data/test-accounts.json"));
+        assert_eq!(args.sqlite_file, PathBuf::from("data/test-accounts.sqlite3"));
         let matches = Options::command()
             .try_get_matches_from([
                 "hd-server",
@@ -1094,7 +1142,9 @@ xp = 30
                 "--idle-secs",
                 "900",
                 "--storage-backend",
-                "file",
+                "sqlite",
+                "--sqlite-file",
+                "data/cli.sqlite3",
                 "--accounts-file",
                 "data/cli.json",
                 "--level",
@@ -1117,8 +1167,10 @@ xp = 30
         assert_eq!(args.idle_secs, 900);
         assert!(args.no_admin);
         assert!(!args.admin);
-        assert_eq!(args.storage_backend, storage::BackendKind::File);
+        assert_eq!(args.storage_backend, Some(storage::BackendKind::Sqlite));
         assert_eq!(args.accounts_file, PathBuf::from("data/cli.json"));
+        assert!(matches!(args.storage_config().unwrap(), storage::StorageConfig::Sqlite { database_file }
+            if database_file == PathBuf::from("data/cli.sqlite3")));
         for (flag, value, expected) in [
             ("--xp", "0", (Some(5), Some(0))),
             ("--level", "6", (Some(6), Some(30))),
@@ -1136,12 +1188,29 @@ xp = 30
             args.apply_config(&matches).unwrap();
             assert_eq!((args.level, args.xp), expected);
         }
+        std::fs::write(&path, "sqlite_file = 'data/explicit-path.sqlite3'").unwrap();
+        let config_only = ["hd-server", "--config", path.to_str().unwrap()];
+        let matches = Options::command().try_get_matches_from(config_only).unwrap();
+        let mut args = Options::from_arg_matches(&matches).unwrap();
+        args.apply_config(&matches).unwrap();
+        let error = args.storage_config().err().unwrap();
+        assert!(error.to_string().contains("storage backend is required"));
+        let matches = Options::command()
+            .try_get_matches_from(config_only.into_iter().chain(["--storage-backend", "sqlite"]))
+            .unwrap();
+        let mut args = Options::from_arg_matches(&matches).unwrap();
+        args.apply_config(&matches).unwrap();
+        assert!(matches!(args.storage_config().unwrap(), storage::StorageConfig::Sqlite { database_file }
+            if database_file == Path::new("data/explicit-path.sqlite3")));
         std::fs::write(&path, "unknown_key = true").unwrap();
         assert!(config::settings::FileConfig::load(&path).is_err());
         std::fs::write(&path, "storage_backend = 'sqlite'").unwrap();
+        let file = config::settings::FileConfig::load(&path).unwrap();
+        assert_eq!(file.storage_backend, Some(storage::BackendKind::Sqlite));
+        std::fs::write(&path, "storage_backend = 'unsupported'").unwrap();
         let error = config::settings::FileConfig::load(&path).err().unwrap();
-        assert!(format!("{error:#}").contains("unknown variant `sqlite`"));
-        let error = Options::try_parse_from(["hd-server", "--storage-backend", "sqlite"])
+        assert!(format!("{error:#}").contains("unknown variant `unsupported`"));
+        let error = Options::try_parse_from(["hd-server", "--storage-backend", "unsupported"])
             .err()
             .unwrap();
         assert_eq!(error.kind(), clap::error::ErrorKind::InvalidValue);

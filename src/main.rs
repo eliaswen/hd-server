@@ -21,6 +21,12 @@ async fn main() -> Result<()> {
         )?)
         .init();
 
+    if let Some(source) = options.migrate_saves_from.take() {
+        let count = tokio::task::spawn_blocking(move || options.migrate_saves(source)).await??;
+        println!("Migrated and verified {count} accounts.");
+        return Ok(());
+    }
+
     let mut server = match Server::start(options).await {
         Ok(server) => server,
         Err(error) => {

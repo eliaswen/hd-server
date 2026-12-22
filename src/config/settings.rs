@@ -22,9 +22,10 @@ pub struct FileConfig {
     #[serde(alias = "home_delay_ms")]
     pub after_ready_delay_ms: Option<u64>,
     pub idle_secs: Option<u64>,
-    #[serde(default)]
-    pub storage_backend: crate::storage::BackendKind,
+    pub storage_backend: Option<crate::storage::BackendKind>,
     pub accounts_file: Option<PathBuf>,
+    pub sqlite_file: Option<PathBuf>,
+    pub postgres_connection_file: Option<PathBuf>,
     pub friends_file: Option<PathBuf>,
     pub dev_friends: Option<bool>,
     pub starter_home_file: Option<PathBuf>,
