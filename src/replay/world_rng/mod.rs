@@ -85,6 +85,14 @@ fn landmarks(objects: &[Object]) -> Vec<Landmark> {
     result
 }
 
+/// The parked wheel of fortune gets new prizes at `DailyResetHour` (0x5d0fa4).
+/// On the player's own farm that clock starts at zero when the farm loads and
+/// counts 33 ms per tick. The wheel then waits for a spin, so this happens once.
+fn wheel_reset_tick() -> u32 {
+    let hour = tables()["wheel_cars"].first().map_or(0, |row| integer(row, "DailyResetHour"));
+    (hour as u32 * 3_600_000).div_ceil(33)
+}
+
 fn hash_object(object: &Object, steps: &mut Vec<Step>) {
     let Some(landmark) = Landmark::load(object) else { return };
     let id = object.value["ID"].as_u64().unwrap_or(0) as u32;
@@ -386,6 +394,10 @@ impl World {
         std::mem::replace(&mut self.mystery.active, true)
     }
 
+    fn shuffle_wheel(&mut self) {
+        for n in (1..=11).rev() { self.rng.draw(n); }
+    }
+
     fn step(&mut self) {
         if self.tick == 0 {
             self.spawner.roll = self.rng.draw(100);
@@ -395,9 +407,7 @@ impl World {
                 self.mystery.redraw(true, &mut self.rng);
                 self.rng.draw(box_time(true, true).1);
             }
-            if self.wheel_shuffle {
-                for n in (1..=11).rev() { self.rng.draw(n); }
-            }
+            if self.wheel_shuffle { self.shuffle_wheel(); }
         }
         self.truck.tick();
         for animal in &mut self.farm {
@@ -412,6 +422,7 @@ impl World {
         self.number_ambient();
         self.visitors.tick(&mut self.rng);
         self.mystery.tick(&mut self.rng);
+        if self.wheel_shuffle && self.tick == wheel_reset_tick() { self.shuffle_wheel(); }
         self.ambient.retain(|a| !a.leaving);
         if self.tick & 1 != 0 {
             for animal in &mut self.farm {
@@ -450,6 +461,20 @@ mod command_tests {
         let notes = replay.apply(&mut home, &turn, &body);
         assert!(notes.iter().any(|note| note.contains("type=28")), "{notes:?}");
         assert!(replay.worlds.iter().all(|world| world.truck.position().is_some()));
+    }
+
+    #[test]
+    fn wheel_is_shuffled_again_eight_hours_after_loading() {
+        assert_eq!(wheel_reset_tick(), 872_728); // recorded live
+        let draws = |wheel: bool, tick: u32| {
+            let mut world = World::load(&[], wheel, 13, 11, &Value::Null);
+            world.tick = tick;
+            world.step();
+            world.rng.draws
+        };
+        assert_eq!(draws(true, 872_728), draws(false, 872_728) + 11);
+        assert_eq!(draws(true, 872_727), draws(false, 872_727));
+        assert_eq!(draws(true, 872_729), draws(false, 872_729));
     }
 
     #[test]
