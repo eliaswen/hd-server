@@ -364,6 +364,18 @@ mod command_tests {
         super::super::tests::schema_command(command_type, fields)
     }
 
+    #[test]
+    fn prediction_follows_commands_the_server_rejects() {
+        let mut home = crate::game::starter::new_home().unwrap();
+        let mut replay = super::super::Replay::new(&home).unwrap();
+        // Tick 20, one truck order for slot 0 at tick 10.
+        let body = [20, 0, 1, 28, 0, 10];
+        let turn = crate::protocol::messages::EndClientTurn::parse(&body).unwrap();
+        let notes = replay.apply(&mut home, &turn, &body);
+        assert!(notes.iter().any(|note| note.contains("type=28")), "{notes:?}");
+        assert!(replay.worlds.iter().all(|world| world.truck.position().is_some()));
+    }
+
     // The RNG words in these tests come from the client's own code.
     #[test]
     fn finished_building_releases_butterflies_and_command_50_aims_its_animal() {

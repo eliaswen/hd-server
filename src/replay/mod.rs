@@ -698,6 +698,13 @@ impl Replay {
                     *home = next_home;
                 }
                 Err(error) => {
+                    // The client has run this command even if the server
+                    // rejects it, so its animations and draws still count.
+                    if !market_only {
+                        for world in &mut self.worlds {
+                            world.update_objects(&self.objects, &self.objects, command);
+                        }
+                    }
                     let reason = format!(
                         "command_index={command_index} type={} ({}): {error:#}",
                         command.command_type(),
