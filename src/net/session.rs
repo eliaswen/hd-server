@@ -203,7 +203,7 @@ impl AreaSnapshot {
 
 /// 20103 kind that shows "Connection failed" with the server's own text.
 const CUSTOM_TEXT_NOTICE: u32 = 9;
-const CHECKSUM_MISMATCH_TEXT: &str = "Your farm is out of sync with the server. Please reconnect.";
+const CHECKSUM_MISMATCH_TEXT: &str = &concat!("Your farm is out of sync with the server. Please reconnect. If this happens repeatedly, please open an issue on GitHub.\nhd-server v", env!("CARGO_PKG_VERSION"));
 
 pub struct Config {
     pub secret: [u8; 32],
