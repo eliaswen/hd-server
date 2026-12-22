@@ -61,6 +61,12 @@ pub struct Options {
     /// JSON account index; per-account files live beside it in <id>/.
     #[arg(long, default_value = "data/accounts.json")]
     pub accounts_file: PathBuf,
+    /// Read a PostgreSQL connection string from this file, or set HD_POSTGRES_URL.
+    #[arg(long)]
+    pub postgres_connection_file: Option<PathBuf>,
+    /// Verify and migrate a stopped server's file saves into the configured empty destination.
+    #[arg(long, value_name = "SOURCE_ACCOUNTS_FILE")]
+    pub migrate_saves_from: Option<PathBuf>,
     /// Enable the separate admin listener (disabled by default).
     #[arg(long, conflicts_with = "no_admin")]
     pub admin: bool,
@@ -185,6 +191,33 @@ pub struct Options {
 }
 
 impl Options {
+    fn storage_config(&self) -> Result<storage::StorageConfig> {
+        match self.storage_backend {
+            storage::BackendKind::File => Ok(storage::StorageConfig::File {
+                accounts_file: self.accounts_file.clone(),
+            }),
+            storage::BackendKind::Postgres => {
+                let connection = match &self.postgres_connection_file {
+                    Some(path) => std::fs::read_to_string(path)
+                        .with_context(|| format!("reading PostgreSQL connection file {}", path.display()))?,
+                    None => std::env::var("HD_POSTGRES_URL")
+                        .context("PostgreSQL storage requires HD_POSTGRES_URL or --postgres-connection-file")?,
+                };
+                let connection = connection.trim().to_owned();
+                ensure!(!connection.is_empty(), "PostgreSQL connection string is empty");
+                Ok(storage::StorageConfig::Postgres { connection })
+            }
+        }
+    }
+
+    /// Migrate the specified file saves and return the number of verified accounts.
+    pub fn migrate_saves(&self, source: PathBuf) -> Result<usize> {
+        check_resources(&self.resources_dir)?;
+        data::resource_data::configure(self.resources_dir.clone())?;
+        parse_resources(&self.resources_dir)?;
+        self.storage_config()?.migrate_from_file(source)
+    }
+
     /// Fill in settings from the TOML file named by `config`, for every
     /// option `matches` did not get explicitly on the command line.
     pub fn apply_config(&mut self, matches: &clap::ArgMatches) -> Result<()> {
@@ -227,6 +260,9 @@ impl Options {
             self.storage_backend = file.storage_backend;
         }
         merge!(accounts_file, file.accounts_file);
+        if !explicit("postgres_connection_file") {
+            self.postgres_connection_file = file.postgres_connection_file;
+        }
         merge!(after_ready_delay_ms, file.after_ready_delay_ms);
         merge!(idle_secs, file.idle_secs);
         merge!(admin_listen, file.admin_listen);
@@ -710,10 +746,8 @@ impl Server {
         // Validate the starter and every existing account before serving clients.
         // Overrides are applied to message copies, never to the store's initializer.
         progress.apply(initial_home.message())?;
-        let store = Arc::new(
-            args.storage_backend
-                .open(args.accounts_file.clone(), initial_home)?,
-        );
+        let storage = args.storage_config()?;
+        let store = Arc::new(tokio::task::spawn_blocking(move || storage.open(initial_home)).await??);
         store.validate_progress(progress)?;
         let admin_listener = if args.admin && !args.no_admin {
             Some(TcpListener::bind(net::admin::address(&args.admin_listen, args.admin_insecure)?).await?)

@@ -560,18 +560,18 @@ note = "An OS directory lock prevents competing server processes; a store mutex 
 
 [[section.feature]]
 name = "Alternative storage backends"
-progress = 25
-note = "Shared backend interface and configuration selector exist; only the file backend is available."
+progress = 100
+note = "Versioned JSON and relational PostgreSQL share the storage API, with native reads and writes for individual balances, items and map objects."
 
 [[section.feature]]
 name = "Save versioning and migration"
-progress = 0
-note = "No stable save-version contract or supported upgrade migration workflow."
+progress = 100
+note = "Versioned saves accept legacy imports. Offline migration verifies account data, farm state, client snapshots, turn history, neighborhoods and reset metadata."
 
 [[section.feature]]
 name = "Backup and restore workflow"
 progress = 35
-note = "Stopped-server file copies and validated home replacement are possible; no coordinated online backup/restore tooling."
+note = "Stopped-server file copies, PostgreSQL dump and restore, and validated home replacement are documented."
 
 [[section.feature]]
 name = "Offline farm simulation"

@@ -12,7 +12,7 @@ fn int(f: &[Value], i: usize) -> Result<i32> {
         .and_then(|v| i32::try_from(v).ok())
         .context("expected command integer")
 }
-fn ids() -> &'static BTreeMap<String, u32> {
+pub(super) fn ids() -> &'static BTreeMap<String, u32> {
     static IDS: OnceLock<BTreeMap<String, u32>> = OnceLock::new();
     IDS.get_or_init(|| {
         serde_json::from_str(&crate::data::resource_data::load("money-ids.json")).unwrap()

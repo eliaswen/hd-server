@@ -23,6 +23,9 @@ paths are resolved from the working directory.
 | `updates` | | disabled | Optional managed client content updates (see below) |
 | `after_ready_delay_ms` | `--after-ready-delay-ms` | `7000` | Delay between PostLoginReady and the farm. Shorter delays are untested |
 | `idle_secs` | `--idle-secs` | `900` | Close a game connection after this long without client bytes |
+| `storage_backend` | `--storage-backend` | `file` | `file` or `postgres` |
+| `accounts_file` | `--accounts-file` | `data/accounts.json` | File backend account index |
+| `postgres_connection_file` | `--postgres-connection-file` | | PostgreSQL connection file, or set `HD_POSTGRES_URL` |
 | `dev_friends` | `--dev-friends` | `false` | Development entries in the friends bar |
 | `replay_commands` | `--replay-commands` | `false` | Opt existing farms into command replay |
 | `admin_enabled` | `--admin` / `--no-admin` | `false` | Admin API |
@@ -149,35 +152,19 @@ the supplied raw notice body for that run.
 
 ## Accounts and farms
 
-All account data lives under the directory of `--accounts-file` (default
-`data/accounts.json`):
+The default backend stores saves next to `--accounts-file` (default
+`data/accounts.json`). PostgreSQL is available through
+`storage_backend = "postgres"`. See [Saved games](storage-redesign.md) for the
+editable JSON format, database setup, migration and backups.
 
-| Path | Contents |
-| --- | --- |
-| `data/accounts.json` | Account index: ID, token, creation time |
-| `data/<id>/home.json` | The saved farm |
-| `data/neighborhoods.json` | Shared neighborhood memberships, settings, chat, pending requests, inbox and reports |
-| `data/.hd-neighborhood-creation.json` | Temporary durable creation intent, recovered automatically at startup |
-| `data/<id>/turns.jsonl` | Every client turn received, one JSON object per line |
-| `data/.hd-server.lock` | Lock that stops two servers sharing the directory |
-
-- Writes are atomic.
-- Login adopts whatever ID and token the client presents. A client with ID 0
-  gets a new account. This is deliberate local-server behaviour, **not
-  authentication**.
-- New accounts get a starter farm generated from `resources/`. Existing farms
-  are never migrated.
+- New accounts get a starter farm generated from `resources/`. Legacy
+  file saves are read automatically and use the new format on their next write.
 - New farms replay commands automatically. Older farms need
   `replay_commands = true`.
 - Replay is partial. When a command's effect is not understood, the server
   logs a warning and continues. See [progress](progress.md).
-- Greg's AI farm, shown when visiting Greg, is read from
-  `resources/home-greg.json`. Without that file, Greg visits are disabled.
-
-To back up account and neighborhood state together, stop the server and copy
-the entire account data directory, including `neighborhoods.json` and any
-creation intent. To reset a farm, use the [admin API](#admin-api). A player
-should leave their neighborhood before manually removing their account.
+- Greg's AI farm comes from `resources/home-greg.json`. Without that file,
+  Greg visits are disabled.
 
 ## Logs
 
@@ -215,7 +202,9 @@ listens on `127.0.0.1:8081`. A non-loopback address also needs
 | --- | --- |
 | `GET /accounts` | Account IDs and creation times, without tokens |
 | `GET /accounts/<id>/turns` | The last 100 turns, oldest first |
-| `PUT /accounts/<id>/home` | Replace the farm with an `{"a":{},"b":{},"c":{}}` document |
+| `GET /accounts/<id>/progress` | Level, within-level XP and balances |
+| `GET /accounts/<id>/home` | Export the farm as an editable version 1 JSON document |
+| `PUT /accounts/<id>/home` | Replace the farm with a version 1 document or legacy `{"a":{},"b":{},"c":{}}` input |
 
 Errors are JSON `{"error": "..."}` with status 400, 404 or 405.
 

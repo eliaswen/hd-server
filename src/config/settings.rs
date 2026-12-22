@@ -25,6 +25,7 @@ pub struct FileConfig {
     #[serde(default)]
     pub storage_backend: crate::storage::BackendKind,
     pub accounts_file: Option<PathBuf>,
+    pub postgres_connection_file: Option<PathBuf>,
     pub friends_file: Option<PathBuf>,
     pub dev_friends: Option<bool>,
     pub starter_home_file: Option<PathBuf>,

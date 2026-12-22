@@ -1,12 +1,12 @@
 //! Account operations shared by all storage backends.
-use super::Backend;
+use super::{Backend, Balance, PlayerProgress, model::{Counter, Farm, TurnRecord, inventory_item}};
 use crate::{game::home::HomeData, protocol::messages::EndClientTurn};
 use anyhow::{Context, Result, ensure};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::sync::{Mutex, MutexGuard};
 
-#[derive(Clone, Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Account {
     pub id: u64,
     pub pass_token: String,
@@ -14,7 +14,7 @@ pub struct Account {
 }
 
 pub struct Store {
-    initial: HomeData,
+    initial: Farm,
     // Hold the lock across read/modify/write operations, including replay and login.
     backend: Mutex<Box<dyn Backend>>,
     pub(super) neighborhood_hub: Mutex<super::neighborhoods::Hub>,
@@ -22,14 +22,15 @@ pub struct Store {
 
 impl Store {
     pub(super) fn new(backend: impl Backend + 'static, initial: HomeData) -> Result<Self> {
+        let backend: Box<dyn Backend> = Box::new(backend);
         initial.validate()?;
         backend.load_neighborhoods()?;
         for account in backend.accounts()? {
             backend.load_home(account.id)?;
         }
         Ok(Self {
-            initial,
-            backend: Mutex::new(Box::new(backend)),
+            initial: Farm::from_home(initial)?,
+            backend: Mutex::new(backend),
             neighborhood_hub: Mutex::new(Default::default()),
         })
     }
@@ -173,6 +174,12 @@ impl Store {
         Ok(home)
     }
 
+    pub(crate) fn editable_home(&self, id: u64) -> Result<Value> {
+        let backend = self.lock()?;
+        ensure!(backend.account(id)?.is_some(), "account {id} not found");
+        super::migration::editable_home(&backend.load_farm(id)?)
+    }
+
     pub fn replace_home(&self, id: u64, home: HomeData) -> Result<()> {
         home.validate()?;
         let mut backend = self.lock()?;
@@ -183,12 +190,45 @@ impl Store {
     pub fn rename_home(&self, id: u64, name: String) -> Result<()> {
         let mut backend = self.lock()?;
         ensure!(backend.account(id)?.is_some(), "account {id} not found");
-        let mut home = backend.load_home(id)?;
-        if home.farm_name.as_ref() != Some(&name) {
-            home.farm_name = Some(name);
-            backend.save_home(id, &home)?;
-        }
-        Ok(())
+        backend.rename_farm(id, name)
+    }
+
+    pub fn progress(&self, id: u64) -> Result<PlayerProgress> {
+        let backend = self.lock()?;
+        ensure!(backend.account(id)?.is_some(), "account {id} not found");
+        backend.progress(id)
+    }
+
+    pub fn inventory_quantity(&self, id: u64, item: u32) -> Result<u32> {
+        ensure!(inventory_item(item), "data ID {item} is not a farm inventory item");
+        let backend = self.lock()?;
+        ensure!(backend.account(id)?.is_some(), "account {id} not found");
+        backend.inventory_quantity(id, item)
+    }
+
+    /// Adjust a saved quantity. Gameplay callers apply capacity and purchase
+    /// rules before requesting an adjustment.
+    pub fn adjust_inventory(&self, id: u64, item: u32, delta: i64) -> Result<u32> {
+        ensure!(inventory_item(item), "data ID {item} is not a farm inventory item");
+        self.adjust_counters(id, &[(Counter::Inventory(item), delta)]).map(|total| total[0])
+    }
+
+    pub fn adjust_balance(&self, id: u64, balance: Balance, delta: i64) -> Result<u32> {
+        self.adjust_counters(id, &[(Counter::Balance(balance), delta)]).map(|total| total[0])
+    }
+
+    fn adjust_counters(&self, id: u64, changes: &[(Counter, i64)]) -> Result<Vec<u32>> {
+        let mut backend = self.lock()?;
+        ensure!(backend.account(id)?.is_some(), "account {id} not found");
+        backend.adjust_counters(id, changes)
+    }
+
+    /// Move the map object at its saved ordinal, preserving its other state.
+    /// Gameplay still decides whether a placement is legal.
+    pub fn move_object(&self, id: u64, position: usize, x: i32, y: i32) -> Result<()> {
+        let mut backend = self.lock()?;
+        ensure!(backend.account(id)?.is_some(), "account {id} not found");
+        backend.move_object(id, position, x, y)
     }
 
     /// Explicitly requested development action, always scoped to the session owner.
@@ -214,17 +254,10 @@ impl Store {
                 }
             }
             crate::game::dev_friends::Action::Resources => {
-                let mut home = backend.load_home(id)?;
-                for stat in [1900000, 1900001] {
-                    let balance = home.avatar_stats.get(&stat).copied().unwrap_or(0);
-                    let updated = balance
-                        .checked_add(10000)
-                        .filter(|&v| v <= i32::MAX as u32)
-                        .context("development balance grant exceeds supported VInt range")?;
-                    home.avatar_stats.insert(stat, updated);
-                }
-                home.validate()?;
-                backend.save_home(id, &home)?;
+                backend.adjust_counters(id, &[
+                    (Counter::Balance(Balance::Coins), 10_000),
+                    (Counter::Balance(Balance::Diamonds), 10_000),
+                ])?;
             }
             crate::game::dev_friends::Action::SkipTimers => {
                 let mut home = backend.load_home(id)?;
@@ -290,10 +323,12 @@ impl Store {
         let mut replay_notes = Vec::new();
         let mut server_checksum = None;
         let mut rng_recovery = Value::Null;
+        let mut saved_farm = None;
+        let mut candidate = None;
         if !completed.is_empty() || (replay.is_some() && turn.is_some()) {
             let mut home = backend.load_home(id)?;
             let previous = home.clone();
-            let mut candidate = replay.as_deref().cloned();
+            candidate = replay.as_deref().cloned();
             if let Some((state, turn)) = candidate.as_mut().zip(turn.as_ref()) {
                 replay_notes = if market_only {
                     state.apply_market_turn(&mut home, turn, body)
@@ -350,13 +385,9 @@ impl Store {
                 }
             }
             if home != previous {
-                backend.save_home(id, &home)?;
-                tracing::debug!(account_id=id,turn_tick=?turn.as_ref().map(|t|t.a),"account home snapshot saved");
+                saved_farm = Some(Farm::from_home(home)?);
             } else {
                 tracing::debug!(account_id=id,turn_tick=?turn.as_ref().map(|t|t.a),"turn produced no saved-state change; home snapshot left untouched");
-            }
-            if let Some((state, next)) = replay.as_mut().zip(candidate) {
-                **state = next;
             }
         }
         if !replay_notes.is_empty() && replay_notes != ["duplicate turn ignored"] {
@@ -369,13 +400,17 @@ impl Store {
         tracing::debug!(account_id=id,turn_tick=?turn.as_ref().map(|t|t.a),replay_context=replay.is_some(),
             persist_tutorials,notes=?replay_notes,"recording client turn and replay outcome in account corpus");
         let row = json!({"time":chrono::Utc::now().to_rfc3339(),"a":turn.as_ref().map(|t|t.a),"b":turn.as_ref().map(|t|t.b),"server_checksum":server_checksum,"rng_recovery":rng_recovery,"n":turn.as_ref().map(|t|t.n),"first_command_type":turn.as_ref().and_then(|t|t.first_command_type),"commands":turn.as_ref().map(|t|crate::net::connection::hex(&t.commands)),"decoded_commands":turn.as_ref().map(|t| &t.decoded),"raw_remainder":turn.as_ref().map(|t|crate::net::connection::hex(&t.raw_remainder)),"decoded_count":turn.as_ref().map(|t|t.decoded.len()),"body":crate::net::connection::hex(body),"parsed":turn.is_some(),"replay_notes":replay_notes,"replay_active":replay.is_some()});
-        backend.append_turn(id, &row)
+        backend.commit_turn(id, saved_farm.as_ref(), &TurnRecord(row))?;
+        if let Some((state, next)) = replay.as_mut().zip(candidate) {
+            **state = next;
+        }
+        Ok(())
     }
 
     pub fn turns(&self, id: u64) -> Result<Value> {
         let backend = self.lock()?;
         ensure!(backend.account(id)?.is_some(), "account {id} not found");
-        backend.turns(id)
+        Ok(Value::Array(backend.turns(id)?.into_iter().map(|row| row.0).collect()))
     }
 }
 

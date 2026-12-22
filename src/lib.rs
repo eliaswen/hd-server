@@ -38,4 +38,5 @@ pub use content_update::ContentUpdateOptions;
 pub use net::connection::ServerStatus;
 pub use protocol::messages::LoginOkTail;
 pub use server::{Options, Server, TutorialMode, console_filter, public_key};
-pub use storage::BackendKind;
+pub use game::home::HomeData;
+pub use storage::{BackendKind, Balance, PlayerProgress, StorageConfig, Store};

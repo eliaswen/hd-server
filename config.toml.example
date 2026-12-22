@@ -38,8 +38,11 @@ after_ready_delay_ms = 7000
 idle_secs = 900
 
 # Account storage backend. "file" uses the JSON account index (data/accounts.json by default).
-# Override with --storage-backend.
+# "file" stores JSON next to accounts_file (default data/accounts.json).
+# "postgres" uses HD_POSTGRES_URL or the connection file below.
 storage_backend = "file"
+# accounts_file = "data/accounts.json"
+# postgres_connection_file = "/etc/hd-server/postgres-connection"
 
 # Starting HUD balances for NEW accounts only. Omit to use the built-in values.
 # cash and diamonds set the total balances (starter FreeCash/FreeDiamonds are merged in).
@@ -47,7 +50,7 @@ storage_backend = "file"
 # diamonds = 30
 
 # Opt existing homes into supported command replay. New starter homes already
-# replay automatically. Existing farms are not reset or migrated.
+# replay automatically. Existing farms keep their progress.
 # replay_commands = true
 
 # Greg's AI farm for visit mode is read from <resources_dir>/home-greg.json.
