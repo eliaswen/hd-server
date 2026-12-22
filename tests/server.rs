@@ -6,7 +6,7 @@ use std::io::{Read, Write};
 use std::path::PathBuf;
 use std::time::{Duration, SystemTime};
 
-use hd_server::{Options, Server, ServerStatus};
+use hd_server::{BackendKind, Options, Server, ServerStatus};
 use tokio::{io::AsyncWriteExt, net::TcpStream, time};
 
 fn scratch(name: &str) -> PathBuf {
@@ -34,6 +34,7 @@ fn defaults_and_in_dir() {
     let rooted = Options::in_dir("/srv/hd");
     assert_eq!(rooted.resources_dir, PathBuf::from("/srv/hd/resources"));
     assert_eq!(rooted.accounts_file, PathBuf::from("/srv/hd/data/accounts.json"));
+    assert_eq!(rooted.sqlite_file, PathBuf::from("/srv/hd/data/accounts.sqlite3"));
     assert_eq!(rooted.key_file, PathBuf::from("/srv/hd/dumps/server-key.bin"));
 }
 
@@ -66,10 +67,12 @@ fn public_key_is_stable_and_private() {
 
 #[tokio::test]
 async fn serves_bootstrap_and_stops_cleanly() {
-    let Some(resources) = std::env::var_os("HD_RESOURCES").map(PathBuf::from) else {
-        eprintln!("HD_RESOURCES not set; skipping");
+    let resources = std::env::var_os("HD_RESOURCES").map(PathBuf::from)
+        .unwrap_or_else(|| PathBuf::from("resources"));
+    if !resources.join("command-schema.json").is_file() {
+        eprintln!("generated resources unavailable; skipping");
         return;
-    };
+    }
     let dir = scratch("serve");
     let mut opts = options(&dir);
     opts.resources_dir = resources.clone();
@@ -108,6 +111,14 @@ async fn serves_bootstrap_and_stops_cleanly() {
     let again = Server::start(opts.clone()).await.unwrap();
     assert_eq!(again.http_addr(), http);
     again.stop().await.unwrap();
+
+    opts.storage_backend = BackendKind::Sqlite;
+    let sqlite = Server::start(opts.clone()).await.unwrap();
+    assert!(opts.sqlite_file.is_file());
+    sqlite.stop().await.unwrap();
+    let sqlite = Server::start(opts.clone()).await.unwrap();
+    assert_eq!(sqlite.http_addr(), http);
+    sqlite.stop().await.unwrap();
 
     // A different resources directory needs a new process.
     let other = scratch("other");

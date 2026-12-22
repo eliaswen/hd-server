@@ -7,6 +7,7 @@ mod migration;
 mod model;
 mod neighborhoods;
 mod postgres;
+mod sqlite;
 #[cfg(test)]
 mod verification;
 pub(crate) use json_save::{decode_home, load_home};
@@ -28,11 +29,13 @@ pub enum BackendKind {
     #[default]
     File,
     Postgres,
+    Sqlite,
 }
 
 pub enum StorageConfig {
     File { accounts_file: PathBuf },
     Postgres { connection: String },
+    Sqlite { database_file: PathBuf },
 }
 
 impl StorageConfig {
@@ -41,6 +44,9 @@ impl StorageConfig {
             Self::File { accounts_file } => open_file(accounts_file, initial),
             Self::Postgres { connection } => {
                 Store::new(postgres::PostgresBackend::open(connection)?, initial)
+            }
+            Self::Sqlite { database_file } => {
+                Store::new(sqlite::SqliteBackend::open(&database_file)?, initial)
             }
         }
     }

@@ -23,8 +23,9 @@ paths are resolved from the working directory.
 | `updates` | | disabled | Optional managed client content updates (see below) |
 | `after_ready_delay_ms` | `--after-ready-delay-ms` | `7000` | Delay between PostLoginReady and the farm. Shorter delays are untested |
 | `idle_secs` | `--idle-secs` | `900` | Close a game connection after this long without client bytes |
-| `storage_backend` | `--storage-backend` | `file` | `file` or `postgres` |
+| `storage_backend` | `--storage-backend` | `file` | `file`, `sqlite`, or `postgres` |
 | `accounts_file` | `--accounts-file` | `data/accounts.json` | File backend account index |
+| `sqlite_file` | `--sqlite-file` | `data/accounts.sqlite3` | SQLite database file |
 | `postgres_connection_file` | `--postgres-connection-file` | | PostgreSQL connection file, or set `HD_POSTGRES_URL` |
 | `dev_friends` | `--dev-friends` | `false` | Development entries in the friends bar |
 | `replay_commands` | `--replay-commands` | `false` | Opt existing farms into command replay |
@@ -153,9 +154,10 @@ the supplied raw notice body for that run.
 ## Accounts and farms
 
 The default backend stores saves next to `--accounts-file` (default
-`data/accounts.json`). PostgreSQL is available through
-`storage_backend = "postgres"`. See [Saved games](storage-redesign.md) for the
-editable JSON format, database setup, migration and backups.
+`data/accounts.json`). For a local database, set `storage_backend = "sqlite"`.
+For PostgreSQL, set `storage_backend = "postgres"`. See
+[Saved games](storage-redesign.md) for the editable JSON format, database setup,
+migration and backups.
 
 - New accounts get a starter farm generated from `resources/`. Legacy
   file saves are read automatically and use the new format on their next write.

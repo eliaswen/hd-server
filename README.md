@@ -103,7 +103,7 @@ Windows is not supported.
 | [Progress](docs/progress.md) | What is implemented, partial and missing |
 | [Install](docs/install.md) | Prerequisites, resources, building, patching the client, network setup |
 | [Usage](docs/usage.md) | Configuration, storage, logs and captures, admin API, development tools |
-| [Saved games](docs/storage-redesign.md) | JSON editing, PostgreSQL configuration, migration and backups |
+| [Saved games](docs/storage-redesign.md) | JSON editing, SQLite and PostgreSQL configuration, migration and backups |
 | [Technical index](docs/README.md) | How client–server communication works, with links to every technical page |
 | [Messages](docs/technical/messages.md) | Wire format and every known protocol message |
 | [Content updates](docs/technical/content-update.md) | Custom client files, managed delivery and visitor disabling |

@@ -14,6 +14,7 @@ use super::{
     json_save::DiskFarm,
     model::{Farm, TurnRecord},
     postgres::PostgresBackend,
+    sqlite::SqliteBackend,
 };
 use crate::{game::neighborhood::Neighborhoods, protocol::Message};
 
@@ -71,6 +72,9 @@ pub(super) fn from_file(path: PathBuf, destination: StorageConfig) -> Result<usi
         StorageConfig::File { accounts_file } => write_file(&accounts_file, &data)?,
         StorageConfig::Postgres { connection } => {
             PostgresBackend::open(connection)?.import(data)?
+        }
+        StorageConfig::Sqlite { database_file } => {
+            SqliteBackend::open(&database_file)?.import(&data)?
         }
     }
     Ok(count)

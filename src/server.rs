@@ -61,6 +61,9 @@ pub struct Options {
     /// JSON account index; per-account files live beside it in <id>/.
     #[arg(long, default_value = "data/accounts.json")]
     pub accounts_file: PathBuf,
+    /// Path to the SQLite account database.
+    #[arg(long, default_value = "data/accounts.sqlite3")]
+    pub sqlite_file: PathBuf,
     /// Read a PostgreSQL connection string from this file, or set HD_POSTGRES_URL.
     #[arg(long)]
     pub postgres_connection_file: Option<PathBuf>,
@@ -196,6 +199,9 @@ impl Options {
             storage::BackendKind::File => Ok(storage::StorageConfig::File {
                 accounts_file: self.accounts_file.clone(),
             }),
+            storage::BackendKind::Sqlite => Ok(storage::StorageConfig::Sqlite {
+                database_file: self.sqlite_file.clone(),
+            }),
             storage::BackendKind::Postgres => {
                 let connection = match &self.postgres_connection_file {
                     Some(path) => std::fs::read_to_string(path)
@@ -260,6 +266,7 @@ impl Options {
             self.storage_backend = file.storage_backend;
         }
         merge!(accounts_file, file.accounts_file);
+        merge!(sqlite_file, file.sqlite_file);
         if !explicit("postgres_connection_file") {
             self.postgres_connection_file = file.postgres_connection_file;
         }
@@ -689,6 +696,7 @@ impl Options {
         for path in [
             &mut options.resources_dir,
             &mut options.accounts_file,
+            &mut options.sqlite_file,
             &mut options.key_file,
             &mut options.dump_dir,
         ] {
@@ -1086,6 +1094,7 @@ home_delay_ms = 7500
 idle_secs = 1800
 storage_backend = "file"
 accounts_file = "data/test-accounts.json"
+sqlite_file = "data/test-accounts.sqlite3"
 starter_home_file = "home-starter.json"
 admin_enabled = true
 admin_listen = "127.0.0.1:18081"
@@ -1114,6 +1123,7 @@ xp = 30
         assert!(args.no_dump);
         assert_eq!(args.storage_backend, storage::BackendKind::File);
         assert_eq!(args.accounts_file, PathBuf::from("data/test-accounts.json"));
+        assert_eq!(args.sqlite_file, PathBuf::from("data/test-accounts.sqlite3"));
         let matches = Options::command()
             .try_get_matches_from([
                 "hd-server",
@@ -1128,7 +1138,9 @@ xp = 30
                 "--idle-secs",
                 "900",
                 "--storage-backend",
-                "file",
+                "sqlite",
+                "--sqlite-file",
+                "data/cli.sqlite3",
                 "--accounts-file",
                 "data/cli.json",
                 "--level",
@@ -1151,8 +1163,10 @@ xp = 30
         assert_eq!(args.idle_secs, 900);
         assert!(args.no_admin);
         assert!(!args.admin);
-        assert_eq!(args.storage_backend, storage::BackendKind::File);
+        assert_eq!(args.storage_backend, storage::BackendKind::Sqlite);
         assert_eq!(args.accounts_file, PathBuf::from("data/cli.json"));
+        assert!(matches!(args.storage_config().unwrap(), storage::StorageConfig::Sqlite { database_file }
+            if database_file == PathBuf::from("data/cli.sqlite3")));
         for (flag, value, expected) in [
             ("--xp", "0", (Some(5), Some(0))),
             ("--level", "6", (Some(6), Some(30))),

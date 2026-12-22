@@ -1,6 +1,6 @@
 # Saved games
 
-The file and PostgreSQL backends use the same saved-game model and storage
+The file, SQLite, and PostgreSQL backends use the same saved-game model and storage
 operations. The server owns the configured save location while it runs.
 Session and admin code use the same account, progress, inventory, map, replay,
 and neighborhood operations for either backend. Resource definitions and
@@ -84,6 +84,34 @@ The next startup replays a recorded intent before serving reads. Account
 initialization, neighborhood creation with its cash debit, development resets,
 and a replayed turn with its new farm state are compound writes.
 
+## SQLite
+
+SQLite stores saves in one local database. No separate database server is
+required. Set the backend and optionally override the default database path.
+
+```toml
+storage_backend = "sqlite"
+sqlite_file = "data/accounts.sqlite3"
+```
+
+The equivalent flags are `--storage-backend sqlite --sqlite-file PATH`. The
+server creates the file and applies versioned schema migrations at startup.
+It holds an exclusive database lock while running. Keep the database on a
+local filesystem and use the admin API to inspect or edit farms while the
+server owns it.
+
+SQLite stores accounts, player statistics, inventory, objects, roadside
+stands, neighborhoods and turn history in database rows. Type-specific
+extensions retain ordered JSON where the game needs that data. Balance and
+inventory adjustments, renames, and object moves update their own rows.
+Account creation, resets, neighborhood creation and turn replay use
+transactions.
+
+To back up, stop the server cleanly, then copy the database file or use the
+`sqlite3` shell's `.backup` command. Restore the backup to a separate file
+and point `sqlite_file` at the restored database. Back up the configuration
+and resource tables separately.
+
 ## PostgreSQL
 
 Create a database owned by the role the server will use. The role needs to be
@@ -128,9 +156,16 @@ hd-server --resources-dir resources --migrate-saves-from data/accounts.json \
   --storage-backend file --accounts-file converted/accounts.json
 ```
 
-The file destination directory must be new. For PostgreSQL, supply the
-connection file or environment variable and point the command at a fresh
-database.
+The file destination directory must be new. For SQLite, specify a new or
+empty save database.
+
+```sh
+hd-server --resources-dir resources --migrate-saves-from data/accounts.json \
+  --storage-backend sqlite --sqlite-file converted/accounts.sqlite3
+```
+
+For PostgreSQL, supply the connection file or environment variable and point
+the command at a fresh database.
 
 ```sh
 hd-server --resources-dir resources --migrate-saves-from data/accounts.json \
@@ -145,16 +180,17 @@ before the copy. If the source contains an orphaned home, restore its account
 index entry before migrating.
 
 The command reads back the destination and checks complete farm state, encoded
-client snapshots, and migrated metadata before reporting success. PostgreSQL
-imports roll back on failure. File imports are staged in a sibling directory
+client snapshots, and migrated metadata before reporting success. SQLite and
+PostgreSQL imports roll back on failure. File imports are staged in a sibling directory
 before publication. Keep the original backup until the migrated server has
 been exercised with a client.
 
 ## Verify storage changes
 
-Run the normal resource-backed suite with `cargo test --locked`. The real
-PostgreSQL test uses the same legacy save as the file migration test and
-exercises transactions, targeted updates, and persistence across a restart.
+Run the normal resource-backed suite with `cargo test --locked`. It includes
+SQLite migration, startup and restart, targeted updates, and transaction
+rollback tests. The PostgreSQL test uses the same legacy save and exercises
+the same storage operations against a running database.
 Set `HD_TEST_POSTGRES_URL` to a dedicated empty test database and run:
 
 ```sh

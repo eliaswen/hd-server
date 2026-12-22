@@ -76,7 +76,7 @@ For each turn the server:
    command is rolled back and a warning is logged. Replay continues with the
    next one. Arrival order wins; duplicate turns are ignored.
 5. **Saves** any farm changes and the turn record together. See
-   [Saved games](storage-redesign.md) for the file and PostgreSQL layouts.
+   [Saved games](storage-redesign.md) for the file, SQLite, and PostgreSQL layouts.
 
 Things to keep in mind when working on replay:
 

@@ -561,7 +561,7 @@ note = "An OS directory lock prevents competing server processes; a store mutex 
 [[section.feature]]
 name = "Alternative storage backends"
 progress = 100
-note = "Versioned JSON and relational PostgreSQL share the storage API, with native reads and writes for individual balances, items and map objects."
+note = "Versioned JSON, SQLite, and PostgreSQL share the storage API, with native reads and writes for individual balances, items and map objects."
 
 [[section.feature]]
 name = "Save versioning and migration"
@@ -571,7 +571,7 @@ note = "Versioned saves accept legacy imports. Offline migration verifies accoun
 [[section.feature]]
 name = "Backup and restore workflow"
 progress = 35
-note = "Stopped-server file copies, PostgreSQL dump and restore, and validated home replacement are documented."
+note = "Stopped-server file copies, SQLite backups, PostgreSQL dump and restore, and validated home replacement are documented."
 
 [[section.feature]]
 name = "Offline farm simulation"

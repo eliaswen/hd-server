@@ -39,9 +39,11 @@ idle_secs = 900
 
 # Account storage backend. "file" uses the JSON account index (data/accounts.json by default).
 # "file" stores JSON next to accounts_file (default data/accounts.json).
+# "sqlite" stores saves in sqlite_file (default data/accounts.sqlite3).
 # "postgres" uses HD_POSTGRES_URL or the connection file below.
 storage_backend = "file"
 # accounts_file = "data/accounts.json"
+# sqlite_file = "data/accounts.sqlite3"
 # postgres_connection_file = "/etc/hd-server/postgres-connection"
 
 # Starting HUD balances for NEW accounts only. Omit to use the built-in values.
