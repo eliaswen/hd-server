@@ -25,8 +25,14 @@ BigGameFisher divides its counter by 1000. BuyPet and Bees count class-78 and
 class-149 farm objects; Expansion and ExpandTrain count nonzero type-80 and
 type-133 stat entries.
 
-CollectAnimalProduct, CollectMineGood, CollectFromSmelter, SpinTheWheel, BoatScore,
-SanctuaryAnimals and SanctuaryAnimalsCalfs still lack known progress storage.
+CollectAnimalProduct counts collections per product (`ActionData`) in the farm
+JSON list `CreatedAnimalProducts`, which has one number per `animal_goods.csv`
+row. A recorded client could claim the first egg tier after exactly 12
+collections. The client keeps mine goods and smelter bars in the same way in
+`MineProducts` and `SmelterProducts`, but the server does not count them yet.
+
+CollectMineGood, CollectFromSmelter, SpinTheWheel, BoatScore, SanctuaryAnimals and
+SanctuaryAnimalsCalfs are not tracked.
 Turbo objectives have no persistent progress counter and their timed rules are
 not simulated. Existing cells for these actions are preserved and state-1 cells
 can be claimed. Decoration/custom reward storage is unresolved; claims retain
