@@ -193,11 +193,16 @@ client order, followed by the farm animals' odd-tick pass. Commands execute
 between ticks and update known animation inputs, including feeding and changes
 to the ambient spawner's object lists.
 
-The wheel-of-fortune shuffle (0 or 11 draws) and board-game stand (13 or 14
-draws) have four possible startup schedules. The server simulates these until
-a checksum selects a schedule, and logs the choice. If a mismatch occurs
-before startup is resolved, successful recovery retains the first remaining
-schedule for subsequent simulation.
+The startup schedule has two variable parts. At tick 0 the client shuffles the
+wheel of fortune (11 draws) if the `SpinWheelCar` feature is unlocked, from
+level 8; the server derives this from the player's level. At tick 1 the
+board-game stand picks a varying number of weighted rewards. Totals of 12, 13
+and 14 draws are observed, and the stopping rule is unknown. The server
+simulates every count from 8 to 20 until checksums select one, and logs the
+choice. Counts that lead to the same total number of draws at a turn end share
+an RNG state, so more than one can remain until a later turn. If a mismatch
+occurs before startup is resolved, successful recovery retains the first
+remaining schedule (13 draws, unless ruled out) for subsequent simulation.
 
 On every turn, the server compares its prediction with the received `b`.
 For a mismatch, it reverses the visitor-free checksum using the current tick
