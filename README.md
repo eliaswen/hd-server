@@ -32,7 +32,7 @@ before using it.
 | [Events and special rewards](docs/progress.md#events-and-special-rewards) | 🟨⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **10%** | 0 | 2 | 5 |
 | [Valley and map gameplay](docs/progress.md#valley-and-map-gameplay) | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **0%** | 0 | 0 | 4 |
 | [Server API and administration](docs/progress.md#server-api-and-administration) | 🟩🟩🟨🟨⬜⬜⬜⬜⬜⬜ | **36%** | 2 | 5 | 2 |
-| [Persistence and reliability](docs/progress.md#persistence-and-reliability) | 🟩🟩🟨🟨🟨⬜⬜⬜⬜⬜ | **46%** | 2 | 8 | 1 |
+| [Persistence and reliability](docs/progress.md#persistence-and-reliability) | 🟩🟩🟨🟨🟨⬜⬜⬜⬜⬜ | **48%** | 2 | 8 | 1 |
 | [Deployment and operations](docs/progress.md#deployment-and-operations) | 🟩🟩🟩🟨🟨⬜⬜⬜⬜⬜ | **50%** | 4 | 9 | 3 |
 | **[All features](docs/progress.md)** | 🟩🟩🟨🟨⬜⬜⬜⬜⬜⬜ | **40%** | 22 | 66 | 38 |
 | **[Turn commands](docs/progress/commands.md)** (292 types) | 🟩🟨⬜⬜⬜⬜⬜⬜⬜⬜ | **19%** | 28 | 55 | 209 |

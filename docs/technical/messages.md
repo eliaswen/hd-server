@@ -185,30 +185,52 @@ meanings come from the client's own analytics labels and from runtime capture.
 
 After replaying an own-farm turn, the server calculates a provisional checksum
 using the client's wrapping 32-bit accumulator, simulation tick, avatar
-capacity values and session-local shared RNG. The turn log records the
-calculated `server_checksum` alongside the received `b`. A mismatch warns of a
-possible desync or incomplete checksum simulation and replay continues. The
-shared RNG starts at -1 on load. Its per-tick and command-driven advances are
-not simulated yet, and visitor and object contributions are missing.
-Comparisons are currently limited to own-farm replay.
+capacity values and session-local shared RNG. The RNG starts at zero while the
+farm objects are loaded, then resets to zero before tick 0. Load-time draws
+initialize farm-animal timers and ambient-animal movement. For each tick the
+server advances farm animals, ambient animals and the ambient spawner in
+client order, followed by the farm animals' odd-tick pass. Commands execute
+between ticks and update known animation inputs, including feeding and changes
+to the ambient spawner's object lists.
 
-Instead, the server recovers the RNG state from `b`. Every checksum step is invertible, so it undoes them using the tick and
-the table values below, then steps the generator forward from the last known
-state until it reaches one of the resulting candidates. A match verifies the
-other hashed values and gives the client's exact state at the end of the turn.
-The turn log's `rng_recovery` holds the result:
+The wheel-of-fortune shuffle (0 or 11 draws) and board-game stand (13 or 14
+draws) have four possible startup schedules. The server simulates these until
+a checksum selects a schedule, and logs the choice. If a mismatch occurs
+before startup is resolved, successful recovery retains the first remaining
+schedule for subsequent simulation.
 
-- `recovered`: includes the state, the draws since the last recovered turn and
-  the total since load. `server_checksum` equals `b` by construction.
-- `unsolved`: no reachable state fits. `server_checksum` is calculated from the
-  last recovered state and a warning is logged. Usually a visitor is present;
-  otherwise a hashed value differs. The last good state is kept and later turns
-  are still tried.
+On every turn, the server compares its prediction with the received `b`.
+For a mismatch, it reverses the visitor-free checksum using the current tick
+and table values, then searches forward from the last checksum-confirmed RNG
+word. Starting from this anchor allows recovery even when the predicted RNG
+has advanced beyond the client's actual state. A reachable candidate is used
+as the RNG word for future ticks. Existing animation state and applied
+commands are preserved. When recovery fails, prediction continues and the
+last confirmed anchor is retained for later attempts.
 
-This works with either `disable_visitors` setting. With visitors enabled, turns
-are unsolved while a generated visitor is on the farm. Setting
-`disable_visitors = true` removes generated visitors, but scripted tutorial
-visitors still appear.
+The turn log records the predicted `server_checksum` alongside `b`.
+The `rng_recovery` object records the outcome:
+
+- `matched`: the predicted checksum matches. Includes the state, draws since
+  the last confirmed turn, the total since load, and `synchronized`. When the
+  startup schedule is selected, also includes its `wheel_shuffle` and
+  `board_draws` in the `startup` object.
+- `recovered`: the predicted checksum differs, and a reachable state explains
+  the received checksum under the visitor-free model. Includes
+  `predicted_state`, the recovered `state`, the recovered `checksum`, and the
+  draw counts. A warning records the mismatch and correction.
+- `unsolved`: no reachable state fits, or the turn tick is older than the
+  current simulation. Includes the predicted word and reason. A warning is
+  logged and replay continues.
+
+After a mismatch, `synchronized` remains false until the next own-farm load,
+even if future predicted checksums match. Recovery establishes the RNG word
+under the checksum model, while earlier random results may still affect the
+animation and game state. Visitors, mystery-box spawning, moving trucks,
+higher-level objects, and most command-driven draws remain incomplete.
+The current tick schedule covers the 85×71 own-farm map. Comparisons are
+limited to own-farm replay and work with either `disable_visitors` setting,
+although visitor contributions can prevent recovery.
 
 The avatar term includes seven table values, recomputed from the current stats
 on every turn:

@@ -20,10 +20,11 @@ client's fallback source is unverified.
 
 Command 46 checks the lock once. With no running `OpenedBoxTimer`, or at least
 17 whole hours since the last free opening, a box is free. Under one hour it is
-locked. Between 1 and 16 hours the client draws from its shared world RNG,
-whose state is unavailable. The server treats that band as free and emits a
-warning. This policy can refund a client diamond charge on reconnect and shift
-the cooldown. No attempt is made to validate the client's random choice.
+locked. Between 1 and 16 hours the client draws from its shared world RNG.
+The server advances its world RNG prediction for that draw. Command-driven
+RNG parity is incomplete, so the existing free-lock policy and warning still
+apply for that band. This policy can refund a client diamond charge on
+reconnect and shift the cooldown.
 
 Command 44 checks affordability, prepares the reward and removes the box from
 the saved objects. It sets spawner `LastOpened=true`, clears its count-up

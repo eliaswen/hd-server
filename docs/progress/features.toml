@@ -581,12 +581,12 @@ note = "Load-time catch-up covers ordinary timers; visitor reconstruction and un
 [[section.feature]]
 name = "Replay validation and recovery"
 progress = 60
-note = "Candidate state is validated and unsupported effects warn; own-farm checksums are verified on visitor-free turns and estimated, with a warning, otherwise. Complete action validation and client resynchronization are absent."
+note = "Candidate state is validated and unsupported effects warn; own-farm checksum prediction and forward RNG recovery warn on mismatches and continue replay. Complete action validation and recovery of earlier game-state divergence are absent."
 
 [[section.feature]]
 name = "Deterministic generated content and RNG parity"
-progress = 20
-note = "Private mystery-box reward RNG has an implementation; shared-world RNG state is recovered from visitor-free turn checksums, but the client draw schedule and generated content remain incomplete."
+progress = 40
+note = "Private mystery-box reward RNG and tick-by-tick own-farm animal and ambient-spawner RNG prediction are implemented, with checksum-selected startup and forward recovery. Visitor, command-driven, and higher-level draw schedules and generated content remain incomplete."
 
 [[section.feature]]
 name = "Duplicate/reordered actions and reconnect idempotency"
