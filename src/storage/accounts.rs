@@ -406,7 +406,8 @@ impl Store {
         if let Some((state, next)) = replay.as_mut().zip(candidate) {
             **state = next;
         }
-        // A recovered RNG state reproduces the client's checksum, so it agrees.
+        // `server_checksum` is the prediction made before any RNG recovery, so a
+        // recovered turn differs too.
         Ok(server_checksum.zip(turn).is_some_and(|(server, turn)| server != turn.b))
     }
 
@@ -605,6 +606,24 @@ mod tests {
             assert_eq!(pair[1]["server_checksum"], expected);
             assert_eq!(pair[1]["rng_recovery"]["status"], "unsolved");
         }
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn recovered_checksum_is_reported_as_a_mismatch() {
+        let (store, dir) = test_store("recovered-checksum");
+        let account = store.login(&[0; 12]).unwrap();
+        // A captured client turn that the server explains only by recovery.
+        let mut home = crate::game::starter::new_home().unwrap();
+        for (name, value) in [("ExpLevel", 11), ("SiloRank", 2), ("WarehouseRank", 2)] {
+            home.avatar_stats.insert(crate::replay::saved_data_names().1[&format!("money/{name}")], value);
+        }
+        store.replace_home(account.id, home.clone()).unwrap();
+        let mut replay = crate::replay::Replay::new(&home).unwrap();
+        let mut w = crate::protocol::stream::Writer::new();
+        w.vint(303).vint(1056735993).vint(0);
+        assert!(store.capture_turn_with_replay(account.id, &w.into_bytes(), Some(&mut replay)).unwrap());
+        assert_eq!(store.turns(account.id).unwrap()[0]["rng_recovery"]["status"], "recovered");
         fs::remove_dir_all(dir).unwrap();
     }
 
