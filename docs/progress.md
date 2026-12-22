@@ -8,11 +8,11 @@ Circular indicators show each item's estimated implementation percentage, colore
 
 ## Overview
 
-[![Overall progress: 34% (features 44%, turn commands 24%, messages 25%)](progress/overall.svg)](progress.md)
+[![Overall progress: 35% (features 45%, turn commands 24%, messages 25%)](progress/overall.svg)](progress.md)
 
 | Area | Progress | | ✅ | 🟡 | ❌ |
 | --- | --- | ---: | :---: | :---: | :---: |
-| [Connection and accounts](progress.md#connection-and-accounts) | 🟩🟩🟩🟨⬜⬜⬜⬜⬜⬜ | **39%** | 3 | 2 | 5 |
+| [Connection and accounts](progress.md#connection-and-accounts) | 🟩🟩🟩🟨🟨⬜⬜⬜⬜⬜ | **46%** | 3 | 3 | 4 |
 | [Progression and economy](progress.md#progression-and-economy) | 🟨🟨🟨🟨🟨⬜⬜⬜⬜⬜ | **53%** | 0 | 9 | 1 |
 | [Crops and animals](progress.md#crops-and-animals) | 🟩🟩🟩🟩🟨🟨⬜⬜⬜⬜ | **61%** | 4 | 4 | 1 |
 | [Production and storage](progress.md#production-and-storage) | 🟩🟩🟨🟨🟨🟨⬜⬜⬜⬜ | **61%** | 2 | 4 | 2 |
@@ -27,7 +27,7 @@ Circular indicators show each item's estimated implementation percentage, colore
 | [Server API and administration](progress.md#server-api-and-administration) | 🟩🟩🟨🟨⬜⬜⬜⬜⬜⬜ | **36%** | 2 | 5 | 2 |
 | [Persistence and reliability](progress.md#persistence-and-reliability) | 🟩🟩🟩🟩🟨🟨🟨⬜⬜⬜ | **66%** | 4 | 7 | 0 |
 | [Deployment and operations](progress.md#deployment-and-operations) | 🟩🟩🟩🟨🟨⬜⬜⬜⬜⬜ | **50%** | 4 | 9 | 3 |
-| **[All features](progress.md)** | 🟩🟩🟨🟨⬜⬜⬜⬜⬜⬜ | **44%** | 24 | 66 | 36 |
+| **[All features](progress.md)** | 🟩🟩🟨🟨🟨⬜⬜⬜⬜⬜ | **45%** | 24 | 67 | 35 |
 | **[Turn commands](progress/commands.md)** (292 types) | 🟩🟨⬜⬜⬜⬜⬜⬜⬜⬜ | **24%** | 30 | 60 | 202 |
 | **[Messages](progress/messages.md)** (206 types) | 🟩🟨🟨⬜⬜⬜⬜⬜⬜⬜ | **25%** | 17 | 58 | 131 |
 
@@ -46,7 +46,7 @@ Research: the effect of **70** command types is known with high certainty and **
 | --- | :---: | --- |
 | Bootstrap and encrypted game sessions | ![100%](progress/percent/100.svg) | Bootstrap, version check, key exchange, login and bidirectional encryption work for the supported client. |
 | Account creation and farm reconnect | ![100%](progress/percent/100.svg) | New IDs receive a starter farm; saved farms load on reconnect and return from visits. |
-| Account authentication and ownership | ![0%](progress/percent/0.svg) | Presented IDs and tokens are adopted without validating ownership. |
+| Account authentication and ownership | ![70%](progress/percent/70.svg) | Login rejects a wrong token or an unknown ID, unless account recovery is enabled. Tokens are stored unhashed, and the rejection notice is not live-tested. |
 | Account recovery and device linking | ![0%](progress/percent/0.svg) | No supported way to recover or link the same account on another device. |
 | Concurrent sessions for one farm | ![0%](progress/percent/0.svg) | No enforced session replacement or another-device disconnect flow. |
 | Farm naming | ![100%](progress/percent/100.svg) | Names persist and receive a server response; invalid-name rejection is unverified. |
