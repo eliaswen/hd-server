@@ -301,6 +301,7 @@ pub fn finish_timers(home: &mut HomeData) {
             }
         }
         world_rng::tom::finish(objects);
+        world_rng::wheel::finish(objects);
     }
 }
 
@@ -395,7 +396,7 @@ pub(crate) enum ChecksumCheck {
         draws: u64,
         total_draws: u64,
         synchronized: bool,
-        startup: Option<(bool, u32)>,
+        startup: Option<u32>,
     },
     /// A reachable state explains the checksum under the visitor-free model.
     Recovered { checksum: u32, estimate: u32, predicted: i32, state: i32, draws: u32, total_draws: u64 },
@@ -428,6 +429,8 @@ pub struct Replay {
     rng_tick: u32,
     clock_tick: u32,
     clock_fraction: u64,
+    // Farm clock at tick 0, as sent to the client.
+    clock: u32,
 }
 impl Replay {
     pub fn new(home: &HomeData) -> Result<Self> {
@@ -455,10 +458,11 @@ impl Replay {
             avatar_id: 0,
             turn_drops: Vec::new(),
             rng_synchronized: true,
-            confirmed_rng: rng::LogicRandom::new(0),
+            confirmed_rng: rng::LogicRandom::new(home.clock as i32),
             rng_tick: 0,
             clock_tick: 0,
             clock_fraction: 0,
+            clock: home.clock,
         };
         // Older saves kept Tom's commands here; he is a farm object now.
         if let Some(extra) = replay.extra.as_object_mut() { extra.remove("Tom"); }
@@ -468,11 +472,9 @@ impl Replay {
                 replay.objects.last_mut().unwrap().state = state.clone();
             }
         }
-        // The client creates and shuffles the wheel of fortune only once it is unlocked.
-        let wheel_shuffle = feature_enabled("SpinWheelCar", home)?;
         for board_draws in BOARD_DRAWS {
             let level = home.avatar_stats.get(&1900002).copied().unwrap_or(1);
-            let mut world = world_rng::World::load(&replay.objects, wheel_shuffle, board_draws, level, &replay.extra["Bits"]["80"]);
+            let mut world = world_rng::World::load(&replay.objects, home.clock, board_draws, level, &replay.extra["Bits"]);
             world.create_tom(&home.avatar_stats, false);
             if disable_generated_visitors { world.disable_generated_visitors(); }
             replay.worlds.push(world);
@@ -492,7 +494,7 @@ impl Replay {
         self.advance_world_to(tick);
         let predicted = self.worlds[0].rng.state;
         let visitors = self.worlds[0].checksum(&self.objects);
-        let estimate = checksum::estimate(home, tick, predicted, &visitors)?;
+        let estimate = checksum::estimate(home, self.clock, tick, predicted, &visitors)?;
         if tick < self.clock_tick || tick < self.rng_tick {
             self.rng_synchronized = false;
             return Ok(Some(ChecksumCheck::Unsolved { estimate, predicted, reason: "stale turn tick" }));
@@ -500,7 +502,7 @@ impl Replay {
         let elapsed = tick.saturating_sub(self.rng_tick);
         let mut matches = Vec::new();
         for (i, world) in self.worlds.iter().enumerate() {
-            if checksum::estimate(home, tick, world.rng.state, &world.checksum(&self.objects))? == client {
+            if checksum::estimate(home, self.clock, tick, world.rng.state, &world.checksum(&self.objects))? == client {
                 matches.push(i);
             }
         }
@@ -514,7 +516,7 @@ impl Replay {
                 keep
             });
             let startup = (previous_count > 1 && self.worlds.len() == 1)
-                .then(|| (self.worlds[0].wheel_shuffle, self.worlds[0].board_draws));
+                .then(|| self.worlds[0].board_draws);
             let draws = state.draws.saturating_sub(self.confirmed_rng.draws);
             // An early turn can match several schedules. Keep the prior
             // anchor if the matching checksum admits different RNG words.
@@ -528,7 +530,7 @@ impl Replay {
             }));
         }
         self.rng_synchronized = false;
-        let Some((rng, draws)) = checksum::recover(home, tick, client, self.confirmed_rng, elapsed, &visitors)? else {
+        let Some((rng, draws)) = checksum::recover(home, self.clock, tick, client, self.confirmed_rng, elapsed, &visitors)? else {
             return Ok(Some(ChecksumCheck::Unsolved { estimate, predicted, reason: "no reachable RNG state" }));
         };
         // If startup could not be calibrated, continue with the first
@@ -538,7 +540,7 @@ impl Replay {
         self.confirmed_rng = rng;
         self.rng_tick = tick;
         Ok(Some(ChecksumCheck::Recovered {
-            checksum: checksum::estimate(home, tick, rng.state, &visitors)?,
+            checksum: checksum::estimate(home, self.clock, tick, rng.state, &visitors)?,
             estimate, predicted, state: rng.state, draws, total_draws: rng.draws,
         }))
     }
@@ -609,19 +611,23 @@ impl Replay {
         self.create(value)?;
         Ok(())
     }
-    /// Copies the simulated Tom and his box into the farm objects.
-    fn sync_tom(&mut self) {
-        let Some(tom) = self.worlds.first().and_then(|world| world.tom.as_ref()) else { return };
-        for value in tom.save() {
+    /// The client's clock in seconds.
+    fn now(&self) -> u32 { world_rng::clock_at(self.clock, self.clock_tick) }
+    /// Copies the simulated Tom, his box and the wheel into the farm objects.
+    fn sync_world(&mut self) {
+        let Some(world) = self.worlds.first() else { return };
+        let tom = world.tom.as_ref().map(world_rng::tom::Tom::save);
+        let wheel = world.wheel.as_ref().map(world_rng::wheel::Wheel::save);
+        for value in tom.into_iter().flatten().chain(wheel) {
             if let Some(object) = self.objects.iter_mut().find(|o| o.value["ID"] == value["ID"]) {
                 object.value = value;
             } else if let Err(error) = self.create(value) {
-                tracing::warn!(%error, "Tom could not be added to the farm");
+                tracing::warn!(%error, "simulated object could not be added to the farm");
             }
         }
     }
     fn save_objects(&mut self, home: &mut HomeData) {
-        self.sync_tom();
+        self.sync_world();
         // Market updates are authoritative in the persisted home, including
         // asynchronous 12215 sales between turns and offline catch-up.
         let shop = market::shop(home).cloned();
@@ -677,7 +683,7 @@ impl Replay {
         }
         achievements::refresh(home);
         for world in &mut self.worlds {
-            world.update_home(&home.avatar_stats, &self.extra["Bits"]["80"]);
+            world.update_home(&home.avatar_stats, &self.extra["Bits"]);
         }
         let mut notes = Vec::new();
         // Development policy: arrival order wins. No divergence or tick check
@@ -719,7 +725,7 @@ impl Replay {
                         if !market_only {
                             world.update_objects(&self.objects, &candidate.objects, command, from_storage);
                         }
-                        world.update_home(&next_home.avatar_stats, &candidate.extra["Bits"]["80"]);
+                        world.update_home(&next_home.avatar_stats, &candidate.extra["Bits"]);
                     }
                     for warning in candidate.warnings.drain(..) {
                         notes.push(format!("command_index={command_index} type={} ({}): {warning}; known effects applied, replay continues",command.command_type(),command.meaning()));

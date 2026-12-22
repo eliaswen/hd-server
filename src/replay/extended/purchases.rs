@@ -96,6 +96,7 @@ mod tests {
             home.avatar_stats.insert(1900001, price);
             let coins = home.avatar_stats[&1900000];
             let mut state = Replay::new(&home).unwrap();
+            state.advance_to(1); // adds the wheel of fortune from level 8
             let mut prepared = home.clone();
             state.save_objects(&mut prepared);
             let objects = prepared.c;

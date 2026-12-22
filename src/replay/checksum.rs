@@ -47,16 +47,16 @@ fn capacities(home: &HomeData) -> Result<[u32; 7]> {
     ])
 }
 
-pub(super) fn estimate(home: &HomeData, tick: u32, rng_state: i32, visitors: &[Step]) -> Result<u32> {
-    Ok(own_farm(tick, rng_state, capacities(home)?, visitors))
+pub(super) fn estimate(home: &HomeData, clock: u32, tick: u32, rng_state: i32, visitors: &[Step]) -> Result<u32> {
+    Ok(own_farm(clock, tick, rng_state, capacities(home)?, visitors))
 }
 
 /// Accumulator before the RNG word is hashed.
-fn before_rng(tick: u32) -> Accumulator {
+fn before_rng(clock: u32, tick: u32) -> Accumulator {
     let mut acc = Accumulator::default();
-    // CCheckEnabled is true in the shipped config. The own-farm seed is zero.
+    // CCheckEnabled is true in the shipped config.
     acc.add(0, 13);
-    acc.int(0);
+    acc.int(clock); // Seed of the world RNG.
     acc.int(1); // Own-farm mode.
     acc.int(tick);
     acc.repeat();
@@ -99,8 +99,8 @@ fn after_rng(capacity: [u32; 7], visitors: &[Step]) -> Vec<Step> {
     steps
 }
 
-fn own_farm(tick: u32, rng_state: i32, capacity: [u32; 7], visitors: &[Step]) -> u32 {
-    let mut acc = before_rng(tick);
+fn own_farm(clock: u32, tick: u32, rng_state: i32, capacity: [u32; 7], visitors: &[Step]) -> u32 {
+    let mut acc = before_rng(clock, tick);
     acc.add(rng_state as u32, 9);
     for step in after_rng(capacity, visitors) {
         match step {
@@ -126,7 +126,7 @@ fn before_repeat(after: u32) -> impl Iterator<Item = u32> {
 }
 
 /// RNG words for which a farm with these visitors has this checksum.
-fn rng_candidates(tick: u32, checksum: u32, capacity: [u32; 7], visitors: &[Step]) -> Vec<i32> {
+fn rng_candidates(clock: u32, tick: u32, checksum: u32, capacity: [u32; 7], visitors: &[Step]) -> Vec<i32> {
     let undo = |after: u32, value: u32, offset: u32| {
         after.wrapping_sub(value).wrapping_sub(offset).rotate_right(1)
     };
@@ -139,7 +139,7 @@ fn rng_candidates(tick: u32, checksum: u32, capacity: [u32; 7], visitors: &[Step
             Step::Repeat => states.into_iter().flat_map(before_repeat).collect(),
         };
     }
-    let prefix = before_rng(tick).0.rotate_left(1);
+    let prefix = before_rng(clock, tick).0.rotate_left(1);
     states.into_iter().map(|s| s.wrapping_sub(prefix).wrapping_sub(9) as i32).collect()
 }
 
@@ -155,13 +155,14 @@ const MAX_DRAWS: u32 = 3_000_000;
 /// tick, capacities, RNG stream or predicted visitors do not fit.
 pub(super) fn recover(
     home: &HomeData,
+    clock: u32,
     tick: u32,
     checksum: u32,
     from: LogicRandom,
     elapsed: u32,
     visitors: &[Step],
 ) -> Result<Option<(LogicRandom, u32)>> {
-    let candidates = rng_candidates(tick, checksum, capacities(home)?, visitors);
+    let candidates = rng_candidates(clock, tick, checksum, capacities(home)?, visitors);
     if candidates.is_empty() {
         return Ok(None);
     }
@@ -187,11 +188,11 @@ mod tests {
         for _ in 0..297838 {
             rng.draw(1);
         }
-        assert_eq!(own_farm(11122, rng.state, capacity, &[]), 812612217);
+        assert_eq!(own_farm(0, 11122, rng.state, capacity, &[]), 812612217);
         for _ in 0..3388 {
             rng.draw(1);
         }
-        assert_eq!(own_farm(11425, rng.state, capacity, &[]), 354339980);
+        assert_eq!(own_farm(0, 11425, rng.state, capacity, &[]), 354339980);
     }
 
     fn home(stats: &[(&str, u32)]) -> HomeData {
@@ -214,12 +215,12 @@ mod tests {
             rng.draw(1);
         }
         let before = home(&[("ExpLevel", 11), ("SiloRank", 2), ("WarehouseRank", 2)]);
-        assert_eq!(estimate(&before, 303, rng.state, &[]).unwrap(), 1056735993);
+        assert_eq!(estimate(&before, 0, 303, rng.state, &[]).unwrap(), 1056735993);
         for _ in 11145..49526 {
             rng.draw(1);
         }
         let after = home(&[("ExpLevel", 11), ("SiloRank", 2), ("WarehouseRank", 3)]);
-        assert_eq!(estimate(&after, 1212, rng.state, &[]).unwrap(), 2312511687);
+        assert_eq!(estimate(&after, 0, 1212, rng.state, &[]).unwrap(), 2312511687);
     }
 
     #[test]
@@ -245,7 +246,7 @@ mod tests {
             for tick in (304..=304 * 20).step_by(304) {
                 world.advance_to(tick);
                 replay.advance_to(tick);
-                let client = estimate(&home, tick, world.rng.state, &[]).unwrap();
+                let client = estimate(&home, 0, tick, world.rng.state, &[]).unwrap();
                 assert!(matches!(replay.check_checksum(&home, tick, client).unwrap(),
                     Some(ChecksumCheck::Matched { synchronized: true, .. })));
                 assert!(replay.worlds.iter().any(|w| w.board_draws == world.board_draws));
@@ -255,7 +256,6 @@ mod tests {
                 assert!(replay.worlds.iter().all(|w| w.rng.draws == world.rng.draws));
             }
             assert_eq!(replay.worlds.len(), 1);
-            assert_eq!(replay.worlds[0].wheel_shuffle, world.wheel_shuffle);
             assert_eq!(replay.worlds[0].board_draws, world.board_draws);
         }
     }
@@ -271,12 +271,36 @@ mod tests {
     }
 
     #[test]
-    fn wheel_shuffle_starts_at_its_unlock_level() {
+    fn wheel_is_added_from_its_unlock_level() {
         use crate::replay::Replay;
-        for (level, shuffled) in [(1, false), (7, false), (8, true), (11, true)] {
-            let replay = Replay::new(&home(&[("ExpLevel", level)])).unwrap();
-            assert!(replay.worlds.iter().all(|world| world.wheel_shuffle == shuffled), "level {level}");
+        for (level, unlocked) in [(1, false), (7, false), (8, true), (11, true)] {
+            let mut replay = Replay::new(&home(&[("ExpLevel", level)])).unwrap();
+            replay.advance_to(1);
+            assert!(replay.worlds.iter().all(|world| world.wheel.is_some() == unlocked), "level {level}");
         }
+    }
+
+    #[test]
+    fn farm_clock_seeds_the_rng_and_the_checksum() {
+        use crate::replay::{ChecksumCheck, Replay};
+        let mut home = home(&[("ExpLevel", 11)]);
+        home.clock = 1_797_962_400;
+        let mut replay = Replay::new(&home).unwrap();
+        let mut start = LogicRandom::new(home.clock as i32);
+        start.draw(100);
+        let mut world = replay.worlds[0].clone();
+        assert_eq!(world.rng.state, home.clock as i32);
+        world.advance_to(300);
+        let client = estimate(&home, home.clock, 300, world.rng.state, &[]).unwrap();
+        assert_ne!(client, estimate(&home, 0, 300, world.rng.state, &[]).unwrap());
+        replay.advance_to(300);
+        assert!(matches!(replay.check_checksum(&home, 300, client).unwrap(),
+            Some(ChecksumCheck::Matched { synchronized: true, .. })));
+        // A client that drew only once is found from the same seed.
+        let mut replay = Replay::new(&home).unwrap();
+        let client = estimate(&home, home.clock, 300, start.state, &[]).unwrap();
+        assert!(matches!(replay.check_checksum(&home, 300, client).unwrap(),
+            Some(ChecksumCheck::Recovered { total_draws: 1, .. })));
     }
 
     #[test]
@@ -286,7 +310,7 @@ mod tests {
         let mut replay = Replay::new(&home).unwrap();
         replay.advance_to(304);
         let anchor = replay.worlds[0].rng;
-        let client = estimate(&home, 304, anchor.state, &[]).unwrap();
+        let client = estimate(&home, 0, 304, anchor.state, &[]).unwrap();
         replay.check_checksum(&home, 304, client).unwrap();
 
         // Simulate a client that made fewer draws than our prediction.
@@ -295,7 +319,7 @@ mod tests {
         let mut actual = anchor;
         actual.step();
         assert_ne!(predicted.state, actual.state);
-        let client = estimate(&home, 607, actual.state, &[]).unwrap();
+        let client = estimate(&home, 0, 607, actual.state, &[]).unwrap();
         let mut expected = replay.worlds[0].clone();
         expected.rng = actual;
         assert!(matches!(replay.check_checksum(&home, 607, client).unwrap(),
@@ -307,7 +331,7 @@ mod tests {
         expected.advance_to(910);
         replay.advance_to(910);
         assert_eq!(replay.worlds[0].rng.state, expected.rng.state);
-        let client = estimate(&home, 910, expected.rng.state, &[]).unwrap();
+        let client = estimate(&home, 0, 910, expected.rng.state, &[]).unwrap();
         assert!(matches!(replay.check_checksum(&home, 910, client).unwrap(),
             Some(ChecksumCheck::Matched { synchronized: false, .. })));
 

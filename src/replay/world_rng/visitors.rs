@@ -360,14 +360,14 @@ mod tests {
         for (name, value) in [("ExpLevel", 10), ("SiloRank", 2), ("WarehouseRank", 2)] {
             home.avatar_stats.insert(stat(name).unwrap(), value);
         }
-        let mut world = super::super::World::load(&[], false, 13, 10, &serde_json::Value::Null);
+        let mut world = super::super::World::load(&[], 0, 13, 10, &serde_json::Value::Null);
         let mut visitor = Visitor::new(4900000, 4900003, Offer { item: 1500000, count: 2, price: 22 }, false);
         visitor.position = Point::new(9400, 9883);
         visitor.goal = Point::new(-1, 9883);
         (visitor.state, visitor.timer, visitor.step) = (State::Waiting, 322, 5);
         world.visitors.visitors.push(visitor);
         let check = |world: &super::super::World, tick, rng: u32|
-            checksum::estimate(&home, tick, rng as i32, &world.checksum(&[])).unwrap();
+            checksum::estimate(&home, 0, tick, rng as i32, &world.checksum(&[])).unwrap();
         assert_eq!(check(&world, 17300, 0x98115180), 1165525479);
         world.visitors.leave(4900000, true);
         assert_eq!(check(&world, 17301, 0xb32275fe), 3815137034);

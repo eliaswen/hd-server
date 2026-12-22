@@ -91,13 +91,14 @@ impl Replay {
     }
 
     /// The farm is saved before the turn's checksum selects a startup
-    /// schedule, so save Tom's offers again from the selected one.
-    pub(super) fn confirm_tom(&mut self, home: &mut HomeData) {
+    /// schedule, so save Tom's offers and the wheel's prizes again from the
+    /// selected one.
+    pub(super) fn confirm_world(&mut self, home: &mut HomeData) {
         if self.greg_visit.is_some() { return; }
-        self.sync_tom();
+        self.sync_world();
         let Some(saved) = home.c.get_mut("Objects").and_then(Value::as_array_mut) else { return };
         for (object, saved) in self.objects.iter().zip(saved) {
-            if matches!(object.instance / 100000, 70 | 71) && saved["ID"] == object.value["ID"] {
+            if matches!(object.instance / 100000, 70 | 71 | 74) && saved["ID"] == object.value["ID"] {
                 saved.clone_from(&object.value);
             }
         }

@@ -5,6 +5,7 @@ pub(crate) mod market;
 mod purchases;
 mod tom;
 mod upgrades;
+mod wheel;
 
 /// Integer field `i` of a command.
 fn int(f: &[Value], i: usize) -> Result<i32> {
@@ -93,6 +94,7 @@ impl Replay {
     /// from its shared world RNG. A full barn or the daily `MaxEvents` limit
     /// stops the award and keeps the counter, but only after the draw.
     pub(super) fn drop_counter(&mut self, home: &mut HomeData, counter: &str, increment: u32) -> Result<()> {
+        for world in &mut self.worlds { world.level_up(&home.avatar_stats); }
         let level = home.avatar_stats.get(&1900002).copied().unwrap_or(1);
         let row = level_row(level)?;
         let id = stat(counter)?;
@@ -139,7 +141,7 @@ impl Replay {
     /// Credits this turn's predicted drops once its checksum confirms the RNG
     /// prediction. Unconfirmed drops stay pending; see `spend_item`.
     pub(crate) fn settle_drops(&mut self, home: &mut HomeData, confirmed: bool) -> Result<()> {
-        self.confirm_tom(home);
+        self.confirm_world(home);
         let drops = std::mem::take(&mut self.turn_drops);
         if !confirmed || drops.is_empty() {
             return Ok(());
@@ -297,6 +299,7 @@ impl Replay {
                 self.unknown("boat streak reset; current order state unavailable");
             }
             68..=75 | 132 => self.tom(home, kind, f)?,
+            79..=83 => self.wheel(home, kind)?,
             86 => {
                 let i = self.position(arg(0)?)?;
                 let habitat = &self.objects[i];
