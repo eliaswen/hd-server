@@ -7,7 +7,7 @@ and research notes are in [messages](../technical/messages.md).
 
 Percentages estimate server support; ➖ means not needed (excluded). A builder alone has lower progress than a complete request/reply flow.
 
-🟩🟩🟨🟨🟨⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ **24%** of 216 message types (✅ 17 · 🟡 58 · ❌ 141 · ➖ 20)
+🟩🟩🟨🟨🟨⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ **25%** of 206 message types (✅ 17 · 🟡 58 · ❌ 131 · ➖ 30)
 
 ## By direction
 
@@ -15,7 +15,7 @@ Percentages estimate server support; ➖ means not needed (excluded). A builder 
 | --- | --- | ---: | :---: | :---: | :---: |
 | Connection layer | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **0%** | 0 | 0 | 1 |
 | C→S | 🟩🟨🟨⬜⬜⬜⬜⬜⬜⬜ | **27%** | 9 | 30 | 58 |
-| S→C | 🟩🟨⬜⬜⬜⬜⬜⬜⬜⬜ | **21%** | 8 | 28 | 82 |
+| S→C | 🟩🟨⬜⬜⬜⬜⬜⬜⬜⬜ | **23%** | 8 | 28 | 72 |
 
 ## All messages
 
@@ -121,7 +121,7 @@ Percentages estimate server support; ➖ means not needed (excluded). A builder 
 | 18132 | RequestJoinNeighborhoodMessage | C→S | ![85%](percent/85.svg) | Persists join requests and acknowledges or reports failure. |
 | 18167 | DiscardNeighborhoodTaskType1 | C→S | ![0%](percent/0.svg) | Confirming the discard of a type-1 neighbourhood task (discard popup 0x65d44c, handler 0x625ea2) sends two ids and a task value; the other task types send 12771; not handled |
 | 18322 | — | C→S | ➖ | Never sent: no code outside the message factory constructs it |
-| 18485 | VisitPlayer | C→S | ![20%](percent/20.svg) | Server switches to visit mode but never sends a reply. This is fine for now since the server never sends a valid friend. |
+| 18485 | VisitPlayer | C→S | ![20%](percent/20.svg) | Ordinary player visits switch mode without a player-home reply. Opt-in synthetic development friends instead perform their action and return a refreshed own-home snapshot. |
 | 18569 | — | C→S | ![0%](percent/0.svg) | Purpose not established; body: byte array A (BE32 len + bytes, -1 null) then byte array B (same) |
 | 18785 | AskForAddableFriendsMessage | C→S | ![0%](percent/0.svg) | |
 | 19080 | ChangeAccountSettingsMessage | C→S | ![0%](percent/0.svg) | |
@@ -143,7 +143,7 @@ Percentages estimate server support; ➖ means not needed (excluded). A builder 
 | 20069 | GamecenterAccountBoundMessage | S→C | ![0%](percent/0.svg) | Reports a Game Center account-binding result, with named timeout, authentication mismatch, and token-validation errors; not sent |
 | 20100 | ServerHello | S→C | ![100%](percent/100.svg) | |
 | 20103 | StatusNotice | S→C | ![60%](percent/60.svg) | Builder and automatic kind 7 content update during login; other kinds are experimental |
-| 20108 | — | S→C | ![0%](percent/0.svg) | empty (0 bytes); dropped by the client's game switch; never needs sending |
+| 20108 | — | S→C | ➖ | empty (0 bytes); dropped by the client's game switch; never needs sending |
 | 20162 | NeighborhoodJoinFailed | S→C | ![65%](percent/65.svg) | Sent for request-to-join failures; reason mapping provisional. |
 | 20214 | AvatarDataMessage | S→C | ![0%](percent/0.svg) | |
 | 20227 | ReceiveFriendRequestsState | S→C | ![0%](percent/0.svg) | Server state push for the local 'receive friend requests' setting: the bool is stored to SoilSocialManager+0xe7, which the Friends Book settings row renders as On/Off; the VInt is stored to hub+0x108 and its meaning is still unknown; not sent |
@@ -171,7 +171,7 @@ Percentages estimate server support; ➖ means not needed (excluded). A builder 
 | 22220 | ChatSilenceNotice (descriptive) | S→C | ![0%](percent/0.svg) | |
 | 22242 | SecureConnectionOKMessage | S→C | ![0%](percent/0.svg) | |
 | 22326 | ProductListMessage | S→C | ![0%](percent/0.svg) | |
-| 22362 | — | S→C | ![0%](percent/0.svg) | empty; the client has no handler for it (logs an unknown message); never needs sending |
+| 22362 | — | S→C | ➖ | empty; the client has no handler for it (logs an unknown message); never needs sending |
 | 22533 | NeighborhoodRequestBoardUpdate | S→C | ![0%](percent/0.svg) | Delivers the neighbourhood request board's entry list plus a cooldown (an int, kept as a float) to the request-board manager (global 0x39a384), which forwards it to its observers; not sent |
 | 22542 | UnlockAccountOkMessage | S→C | ![0%](percent/0.svg) | |
 | 22666 | BoatSharedCrateCompleted | S→C | ![0%](percent/0.svg) | Gated by home identity, marks boat LOGIC crate crateIndex completed, creates or updates the shared-crate record with helperId and notifies the manager (listener label boatSharedCrateCompletedByPlayer); not sent |
@@ -184,7 +184,7 @@ Percentages estimate server support; ➖ means not needed (excluded). A builder 
 | 23549 | HomeSync | S→C | ![100%](percent/100.svg) | |
 | 23591 | FruitTreeReviveStarted | S→C | ![0%](percent/0.svg) | Server tells the home owner that a helper has started reviving a dead fruit tree: finds the tree object by its int key (T+0x6c) in the home's tree lists, and if its state word is 1 (ready/dead) sets T+0x64 = reviverId and state 2; not sent |
 | 23594 | DerbyTaskLog | S→C | ![0%](percent/0.svg) | Populates the neighbourhood derby task-log UI with two sections of entries and two additional scalar values; not sent |
-| 23597 | — | S→C | ![0%](percent/0.svg) | BE32 unknown; bit-packed bool unknown; dropped by the client's game switch; never needs sending |
+| 23597 | — | S→C | ➖ | BE32 unknown; bit-packed bool unknown; dropped by the client's game switch; never needs sending |
 | 23631 | LayoutNameListMessage | S→C | ![0%](percent/0.svg) | |
 | 23698 | AvatarStreamEntryAdded | S→C | ![80%](percent/80.svg) | Delivers persisted family-A inbox events to connected accounts. |
 | 23809 | OwnStandSold | S→C | ![60%](percent/60.svg) | Typed codec and configurable fallback sale reply; client rendering unverified. |
@@ -193,26 +193,26 @@ Percentages estimate server support; ➖ means not needed (excluded). A builder 
 | 23933 | NeighborhoodListMessage | S→C | ![75%](percent/75.svg) | Returns header list and trailing string for name search. |
 | 24285 | NeighborhoodMemberDerbyOptStatus | S→C | ![0%](percent/0.svg) | Sets a member's next-Derby opt-in flag in the member list; opt-out floater when the actor is the player; probably the result of 10166; not sent |
 | 24315 | NeighborhoodJoinRequestSent | S→C | ![90%](percent/90.svg) | Empty reply after join request is saved. |
-| 24728 | — | S→C | ![0%](percent/0.svg) | VInt kind (1 or 2) + string; the client has no handler for it (logs an unknown message); never needs sending |
-| 24855 | — | S→C | ![0%](percent/0.svg) | 2x VInt; dropped by the client's game switch; never needs sending |
-| 24878 | — | S→C | ![0%](percent/0.svg) | empty; dropped by the client's game switch; never needs sending |
+| 24728 | — | S→C | ➖ | VInt kind (1 or 2) + string; the client has no handler for it (logs an unknown message); never needs sending |
+| 24855 | — | S→C | ➖ | 2x VInt; dropped by the client's game switch; never needs sending |
+| 24878 | — | S→C | ➖ | empty; dropped by the client's game switch; never needs sending |
 | 24979 | NeighborhoodPassengerDelivered | S→C | ![0%](percent/0.svg) | When the neighbourhood popup is open, calls LogicAvatarChangeListener::passengerDelivered(1) (listener slot +0xdc). 25362 reaches the same callback unconditionally; not sent |
 | 25045 | — | S→C | ![0%](percent/0.svg) | Purpose not established; body: LogicLong id; VInt value (id consumed by base decode, only VInt reaches observers) |
 | 25067 | — | S→C | ![0%](percent/0.svg) | Purpose not established; body: bool present; if present: LogicLong id; string name; string facebookId; string gamecenterId; VInt f0; VInt f4; VInt f1c; VInt f20 |
 | 25282 | AvatarStreamEntryFlagged | S→C | ![0%](percent/0.svg) | GameLogManager finds the avatar stream entry by id, sets its +0x18 flag, and recomputes an eligible-entry count; not sent |
 | 25362 | PassengerDelivered | S→C | ![0%](percent/0.svg) | Calls LogicAvatarChangeListener::passengerDelivered(1) (listener slot +0xdc) without reading its id. 24979 reaches the same callback only while the neighbourhood popup is open; not sent |
 | 25491 | EntityBatch | S→C | ![25%](percent/25.svg) | Builder only; never sent automatically |
-| 25492 | — | S→C | ![0%](percent/0.svg) | VInt scalar; VInt count (unsigned 0..1000 accepted, otherwise null); repeat count times {three times [bool and, if true, LogicLong]; bytes; bool and, if true, three VInts; LogicLong; VInt; VInt}; the client has no handler for it (logs an unknown message); never needs sending |
+| 25492 | — | S→C | ➖ | VInt scalar; VInt count (unsigned 0..1000 accepted, otherwise null); repeat count times {three times [bool and, if true, LogicLong]; bytes; bool and, if true, three VInts; LogicLong; VInt; VInt}; the client has no handler for it (logs an unknown message); never needs sending |
 | 25733 | AvatarStreamPostResult | S→C | ![75%](percent/75.svg) | Public notice result and limit feedback sent. |
 | 25886 | BoatGlobalLeaderboard | S→C | ![0%](percent/0.svg) | Updates the global boat leaderboard ranking list; not sent |
 | 25892 | OtherDeviceConnected | S→C | ![30%](percent/30.svg) | Builder only; never sent automatically |
 | 25985 | MailList | S→C | ![0%](percent/0.svg) | |
 | 26008 | NewsInboxEntries | S→C | ![0%](percent/0.svg) | Replaces the cached list of news inbox entries and refreshes the open inbox UI; not sent |
 | 26017 | OwnHomeData | S→C | ![100%](percent/100.svg) | |
-| 26204 | — | S→C | ![0%](percent/0.svg) | VInt unknown; the client has no handler for it (logs an unknown message); never needs sending |
+| 26204 | — | S→C | ➖ | VInt unknown; the client has no handler for it (logs an unknown message); never needs sending |
 | 26279 | AvatarStreamMessage | S→C | ![80%](percent/80.svg) | Persisted inbox history sent after home delivery. |
 | 26306 | ManagerEvent | S→C | ![0%](percent/0.svg) | |
-| 26339 | — | S→C | ![0%](percent/0.svg) | LogicLong unknown (two BE32 words); dropped by the client's game switch; never needs sending |
+| 26339 | — | S→C | ➖ | LogicLong unknown (two BE32 words); dropped by the client's game switch; never needs sending |
 | 26359 | OtherTrainStationDataMessage | S→C | ![0%](percent/0.svg) | |
 | 26513 | NewsInboxBadgeCount | S→C | ![0%](percent/0.svg) | Sets the manager count used for the news inbox badge and resets the request flag when positive; not sent |
 | 26650 | TrainStationDataMessage | S→C | ![0%](percent/0.svg) | |
@@ -249,7 +249,7 @@ Percentages estimate server support; ➖ means not needed (excluded). A builder 
 | 29258 | — | S→C | ![0%](percent/0.svg) | Purpose not established; body: LogicLong id (consumed, not passed); VInt value |
 | 29281 | FriendEntryUpdated | S→C | ![0%](percent/0.svg) | A FriendEntry update is routed to the social manager, where entry subtype selects collection or state changes and observers receive the entry; not sent |
 | 29318 | NeighborhoodRequestBoardList | S→C | ![50%](percent/50.svg) | Empty non-null list sent to clear the request board; item orders not implemented. |
-| 29365 | — | S→C | ![0%](percent/0.svg) | LogicLong; string(BE32 len); VInt x5; bool x4 (bit-packed); VInt; dropped by the client's game switch; never needs sending |
+| 29365 | — | S→C | ➖ | LogicLong; string(BE32 len); VInt x5; bool x4 (bit-packed); VInt; dropped by the client's game switch; never needs sending |
 | 29501 | LoginOk | S→C | ![100%](percent/100.svg) | |
 | 29506 | — | S→C | ![0%](percent/0.svg) | Purpose not established; body: LogicLong X; LogicLong Y; VInt A; VInt B; VInt C |
 | 29545 | FarmLikesCountUpdate | S→C | ![0%](percent/0.svg) | When the LogicLong matches the farm id from the shared farm-id getter 0x62694c, stores the VInt at the open popup's +0xf0 and refreshes the UI (texts: 'Farm Liked! Total Likes: <NUMBER>'), i.e. the farm's total-likes count; not a reply to 17970; not sent |

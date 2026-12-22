@@ -8,12 +8,12 @@ Circular indicators show each item's estimated implementation percentage, colore
 
 ## Overview
 
-[![Overall progress: 31% (features 41%, turn commands 20%, messages 24%)](progress/overall.svg)](progress.md)
+[![Overall progress: 32% (features 41%, turn commands 20%, messages 25%)](progress/overall.svg)](progress.md)
 
 | Area | Progress | | ✅ | 🟡 | ❌ |
 | --- | --- | ---: | :---: | :---: | :---: |
 | [Connection and accounts](progress.md#connection-and-accounts) | 🟩🟩🟩🟨⬜⬜⬜⬜⬜⬜ | **39%** | 3 | 2 | 5 |
-| [Progression and economy](progress.md#progression-and-economy) | 🟨🟨🟨🟨🟨⬜⬜⬜⬜⬜ | **48%** | 0 | 9 | 1 |
+| [Progression and economy](progress.md#progression-and-economy) | 🟨🟨🟨🟨🟨⬜⬜⬜⬜⬜ | **53%** | 0 | 9 | 1 |
 | [Crops and animals](progress.md#crops-and-animals) | 🟩🟩🟩🟩🟨🟨⬜⬜⬜⬜ | **61%** | 4 | 4 | 1 |
 | [Production and storage](progress.md#production-and-storage) | 🟩🟩🟨🟨🟨🟨⬜⬜⬜⬜ | **61%** | 2 | 4 | 2 |
 | [Mining and gathering](progress.md#mining-and-gathering) | 🟨⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **10%** | 0 | 2 | 1 |
@@ -29,7 +29,7 @@ Circular indicators show each item's estimated implementation percentage, colore
 | [Deployment and operations](progress.md#deployment-and-operations) | 🟩🟩🟩🟨🟨⬜⬜⬜⬜⬜ | **50%** | 4 | 9 | 3 |
 | **[All features](progress.md)** | 🟩🟩🟨🟨⬜⬜⬜⬜⬜⬜ | **41%** | 22 | 66 | 38 |
 | **[Turn commands](progress/commands.md)** (292 types) | 🟩🟨⬜⬜⬜⬜⬜⬜⬜⬜ | **20%** | 29 | 54 | 209 |
-| **[Messages](progress/messages.md)** (216 types) | 🟩🟨⬜⬜⬜⬜⬜⬜⬜⬜ | **24%** | 17 | 58 | 141 |
+| **[Messages](progress/messages.md)** (206 types) | 🟩🟨🟨⬜⬜⬜⬜⬜⬜⬜ | **25%** | 17 | 58 | 131 |
 
 ✅ 100% · 🟡 1–99% · ❌ 0% · ➖ not applicable (excluded). Every item has an editable percentage. Bars show credited completion: 🟩 completed items · 🟨 work on partial items · ⬜ remaining work.
 
@@ -60,7 +60,7 @@ Research: the effect of **59** command types is known with high certainty and **
 | Feature | Progress | Notes |
 | --- | :---: | --- |
 | XP, levels and unlocks | ![95%](progress/percent/95.svg) | The basic XP system is most likely completely implemented. Some behavior might still be unknown. |
-| XP rewards | ![20%](progress/percent/20.svg) | Most important XP sources are credited; many production, obstacle and animal XP sources remain incomplete. |
+| XP rewards | ![75%](progress/percent/75.svg) | Ordinary crop, production and animal collection, fruit picking, obstacle clearing, building claims, truck orders, visitors and achievements credit XP. Rewards for unsupported systems and complete parity remain incomplete. |
 | Coins and diamonds | ![35%](progress/percent/35.svg) | Supported actions update saved balances; many incomplete purchase and reward paths can still diverge from the client. |
 | Level-up rewards | ![75%](progress/percent/75.svg) | Level-up goods are granted; acknowledgement and reward parity remain incomplete. |
 | Buying missing goods with diamonds | ![80%](progress/percent/80.svg) | Crop seed and ordinary production ingredient purchases persist; special delivery contexts are incomplete. |
@@ -78,7 +78,7 @@ Research: the effect of **59** command types is known with high certainty and **
 | Crop acceleration | ![100%](progress/percent/100.svg) | Diamond speed-up and resulting growth state were verified across reconnect. |
 | Extra fields and seed purchases | ![100%](progress/percent/100.svg) | Extra fields and planting-palette seed purchases persist. |
 | Boosters and duration modifiers | ![10%](progress/percent/10.svg) | Field boosters can be consumed, but their timer effects and a complete booster activation/storage flow are not implemented. |
-| Fruit trees and bushes | ![55%](progress/percent/55.svg) | Picking, clearing and speed-up have replay support; exhaustion, regrowth, revive accounting and the dead-tree removal bonus-drop counter are incomplete. |
+| Fruit trees and bushes | ![55%](progress/percent/55.svg) | Picking, clearing and speed-up have replay support; dead-tree removal advances the forest bonus-drop counter. Exhaustion, regrowth and revive accounting remain incomplete. |
 | Farm animal feeding and collection | ![100%](progress/percent/100.svg) | Feeding, production timers, collection and diamond acceleration are implemented. |
 | Pets | ![10%](progress/percent/10.svg) | Feeding can consume food, but habitat ownership/capacity, pet movement/sleep/wake state, collection rewards and persistent pet state are incomplete. |
 | Sanctuary animals | ![0%](progress/percent/0.svg) | No complete puzzle collection/unlocks, habitat ownership, feeding/collection, sanctuary events or town-visitor interaction loop. |

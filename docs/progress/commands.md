@@ -39,7 +39,7 @@ Percentages estimate replay implementation; ➖ means never sent (excluded). Res
 | 16 | construction speed-up | ![100%](percent/100.svg) | High | Proportional construction diamond deduction implemented |
 | 17 | claim finished construction | ![100%](percent/100.svg) | High | Claims production and neighborhood construction XP; neighborhood repair grants 8 XP. |
 | 18 | start clearing obstacle (tree/stump/rock) | ![100%](percent/100.svg) | High | Tested obstacles clear immediately; tool consumption persists. Pond/lake untested |
-| 19 | instant-clear obstacle (diamonds) | ➖ | High | Clearing is immediate in Hay Day 1.43.150, presumbly command 19 is left over from previous builds |
+| 19 | instant-clear obstacle (diamonds) | ➖ | High | Obstacle clearing is immediate in this build; whether this command is sent remains unverified. Replay handles it and can charge a diamond, but its actual use and price are not live-confirmed. |
 | 20 | collect cleared obstacle | ![100%](percent/100.svg) | High | Obstacle removal and XP persist across reconnect; rock yielded 3 XP. Pond/lake untested |
 | 21 | select animal in habitat (UI) | ![100%](percent/100.svg) | High | |
 | 22 | Harvest follow-up | ![100%](percent/100.svg) | High | |

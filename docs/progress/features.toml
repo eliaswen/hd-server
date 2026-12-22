@@ -74,8 +74,8 @@ note = "The basic XP system is most likely completely implemented. Some behavior
 
 [[section.feature]]
 name = "XP rewards"
-progress = 20
-note = "Most important XP sources are credited; many production, obstacle and animal XP sources remain incomplete."
+progress = 75
+note = "Ordinary crop, production and animal collection, fruit picking, obstacle clearing, building claims, truck orders, visitors and achievements credit XP. Rewards for unsupported systems and complete parity remain incomplete."
 
 [[section.feature]]
 name = "Coins and diamonds"
@@ -143,7 +143,7 @@ note = "Field boosters can be consumed, but their timer effects and a complete b
 [[section.feature]]
 name = "Fruit trees and bushes"
 progress = 55
-note = "Picking, clearing and speed-up have replay support; exhaustion, regrowth, revive accounting and the dead-tree removal bonus-drop counter are incomplete."
+note = "Picking, clearing and speed-up have replay support; dead-tree removal advances the forest bonus-drop counter. Exhaustion, regrowth and revive accounting remain incomplete."
 
 [[section.feature]]
 name = "Farm animal feeding and collection"

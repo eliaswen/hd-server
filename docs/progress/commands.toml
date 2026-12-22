@@ -28,7 +28,7 @@
 16 = { name = "construction speed-up", progress = 100, note = "Proportional construction diamond deduction implemented" }
 17 = { name = "claim finished construction", progress = 100, note = "Claims production and neighborhood construction XP; neighborhood repair grants 8 XP." }
 18 = { name = "start clearing obstacle (tree/stump/rock)", progress = 100, note = "Tested obstacles clear immediately; tool consumption persists. Pond/lake untested" }
-19 = { name = "instant-clear obstacle (diamonds)", status = "na", note = "Clearing is immediate in Hay Day 1.43.150, presumbly command 19 is left over from previous builds" }
+19 = { name = "instant-clear obstacle (diamonds)", status = "na", note = "Obstacle clearing is immediate in this build; whether this command is sent remains unverified. Replay handles it and can charge a diamond, but its actual use and price are not live-confirmed." }
 20 = { name = "collect cleared obstacle", progress = 100, note = "Obstacle removal and XP persist across reconnect; rock yielded 3 XP. Pond/lake untested" }
 21 = { name = "select animal in habitat (UI)", progress = 100 }
 22 = { name = "Harvest follow-up", progress = 100 }

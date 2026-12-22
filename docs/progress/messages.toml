@@ -110,7 +110,7 @@
 18132 = { name = "RequestJoinNeighborhoodMessage", progress = 85, note = "Persists join requests and acknowledges or reports failure." }
 18167 = { name = "DiscardNeighborhoodTaskType1", progress = 0, note = "Confirming the discard of a type-1 neighbourhood task (discard popup 0x65d44c, handler 0x625ea2) sends two ids and a task value; the other task types send 12771; not handled" }
 18322 = { name = "—", status = "na", note = "Never sent: no code outside the message factory constructs it" }
-18485 = { name = "VisitPlayer", progress = 20, note = "Server switches to visit mode but never sends a reply. This is fine for now since the server never sends a valid friend." }
+18485 = { name = "VisitPlayer", progress = 20, note = "Ordinary player visits switch mode without a player-home reply. Opt-in synthetic development friends instead perform their action and return a refreshed own-home snapshot." }
 18569 = { name = "—", progress = 0, note = "Purpose not established; body: byte array A (BE32 len + bytes, -1 null) then byte array B (same)" }
 18785 = { name = "AskForAddableFriendsMessage", progress = 0 }
 19080 = { name = "ChangeAccountSettingsMessage", progress = 0 }
@@ -132,7 +132,7 @@
 20069 = { name = "GamecenterAccountBoundMessage", progress = 0, note = "Reports a Game Center account-binding result, with named timeout, authentication mismatch, and token-validation errors; not sent" }
 20100 = { name = "ServerHello", progress = 100 }
 20103 = { name = "StatusNotice", progress = 60, note = "Builder and automatic kind 7 content update during login; other kinds are experimental" }
-20108 = { name = "—", progress = 0, note = "empty (0 bytes); dropped by the client's game switch; never needs sending" }
+20108 = { name = "—", status = "na", note = "empty (0 bytes); dropped by the client's game switch; never needs sending" }
 20162 = { name = "NeighborhoodJoinFailed", progress = 65, note = "Sent for request-to-join failures; reason mapping provisional." }
 20214 = { name = "AvatarDataMessage", progress = 0 }
 20227 = { name = "ReceiveFriendRequestsState", progress = 0, note = "Server state push for the local 'receive friend requests' setting: the bool is stored to SoilSocialManager+0xe7, which the Friends Book settings row renders as On/Off; the VInt is stored to hub+0x108 and its meaning is still unknown; not sent" }
@@ -160,7 +160,7 @@
 22220 = { name = "ChatSilenceNotice (descriptive)", progress = 0 }
 22242 = { name = "SecureConnectionOKMessage", progress = 0 }
 22326 = { name = "ProductListMessage", progress = 0 }
-22362 = { name = "—", progress = 0, note = "empty; the client has no handler for it (logs an unknown message); never needs sending" }
+22362 = { name = "—", status = "na", note = "empty; the client has no handler for it (logs an unknown message); never needs sending" }
 22533 = { name = "NeighborhoodRequestBoardUpdate", progress = 0, note = "Delivers the neighbourhood request board's entry list plus a cooldown (an int, kept as a float) to the request-board manager (global 0x39a384), which forwards it to its observers; not sent" }
 22542 = { name = "UnlockAccountOkMessage", progress = 0 }
 22666 = { name = "BoatSharedCrateCompleted", progress = 0, note = "Gated by home identity, marks boat LOGIC crate crateIndex completed, creates or updates the shared-crate record with helperId and notifies the manager (listener label boatSharedCrateCompletedByPlayer); not sent" }
@@ -173,7 +173,7 @@
 23549 = { name = "HomeSync", progress = 100 }
 23591 = { name = "FruitTreeReviveStarted", progress = 0, note = "Server tells the home owner that a helper has started reviving a dead fruit tree: finds the tree object by its int key (T+0x6c) in the home's tree lists, and if its state word is 1 (ready/dead) sets T+0x64 = reviverId and state 2; not sent" }
 23594 = { name = "DerbyTaskLog", progress = 0, note = "Populates the neighbourhood derby task-log UI with two sections of entries and two additional scalar values; not sent" }
-23597 = { name = "—", progress = 0, note = "BE32 unknown; bit-packed bool unknown; dropped by the client's game switch; never needs sending" }
+23597 = { name = "—", status = "na", note = "BE32 unknown; bit-packed bool unknown; dropped by the client's game switch; never needs sending" }
 23631 = { name = "LayoutNameListMessage", progress = 0 }
 23698 = { name = "AvatarStreamEntryAdded", progress = 80, note = "Delivers persisted family-A inbox events to connected accounts." }
 23809 = { name = "OwnStandSold", progress = 60, note = "Typed codec and configurable fallback sale reply; client rendering unverified." }
@@ -182,26 +182,26 @@
 23933 = { name = "NeighborhoodListMessage", progress = 75, note = "Returns header list and trailing string for name search." }
 24285 = { name = "NeighborhoodMemberDerbyOptStatus", progress = 0, note = "Sets a member's next-Derby opt-in flag in the member list; opt-out floater when the actor is the player; probably the result of 10166; not sent" }
 24315 = { name = "NeighborhoodJoinRequestSent", progress = 90, note = "Empty reply after join request is saved." }
-24728 = { name = "—", progress = 0, note = "VInt kind (1 or 2) + string; the client has no handler for it (logs an unknown message); never needs sending" }
-24855 = { name = "—", progress = 0, note = "2x VInt; dropped by the client's game switch; never needs sending" }
-24878 = { name = "—", progress = 0, note = "empty; dropped by the client's game switch; never needs sending" }
+24728 = { name = "—", status = "na", note = "VInt kind (1 or 2) + string; the client has no handler for it (logs an unknown message); never needs sending" }
+24855 = { name = "—", status = "na", note = "2x VInt; dropped by the client's game switch; never needs sending" }
+24878 = { name = "—", status = "na", note = "empty; dropped by the client's game switch; never needs sending" }
 24979 = { name = "NeighborhoodPassengerDelivered", progress = 0, note = "When the neighbourhood popup is open, calls LogicAvatarChangeListener::passengerDelivered(1) (listener slot +0xdc). 25362 reaches the same callback unconditionally; not sent" }
 25045 = { name = "—", progress = 0, note = "Purpose not established; body: LogicLong id; VInt value (id consumed by base decode, only VInt reaches observers)" }
 25067 = { name = "—", progress = 0, note = "Purpose not established; body: bool present; if present: LogicLong id; string name; string facebookId; string gamecenterId; VInt f0; VInt f4; VInt f1c; VInt f20" }
 25282 = { name = "AvatarStreamEntryFlagged", progress = 0, note = "GameLogManager finds the avatar stream entry by id, sets its +0x18 flag, and recomputes an eligible-entry count; not sent" }
 25362 = { name = "PassengerDelivered", progress = 0, note = "Calls LogicAvatarChangeListener::passengerDelivered(1) (listener slot +0xdc) without reading its id. 24979 reaches the same callback only while the neighbourhood popup is open; not sent" }
 25491 = { name = "EntityBatch", progress = 25, note = "Builder only; never sent automatically" }
-25492 = { name = "—", progress = 0, note = "VInt scalar; VInt count (unsigned 0..1000 accepted, otherwise null); repeat count times {three times [bool and, if true, LogicLong]; bytes; bool and, if true, three VInts; LogicLong; VInt; VInt}; the client has no handler for it (logs an unknown message); never needs sending" }
+25492 = { name = "—", status = "na", note = "VInt scalar; VInt count (unsigned 0..1000 accepted, otherwise null); repeat count times {three times [bool and, if true, LogicLong]; bytes; bool and, if true, three VInts; LogicLong; VInt; VInt}; the client has no handler for it (logs an unknown message); never needs sending" }
 25733 = { name = "AvatarStreamPostResult", progress = 75, note = "Public notice result and limit feedback sent." }
 25886 = { name = "BoatGlobalLeaderboard", progress = 0, note = "Updates the global boat leaderboard ranking list; not sent" }
 25892 = { name = "OtherDeviceConnected", progress = 30, note = "Builder only; never sent automatically" }
 25985 = { name = "MailList", progress = 0 }
 26008 = { name = "NewsInboxEntries", progress = 0, note = "Replaces the cached list of news inbox entries and refreshes the open inbox UI; not sent" }
 26017 = { name = "OwnHomeData", progress = 100 }
-26204 = { name = "—", progress = 0, note = "VInt unknown; the client has no handler for it (logs an unknown message); never needs sending" }
+26204 = { name = "—", status = "na", note = "VInt unknown; the client has no handler for it (logs an unknown message); never needs sending" }
 26279 = { name = "AvatarStreamMessage", progress = 80, note = "Persisted inbox history sent after home delivery." }
 26306 = { name = "ManagerEvent", progress = 0 }
-26339 = { name = "—", progress = 0, note = "LogicLong unknown (two BE32 words); dropped by the client's game switch; never needs sending" }
+26339 = { name = "—", status = "na", note = "LogicLong unknown (two BE32 words); dropped by the client's game switch; never needs sending" }
 26359 = { name = "OtherTrainStationDataMessage", progress = 0 }
 26513 = { name = "NewsInboxBadgeCount", progress = 0, note = "Sets the manager count used for the news inbox badge and resets the request flag when positive; not sent" }
 26650 = { name = "TrainStationDataMessage", progress = 0 }
@@ -238,7 +238,7 @@
 29258 = { name = "—", progress = 0, note = "Purpose not established; body: LogicLong id (consumed, not passed); VInt value" }
 29281 = { name = "FriendEntryUpdated", progress = 0, note = "A FriendEntry update is routed to the social manager, where entry subtype selects collection or state changes and observers receive the entry; not sent" }
 29318 = { name = "NeighborhoodRequestBoardList", progress = 50, note = "Empty non-null list sent to clear the request board; item orders not implemented." }
-29365 = { name = "—", progress = 0, note = "LogicLong; string(BE32 len); VInt x5; bool x4 (bit-packed); VInt; dropped by the client's game switch; never needs sending" }
+29365 = { name = "—", status = "na", note = "LogicLong; string(BE32 len); VInt x5; bool x4 (bit-packed); VInt; dropped by the client's game switch; never needs sending" }
 29501 = { name = "LoginOk", progress = 100 }
 29506 = { name = "—", progress = 0, note = "Purpose not established; body: LogicLong X; LogicLong Y; VInt A; VInt B; VInt C" }
 29545 = { name = "FarmLikesCountUpdate", progress = 0, note = "When the LogicLong matches the farm id from the shared farm-id getter 0x62694c, stores the VInt at the open popup's +0xf0 and refreshes the UI (texts: 'Farm Liked! Total Likes: <NUMBER>'), i.e. the farm's total-likes count; not a reply to 17970; not sent" }
