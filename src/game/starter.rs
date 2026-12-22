@@ -148,7 +148,9 @@ pub fn new_home() -> Result<HomeData> {
         if id == 2100003 {
             obj.insert("TargetData".into(), json!(1100000));
         }
-        objects.push(Value::Object(obj));
+        let mut object = Value::Object(obj);
+        super::special_objects::normalize(&mut object);
+        objects.push(object);
     }
     ensure!(objects.len() == 516, "starter must contain 516 objects");
     let stand_count = crate::replay::market::initial_count();

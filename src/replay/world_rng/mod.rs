@@ -6,6 +6,7 @@ mod math;
 mod spawner;
 
 use super::{Object, Row, definition, rng::LogicRandom, tables};
+use crate::game::special_objects;
 use math::Point;
 use serde_json::Value;
 
@@ -44,11 +45,14 @@ impl Landmark {
             return None;
         }
         let v = &object.value;
-        let row = definition(v["ID"].as_u64()? as u32).ok()?;
+        let id = v["ID"].as_u64()? as u32;
+        let row = definition(id).ok()?;
+        let (x, y) = special_objects::position(id)
+            .unwrap_or_else(|| (coordinate(v, "X"), coordinate(v, "Y")));
         let mut size = Point::new(integer(row, "TileWidth").max(1), integer(row, "TileHeight").max(1));
         if v["Mirrored"] == true { std::mem::swap(&mut size.x, &mut size.y); }
         Some(Self {
-            class, corner: Point::new(coordinate(v, "X") * 512, coordinate(v, "Y") * 512),
+            class, corner: Point::new(x * 512, y * 512),
             size, forest_type: integer(row, "Type"),
             butterflies: flag(row, "AttractsButterflies"),
             birds_land: flag(row, "BirdsLand"),
@@ -65,7 +69,7 @@ fn landmarks(objects: &[Object]) -> Vec<Landmark> {
     if !result.iter().any(|o| o.class == 35) {
         let shop = Object {
             instance: 3500000,
-            value: serde_json::json!({"ID":3500000,"X":26,"Y":40}),
+            value: serde_json::json!({"ID":3500000}),
             harvested: false, state: Value::Null,
         };
         result.extend(Landmark::load(&shop));

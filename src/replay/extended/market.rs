@@ -25,7 +25,9 @@ fn shop_mut(home: &mut HomeData) -> Option<&mut Value> {
     home.c.get_mut("Objects")?.as_array_mut()?.iter_mut().find(|o| o["ID"] == SHOP_ID)
 }
 pub(crate) fn starter_object(count: usize) -> Value {
-    json!({"ID":SHOP_ID,"X":12,"Y":32,"AITimer":vec![-1;count],"AdTimers":vec![0;count],"FreeAdTimer":{}})
+    let mut object = json!({"ID":SHOP_ID,"AITimer":vec![-1;count],"AdTimers":vec![0;count],"FreeAdTimer":{}});
+    crate::game::special_objects::normalize(&mut object);
+    object
 }
 
 /// Convert the old replay-only listings once. The older writer never recorded

@@ -537,7 +537,7 @@ impl Replay {
         }
         elapsed
     }
-    fn create(&mut self, value: Value) -> Result<u32> {
+    fn create(&mut self, mut value: Value) -> Result<u32> {
         let id = value["ID"]
             .as_u64()
             .and_then(|n| u32::try_from(n).ok())
@@ -556,6 +556,7 @@ impl Replay {
             next_serial = *serial,
             "allocated object instance in candidate simulation"
         );
+        crate::game::special_objects::normalize(&mut value);
         self.objects.push(Object {
             instance,
             value,
@@ -597,16 +598,18 @@ impl Replay {
             .objects
             .iter()
             .map(|o| {
-                if o.value["ID"] == market::SHOP_ID && let Some(shop) = &shop {
-                    return shop.clone();
-                }
-                let mut value = o.value.clone();
+                let mut value = if o.value["ID"] == market::SHOP_ID && let Some(shop) = &shop {
+                    shop.clone()
+                } else {
+                    o.value.clone()
+                };
                 // A reconnect between harvest and clear must not award the crop
                 // twice. Snapshot a credited crop as an empty field; keep its old
                 // instance live until command 23 performs the allocation.
                 if o.harvested {
                     value["ID"] = json!(400000);
                 }
+                crate::game::special_objects::normalize(&mut value);
                 value
             })
             .collect::<Vec<_>>());
