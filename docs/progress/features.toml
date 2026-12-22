@@ -312,8 +312,8 @@ note = "Standard-farm travel and catch-up are implemented; live verification and
 
 [[section.feature]]
 name = "Farm visitor offers"
-progress = 35
-note = "Tutorial offers are supported; generated goods and payouts can differ from the displayed offer. Managed content updates can disable generated visitors on both client and server."
+progress = 85
+note = "Generated visitors, their goods and payouts are predicted with the client's RNG and confirmed by turn checksums. Tutorial offers are supported. Offline catch-up and event visitors are not. Managed content updates can disable generated visitors on both client and server."
 
 [[section.feature]]
 name = "Roadside listings and sales"
@@ -576,7 +576,7 @@ note = "Stopped-server file copies and validated home replacement are possible; 
 [[section.feature]]
 name = "Offline farm simulation"
 progress = 70
-note = "Load-time catch-up covers ordinary timers; visitor reconstruction and unsupported systems remain approximate."
+note = "Load-time catch-up covers ordinary timers; unsupported systems remain approximate."
 
 [[section.feature]]
 name = "Replay validation and recovery"
@@ -585,8 +585,8 @@ note = "Candidate state is validated and unsupported effects warn; own-farm chec
 
 [[section.feature]]
 name = "Deterministic generated content and RNG parity"
-progress = 55
-note = "Private mystery-box reward RNG and tick-by-tick own-farm animal, ambient-spawner and mystery-box spawn RNG prediction are implemented, with level- and checksum-selected startup and forward recovery. All eight external fixtures match the expected tick draw bounds and RNG states. Bonus drops, enclosure and animal commands, finished buildings and truck drives are reproduced; five recorded sessions with commands match until the first visitor or a known mismatch. Visitor and higher-level draw schedules and generated content remain incomplete."
+progress = 65
+note = "Private mystery-box reward RNG and tick-by-tick own-farm animal, ambient-spawner and mystery-box spawn RNG prediction are implemented, with level- and checksum-selected startup and forward recovery. All eight external fixtures match the expected tick draw bounds and RNG states. Bonus drops, enclosure and animal commands, finished buildings and truck drives are reproduced; so are visitors. 25 of 28 recorded sessions match to their end, up to 73 minutes. Higher-level draw schedules and generated content remain incomplete."
 
 [[section.feature]]
 name = "Duplicate/reordered actions and reconnect idempotency"

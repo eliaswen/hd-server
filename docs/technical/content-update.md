@@ -108,8 +108,8 @@ served, so missing original assets can prevent a client from restoring them.
 The visitor option modifies `data/people_spawners.csv`, setting both
 `UnlockLevel` and `ForcedUnlockLevel` to 9999 (above the maximum game level).
 It applies to a custom replacement of that CSV if one is configured.
-Generated visitors are suppressed in server replay as well, including
-offline catch-up; scripted tutorial visitors remain available.
+Generated visitors are suppressed in server replay as well; scripted
+tutorial visitors remain available.
 The client-side CSV change was live-tested on December 19, 2026.
 
 Restart the server after changing the settings or replacement files. The

@@ -8,7 +8,7 @@ Circular indicators show each item's estimated implementation percentage, colore
 
 ## Overview
 
-[![Overall progress: 32% (features 41%, turn commands 20%, messages 25%)](progress/overall.svg)](progress.md)
+[![Overall progress: 32% (features 42%, turn commands 20%, messages 25%)](progress/overall.svg)](progress.md)
 
 | Area | Progress | | ✅ | 🟡 | ❌ |
 | --- | --- | ---: | :---: | :---: | :---: |
@@ -19,16 +19,16 @@ Circular indicators show each item's estimated implementation percentage, colore
 | [Mining and gathering](progress.md#mining-and-gathering) | 🟨⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **10%** | 0 | 2 | 1 |
 | [Farm building and customization](progress.md#farm-building-and-customization) | 🟩🟩🟩🟩🟨🟨🟨⬜⬜⬜ | **73%** | 4 | 4 | 1 |
 | [Helpers and building customization](progress.md#helpers-and-building-customization) | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **0%** | 0 | 0 | 3 |
-| [Orders and trading](progress.md#orders-and-trading) | 🟩🟨🟨🟨🟨🟨⬜⬜⬜⬜ | **56%** | 1 | 8 | 1 |
+| [Orders and trading](progress.md#orders-and-trading) | 🟩🟨🟨🟨🟨🟨⬜⬜⬜⬜ | **60%** | 1 | 8 | 1 |
 | [Fishing and town](progress.md#fishing-and-town) | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **0%** | 0 | 0 | 6 |
 | [Social and cooperative play](progress.md#social-and-cooperative-play) | 🟨🟨🟨⬜⬜⬜⬜⬜⬜⬜ | **25%** | 0 | 9 | 2 |
 | [Events and special rewards](progress.md#events-and-special-rewards) | 🟨⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **10%** | 0 | 2 | 5 |
 | [Valley and map gameplay](progress.md#valley-and-map-gameplay) | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **0%** | 0 | 0 | 4 |
 | [Server API and administration](progress.md#server-api-and-administration) | 🟩🟩🟨🟨⬜⬜⬜⬜⬜⬜ | **36%** | 2 | 5 | 2 |
-| [Persistence and reliability](progress.md#persistence-and-reliability) | 🟩🟩🟨🟨🟨⬜⬜⬜⬜⬜ | **49%** | 2 | 8 | 1 |
+| [Persistence and reliability](progress.md#persistence-and-reliability) | 🟩🟩🟨🟨🟨⬜⬜⬜⬜⬜ | **50%** | 2 | 8 | 1 |
 | [Deployment and operations](progress.md#deployment-and-operations) | 🟩🟩🟩🟨🟨⬜⬜⬜⬜⬜ | **50%** | 4 | 9 | 3 |
-| **[All features](progress.md)** | 🟩🟩🟨🟨⬜⬜⬜⬜⬜⬜ | **41%** | 22 | 66 | 38 |
-| **[Turn commands](progress/commands.md)** (292 types) | 🟩🟨⬜⬜⬜⬜⬜⬜⬜⬜ | **20%** | 29 | 54 | 209 |
+| **[All features](progress.md)** | 🟩🟩🟨🟨⬜⬜⬜⬜⬜⬜ | **42%** | 22 | 66 | 38 |
+| **[Turn commands](progress/commands.md)** (292 types) | 🟩🟨⬜⬜⬜⬜⬜⬜⬜⬜ | **20%** | 30 | 53 | 209 |
 | **[Messages](progress/messages.md)** (206 types) | 🟩🟨🟨⬜⬜⬜⬜⬜⬜⬜ | **25%** | 17 | 58 | 131 |
 
 ✅ 100% · 🟡 1–99% · ❌ 0% · ➖ not applicable (excluded). Every item has an editable percentage. Bars show credited completion: 🟩 completed items · 🟨 work on partial items · ⬜ remaining work.
@@ -134,7 +134,7 @@ Research: the effect of **59** command types is known with high certainty and **
 | Truck order generation and replacement | ![100%](progress/percent/100.svg) | Ordinary orders, trash waits and diamond replacement work; generation matches the client. New-order flags are generated and cleared by command 26, which is live-tested (user confirmation, 2026-12-19). |
 | Truck delivery and payout | ![85%](progress/percent/85.svg) | Ordinary delivery and single collection persist; special payouts and modifiers remain incomplete. |
 | Truck travel and offline return | ![75%](progress/percent/75.svg) | Standard-farm travel and catch-up are implemented; live verification and other layout path lengths remain open. |
-| Farm visitor offers | ![35%](progress/percent/35.svg) | Tutorial offers are supported; generated goods and payouts can differ from the displayed offer. Managed content updates can disable generated visitors on both client and server. |
+| Farm visitor offers | ![85%](progress/percent/85.svg) | Generated visitors, their goods and payouts are predicted with the client's RNG and confirmed by turn checksums. Tutorial offers are supported. Offline catch-up and event visitors are not. Managed content updates can disable generated visitors on both client and server. |
 | Roadside listings and sales | ![85%](progress/percent/85.svg) | Own stands, normal/helper stock, validation, daily counters, binary avatar snapshots, Greg request sales and offline catch-up are implemented and covered by local replay and encrypted-session tests. Client rendering and unknown sellability/advertisement gates remain unverified. |
 | Roadside shop expansion and advertising | ![75%](progress/percent/75.svg) | Starter count, friend-gate cap, diamond price progression, listing advertisement tokens, free cooldown and advert expiry are modeled. Running free-ad timer format, modifier and standalone advertising/discard behavior still need live confirmation. |
 | Buying from Greg's shop | ![80%](progress/percent/80.svg) | Deterministic stock and DumbValue prices drive transactional command-47 purchases with cash, item and mask persistence. UTC Unix-day refresh on visits is a local policy, not verified official timing. Repeat visits and return-home isolation tested through encrypted sessions; live-client stock and purchase behavior remain unverified. |
@@ -213,9 +213,9 @@ Research: the effect of **59** command types is known with high certainty and **
 | Alternative storage backends | ![25%](progress/percent/25.svg) | Shared backend interface and configuration selector exist; only the file backend is available. |
 | Save versioning and migration | ![0%](progress/percent/0.svg) | No stable save-version contract or supported upgrade migration workflow. |
 | Backup and restore workflow | ![35%](progress/percent/35.svg) | Stopped-server file copies and validated home replacement are possible; no coordinated online backup/restore tooling. |
-| Offline farm simulation | ![70%](progress/percent/70.svg) | Load-time catch-up covers ordinary timers; visitor reconstruction and unsupported systems remain approximate. |
+| Offline farm simulation | ![70%](progress/percent/70.svg) | Load-time catch-up covers ordinary timers; unsupported systems remain approximate. |
 | Replay validation and recovery | ![60%](progress/percent/60.svg) | Candidate state is validated and unsupported effects warn; own-farm checksum prediction and forward RNG recovery warn on mismatches and continue replay. Complete action validation and recovery of earlier game-state divergence are absent. |
-| Deterministic generated content and RNG parity | ![55%](progress/percent/55.svg) | Private mystery-box reward RNG and tick-by-tick own-farm animal, ambient-spawner and mystery-box spawn RNG prediction are implemented, with level- and checksum-selected startup and forward recovery. All eight external fixtures match the expected tick draw bounds and RNG states. Bonus drops, enclosure and animal commands, finished buildings and truck drives are reproduced; five recorded sessions with commands match until the first visitor or a known mismatch. Visitor and higher-level draw schedules and generated content remain incomplete. |
+| Deterministic generated content and RNG parity | ![65%](progress/percent/65.svg) | Private mystery-box reward RNG and tick-by-tick own-farm animal, ambient-spawner and mystery-box spawn RNG prediction are implemented, with level- and checksum-selected startup and forward recovery. All eight external fixtures match the expected tick draw bounds and RNG states. Bonus drops, enclosure and animal commands, finished buildings and truck drives are reproduced; so are visitors. 25 of 28 recorded sessions match to their end, up to 73 minutes. Higher-level draw schedules and generated content remain incomplete. |
 | Duplicate/reordered actions and reconnect idempotency | ![35%](progress/percent/35.svg) | Exact duplicate packets are suppressed within a replay session; reordered ticks still replay in arrival order, and durable cross-reconnect idempotency is not established. |
 | Atomic account operations and crash recovery | ![40%](progress/percent/40.svg) | Individual snapshots/index files are synced and atomically replaced; multi-file account/turn transactions, interrupted-operation recovery and corrupt-data repair are incomplete. |
 | Clock changes and timer boundary handling | ![20%](progress/percent/20.svg) | Tick and wall-clock catch-up exist; system clock jumps, long absences, daily reset boundaries and restart timing need a consistent verified policy. |

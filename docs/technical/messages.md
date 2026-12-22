@@ -207,8 +207,8 @@ occurs before startup is resolved, successful recovery retains the first
 remaining schedule (13 draws, unless ruled out) for subsequent simulation.
 
 On every turn, the server compares its prediction with the received `b`.
-For a mismatch, it reverses the visitor-free checksum using the current tick
-and table values, then searches forward from the last checksum-confirmed RNG
+For a mismatch, it reverses the checksum using the current tick, table values
+and predicted visitors, then searches forward from the last checksum-confirmed RNG
 word. Starting from this anchor allows recovery even when the predicted RNG
 has advanced beyond the client's actual state. A reachable candidate is used
 as the RNG word for future ticks. Existing animation state and applied
@@ -223,7 +223,7 @@ The `rng_recovery` object records the outcome:
   startup schedule is selected, also includes its `wheel_shuffle` and
   `board_draws` in the `startup` object.
 - `recovered`: the predicted checksum differs, and a reachable state explains
-  the received checksum under the visitor-free model. Includes
+  the received checksum with the predicted visitors. Includes
   `predicted_state`, the recovered `state`, the recovered `checksum`, and the
   draw counts. A warning records the mismatch and correction.
 - `unsolved`: no reachable state fits, or the turn tick is older than the
@@ -233,10 +233,14 @@ The `rng_recovery` object records the outcome:
 After a mismatch, `synchronized` remains false until the next own-farm load,
 even if future predicted checksums match. Recovery establishes the RNG word
 under the checksum model, while earlier random results may still affect the
-animation and game state. Visitors and higher-level objects remain incomplete.
+animation and game state. Higher-level objects remain incomplete.
 The current tick schedule covers the 85×71 own-farm map. Comparisons are
-limited to own-farm replay and work with either `disable_visitors` setting,
-although visitor contributions can prevent recovery.
+limited to own-farm replay and work with either `disable_visitors` setting.
+
+While a [visitor](visitors.md) is on the farm, the checksum also covers the
+visitors and the roadside shop, and with a construction site the classes after
+it. The server does not hash construction sites yet, so turns with both a
+visitor and a construction site do not match.
 
 The avatar term includes seven table values, recomputed from the current stats
 on every turn:
@@ -284,10 +288,11 @@ The client visits the animals of an enclosure last to first. Ambient
 animals other than birds avoid a moving truck within four tiles, unless they
 were loaded with the farm.
 
-Checked against all 28 usable recorded sessions (651 turns, levels 6 to 12).
-Every turn checksum matches until the session ends or the first visitor appears
-near tick 15,689. The recordings are not part of the repository; the ignored
-test `verify_recorded_command_sessions` runs them.
+Checked against 28 recorded sessions at levels 6 to 12, with and without
+visitors. In 25 of them every turn checksum matches to the end, the longest to
+tick 132,369. The other three first differ at ticks 34,149, 72,312 and 107,792
+for reasons not yet known. The recordings are not part of the repository; the
+ignored test `verify_recorded_command_sessions` runs them.
 
 ### ServerCommand (28430)
 

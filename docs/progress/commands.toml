@@ -49,10 +49,10 @@
 37 = { name = "discard roadside stand contents", progress = 55 }
 38 = { name = "speed up / skip timers (client avatar)", progress = 0 }
 39 = { name = "Buy goods with diamonds", progress = 80, note = "Corn and production ingredient purchases persist; upgrade \"buy missing\" (context -24) sets storage upgrade bits; other special delivery contexts not modeled" }
-40 = { name = "complete visitor (people) deal", progress = 35, note = "Generated deals can differ from the displayed offer" }
+40 = { name = "complete visitor (people) deal", progress = 90, note = "Settles the predicted offer; approximates only after a misprediction" }
 41 = { name = "Collect pending truck reward", progress = 85, note = "Ordinary payout is collected exactly once without resetting travel; arrival does not pay automatically. Special payout modifiers remain unmodelled" }
 42 = { name = "tap ambient animal", progress = 100 }
-43 = { name = "Decline visitor deal", progress = 60 }
+43 = { name = "Decline visitor deal", progress = 100 }
 44 = { name = "Open mystery box", progress = 70, note = "Home reward preparation, coin conversion, free-open cooldown and world RNG threshold redraw; redraw needs live verification, special storage and exact eligibility unresolved" }
 45 = { name = "Discard mystery box", progress = 65, note = "Home discard removes box and redraws world RNG spawn threshold; redraw needs live verification, friend/town flow unresolved" }
 46 = { name = "Check mystery box lock", progress = 50, note = "Home spawn timing and placement predicted in world RNG; private reward selection and ambiguous lock draw replay, with free-lock policy and warning" }

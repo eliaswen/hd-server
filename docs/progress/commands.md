@@ -7,13 +7,13 @@ Replay status of every command type the client sends in
 
 Percentages estimate replay implementation; ➖ means never sent (excluded). Research certainty is separate from implementation progress.
 
-🟩🟩🟨🟨⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ **20%** of 292 command types (✅ 29 · 🟡 54 · ❌ 209 · ➖ 12)
+🟩🟩🟨🟨⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ **20%** of 292 command types (✅ 30 · 🟡 53 · ❌ 209 · ➖ 12)
 
 ## By research certainty
 
 | Certainty | Progress | | ✅ | 🟡 | ❌ |
 | --- | --- | ---: | :---: | :---: | :---: |
-| High (59) | 🟩🟩🟩🟩🟩🟨🟨🟨🟨⬜ | **86%** | 24 | 24 | 0 |
+| High (59) | 🟩🟩🟩🟩🟩🟨🟨🟨🟨⬜ | **88%** | 25 | 23 | 0 |
 | Medium (88) | 🟨⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **16%** | 3 | 28 | 56 |
 | Low (157) | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **1%** | 2 | 2 | 153 |
 
@@ -60,10 +60,10 @@ Percentages estimate replay implementation; ➖ means never sent (excluded). Res
 | 37 | discard roadside stand contents | ![55%](percent/55.svg) | Medium | |
 | 38 | speed up / skip timers (client avatar) | ![0%](percent/0.svg) | Low | |
 | 39 | Buy goods with diamonds | ![80%](percent/80.svg) | High | Corn and production ingredient purchases persist; upgrade "buy missing" (context -24) sets storage upgrade bits; other special delivery contexts not modeled |
-| 40 | complete visitor (people) deal | ![35%](percent/35.svg) | High | Generated deals can differ from the displayed offer |
+| 40 | complete visitor (people) deal | ![90%](percent/90.svg) | High | Settles the predicted offer; approximates only after a misprediction |
 | 41 | Collect pending truck reward | ![85%](percent/85.svg) | High | Ordinary payout is collected exactly once without resetting travel; arrival does not pay automatically. Special payout modifiers remain unmodelled |
 | 42 | tap ambient animal | ![100%](percent/100.svg) | Medium | |
-| 43 | Decline visitor deal | ![60%](percent/60.svg) | High | |
+| 43 | Decline visitor deal | ![100%](percent/100.svg) | High | |
 | 44 | Open mystery box | ![70%](percent/70.svg) | High | Home reward preparation, coin conversion, free-open cooldown and world RNG threshold redraw; redraw needs live verification, special storage and exact eligibility unresolved |
 | 45 | Discard mystery box | ![65%](percent/65.svg) | High | Home discard removes box and redraws world RNG spawn threshold; redraw needs live verification, friend/town flow unresolved |
 | 46 | Check mystery box lock | ![50%](percent/50.svg) | High | Home spawn timing and placement predicted in world RNG; private reward selection and ambiguous lock draw replay, with free-lock policy and warning |
