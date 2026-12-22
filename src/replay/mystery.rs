@@ -215,6 +215,14 @@ impl Replay {
         let i = self.position(id)?;
         let spawner = self.mystery_spawner()?;
         if kind == 46 {
+            let mut expected = 0;
+            for world in &mut self.worlds {
+                expected += usize::from(world.mystery_checked());
+            }
+            if expected < self.worlds.len() {
+                self.unknown(format!("mystery-box instance {instance} was unexpected in the world RNG prediction"));
+                if expected == 0 { self.rng_synchronized = false; }
+            }
             if self.objects[i].value["LockedChecked"] == true {
                 return Ok(());
             }
@@ -310,6 +318,9 @@ impl Replay {
             .remove("Timer");
         self.objects.remove(i);
         self.mystery.retired.insert(instance);
+        for world in &mut self.worlds {
+            world.mystery_removed(kind == 44);
+        }
         Ok(())
     }
 }
@@ -364,7 +375,8 @@ mod tests {
         let mut home = home();
         let mut replay = Replay::new(&home).unwrap();
         let notes = turn(&mut replay, &mut home, 1, &[vec![46, 5300007, 1]]);
-        assert!(notes.iter().all(|n| n.contains("eligibility")), "{notes:?}");
+        assert!(notes.iter().all(|n| n.contains("eligibility") || n.contains("unexpected")), "{notes:?}");
+        assert!(notes.iter().any(|n| n.contains("unexpected")));
         assert_eq!(home.avatar_stats[&SEED], 1697253807);
         let box_value = &replay.objects[replay.position(5300007).unwrap()].value;
         assert_eq!(box_value["ID"], 5300007); // reference port: Box8, CashInGems
@@ -480,6 +492,34 @@ mod tests {
                 .contains("already consumed")
         );
     }
+    #[test]
+    fn removal_commands_redraw_the_world_threshold_once() {
+        for (command, bound) in [(44, 11100), (45, 855000)] {
+            let mut home = home();
+            saved_box(&mut home, reward("Bolt").unwrap().0, 1);
+            let mut replay = Replay::new(&home).unwrap();
+            assert!(turn(&mut replay, &mut home, 1, &[vec![46, 5300000, 1]]).is_empty());
+            let mut expected = replay.clone();
+            expected.advance_to(2);
+            assert!(turn(&mut replay, &mut home, 2, &[vec![command, 5300000, 2]]).is_empty());
+            for (world, expected) in replay.worlds.iter().zip(&mut expected.worlds) {
+                expected.rng.draw(bound);
+                assert_eq!(world.rng.draws, expected.rng.draws);
+                assert_eq!(world.rng.state, expected.rng.state);
+                assert!(!world.clone().mystery_checked());
+            }
+            if command == 44 {
+                let mut expected = replay.clone();
+                expected.advance_to(3);
+                assert!(turn(&mut replay, &mut home, 3, &[vec![48, 5300000, 3]]).is_empty());
+                for (world, expected) in replay.worlds.iter().zip(&expected.worlds) {
+                    assert_eq!(world.rng.draws, expected.rng.draws);
+                    assert_eq!(world.rng.state, expected.rng.state);
+                }
+            }
+        }
+    }
+
     #[test]
     fn voucher_preparation_uses_private_rng_or_axe_fallback() {
         for level in [5, 20] {

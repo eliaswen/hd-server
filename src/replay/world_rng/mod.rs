@@ -3,6 +3,7 @@
 mod ambient;
 mod farm;
 mod math;
+mod mystery;
 mod spawner;
 
 use super::{Object, Row, definition, rng::LogicRandom, tables};
@@ -77,9 +78,9 @@ fn landmarks(objects: &[Object]) -> Vec<Landmark> {
     result
 }
 
-fn box_delay(friend: bool, opened: bool) -> i32 {
+fn box_time(friend: bool, opened: bool) -> (i32, i32) {
     let Some(row) = definition(5400000).ok() else {
-        return 0;
+        return (0, 0);
     };
     let suffix = match (friend, opened) {
         (false, true) => "Opened",
@@ -87,7 +88,9 @@ fn box_delay(friend: bool, opened: bool) -> i32 {
         (true, true) => "OpenedFriend",
         (true, false) => "ClosedFriend",
     };
-    (integer(row, &format!("MaxSpawnTime{suffix}")) - integer(row, &format!("MinSpawnTime{suffix}"))) * 30
+    let min = integer(row, &format!("MinSpawnTime{suffix}")) * 30;
+    let max = integer(row, &format!("MaxSpawnTime{suffix}")) * 30;
+    (min, max - min)
 }
 
 fn boat_blocks_fish(objects: &[Object]) -> bool {
@@ -106,16 +109,18 @@ pub(super) struct World {
     landmarks: Vec<Landmark>,
     spawner: spawner::Spawner,
     has_box_spawner: bool,
+    mystery: mystery::Spawner,
     boat_blocks_fish: bool,
 }
 
 impl World {
-    pub fn load(objects: &[Object], wheel_shuffle: bool, board_draws: u32) -> Self {
+    pub fn load(objects: &[Object], wheel_shuffle: bool, board_draws: u32, level: u32, expansions: &Value) -> Self {
         let mut rng = LogicRandom::new(0);
         let habitats: Vec<_> = objects.iter().filter(|o| class(o) == 11).filter_map(farm::Habitat::load).collect();
         let mut farm = Vec::new();
         let mut ambient = Vec::new();
         let mut has_box_spawner = false;
+        let mut mystery = mystery::Spawner::load(objects, level, expansions);
         for object in objects {
             let v = &object.value;
             match class(object) {
@@ -123,10 +128,11 @@ impl World {
                 45 => ambient.extend(Self::load_ambient(object, &mut rng)),
                 54 => {
                     has_box_spawner = true;
-                    rng.draw(box_delay(false, true));
-                    rng.draw(box_delay(true, true));
-                    rng.draw(box_delay(false, truthy(&v["LastOpened"])));
-                    rng.draw(box_delay(true, truthy(&v["LastOpenedFriend"])));
+                    rng.draw(box_time(false, true).1);
+                    rng.draw(box_time(true, true).1);
+                    mystery.redraw(truthy(&v["LastOpened"]), &mut rng);
+                    rng.draw(box_time(true, truthy(&v["LastOpenedFriend"])).1);
+                    mystery.counter = v["Timer"].as_u64().unwrap_or(0);
                 }
                 _ => {}
             }
@@ -135,7 +141,7 @@ impl World {
         Self {
             rng: LogicRandom::new(0), wheel_shuffle, board_draws, tick: 0,
             habitats, farm, ambient, landmarks: landmarks(objects),
-            spawner: spawner::Spawner::default(), has_box_spawner,
+            spawner: spawner::Spawner::default(), has_box_spawner, mystery,
             boat_blocks_fish: boat_blocks_fish(objects),
         }
     }
@@ -165,6 +171,7 @@ impl World {
     // Commands are executed between tick steps. Carry forward known changes
     // to the animation inputs without reloading the session or resetting RNG.
     pub fn update_objects(&mut self, before: &[Object], after: &[Object], command_type: u32) {
+        self.mystery.update_objects(after);
         let updated = landmarks(after);
         if updated != self.landmarks || matches!(command_type, 3 | 4 | 20 | 54 | 61 | 268) {
             self.landmarks = updated;
@@ -205,14 +212,28 @@ impl World {
         }
     }
 
+    pub fn update_mystery_context(&mut self, level: u32, expansions: &Value) {
+        self.mystery.update_context(level, expansions);
+    }
+
+    pub fn mystery_removed(&mut self, opened: bool) {
+        self.mystery.redraw(opened, &mut self.rng);
+        self.mystery.active = false;
+    }
+
+    /// Whether a checked box was already expected by this prediction.
+    pub fn mystery_checked(&mut self) -> bool {
+        std::mem::replace(&mut self.mystery.active, true)
+    }
+
     fn step(&mut self) {
         if self.tick == 0 {
             self.spawner.roll = self.rng.draw(100);
             self.spawner.rebuild(&self.landmarks, &mut self.rng);
             self.rng.draw(23400);
             if !self.has_box_spawner {
-                self.rng.draw(box_delay(false, true));
-                self.rng.draw(box_delay(true, true));
+                self.mystery.redraw(true, &mut self.rng);
+                self.rng.draw(box_time(true, true).1);
             }
             if self.wheel_shuffle {
                 for n in (1..=11).rev() { self.rng.draw(n); }
@@ -227,6 +248,7 @@ impl World {
             animal.tick(&self.spawner.lists[animal.kind], &mut self.rng);
         }
         self.spawner.tick(&self.landmarks, &mut self.ambient, &mut self.rng, self.boat_blocks_fish);
+        self.mystery.tick(&mut self.rng);
         self.ambient.retain(|a| !a.leaving);
         if self.tick & 1 != 0 {
             for animal in &mut self.farm {
@@ -264,7 +286,15 @@ mod external_fixture_check {
                 Object { instance, value: value.clone(), harvested: false, state: Value::Null }
             }).collect();
             super::super::rng::TEST_DRAWS.with(|draws| *draws.borrow_mut() = Some(Vec::new()));
-            let mut world = World::load(&objects, info["wheel_cars_shuffle"] == true, info["tick1_bounds"].as_array().unwrap().len() as u32);
+            let level = info["level"].as_u64().unwrap_or_else(|| match name.as_str() {
+                "r85-idle" => 12,
+                "waves-timers-a" | "waves-timers-b" => 10,
+                "early-frogs" => 8,
+                "early-fish" => 7,
+                _ => panic!("{name}: missing fixture level"),
+            }) as u32;
+            let mut world = World::load(&objects, info["wheel_cars_shuffle"] == true,
+                info["tick1_bounds"].as_array().unwrap().len() as u32, level, &Value::Null);
             super::super::rng::TEST_DRAWS.with(|draws| {
                 assert_eq!(draws.borrow().as_ref().unwrap().len() as u64, info["load_draws"].as_u64().unwrap(), "{name} load draws");
             });
@@ -285,6 +315,7 @@ mod external_fixture_check {
                 super::super::rng::TEST_DRAWS.with(|draws| assert_eq!(*draws.borrow().as_ref().unwrap(), expected, "{name} bounds tick {tick}"));
                 assert_eq!(world.rng.state as u32, state, "{name} tick {tick}");
             }
+            assert_eq!(u64::from(world.tick), info["ticks"].as_u64().unwrap(), "{name} tick count");
             eprintln!("{name}: {} ticks exact", world.tick);
         }
         super::super::rng::TEST_DRAWS.with(|draws| *draws.borrow_mut() = None);

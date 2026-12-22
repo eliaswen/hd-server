@@ -455,7 +455,8 @@ impl Replay {
         // The client creates and shuffles the wheel of fortune only once it is unlocked.
         let wheel_shuffle = feature_enabled("SpinWheelCar", home)?;
         for board_draws in BOARD_DRAWS {
-            replay.worlds.push(world_rng::World::load(&replay.objects, wheel_shuffle, board_draws));
+            replay.worlds.push(world_rng::World::load(&replay.objects, wheel_shuffle, board_draws,
+                home.avatar_stats.get(&1900002).copied().unwrap_or(1), &replay.extra["Bits"]["80"]));
         }
         Ok(replay)
     }
@@ -668,10 +669,12 @@ impl Replay {
             };
             match result {
                 Ok(()) => {
-                    if !market_only {
-                        for world in &mut candidate.worlds {
+                    for world in &mut candidate.worlds {
+                        if !market_only {
                             world.update_objects(&self.objects, &candidate.objects, command.command_type());
                         }
+                        world.update_mystery_context(next_home.avatar_stats.get(&1900002).copied().unwrap_or(1),
+                            &candidate.extra["Bits"]["80"]);
                     }
                     for warning in candidate.warnings.drain(..) {
                         notes.push(format!("command_index={command_index} type={} ({}): {warning}; known effects applied, replay continues",command.command_type(),command.meaning()));
