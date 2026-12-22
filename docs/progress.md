@@ -13,7 +13,7 @@ Circular indicators show each item's estimated implementation percentage, colore
 | Area | Progress | | ✅ | 🟡 | ❌ |
 | --- | --- | ---: | :---: | :---: | :---: |
 | [Connection and accounts](progress.md#connection-and-accounts) | 🟩🟩🟩🟨⬜⬜⬜⬜⬜⬜ | **39%** | 3 | 2 | 5 |
-| [Progression and economy](progress.md#progression-and-economy) | 🟨🟨🟨🟨🟨⬜⬜⬜⬜⬜ | **45%** | 0 | 9 | 1 |
+| [Progression and economy](progress.md#progression-and-economy) | 🟨🟨🟨🟨🟨⬜⬜⬜⬜⬜ | **48%** | 0 | 9 | 1 |
 | [Crops and animals](progress.md#crops-and-animals) | 🟩🟩🟩🟩🟩🟨⬜⬜⬜⬜ | **57%** | 4 | 4 | 1 |
 | [Production and storage](progress.md#production-and-storage) | 🟩🟩🟨🟨🟨🟨⬜⬜⬜⬜ | **61%** | 2 | 4 | 2 |
 | [Mining and gathering](progress.md#mining-and-gathering) | 🟨⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **10%** | 0 | 2 | 1 |
@@ -65,7 +65,7 @@ Research: the effect of **59** command types is known with high certainty and **
 | Level-up rewards | ![75%](progress/percent/75.svg) | Level-up goods are granted; acknowledgement and reward parity remain incomplete. |
 | Buying missing goods with diamonds | ![80%](progress/percent/80.svg) | Crop seed and ordinary production ingredient purchases persist; special delivery contexts are incomplete. |
 | Achievements and farm score | ![90%](progress/percent/90.svg) | Known counter/object objectives become claimable in map 0; tier claims and XP/diamond rewards persist with duplicate protection. FBScore retains earned XP score; claimed cells drive client house rank. Timed/per-item objectives and special rewards remain incomplete. |
-| Random tools and bonus drops | ![30%](progress/percent/30.svg) | Some obstacle, animal and production drop accounting exists; dead-tree removal does not yet apply CounterForestCollect. Crop/fruit drops, threshold rewards and shared RNG parity are incomplete. |
+| Random tools and bonus drops | ![55%](progress/percent/55.svg) | Harvest, animal, product, obstacle and dead-tree drops use the client's counters, weights and world RNG draw, and are credited when the turn checksum confirms the prediction. Pet and sanctuary drops, threshold rewards and full RNG parity are incomplete. |
 | Vouchers, boosters and puzzle rewards | ![20%](progress/percent/20.svg) | Ordinary voucher rewards can be granted; booster/puzzle rewards are retained only in metadata because their client storage format is unresolved. |
 | Threshold rewards and reward limits | ![0%](progress/percent/0.svg) | Level-up threshold reward sets and per-source eligibility/claim limits need complete accounting; ordinary level-up rewards are tracked separately. |
 | In-game offers and resource packages | ![5%](progress/percent/5.svg) | Coin package actions are recognized but not applied. Tool offers, timed offers and resource package entitlement/pricing are incomplete; external payment processing is excluded. |
@@ -215,7 +215,7 @@ Research: the effect of **59** command types is known with high certainty and **
 | Backup and restore workflow | ![35%](progress/percent/35.svg) | Stopped-server file copies and validated home replacement are possible; no coordinated online backup/restore tooling. |
 | Offline farm simulation | ![70%](progress/percent/70.svg) | Load-time catch-up covers ordinary timers; visitor reconstruction and unsupported systems remain approximate. |
 | Replay validation and recovery | ![60%](progress/percent/60.svg) | Candidate state is validated and unsupported effects warn; own-farm checksum prediction and forward RNG recovery warn on mismatches and continue replay. Complete action validation and recovery of earlier game-state divergence are absent. |
-| Deterministic generated content and RNG parity | ![40%](progress/percent/40.svg) | Private mystery-box reward RNG and tick-by-tick own-farm animal, ambient-spawner and mystery-box spawn RNG prediction are implemented, with level- and checksum-selected startup and forward recovery. All eight external fixtures match the expected tick draw bounds and RNG states. Visitor, command-driven, and higher-level draw schedules and generated content remain incomplete. |
+| Deterministic generated content and RNG parity | ![40%](progress/percent/40.svg) | Private mystery-box reward RNG and tick-by-tick own-farm animal, ambient-spawner and mystery-box spawn RNG prediction are implemented, with level- and checksum-selected startup and forward recovery. All eight external fixtures match the expected tick draw bounds and RNG states. Bonus-drop draws are reproduced. Visitor, most other command-driven, and higher-level draw schedules and generated content remain incomplete. |
 | Duplicate/reordered actions and reconnect idempotency | ![35%](progress/percent/35.svg) | Exact duplicate packets are suppressed within a replay session; reordered ticks still replay in arrival order, and durable cross-reconnect idempotency is not established. |
 | Atomic account operations and crash recovery | ![40%](progress/percent/40.svg) | Individual snapshots/index files are synced and atomically replaced; multi-file account/turn transactions, interrupted-operation recovery and corrupt-data repair are incomplete. |
 | Clock changes and timer boundary handling | ![20%](progress/percent/20.svg) | Tick and wall-clock catch-up exist; system clock jumps, long absences, daily reset boundaries and restart timing need a consistent verified policy. |

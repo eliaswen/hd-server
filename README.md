@@ -20,7 +20,7 @@ before using it.
 | Area | Progress | | ✅ | 🟡 | ❌ |
 | --- | --- | ---: | :---: | :---: | :---: |
 | [Connection and accounts](docs/progress.md#connection-and-accounts) | 🟩🟩🟩🟨⬜⬜⬜⬜⬜⬜ | **39%** | 3 | 2 | 5 |
-| [Progression and economy](docs/progress.md#progression-and-economy) | 🟨🟨🟨🟨🟨⬜⬜⬜⬜⬜ | **45%** | 0 | 9 | 1 |
+| [Progression and economy](docs/progress.md#progression-and-economy) | 🟨🟨🟨🟨🟨⬜⬜⬜⬜⬜ | **48%** | 0 | 9 | 1 |
 | [Crops and animals](docs/progress.md#crops-and-animals) | 🟩🟩🟩🟩🟩🟨⬜⬜⬜⬜ | **57%** | 4 | 4 | 1 |
 | [Production and storage](docs/progress.md#production-and-storage) | 🟩🟩🟨🟨🟨🟨⬜⬜⬜⬜ | **61%** | 2 | 4 | 2 |
 | [Mining and gathering](docs/progress.md#mining-and-gathering) | 🟨⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **10%** | 0 | 2 | 1 |

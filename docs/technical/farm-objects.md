@@ -358,3 +358,38 @@ entitlements use replay metadata.
 The shared-world lock draw, exact client eligibility and special reward
 storage still have unresolved behavior. For the full RNG, timer, reward,
 reconnect and verification details, see [Mystery box replay](mystery-boxes.md).
+
+## Bonus drops
+
+Collecting can drop a tool or an expansion item from the `events` table. The
+client runs one rule (`0x679caa`) after the action's XP:
+
+| Action | Commands | Counter | Raised by |
+|---|---|---|---|
+| Harvest | 22 | `CounterFieldCollect` | 1 |
+| Animal good | 14 | `CounterAnimalCollect` | 1 |
+| Obstacle or dead tree | 20, 61 | `CounterForestCollect` | 1 |
+| Finished product | 10 (automatic collection), 12, 13 | `CounterProcessingBuildingCollect` | 0 |
+
+1. If the counter is below the level's `EventCounterClicks`, raise it and stop.
+   Finished products never raise theirs, so they only drop when a saved
+   counter is already full.
+2. Otherwise make one shared world RNG draw over the total weight of the
+   unlocked items (`UnlockLevel`), in table order. The weight column is
+   `Group(1 + avatar ID low word mod 27)`.
+3. If `DailyEventCountToday` has reached the level's `MaxEvents`, or storage has
+   no room, nothing is awarded and the counter stays full. The draw has already
+   been made, so every further action draws again.
+4. Otherwise award `GoodAmount`, reset the counter and update the
+   `DailyEventCount...` stats.
+
+The client does not report which item it picked. The server makes the same draw
+in its world RNG prediction and credits the item once the turn's checksum
+confirms that prediction. An unconfirmed drop stays in `PendingDrops`, where it
+can cover a later missing tool. Commands whose world RNG draws are not modelled
+yet can cause a turn to be unconfirmed.
+
+The draw and the selected items were checked against the client's own code. One
+animal drop at level 9 was also checked against recorded client checksums. The
+daily limit, full storage and dead trees are based on static analysis. The
+pet and sanctuary commands that use the same rule are not implemented.

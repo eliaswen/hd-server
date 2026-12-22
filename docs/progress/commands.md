@@ -81,7 +81,7 @@ Percentages estimate replay implementation; ➖ means never sent (excluded). Res
 | 58 | speed up boat with diamonds | ![0%](percent/0.svg) | Medium | |
 | 59 | instant-complete tree or mine (diamonds) | ![60%](percent/60.svg) | Medium | |
 | 60 | start tree regrow or mine | ![50%](percent/50.svg) | Medium | |
-| 61 | remove dead tree | ![75%](percent/75.svg) | High | XP and removal persist; the client uses CounterForestCollect for bonus drops, which this command does not yet update. |
+| 61 | remove dead tree | ![85%](percent/85.svg) | High | XP, removal and the bonus drop rule persist; tree death is not modelled. |
 | 62 | pick one fruit from tree/bush | ![70%](percent/70.svg) | High | |
 | 63 | revive dead tree | ![10%](percent/10.svg) | Low | Cost and XP unknown |
 | 64 | start mining (mine) | ![10%](percent/10.svg) | Medium | Tool consumed; ore yields not applied |

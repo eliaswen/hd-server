@@ -99,8 +99,8 @@ note = "Known counter/object objectives become claimable in map 0; tier claims a
 
 [[section.feature]]
 name = "Random tools and bonus drops"
-progress = 30
-note = "Some obstacle, animal and production drop accounting exists; dead-tree removal does not yet apply CounterForestCollect. Crop/fruit drops, threshold rewards and shared RNG parity are incomplete."
+progress = 55
+note = "Harvest, animal, product, obstacle and dead-tree drops use the client's counters, weights and world RNG draw, and are credited when the turn checksum confirms the prediction. Pet and sanctuary drops, threshold rewards and full RNG parity are incomplete."
 
 [[section.feature]]
 name = "Vouchers, boosters and puzzle rewards"
@@ -586,7 +586,7 @@ note = "Candidate state is validated and unsupported effects warn; own-farm chec
 [[section.feature]]
 name = "Deterministic generated content and RNG parity"
 progress = 40
-note = "Private mystery-box reward RNG and tick-by-tick own-farm animal, ambient-spawner and mystery-box spawn RNG prediction are implemented, with level- and checksum-selected startup and forward recovery. All eight external fixtures match the expected tick draw bounds and RNG states. Visitor, command-driven, and higher-level draw schedules and generated content remain incomplete."
+note = "Private mystery-box reward RNG and tick-by-tick own-farm animal, ambient-spawner and mystery-box spawn RNG prediction are implemented, with level- and checksum-selected startup and forward recovery. All eight external fixtures match the expected tick draw bounds and RNG states. Bonus-drop draws are reproduced. Visitor, most other command-driven, and higher-level draw schedules and generated content remain incomplete."
 
 [[section.feature]]
 name = "Duplicate/reordered actions and reconnect idempotency"
