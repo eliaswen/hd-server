@@ -60,6 +60,12 @@ pub(super) fn count_animal_product(home: &mut HomeData, good: u32) {
     counts[index] = json!(count);
 }
 
+/// Whether the server follows the progress of this kind of objective.
+fn tracked(action: &str) -> bool {
+    counter(action).is_some()
+        || matches!(action, "BuyPet" | "Bees" | "Expansion" | "ExpandTrain" | "CollectAnimalProduct")
+}
+
 /// Used both for delivery of existing homes and between replayed commands.
 /// Named rows alone allocate IDs; continuation rows never consume an ID.
 /// Legacy private claim flags are migrated without awarding rewards again.
@@ -125,10 +131,11 @@ impl Replay {
     pub(super) fn claim_achievement(&mut self, home: &mut HomeData, id: u32) -> Result<()> {
         ensure!(id / 100000 == 59, "achievement data required");
         let row = definition(id)?;
-        ensure!(
-            home.avatar_stats.get(&id) == Some(&1),
-            "achievement must be completed and claimable"
-        );
+        let state = home.avatar_stats.get(&id).copied().unwrap_or(0);
+        // The client offers a claim only after completion. Refusing one that
+        // the server cannot check would lose its XP, and with it later levels.
+        let unchecked = state == 0 && !tracked(row.get("Action").map_or("", String::as_str));
+        ensure!(state == 1 || unchecked, "achievement must be completed and claimable");
         award_xp(&mut home.avatar_stats, number(row, "Exp")?)?;
         add(
             &mut home.avatar_stats,
@@ -136,6 +143,7 @@ impl Replay {
             number(row, "DiamondReward")?,
         )?;
         home.avatar_stats.insert(id, 2);
+        if unchecked { self.unknown("achievement progress is not tracked; the client's claim was accepted"); }
         // Clear legacy metadata once a modern claim is committed.
         if let Some(claims) = self.extra["Achievements"].as_object_mut() {
             claims.remove(&id.to_string());
@@ -203,6 +211,19 @@ mod tests {
         assert_eq!(home.avatar_stats[&5900025], 1); // twelve eggs
         assert!(!home.avatar_stats.contains_key(&5900026));
         assert_eq!(home.c["CreatedAnimalProducts"], json!([12, 6]));
+    }
+
+    #[test]
+    fn untracked_objective_is_claimed_once() {
+        let mut home = crate::game::starter::new_home().unwrap();
+        let mut replay = Replay::new(&home).unwrap();
+        assert_eq!(definition(5900012).unwrap()["Action"], "TurboHarvest");
+        let notes = apply(&mut replay, &mut home, 1, &[vec![51, 5900012, 1]]);
+        assert!(notes[0].contains("accepted"), "{notes:?}");
+        assert_eq!((home.avatar_stats[&5900012], home.avatar_stats[&FB_SCORE]), (2, 60));
+        let stats = home.avatar_stats.clone();
+        assert!(apply(&mut replay, &mut home, 2, &[vec![51, 5900012, 2]])[0].contains("claimable"));
+        assert_eq!(home.avatar_stats, stats);
     }
 
     #[test]
