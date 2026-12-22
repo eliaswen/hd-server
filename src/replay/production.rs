@@ -308,6 +308,7 @@ impl Replay {
         ensure!(storage_room(home, good, 1)?, "storage is full");
         add(&mut home.avatar_stats, good, 1)?;
         award_xp(&mut home.avatar_stats, number(product, "ExpCollect")?)?;
+        achievements::count_animal_product(home, good);
         self.objects[i].value["Fed"] = json!(false);
         self.objects[i].value["Timer"] = Value::Null;
         self.drop_counter(home, "CounterAnimalCollect", 1)

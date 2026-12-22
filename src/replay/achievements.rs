@@ -43,6 +43,23 @@ fn counter(action: &str) -> Option<(u32, u32)> {
     ))
 }
 
+/// Farm JSON list of collected animal products, one number per
+/// `animal_goods.csv` row. The client loads and saves it with the farm.
+const ANIMAL_PRODUCTS: &str = "CreatedAnimalProducts";
+
+fn animal_products(home: &HomeData, good: u32) -> u32 {
+    home.c[ANIMAL_PRODUCTS][good as usize % 100000].as_u64().unwrap_or(0) as u32
+}
+
+pub(super) fn count_animal_product(home: &mut HomeData, good: u32) {
+    let index = good as usize % 100000;
+    let count = animal_products(home, good).saturating_add(1);
+    if !home.c[ANIMAL_PRODUCTS].is_array() { home.c[ANIMAL_PRODUCTS] = json!([]); }
+    let Some(counts) = home.c[ANIMAL_PRODUCTS].as_array_mut() else { return };
+    if counts.len() <= index { counts.resize(index + 1, json!(0)); }
+    counts[index] = json!(count);
+}
+
 /// Used both for delivery of existing homes and between replayed commands.
 /// Named rows alone allocate IDs; continuation rows never consume an ID.
 /// Legacy private claim flags are migrated without awarding rewards again.
@@ -88,6 +105,10 @@ pub(crate) fn refresh(home: &mut HomeData) {
                         .iter()
                         .filter(|(id, value)| **id / 100000 == class && **value > 0)
                         .count() as u32
+                }
+                "CollectAnimalProduct" => {
+                    let good = row.get("ActionData").and_then(|name| crate::game::starter::resolve(name).ok());
+                    good.map_or(0, |(id, _)| animal_products(home, id))
                 }
                 // Turbo actions have no persistent progress counter. The other
                 // actions need per-item maps or objects whose format is unknown.
@@ -170,6 +191,21 @@ mod tests {
     }
 
     #[test]
+    fn collected_animal_products_complete_their_own_achievement() {
+        let mut home = crate::game::starter::new_home().unwrap();
+        for _ in 0..11 { count_animal_product(&mut home, 1500000); }
+        for _ in 0..6 { count_animal_product(&mut home, 1500001); }
+        refresh(&mut home);
+        assert!(!home.avatar_stats.contains_key(&5900025));
+        assert_eq!(home.avatar_stats[&5900028], 1); // six milk
+        count_animal_product(&mut home, 1500000);
+        refresh(&mut home);
+        assert_eq!(home.avatar_stats[&5900025], 1); // twelve eggs
+        assert!(!home.avatar_stats.contains_key(&5900026));
+        assert_eq!(home.c["CreatedAnimalProducts"], json!([12, 6]));
+    }
+
+    #[test]
     fn named_ids_progress_and_unknown_actions() {
         let mut home = crate::game::starter::new_home().unwrap();
         home.avatar_stats
@@ -183,7 +219,6 @@ mod tests {
         assert_eq!(home.avatar_stats[&5900000], 2);
         assert_eq!(counter("BigGameFisher"), Some((1900079, 1000)));
         for action in [
-            "CollectAnimalProduct",
             "CollectMineGood",
             "CollectFromSmelter",
             "SpinTheWheel",
