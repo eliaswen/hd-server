@@ -8,7 +8,7 @@ Circular indicators show each item's estimated implementation percentage, colore
 
 ## Overview
 
-[![Overall progress: 33% (features 43%, turn commands 20%, messages 25%)](progress/overall.svg)](progress.md)
+[![Overall progress: 34% (features 44%, turn commands 24%, messages 25%)](progress/overall.svg)](progress.md)
 
 | Area | Progress | | ✅ | 🟡 | ❌ |
 | --- | --- | ---: | :---: | :---: | :---: |
@@ -19,16 +19,16 @@ Circular indicators show each item's estimated implementation percentage, colore
 | [Mining and gathering](progress.md#mining-and-gathering) | 🟨⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **10%** | 0 | 2 | 1 |
 | [Farm building and customization](progress.md#farm-building-and-customization) | 🟩🟩🟩🟩🟨🟨🟨⬜⬜⬜ | **73%** | 4 | 4 | 1 |
 | [Helpers and building customization](progress.md#helpers-and-building-customization) | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **0%** | 0 | 0 | 3 |
-| [Orders and trading](progress.md#orders-and-trading) | 🟩🟨🟨🟨🟨🟨⬜⬜⬜⬜ | **60%** | 1 | 8 | 1 |
+| [Orders and trading](progress.md#orders-and-trading) | 🟩🟨🟨🟨🟨🟨🟨⬜⬜⬜ | **68%** | 1 | 8 | 1 |
 | [Fishing and town](progress.md#fishing-and-town) | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **0%** | 0 | 0 | 6 |
 | [Social and cooperative play](progress.md#social-and-cooperative-play) | 🟨🟨🟨⬜⬜⬜⬜⬜⬜⬜ | **25%** | 0 | 9 | 2 |
-| [Events and special rewards](progress.md#events-and-special-rewards) | 🟨⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **10%** | 0 | 2 | 5 |
+| [Events and special rewards](progress.md#events-and-special-rewards) | 🟨🟨⬜⬜⬜⬜⬜⬜⬜⬜ | **21%** | 0 | 3 | 4 |
 | [Valley and map gameplay](progress.md#valley-and-map-gameplay) | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **0%** | 0 | 0 | 4 |
 | [Server API and administration](progress.md#server-api-and-administration) | 🟩🟩🟨🟨⬜⬜⬜⬜⬜⬜ | **36%** | 2 | 5 | 2 |
 | [Persistence and reliability](progress.md#persistence-and-reliability) | 🟩🟩🟩🟩🟨🟨🟨⬜⬜⬜ | **66%** | 4 | 7 | 0 |
 | [Deployment and operations](progress.md#deployment-and-operations) | 🟩🟩🟩🟨🟨⬜⬜⬜⬜⬜ | **50%** | 4 | 9 | 3 |
-| **[All features](progress.md)** | 🟩🟩🟨🟨⬜⬜⬜⬜⬜⬜ | **43%** | 24 | 65 | 37 |
-| **[Turn commands](progress/commands.md)** (292 types) | 🟩🟨⬜⬜⬜⬜⬜⬜⬜⬜ | **20%** | 30 | 53 | 209 |
+| **[All features](progress.md)** | 🟩🟩🟨🟨⬜⬜⬜⬜⬜⬜ | **44%** | 24 | 66 | 36 |
+| **[Turn commands](progress/commands.md)** (292 types) | 🟩🟨⬜⬜⬜⬜⬜⬜⬜⬜ | **24%** | 30 | 60 | 202 |
 | **[Messages](progress/messages.md)** (206 types) | 🟩🟨🟨⬜⬜⬜⬜⬜⬜⬜ | **25%** | 17 | 58 | 131 |
 
 ✅ 100% · 🟡 1–99% · ❌ 0% · ➖ not applicable (excluded). Every item has an editable percentage. Bars show credited completion: 🟩 completed items · 🟨 work on partial items · ⬜ remaining work.
@@ -38,7 +38,7 @@ Overall weighting: features 50, turn commands 30, messages 20. Each part uses th
 
 Statuses describe implementation, not a live-test pass rate or release certification. Percentages are approximate implementation estimates: small values can represent scaffolding, while high values indicate mostly implemented behavior with remaining gaps. Notes identify verification limits. Changing checklist scope can change the percentage without changing the server.
 
-Research: the effect of **59** command types is known with high certainty and **88** with medium certainty; **187** of 236 message types are named.
+Research: the effect of **70** command types is known with high certainty and **81** with medium certainty; **187** of 236 message types are named.
 
 ## Connection and accounts
 
@@ -64,7 +64,7 @@ Research: the effect of **59** command types is known with high certainty and **
 | Coins and diamonds | ![35%](progress/percent/35.svg) | Supported actions update saved balances; many incomplete purchase and reward paths can still diverge from the client. |
 | Level-up rewards | ![75%](progress/percent/75.svg) | Level-up goods are granted; acknowledgement and reward parity remain incomplete. |
 | Buying missing goods with diamonds | ![80%](progress/percent/80.svg) | Crop seed and ordinary production ingredient purchases persist; special delivery contexts are incomplete. |
-| Achievements and farm score | ![90%](progress/percent/90.svg) | Known counter/object objectives become claimable in map 0; tier claims and XP/diamond rewards persist with duplicate protection. FBScore retains earned XP score; claimed cells drive client house rank. Animal product objectives count collections per product. Timed, mine and smelter objectives and special rewards remain incomplete. |
+| Achievements and farm score | ![90%](progress/percent/90.svg) | Known counter/object objectives become claimable in map 0; tier claims and XP/diamond rewards persist with duplicate protection. FBScore retains earned XP score; claimed cells drive client house rank. Animal product, ore and bar objectives count collections, and timed objectives follow the client's window. Boat score, sanctuary, wheel and ore objectives need their features; special rewards remain incomplete. |
 | Random tools and bonus drops | ![55%](progress/percent/55.svg) | Harvest, animal, product, obstacle and dead-tree drops use the client's counters, weights and world RNG draw, and are credited when the turn checksum confirms the prediction. Pet and sanctuary drops, threshold rewards and full RNG parity are incomplete. |
 | Vouchers, boosters and puzzle rewards | ![20%](progress/percent/20.svg) | Ordinary voucher rewards can be granted; booster/puzzle rewards are retained only in metadata because their client storage format is unresolved. |
 | Threshold rewards and reward limits | ![0%](progress/percent/0.svg) | Level-up threshold reward sets and per-source eligibility/claim limits need complete accounting; ordinary level-up rewards are tracked separately. |
@@ -140,7 +140,7 @@ Research: the effect of **59** command types is known with high certainty and **
 | Buying from Greg's shop | ![80%](progress/percent/80.svg) | Deterministic stock and DumbValue prices drive transactional command-47 purchases with cash, item and mask persistence. UTC Unix-day refresh on visits is a local policy, not verified official timing. Repeat visits and return-home isolation tested through encrypted sessions; live-client stock and purchase behavior remain unverified. |
 | Player-to-player shop purchases and discovery | ![0%](progress/percent/0.svg) | No complete newspaper generation/refresh, remote shop visibility or atomic cross-account purchase. Own-shop Greg sales and seller collection are implemented; visit purchase/refill messages have codecs only. |
 | Boat orders and rewards | ![10%](progress/percent/10.svg) | Crate and streak counters exist; order generation, loading/expiry, departure/return, help, vouchers, puzzle/special rewards and streak accounting lack a complete playable loop. |
-| Tom hiring, search and goods delivery | ![10%](progress/percent/10.svg) | Some actions are recorded; offer pricing, timing and collected goods are unresolved. |
+| Tom hiring, search and goods delivery | ![85%](progress/percent/85.svg) | Hiring, searches, offers, purchases, delivery, cooldowns and promotions follow the client and continue while the player is away. Offers match the client's own code. A live free hire, search, purchase and collection matched the client after a replay; paid hires, rejection and promotions are not live-tested. Boosters that shorten his rest are not modeled. |
 
 ## Fishing and town
 
@@ -175,7 +175,7 @@ Research: the effect of **59** command types is known with high certainty and **
 | --- | :---: | --- |
 | Home-farm mystery boxes | ![65%](progress/percent/65.svg) | Home spawn timing and placement RNG match recorded fixtures; reward generation and collection exist. Threshold redraws and unlocked-land placement need live verification; lock RNG, eligibility and special reward storage remain approximate. |
 | Mystery boxes on visited farms and in town | ![5%](progress/percent/5.svg) | Friend/town collection flows are unresolved. |
-| Wheel of Fortune | ![0%](progress/percent/0.svg) | Spins, costs and reward settlement are not implemented. |
+| Wheel of Fortune | ![80%](progress/percent/80.svg) | Daily visit, prizes, free and bought spins, jackpots and payouts follow the client's code and persist. Not yet tried with a live client. Boosters are kept only in metadata, and event wheels are missing. |
 | Timed events and event rewards | ![0%](progress/percent/0.svg) | No active schedule, participation, personal/global objectives, special payout rules, score settlement or reward delivery. |
 | Movie-ticket and daily rewards | ![0%](progress/percent/0.svg) | No complete claim, eligibility or repeat-claim protection flow. |
 | Mailbox and server news | ![0%](progress/percent/0.svg) | Mailbox/news requests and message formats are documented in part; no complete persistent inbox, news delivery or claim workflow. |

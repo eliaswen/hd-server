@@ -159,7 +159,7 @@ mod tests {
         rng.draw(11100);
         rng.draw(600);
         let threshold = 9000 + rng.draw(855000);
-        let world = super::super::World::load(&[object], false, 13, 5, &Value::Null);
+        let world = super::super::World::load(&[object], 0, 13, 5, &Value::Null);
         assert_eq!(world.mystery.threshold, threshold as u64);
         assert_eq!(world.mystery.counter, 42);
         assert!(!world.mystery.active);

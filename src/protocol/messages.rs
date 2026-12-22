@@ -866,12 +866,15 @@ impl Message for RoadsidePurchaseResult {
 
 /// 26017: own-home data. The 411-byte prefix and A/B = {}, C = the minimal
 /// 85 x 71 empty tile map were verified to load a farm on the real client.
-/// In this empty-vector layout the prefix contains a VInt, a 408-byte avatar
+/// In this empty-vector layout the prefix contains a VInt clock, a 408-byte avatar
 /// and a 2-byte optional element. The first sparse stats map is modeled; other
 /// prefix fields remain opaque. The original byte 395 presence bit is retained
 /// in the suffix, which moves as the map grows.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct OwnHomeData {
+    /// Farm clock in seconds (0x54f5b0 to 0x1317de). The client derives days
+    /// and hours from it and seeds its world RNG with it.
+    pub clock: u32,
     pub unlocked: BTreeMap<u32, Vec<u32>>,
     /// First sparse map in avatar+0x1c: count followed by VInt ID/value pairs.
     /// Sorted IDs make output deterministic; unrelated entries are retained.
@@ -905,6 +908,7 @@ pub struct OwnHomeData {
 impl Default for OwnHomeData {
     fn default() -> Self {
         Self {
+            clock: 0,
             unlocked: BTreeMap::new(),
             avatar_stats: BTreeMap::new(),
             helper_inventory: Default::default(),
@@ -950,7 +954,7 @@ impl Message for OwnHomeData {
             let start = own_home_bitset_offset(36) + index * 4;
             prefix[start..start + 4].copy_from_slice(&word.to_be_bytes());
         }
-        w.raw(&prefix[..OWN_HOME_NAME_OFFSET]);
+        w.vint(self.clock).raw(&prefix[1..OWN_HOME_NAME_OFFSET]);
         match &self.farm_name {
             Some(name) => w.string(name),
             None => w.int(u32::MAX),
@@ -971,7 +975,10 @@ impl Message for OwnHomeData {
         write_home(w, &prefix[OWN_HOME_AVATAR_VECTOR_END..], &self.blobs);
     }
     fn decode(r: &mut Reader) -> Result<Self> {
-        let mut prefix = r.raw(OWN_HOME_NAME_OFFSET)?.to_vec();
+        // One zero stands for the clock, so the offsets match the prefix.
+        let clock = r.vint()?;
+        let mut prefix = vec![0];
+        prefix.extend_from_slice(r.raw(OWN_HOME_NAME_OFFSET - 1)?);
         // Empty strings (all-zero fixtures) decode as None as well.
         let farm_name = r.string()?.filter(|name| !name.is_empty());
         prefix.extend_from_slice(&[0; 4]);
@@ -1022,6 +1029,7 @@ impl Message for OwnHomeData {
             "nonempty unknown avatar vector elements are not supported"
         );
         Ok(Self {
+            clock,
             unlocked,
             avatar_stats,
             helper_inventory,
@@ -1830,6 +1838,12 @@ mod tests {
     }
 
     #[test]
+    fn own_home_round_trips_the_clock() {
+        let home = OwnHomeData { clock: 1_797_962_400, ..OwnHomeData::default() };
+        assert_eq!(OwnHomeData::from_bytes(&home.to_bytes()).unwrap(), home);
+    }
+
+    #[test]
     fn own_home_rejects_invalid_prefix_and_extra_or_missing_blobs() {
         let mut bytes = OwnHomeData::default().to_bytes();
         bytes[395] = 0;
@@ -1840,8 +1854,9 @@ mod tests {
                 .contains("prefix")
         );
         bytes[395] = 1;
+        // The first value is the clock, which can be anything.
         bytes[0] = 1;
-        assert!(OwnHomeData::from_bytes(&bytes).is_err());
+        assert_eq!(OwnHomeData::from_bytes(&bytes).unwrap().clock, 1);
         bytes[0] = 0;
         for len in [0, 410, 411, 429, 447, bytes.len() - 1] {
             assert!(

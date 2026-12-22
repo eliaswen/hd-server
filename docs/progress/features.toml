@@ -95,7 +95,7 @@ note = "Crop seed and ordinary production ingredient purchases persist; special 
 [[section.feature]]
 name = "Achievements and farm score"
 progress = 90
-note = "Known counter/object objectives become claimable in map 0; tier claims and XP/diamond rewards persist with duplicate protection. FBScore retains earned XP score; claimed cells drive client house rank. Animal product objectives count collections per product. Timed, mine and smelter objectives and special rewards remain incomplete."
+note = "Known counter/object objectives become claimable in map 0; tier claims and XP/diamond rewards persist with duplicate protection. FBScore retains earned XP score; claimed cells drive client house rank. Animal product, ore and bar objectives count collections, and timed objectives follow the client's window. Boat score, sanctuary, wheel and ore objectives need their features; special rewards remain incomplete."
 
 [[section.feature]]
 name = "Random tools and bonus drops"
@@ -342,8 +342,8 @@ note = "Crate and streak counters exist; order generation, loading/expiry, depar
 
 [[section.feature]]
 name = "Tom hiring, search and goods delivery"
-progress = 10
-note = "Some actions are recorded; offer pricing, timing and collected goods are unresolved."
+progress = 85
+note = "Hiring, searches, offers, purchases, delivery, cooldowns and promotions follow the client and continue while the player is away. Offers match the client's own code. A live free hire, search, purchase and collection matched the client after a replay; paid hires, rejection and promotions are not live-tested. Boosters that shorten his rest are not modeled."
 
 [[section]]
 title = "Fishing and town"
@@ -451,8 +451,8 @@ note = "Friend/town collection flows are unresolved."
 
 [[section.feature]]
 name = "Wheel of Fortune"
-progress = 0
-note = "Spins, costs and reward settlement are not implemented."
+progress = 80
+note = "Daily visit, prizes, free and bought spins, jackpots and payouts follow the client's code and persist. Not yet tried with a live client. Boosters are kept only in metadata, and event wheels are missing."
 
 [[section.feature]]
 name = "Timed events and event rewards"

@@ -5,8 +5,10 @@ mod farm;
 mod math;
 mod mystery;
 mod spawner;
+pub(super) mod tom;
 mod truck;
 mod visitors;
+pub(super) mod wheel;
 
 use super::{Object, Row, TurnCommand, checksum::Step, definition, rng::LogicRandom, tables};
 pub(super) use visitors::{experience as visitor_experience, Offer};
@@ -85,12 +87,10 @@ fn landmarks(objects: &[Object]) -> Vec<Landmark> {
     result
 }
 
-/// The parked wheel of fortune gets new prizes at `DailyResetHour` (0x5d0fa4).
-/// On the player's own farm that clock starts at zero when the farm loads and
-/// counts 33 ms per tick. The wheel then waits for a spin, so this happens once.
-fn wheel_reset_tick() -> u32 {
-    let hour = tables()["wheel_cars"].first().map_or(0, |row| integer(row, "DailyResetHour"));
-    (hour as u32 * 3_600_000).div_ceil(33)
+/// The client's clock in seconds: the time sent with the farm, plus 33 ms per
+/// tick (0x68fdf8).
+pub(super) fn clock_at(clock: u32, tick: u32) -> u32 {
+    clock.saturating_add((u64::from(tick) * 33 / 1000) as u32)
 }
 
 fn hash_object(object: &Object, steps: &mut Vec<Step>) {
@@ -132,8 +132,9 @@ fn boat_blocks_fish(objects: &[Object]) -> bool {
 #[derive(Clone, Debug)]
 pub(super) struct World {
     pub rng: LogicRandom,
-    pub wheel_shuffle: bool,
     pub board_draws: u32,
+    /// Farm clock at tick 0, which is also the seed of the world RNG.
+    clock: u32,
     tick: u32,
     habitats: Vec<farm::Habitat>,
     farm: Vec<farm::Animal>,
@@ -146,16 +147,22 @@ pub(super) struct World {
     boat_blocks_fish: bool,
     truck: truck::Truck,
     visitors: visitors::Spawner,
+    pub tom: Option<tom::Tom>,
+    pub wheel: Option<wheel::Wheel>,
+    wheel_player: wheel::Player,
 }
 
 impl World {
-    pub fn load(objects: &[Object], wheel_shuffle: bool, board_draws: u32, level: u32, expansions: &Value) -> Self {
+    /// `bits` are the saved unlock bitsets by data type.
+    pub fn load(objects: &[Object], clock: u32, board_draws: u32, level: u32, bits: &Value) -> Self {
+        // The client copies the clock into the RNG on its first tick (0x12d451),
+        // so everything drawn while loading still comes from seed zero.
         let mut rng = LogicRandom::new(0);
         let habitats: Vec<_> = objects.iter().filter(|o| class(o) == 11).filter_map(farm::Habitat::load).collect();
         let mut farm = Vec::new();
         let mut ambient = Vec::new();
         let mut has_box_spawner = false;
-        let mut mystery = mystery::Spawner::load(objects, level, expansions);
+        let mut mystery = mystery::Spawner::load(objects, level, &bits["80"]);
         for object in objects {
             let v = &object.value;
             match class(object) {
@@ -178,12 +185,15 @@ impl World {
         let truck = objects.iter().find(|o| class(o) == 2);
         // The load draws initialize animation state. The stream is then reset.
         let mut world = Self {
-            rng: LogicRandom::new(0), wheel_shuffle, board_draws, tick: 0,
+            rng: LogicRandom::new(clock as i32), clock, board_draws, tick: 0,
             habitats, farm, ambient, next_ambient: 4500000, landmarks: landmarks(objects),
             spawner: spawner::Spawner::default(), has_box_spawner, mystery,
             boat_blocks_fish: boat_blocks_fish(objects),
             truck: truck::Truck::load(truck.map_or(1, |o| o.value["State"].as_i64().unwrap_or(1))),
             visitors: visitors::Spawner::default(),
+            tom: tom::Tom::load(objects.iter().map(|o| &o.value)),
+            wheel: wheel::Wheel::load(objects.iter().map(|o| &o.value)),
+            wheel_player: wheel::Player { level, needs_keys: wheel::needs_keys(bits) },
         };
         world.number_ambient();
         world
@@ -212,6 +222,7 @@ impl World {
         // Bound work for abnormally large tick jumps in untrusted packets.
         // Recovery can still establish a forward anchor at the turn boundary.
         if tick.saturating_sub(self.tick) > 108_000 {
+            if let Some(tom) = &mut self.tom { tom.catch_up(u64::from(tick - self.tick) / 2); }
             self.tick = tick;
             return false;
         }
@@ -303,6 +314,10 @@ impl World {
             }
             21 => self.select(field(0) as u32, field(1) as u32),
             28 => self.truck.leave(),
+            33 => {
+                if let Some(tom) = &mut self.tom { tom.unlock(); }
+                if let Some(wheel) = &mut self.wheel { wheel.unlock(); }
+            }
             42 => {
                 if let Some(animal) = self.ambient.iter_mut().find(|a| a.client_id == Some(field(0) as u32)) {
                     animal.tap();
@@ -348,6 +363,7 @@ impl World {
             let position = center + Point::new(x - 512, y - 512);
             spawner::Spawner::spawn(0, (position, true), Point::default(), &mut self.ambient, &mut self.rng);
         }
+        self.spawner.end_wave();
     }
 
     /// Picks the table row for an ambient animal of this behavior (0x9ba60).
@@ -359,9 +375,33 @@ impl World {
     }
 
     /// Level, goods and land decide what spawns next.
-    pub fn update_home(&mut self, stats: &BTreeMap<u32, u32>, expansions: &Value) {
-        self.mystery.update_context(stats.get(&1900002).copied().unwrap_or(1), expansions);
+    pub fn update_home(&mut self, stats: &BTreeMap<u32, u32>, bits: &Value) {
+        self.mystery.update_context(stats.get(&1900002).copied().unwrap_or(1), &bits["80"]);
         self.visitors.stats.clone_from(stats);
+        self.create_tom(stats, true);
+        self.level_up(stats);
+        self.wheel_player.needs_keys = wheel::needs_keys(bits);
+    }
+
+    /// A level-up during play adds the wheel at once, so its draws come before
+    /// any others of the same command. The client has not unlocked the new
+    /// level's items at that point, and they cannot be prizes yet.
+    pub fn level_up(&mut self, stats: &BTreeMap<u32, u32>) {
+        let before = self.wheel_player;
+        self.wheel_player.level = stats.get(&1900002).copied().unwrap_or(1);
+        // At tick 0 the client adds a missing wheel itself; see `step`.
+        if self.tick == 0 || self.wheel.is_some() || !super::feature_unlocked("SpinWheelCar", stats).unwrap_or(false) { return; }
+        self.wheel = Some(wheel::Wheel::new(clock_at(self.clock, self.tick), true, before, &mut self.rng));
+    }
+
+    /// The client adds a missing Tom to an unlocked farm. When that happens on
+    /// reaching the unlock level during play, he waits for command 33.
+    pub fn create_tom(&mut self, stats: &BTreeMap<u32, u32>, playing: bool) {
+        if self.tom.is_some() || !super::feature_unlocked("Boy", stats).unwrap_or(false) { return; }
+        let unlock = tables()["features"].iter().find(|r| r.get("Name").is_some_and(|n| n == "Boy"))
+            .map_or(0, |row| integer(row, "UnlockLevel"));
+        let level = stats.get(&1900002).copied().unwrap_or(1);
+        self.tom = Some(tom::Tom::new(playing && level == unlock as u32));
     }
 
     pub fn disable_generated_visitors(&mut self) { self.visitors.disabled = true; }
@@ -394,8 +434,8 @@ impl World {
         std::mem::replace(&mut self.mystery.active, true)
     }
 
-    fn shuffle_wheel(&mut self) {
-        for n in (1..=11).rev() { self.rng.draw(n); }
+    fn wheel_unlocked(&self) -> bool {
+        super::feature_unlocked("SpinWheelCar", &BTreeMap::from([(1900002, self.wheel_player.level)])).unwrap_or(false)
     }
 
     fn step(&mut self) {
@@ -407,9 +447,12 @@ impl World {
                 self.mystery.redraw(true, &mut self.rng);
                 self.rng.draw(box_time(true, true).1);
             }
-            if self.wheel_shuffle { self.shuffle_wheel(); }
+            if self.wheel.is_none() && self.wheel_unlocked() {
+                self.wheel = Some(wheel::Wheel::new(self.clock, false, self.wheel_player, &mut self.rng));
+            }
         }
         self.truck.tick();
+        if let Some(tom) = &mut self.tom { tom.walk(); }
         for animal in &mut self.farm {
             if let Some(habitat) = self.habitats.iter_mut().find(|h| h.instance == animal.habitat) {
                 animal.fast(habitat, &mut self.rng);
@@ -422,7 +465,7 @@ impl World {
         self.number_ambient();
         self.visitors.tick(&mut self.rng);
         self.mystery.tick(&mut self.rng);
-        if self.wheel_shuffle && self.tick == wheel_reset_tick() { self.shuffle_wheel(); }
+        if let Some(wheel) = &mut self.wheel { wheel.tick(clock_at(self.clock, self.tick), self.wheel_player, &mut self.rng); }
         self.ambient.retain(|a| !a.leaving);
         if self.tick & 1 != 0 {
             for animal in &mut self.farm {
@@ -430,6 +473,7 @@ impl World {
                     animal.odd(habitat, &mut self.rng);
                 }
             }
+            if let Some(tom) = &mut self.tom { tom.tick(&mut self.rng); }
             if self.tick == 1 {
                 // All board-game bounds are positive. Their results are unused.
                 for _ in 0..self.board_draws { self.rng.step(); }
@@ -464,22 +508,23 @@ mod command_tests {
     }
 
     #[test]
-    fn wheel_is_shuffled_again_eight_hours_after_loading() {
-        assert_eq!(wheel_reset_tick(), 872_728); // recorded live
-        let draws = |wheel: bool, tick: u32| {
-            let mut world = World::load(&[], wheel, 13, 11, &Value::Null);
+    fn wheel_resets_when_the_farm_clock_reaches_eight() {
+        let reset = |clock: u32, tick: u32| {
+            let mut world = World::load(&[], clock, 13, 11, &Value::Null);
+            world.step();
             world.tick = tick;
             world.step();
-            world.rng.draws
+            world.wheel.unwrap().state == wheel::State::Arriving
         };
-        assert_eq!(draws(true, 872_728), draws(false, 872_728) + 11);
-        assert_eq!(draws(true, 872_727), draws(false, 872_727));
-        assert_eq!(draws(true, 872_729), draws(false, 872_729));
+        // Recorded live with a farm clock that started at zero.
+        assert!(!reset(0, 872_727) && reset(0, 872_728));
+        let seven = 20_809 * 86_400 + 7 * 3600;
+        assert!(!reset(seven, 109_090) && reset(seven, 109_091));
     }
 
     #[test]
     fn moving_a_birdhouse_startles_resting_birds() {
-        let mut world = World::load(&[], false, 13, 11, &Value::Null);
+        let mut world = World::load(&[], 0, 13, 11, &Value::Null);
         let bird = |kind| {
             let mut animal = ambient::Animal::new(kind, 100, Point::new(29687, 32548), &mut LogicRandom::new(1));
             animal.rest_for(17);
@@ -498,7 +543,7 @@ mod command_tests {
     #[test]
     fn only_listed_commands_rebuild_the_landmark_lists() {
         let deco = object(300000, json!({"ID":300024,"X":10,"Y":10}));
-        let mut world = World::load(&[deco.clone()], false, 13, 11, &Value::Null);
+        let mut world = World::load(&[deco.clone()], 0, 13, 11, &Value::Null);
         world.spawner.dirty = false;
         world.update_objects(&[deco.clone()], &[], &command(93, vec![json!(300000), json!(5)]), false);
         assert!(!world.spawner.dirty);
@@ -518,7 +563,7 @@ mod command_tests {
     #[test]
     fn tapped_butterfly_speeds_up_and_turns() {
         let butterfly = |id| object(id, json!({"ID":4500000,"X":10,"Y":10,"AccurateX":5120,"AccurateY":5120}));
-        let mut world = World::load(&[butterfly(4500000), butterfly(4500001)], false, 13, 11, &Value::Null);
+        let mut world = World::load(&[butterfly(4500000), butterfly(4500001)], 0, 13, 11, &Value::Null);
         for animal in &mut world.ambient { animal.speed = 10; }
         world.update_objects(&[], &[butterfly(4500000), butterfly(4500001)], &command(42, vec![json!(4500001), json!(5)]), false);
         let speed = |id| world.ambient.iter().find(|a| a.client_id == Some(id)).unwrap().speed;
@@ -530,12 +575,17 @@ mod command_tests {
     fn finished_building_releases_butterflies_and_command_50_aims_its_animal() {
         let site = object(2100000, json!({"ID":2100000,"X":26,"Y":17}));
         let built = object(600000, json!({"ID":600001,"X":26,"Y":17}));
-        let mut world = World::load(&[site.clone()], false, 13, 11, &Value::Null);
+        let mut world = World::load(&[site.clone()], 0, 13, 11, &Value::Null);
+        world.advance_to(10);
+        world.ambient.clear();
+        assert!(!world.spawner.wave_over());
         world.rng = LogicRandom::new(0x21aa4cb8);
         world.update_objects(&[site], &[built], &command(17, vec![json!(2100000), json!(7961)]), false);
         assert_eq!((world.rng.state as u32, world.rng.draws), (0xf379cfb4, 500));
         assert_eq!(world.ambient.len(), 100);
         assert!(world.ambient.iter().all(|a| a.kind == 0));
+        // The current wave ends with it.
+        assert!(world.spawner.wave_over());
 
         world.rng = LogicRandom::new(0xb44a19bbu32 as i32);
         let row = world.ambient_row(0).unwrap();
@@ -577,7 +627,7 @@ mod external_fixture_check {
                 "early-fish" => 7,
                 _ => panic!("{name}: missing fixture level"),
             }) as u32;
-            let mut world = World::load(&objects, info["wheel_cars_shuffle"] == true,
+            let mut world = World::load(&objects, 0,
                 info["tick1_bounds"].as_array().unwrap().len() as u32, level, &Value::Null);
             super::super::rng::TEST_DRAWS.with(|draws| {
                 assert_eq!(draws.borrow().as_ref().unwrap().len() as u64, info["load_draws"].as_u64().unwrap(), "{name} load draws");
@@ -625,6 +675,7 @@ mod external_command_check {
             home.c = data["farm"].clone();
             home.avatar_stats = serde_json::from_value(data["avatar_stats"].clone()).unwrap();
             home.replay_state["Bits"] = serde_json::json!({"80": data["expansions"]});
+            home.clock = data["clock"].as_u64().unwrap_or(0) as u32;
             home.predefined_orders = data["predefined_orders"].as_u64().unwrap_or(0) as u32;
             let mut replay = Replay::with_visitor_policy(&home, data["visitors_disabled"] == true).unwrap()
                 .for_account(data["account_id"].as_u64().unwrap());
@@ -635,9 +686,29 @@ mod external_command_check {
                 let parsed = EndClientTurn::parse(&body).unwrap();
                 let notes = replay.apply(&mut home, &parsed, &body);
                 drops.extend(replay.turn_drops.iter().copied());
-                let check = replay.check_checksum(&home, parsed.a, parsed.b).unwrap();
+                // Sessions made by running the client's code offline give the
+                // RNG word instead of a full checksum.
+                let client = match turn["state"].as_u64() {
+                    Some(state) => {
+                        let visitors = replay.worlds[0].checksum(&replay.objects);
+                        crate::replay::checksum::estimate(&home, home.clock, parsed.a, state as u32 as i32, &visitors).unwrap()
+                    }
+                    None => parsed.b,
+                };
+                let check = replay.check_checksum(&home, parsed.a, client).unwrap();
                 let matched = matches!(check, Some(ChecksumCheck::Matched { synchronized: true, .. }));
                 replay.settle_drops(&mut home, matched).unwrap();
+                if let Some(expected) = turn["wheel"].as_object() {
+                    let wheel = home.c["Objects"].as_array().unwrap().iter().find(|o| o["ID"] == 7400000);
+                    for (key, expected) in expected {
+                        let Some(wheel) = wheel else { failures.push(format!("{name} tick {}: no wheel", parsed.a)); break };
+                        let actual = if key == "WheelPrizes" { wheel[key][0].clone() } else { Value::from(wheel[key].as_i64().unwrap_or(0)) };
+                        // The client reports what it holds, not what it would save.
+                        if key != "ticks" && actual != *expected && !(key == "State" && *expected == 2 && actual == 4) {
+                            failures.push(format!("{name} tick {}: wheel {key} {actual}, client {expected}", parsed.a));
+                        }
+                    }
+                }
                 if !matched {
                     let commands: Vec<_> = parsed.decoded.iter().map(|c| c.command_type()).collect();
                     failures.push(format!("{name} tick {}: {check:?}\n  {commands:?}\n  {notes:?}", parsed.a));

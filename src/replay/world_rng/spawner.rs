@@ -79,6 +79,23 @@ impl Spawner {
         self.lists = lists;
     }
 
+    /// Finishing a building ends the current wave (0x4e136c): its delay and
+    /// life are over and nothing more is spawned from it, so the animals are
+    /// told to leave from the next tick on.
+    pub fn end_wave(&mut self) {
+        if let Some(wave) = &mut self.wave {
+            wave.age = wave.life;
+            wave.calls = wave.delay;
+            wave.used = wave.budget;
+            wave.done = true;
+        }
+    }
+
+    #[cfg(test)]
+    pub fn wave_over(&self) -> bool {
+        self.wave.is_some_and(|w| w.done && w.age >= w.life && w.used == w.budget && w.calls >= w.delay)
+    }
+
     fn start_wave(&mut self, animals: &mut [Animal], rng: &mut LogicRandom) {
         let mut kind = rng.draw(6) as usize;
         if self.wave.is_some_and(|w| w.kind == kind) { kind = (kind + 1) % 6; }

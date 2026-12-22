@@ -113,11 +113,13 @@ pub(super) fn advance_object(value: &mut Value, elapsed: u64) {
     list.insert("Productions".into(), json!(active));
     list.insert("FinishedProductions".into(), json!(finished));
 }
+/// Tom always counts: his walks take time as well.
 pub(super) fn has_running(value: &Value) -> bool {
     remaining(&value["OpenedBoxTimer"]) > 0
         || remaining(&value["OpenedBoxTimerFriend"]) > 0
         || remaining(&value["Timer"]) > 0
         || remaining(&value["ConstructionTimer"]) > 0
+        || value["ID"].as_u64().is_some_and(|id| id / 100000 == 70)
         || value["Orders"]
             .as_array()
             .is_some_and(|orders| orders.iter().any(|o| remaining(&o["Timer"]) > 0))

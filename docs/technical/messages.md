@@ -195,13 +195,15 @@ including feeding, changes to the ambient spawner's object lists and mystery-box
 placement inputs. Opening and discarding a home mystery box redraw its spawn
 threshold between ticks (see [Mystery box replay](mystery-boxes.md)).
 
-The startup schedule has two variable parts. At tick 0 the client shuffles the
-wheel of fortune (11 draws) if the `SpinWheelCar` feature is unlocked, from
-level 8; the server derives this from the player's level. The wheel is shuffled
-once more when it resets at `DailyResetHour` (8). That clock starts at zero when
-the farm loads and counts 33 ms per tick, so the reset falls on tick 872,728,
-about 8 hours into a session. Wheel spins and reaching level 8 during a session
-are not modeled. At tick 1 the
+The first VInt of message 26017 is the farm clock in seconds. The server sends
+Unix time. The client adds 33 ms per tick and derives days and hours (UTC) from
+it. It also copies the clock into the world RNG on its first tick and hashes it
+as the first word of the turn checksum. Draws made while the farm loads come
+before that and start from zero.
+
+At tick 0 the client adds a missing wheel of fortune from level 8. Its prizes,
+later resets and spins are described in [Wheel of fortune](wheel-of-fortune.md).
+One part of the startup schedule varies. At tick 1 the
 board-game stand picks a varying number of weighted rewards. Totals of 12, 13
 and 14 draws are observed, and the stopping rule is unknown. The server
 simulates every count from 8 to 20 until checksums select one, and logs the
@@ -224,8 +226,8 @@ The `rng_recovery` object records the outcome:
 
 - `matched`: the predicted checksum matches. Includes the state, draws since
   the last confirmed turn, the total since load, and `synchronized`. When the
-  startup schedule is selected, also includes its `wheel_shuffle` and
-  `board_draws` in the `startup` object.
+  startup schedule is selected, also includes its `board_draws` in the
+  `startup` object.
 - `recovered`: the predicted checksum differs, and a reachable state explains
   the received checksum with the predicted visitors. Includes
   `predicted_state`, the recovered `state`, the recovered `checksum`, and the
@@ -276,7 +278,7 @@ client has already run it.
 | 6 | Clears the enclosure's tile reservations, then every animal runs with its `StatePanic...` time and `PanicMovementSpeed` until that time is over. |
 | 9 | The animal picks a tile to walk to. |
 | 15 | Selects the growing animal with the lowest whole percentage of progress; ties go to the last one. |
-| 17 | Draws a position and spawns a butterfly 100 times around the building, or until there are more than 1000 ambient animals. |
+| 17 | Draws a position and spawns a butterfly 100 times around the building, or until there are more than 1000 ambient animals. It then ends the current ambient wave without a draw, so its animals leave from the next tick. |
 | 21 | The selected animal stops where it is. It and the previously selected one draw a new timer. |
 | 28 | The truck loads for 36 ticks, leaves for 405 ticks and returns for 576. |
 | 42 | The tapped animal picks a new direction on the next tick; all but birds go to their top speed. The ID counts every ambient animal of the session, including unsaved ones. |

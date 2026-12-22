@@ -359,6 +359,70 @@ The shared-world lock draw, exact client eligibility and special reward
 storage still have unresolved behavior. For the full RNG, timer, reward,
 reconnect and verification details, see [Mystery box replay](mystery-boxes.md).
 
+## Tom (objects 7000000 and 7100000)
+
+Tom unlocks with the `Boy` feature (level 14). The client creates him and his
+box (`BoyBox`, tile 26,33) when an unlocked farm loads without them. When the
+level is reached during play, he waits locked until command 33. The values
+below come from `boy.csv`; its three rows are the three offers and hire options.
+
+| Key | Meaning |
+|---|---|
+| `State` | See below; the client derives Tom's position from it on load |
+| `HireTimer`, `CooldownTimer` | Remaining hire and rest |
+| `OfferTimer`, `IntervalOfferTimer` | Running promotion, and time until the next one |
+| `FoundItemID`, `FoundItemAmounts`, `FoundItemPrices`, `SelectedIndexToBuy` | Current offers |
+| `HireEnded`, `IntervalOfferActive` | A promotion is due; the running one came from the interval |
+| `ItemID`, `Count` (box) | Goods waiting for collection |
+
+| State | Tom |
+|---|---|
+| 1, 2 | Walks in, then waits for the free first hire |
+| 3 | Idle, or standing with offers |
+| 10, 11 | Searches, then returns with offers |
+| 4, 5 | Leaves to buy, then brings the goods to the box |
+| 12 | Goods collected (until command 75) |
+| 6, 13 | Rests, or sleeps without a hire |
+| 14 | Promotion: offers a hire at `DiscountHirePrice` |
+| 9 | Locked (saved as 1) |
+
+### Offers
+
+For each row, in order, the client makes two shared world RNG draws when the
+search starts (`0x5c92bc`), before Tom leaves:
+
+```text
+quantity = ItemCountMin + draw(ItemCountMax - ItemCountMin)
+percent  = 100 - ItemVariance + draw(2 * ItemVariance)
+total    = max(1, percent * PriceCoefficient * DumbValue * quantity / 1000)
+```
+
+A bound of 0 does not advance the generator, so a search advances it five
+times. All sellable goods, crops included, are priced by `DumbValue`.
+
+### Time
+
+Tom moves 75 units per tick in a straight line, so each trip takes 519 ticks
+out and 519 back. His timers count 66 ms units. The cooldown starts with the
+purchase (`CooldownMinutes`) or rejection (`CancelMinutes`). A hire that ends
+also ends the rest, but not an errand.
+
+A promotion lasts 10 to 15 minutes (one draw of 300). It starts when a hire has
+ended and Tom is idle with an empty box, and every `OfferIntervalDaysMin` days
+without a hire. When it runs out, a balloon is created, which draws once more
+(180) unless there already is one.
+
+The client does not advance his timers on load, so the server does. Promotions
+that would have passed unseen are skipped.
+
+### Verification
+
+Walking times, timers, hire prices and 120 offers for 12 items match the
+client's own code. In one live session at level 14, turn checksums matched through
+the free hire, the search and the walks, and the purchase left the same coins as
+the client showed. Not modelled: boosters that
+shorten the rest, and whether a balloon is already present for other reasons.
+
 ## Bonus drops
 
 Collecting can drop a tool or an expansion item from the `events` table. The

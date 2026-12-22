@@ -175,6 +175,10 @@ pub(super) fn verify_backend(store: &Store, home: &HomeData, social: &Neighborho
         home.message().to_bytes()
     );
     assert_eq!(&store.home(PLAYER).unwrap(), home);
+    let mut delivered = home.clone();
+    delivered.clock = 1_767_326_645;
+    store.replace_home(PLAYER, delivered).unwrap();
+    assert_eq!(&store.home(PLAYER).unwrap(), home);
     let account = store
         .login(&{
             let mut credentials = Writer::new();

@@ -515,12 +515,11 @@ mod tests {
             .unwrap();
         let reply = read(&mut client).await;
         assert_eq!(reply.msg_type, 26017);
-        assert_eq!(
-            OwnHomeData::from_bytes(&ciphers.receive(&reply)).unwrap(),
-            crate::replay::orders::prepare(initial.clone())
-                .unwrap()
-                .message()
-        );
+        // The clock is the time of delivery.
+        let sent = OwnHomeData::from_bytes(&ciphers.receive(&reply)).unwrap();
+        let mut expected = crate::replay::orders::prepare(initial.clone()).unwrap().message();
+        expected.clock = sent.clock;
+        assert_eq!(sent, expected);
         assert_eq!(store.home(account.account_id).unwrap(), initial);
         // Same cipher and socket: tick 1/field 400000 belong to the fresh world.
         let turn = crate::replay::tests::turn(304, &[vec![2, 400000, 1]]);
@@ -539,10 +538,12 @@ mod tests {
             current.avatar_stats[&400001],
             initial.avatar_stats.get(&400001).copied().unwrap_or(0) + 2
         );
-        assert_eq!(
-            OwnHomeData::from_bytes(&ciphers.receive(&retry)).unwrap(),
-            current.message()
-        );
+        // The ages of timed achievement events follow the wall clock.
+        let mut sent = OwnHomeData::from_bytes(&ciphers.receive(&retry)).unwrap();
+        let mut expected = current.message();
+        for home in [&mut sent, &mut expected] { home.blobs[2]["TimeLists"].take(); }
+        expected.clock = sent.clock;
+        assert_eq!(sent, expected);
         let grant = VisitPlayer {
             selector: 0,
             target_account_id: crate::game::dev_friends::RESOURCES_ID,
@@ -562,10 +563,11 @@ mod tests {
                 );
             }
             assert_eq!(home.c, current.c);
-            assert_eq!(
-                OwnHomeData::from_bytes(&ciphers.receive(&reply)).unwrap(),
-                home.message()
-            );
+            let mut sent = OwnHomeData::from_bytes(&ciphers.receive(&reply)).unwrap();
+            let mut expected = home.message();
+            for home in [&mut sent, &mut expected] { home.blobs[2]["TimeLists"].take(); }
+            expected.clock = sent.clock;
+            assert_eq!(sent, expected);
         }
         client.shutdown().await.unwrap();
         server.await.unwrap();

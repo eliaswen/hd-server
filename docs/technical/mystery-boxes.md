@@ -36,8 +36,8 @@ weighted draw and one range-10 draw; command 48 makes another range-10 draw.
 Only the wrapping absolute state is saved to the avatar stat. The signed state
 is retained across turns in the loaded replay and is intentionally reset from
 the saved stat on reload. New accounts receive a nonzero seed before home
-delivery. Legacy zero seeds use the RNG's zero fallback with a warning; the
-client's fallback source is unverified.
+delivery. For a zero seed the client
+uses the farm clock instead, and so does the server.
 
 Command 46 checks the lock once. With no running `OpenedBoxTimer`, or at least
 17 whole hours since the last free opening, a box is free. Under one hour it is

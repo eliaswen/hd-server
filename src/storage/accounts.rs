@@ -355,9 +355,9 @@ impl Store {
                         Ok(Some(ChecksumCheck::Matched { checksum, state, draws, total_draws, synchronized, startup })) => {
                             server_checksum = Some(checksum);
                             rng_recovery = json!({"status":"matched","state":state,"draws":draws,"total_draws":total_draws,"synchronized":synchronized});
-                            if let Some((wheel_shuffle, board_draws)) = startup {
-                                rng_recovery["startup"] = json!({"wheel_shuffle":wheel_shuffle,"board_draws":board_draws});
-                                tracing::info!(account_id=id, turn_tick=turn.a, wheel_shuffle, board_draws,
+                            if let Some(board_draws) = startup {
+                                rng_recovery["startup"] = json!({"board_draws":board_draws});
+                                tracing::info!(account_id=id, turn_tick=turn.a, board_draws,
                                     "selected world RNG startup schedule");
                             }
                             tracing::debug!(account_id=id, turn_tick=turn.a, rng_state=state, draws, total_draws, synchronized,

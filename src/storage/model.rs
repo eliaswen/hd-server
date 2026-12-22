@@ -354,6 +354,7 @@ impl Farm {
                 .collect(),
             roadside_saved_at_ms: replay.roadside_clock_ms,
             tutorial_words: words(&replay.completed_tutorial_rows, "tutorial")?,
+            clock: 0,
             a: Value::Object(self.farm_settings),
             b: Value::Object(self.seasonal_state),
             c: Value::Object(map),

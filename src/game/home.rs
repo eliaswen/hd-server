@@ -51,6 +51,10 @@ pub struct HomeData {
     /// Tutorial data type 36 completion bitmap; stored as six BE32 words.
     #[serde(default, skip_serializing_if = "tutorial_words_are_empty")]
     pub tutorial_words: [u32; 6],
+    /// Unix time in seconds at delivery. The client counts its days from it
+    /// and seeds its world RNG with it. Never saved.
+    #[serde(skip)]
+    pub clock: u32,
     pub a: Value,
     pub b: Value,
     pub c: Value,
@@ -131,6 +135,7 @@ impl HomeData {
             roadside_stands: Vec::new(),
             roadside_saved_at_ms: None,
             tutorial_words: [0; 6],
+            clock: 0,
             a,
             b,
             c,
@@ -198,6 +203,7 @@ impl HomeData {
         let mut delivery = self.clone();
         crate::replay::achievements::refresh(&mut delivery);
         let mut message = OwnHomeData {
+            clock: self.clock,
             unlocked: if self.table_unlocks {
                 crate::game::starter::unlocks(level)
             } else {

@@ -70,9 +70,12 @@ fn replay_config() -> &'static BTreeMap<String, u32> {
     })
 }
 fn feature_enabled(name: &str, home: &HomeData) -> Result<bool> {
+    feature_unlocked(name, &home.avatar_stats)
+}
+fn feature_unlocked(name: &str, stats: &BTreeMap<u32, u32>) -> Result<bool> {
     let rows = tables().get("features").context("features table missing")?;
     let row = rows.iter().find(|r| r.get("Name").is_some_and(|n| n == name)).context("feature missing")?;
-    let balance = |id| home.avatar_stats.get(&id).copied().unwrap_or(0);
+    let balance = |id| stats.get(&id).copied().unwrap_or(0);
     Ok(row.get("Enabled").is_some_and(|v| v.eq_ignore_ascii_case("true"))
         && balance(1900002).max(1) >= number(row, "UnlockLevel")?
         && balance(1900105) >= number(row, "ReputationUnlockLevel")?
@@ -293,6 +296,7 @@ pub fn now_ms() -> u64 {
 /// Prepare a copy at delivery time. Stored homes are not silently rewritten
 /// on login; the next replayed turn saves the newly advanced timer snapshot.
 pub fn elapsed_home(mut home: HomeData, now: u64) -> HomeData {
+    home.clock = u32::try_from(now / 1000).unwrap_or(0);
     market::catch_up(&mut home, now);
     if let Some(saved) = home.timer_saved_at_ms {
         let ticks = now.saturating_sub(saved) / 66;
@@ -301,14 +305,16 @@ pub fn elapsed_home(mut home: HomeData, now: u64) -> HomeData {
         if let Some(objects) = home.c.get_mut("Objects").and_then(Value::as_array_mut) {
             let states = home.replay_state["ObjectStates"].as_array_mut();
             let mut states = states.into_iter().flatten();
-            for object in objects {
+            for object in objects.iter_mut() {
                 timers::advance_object(object, ticks);
                 orders::apply_travel(object, travel);
                 if let Some(state) = states.next() {
                     timers::advance_state(object, state, ticks);
                 }
             }
+            world_rng::tom::catch_up(objects, ticks);
         }
+        achievements::age_timed(&mut home, ticks);
         home.timer_saved_at_ms = Some(saved.saturating_add(ticks * 66));
     }
     home
@@ -323,13 +329,15 @@ pub fn finish_timers(home: &mut HomeData) {
     if let Some(objects) = home.c.get_mut("Objects").and_then(Value::as_array_mut) {
         let states = home.replay_state["ObjectStates"].as_array_mut();
         let mut states = states.into_iter().flatten();
-        for object in objects {
+        for object in objects.iter_mut() {
             orders::apply_travel(object, 0);
             timers::advance_object(object, u64::MAX);
             if let Some(state) = states.next() {
                 timers::advance_state(object, state, u64::MAX);
             }
         }
+        world_rng::tom::finish(objects);
+        world_rng::wheel::finish(objects);
     }
 }
 
@@ -424,7 +432,7 @@ pub(crate) enum ChecksumCheck {
         draws: u64,
         total_draws: u64,
         synchronized: bool,
-        startup: Option<(bool, u32)>,
+        startup: Option<u32>,
     },
     /// A reachable state explains the checksum under the visitor-free model.
     Recovered { checksum: u32, estimate: u32, predicted: i32, state: i32, draws: u32, total_draws: u64 },
@@ -457,6 +465,8 @@ pub struct Replay {
     rng_tick: u32,
     clock_tick: u32,
     clock_fraction: u64,
+    // Farm clock at tick 0, as sent to the client.
+    clock: u32,
 }
 impl Replay {
     pub fn new(home: &HomeData) -> Result<Self> {
@@ -484,22 +494,24 @@ impl Replay {
             avatar_id: 0,
             turn_drops: Vec::new(),
             rng_synchronized: true,
-            confirmed_rng: rng::LogicRandom::new(0),
+            confirmed_rng: rng::LogicRandom::new(home.clock as i32),
             rng_tick: 0,
             clock_tick: 0,
             clock_fraction: 0,
+            clock: home.clock,
         };
+        // Older saves kept Tom's commands here; he is a farm object now.
+        if let Some(extra) = replay.extra.as_object_mut() { extra.remove("Tom"); }
         for (index, value) in values.iter().enumerate() {
             replay.create(value.clone())?;
             if let Some(state) = home.replay_state["ObjectStates"].get(index) {
                 replay.objects.last_mut().unwrap().state = state.clone();
             }
         }
-        // The client creates and shuffles the wheel of fortune only once it is unlocked.
-        let wheel_shuffle = feature_enabled("SpinWheelCar", home)?;
         for board_draws in BOARD_DRAWS {
             let level = home.avatar_stats.get(&1900002).copied().unwrap_or(1);
-            let mut world = world_rng::World::load(&replay.objects, wheel_shuffle, board_draws, level, &replay.extra["Bits"]["80"]);
+            let mut world = world_rng::World::load(&replay.objects, home.clock, board_draws, level, &replay.extra["Bits"]);
+            world.create_tom(&home.avatar_stats, false);
             if disable_generated_visitors { world.disable_generated_visitors(); }
             replay.worlds.push(world);
         }
@@ -518,7 +530,7 @@ impl Replay {
         self.advance_world_to(tick);
         let predicted = self.worlds[0].rng.state;
         let visitors = self.worlds[0].checksum(&self.objects);
-        let estimate = checksum::estimate(home, tick, predicted, &visitors)?;
+        let estimate = checksum::estimate(home, self.clock, tick, predicted, &visitors)?;
         if tick < self.clock_tick || tick < self.rng_tick {
             self.rng_synchronized = false;
             return Ok(Some(ChecksumCheck::Unsolved { estimate, predicted, reason: "stale turn tick" }));
@@ -526,7 +538,7 @@ impl Replay {
         let elapsed = tick.saturating_sub(self.rng_tick);
         let mut matches = Vec::new();
         for (i, world) in self.worlds.iter().enumerate() {
-            if checksum::estimate(home, tick, world.rng.state, &world.checksum(&self.objects))? == client {
+            if checksum::estimate(home, self.clock, tick, world.rng.state, &world.checksum(&self.objects))? == client {
                 matches.push(i);
             }
         }
@@ -540,7 +552,7 @@ impl Replay {
                 keep
             });
             let startup = (previous_count > 1 && self.worlds.len() == 1)
-                .then(|| (self.worlds[0].wheel_shuffle, self.worlds[0].board_draws));
+                .then(|| self.worlds[0].board_draws);
             let draws = state.draws.saturating_sub(self.confirmed_rng.draws);
             // An early turn can match several schedules. Keep the prior
             // anchor if the matching checksum admits different RNG words.
@@ -554,7 +566,7 @@ impl Replay {
             }));
         }
         self.rng_synchronized = false;
-        let Some((rng, draws)) = checksum::recover(home, tick, client, self.confirmed_rng, elapsed, &visitors)? else {
+        let Some((rng, draws)) = checksum::recover(home, self.clock, tick, client, self.confirmed_rng, elapsed, &visitors)? else {
             return Ok(Some(ChecksumCheck::Unsolved { estimate, predicted, reason: "no reachable RNG state" }));
         };
         // If startup could not be calibrated, continue with the first
@@ -564,7 +576,7 @@ impl Replay {
         self.confirmed_rng = rng;
         self.rng_tick = tick;
         Ok(Some(ChecksumCheck::Recovered {
-            checksum: checksum::estimate(home, tick, rng.state, &visitors)?,
+            checksum: checksum::estimate(home, self.clock, tick, rng.state, &visitors)?,
             estimate, predicted, state: rng.state, draws, total_draws: rng.draws,
         }))
     }
@@ -635,7 +647,23 @@ impl Replay {
         self.create(value)?;
         Ok(())
     }
-    fn save_objects(&self, home: &mut HomeData) {
+    /// The client's clock in seconds.
+    fn now(&self) -> u32 { world_rng::clock_at(self.clock, self.clock_tick) }
+    /// Copies the simulated Tom, his box and the wheel into the farm objects.
+    fn sync_world(&mut self) {
+        let Some(world) = self.worlds.first() else { return };
+        let tom = world.tom.as_ref().map(world_rng::tom::Tom::save);
+        let wheel = world.wheel.as_ref().map(world_rng::wheel::Wheel::save);
+        for value in tom.into_iter().flatten().chain(wheel) {
+            if let Some(object) = self.objects.iter_mut().find(|o| o.value["ID"] == value["ID"]) {
+                object.value = value;
+            } else if let Err(error) = self.create(value) {
+                tracing::warn!(%error, "simulated object could not be added to the farm");
+            }
+        }
+    }
+    fn save_objects(&mut self, home: &mut HomeData) {
+        self.sync_world();
         // Market updates are authoritative in the persisted home, including
         // asynchronous 12215 sales between turns and offline catch-up.
         let shop = market::shop(home).cloned();
@@ -691,7 +719,7 @@ impl Replay {
         }
         achievements::refresh(home);
         for world in &mut self.worlds {
-            world.update_home(&home.avatar_stats, &self.extra["Bits"]["80"]);
+            world.update_home(&home.avatar_stats, &self.extra["Bits"]);
         }
         let mut notes = Vec::new();
         // Development policy: arrival order wins. No divergence or tick check
@@ -701,6 +729,7 @@ impl Replay {
         }
         for (command_index, command) in turn.decoded.iter().enumerate() {
             if let Some(tick) = command.tick() {
+                achievements::advance_timed(home, self.clock_tick, tick);
                 let elapsed = self.advance_to(tick);
                 if elapsed > 0 {
                     market::advance(home, elapsed, false);
@@ -732,7 +761,7 @@ impl Replay {
                         if !market_only {
                             world.update_objects(&self.objects, &candidate.objects, command, from_storage);
                         }
-                        world.update_home(&next_home.avatar_stats, &candidate.extra["Bits"]["80"]);
+                        world.update_home(&next_home.avatar_stats, &candidate.extra["Bits"]);
                     }
                     for warning in candidate.warnings.drain(..) {
                         notes.push(format!("command_index={command_index} type={} ({}): {warning}; known effects applied, replay continues",command.command_type(),command.meaning()));
@@ -766,6 +795,7 @@ impl Replay {
         if turn.decoded.len() != turn.n as usize || !turn.raw_remainder.is_empty() {
             notes.push("unknown/truncated command or optional tail retained raw; replay continues on the next packet".into());
         }
+        achievements::advance_timed(home, self.clock_tick, turn.a);
         let elapsed = self.advance_to(turn.a);
         market::advance(home, elapsed, false);
         // A timer-only turn can make an empty order slot ready too.
@@ -787,6 +817,7 @@ impl Replay {
         }
         if self.extra["TruckTravel"].as_u64().unwrap_or(0) > 0
             || home.timer_saved_at_ms.is_some()
+            || achievements::has_timed_events(home)
             || self
                 .objects
                 .iter()
@@ -824,6 +855,7 @@ impl Replay {
                 add(&mut home.avatar_stats, id, number(row, "Harvest")?)?;
                 award_xp(&mut home.avatar_stats, number(row, "ExpCollect")?)?;
                 self.objects[i].harvested = true;
+                achievements::count_timed(home, achievements::Timed::Harvest);
             }
             // The crop is credited on command 21; the client counts the harvest
             // towards a bonus drop here (0x6f922d).
@@ -1871,7 +1903,8 @@ pub(crate) mod tests {
             let mut expected = before.clone();
             expected.insert(id, 1);
             assert_eq!(home.avatar_stats, expected);
-            assert_eq!(home.c["Objects"], json!([
+            // Tom and his box follow; this level has unlocked them.
+            assert_eq!(json!(home.c["Objects"].as_array().unwrap()[..2]), json!([
                 {"ID":400000,"X":12,"Y":25},
                 {"ID":id,"X":13,"Y":25}
             ]));

@@ -22,20 +22,50 @@ MoneySpentOnDecorations (1900023), and construction claims increment
 BuildingsConstructedCount (1900029). Other mapped counters can complete objectives
 when present, but their gameplay systems may still be unimplemented.
 BigGameFisher divides its counter by 1000. BuyPet and Bees count class-78 and
-class-149 farm objects; Expansion and ExpandTrain count nonzero type-80 and
-type-133 stat entries.
+class-149 farm objects; Expansion and ExpandTrain count the set unlock bits of
+types 80 and 133, which command 90 sets.
 
 CollectAnimalProduct counts collections per product (`ActionData`) in the farm
 JSON list `CreatedAnimalProducts`, which has one number per `animal_goods.csv`
 row. A recorded client could claim the first egg tier after exactly 12
-collections. The client keeps mine goods and smelter bars in the same way in
-`MineProducts` and `SmelterProducts`, but the server does not count them yet.
+collections. Ores and smelter bars are counted in the same way in `MineProducts`
+and `SmelterProducts` when a finished one is collected. CollectMineGood reads one
+ore; CollectFromSmelter adds up all bars.
 
-CollectMineGood, CollectFromSmelter, SpinTheWheel, BoatScore, SanctuaryAnimals and
-SanctuaryAnimalsCalfs are not tracked.
-Turbo objectives have no persistent progress counter and their timed rules are
-not simulated. Existing cells for these actions are preserved and state-1 cells
-can be claimed. Decoration/custom reward storage is unresolved; claims retain
+| Action | Progress |
+|---|---|
+| SpinTheWheel | `ConsecutiveSpinDays` of the wheel of fortune object |
+| BoatScore | BoatScore (1900073) plus BoatHelpScore (1900074) |
+| SanctuaryAnimals, SanctuaryAnimalsCalfs | Adult or calf class-187 farm objects |
+
+Nothing raises these three yet, because their features are not simulated. Ore
+yields from mining tools are not simulated either.
+
+## Timed objectives
+
+TurboHarvest, TurboCollectAnimalGoods and TurboCarOrders need a number of events
+within `MinutesLimit`. A harvested field (command 2), a collected animal product
+(14) and a dispatched truck order (28) each count once, whatever the amount.
+Command 156 also counts as an animal product in the client, but the server does
+not support it.
+
+The farm JSON keeps one list per kind in `TimeLists`, as
+`{"Action": kind, "List": [ages]}` with kinds 5, 6 and 7 in the order above. Ages
+are in 66 ms updates, oldest first, and grow on odd client ticks after that tick's
+commands. A tier is complete when enough ages are below
+`MinutesLimit * 60 * 1000 / 66`. That empties the list, so the next tier of the
+kind starts over. A list holds as many events as its highest tier needs and drops
+those older than its longest limit. Time away counts.
+
+In a recorded session the server completed the first harvest tier shortly before
+the client claimed it. The other tiers have not been seen live.
+
+## Claims the server did not expect
+
+The client offers a claim only after completion. For the timed objectives and the
+features above, whose counts can be too low, the server accepts one claim of an
+incomplete tier and notes it. Refusing it would lose the XP and could leave the
+server a level behind the client. Other claims require state 1. Decoration/custom reward storage is unresolved; claims retain
 the known rewards and emit a replay warning when such a reward is present.
 
 The score display combines FBScore (1900004) with the client's 64-bit FarmScore
