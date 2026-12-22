@@ -7,15 +7,15 @@ Replay status of every command type the client sends in
 
 Percentages estimate replay implementation; ➖ means never sent (excluded). Research certainty is separate from implementation progress.
 
-🟩🟩🟨🟨⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ **22%** of 292 command types (✅ 30 · 🟡 55 · ❌ 207 · ➖ 12)
+🟩🟩🟨🟨🟨⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ **24%** of 292 command types (✅ 30 · 🟡 60 · ❌ 202 · ➖ 12)
 
 ## By research certainty
 
 | Certainty | Progress | | ✅ | 🟡 | ❌ |
 | --- | --- | ---: | :---: | :---: | :---: |
-| High (65) | 🟩🟩🟩🟩🟩🟨🟨🟨🟨⬜ | **88%** | 25 | 29 | 0 |
-| Medium (84) | 🟨🟨⬜⬜⬜⬜⬜⬜⬜⬜ | **19%** | 3 | 24 | 56 |
-| Low (155) | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **2%** | 2 | 2 | 151 |
+| High (70) | 🟩🟩🟩🟩🟨🟨🟨🟨🟨⬜ | **88%** | 25 | 34 | 0 |
+| Medium (81) | 🟨🟨⬜⬜⬜⬜⬜⬜⬜⬜ | **19%** | 3 | 24 | 53 |
+| Low (153) | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **2%** | 2 | 2 | 149 |
 
 ## All commands
 
@@ -99,11 +99,11 @@ Percentages estimate replay implementation; ➖ means never sent (excluded). Res
 | 76 | No factory entry | ➖ | High | No executor; never sent |
 | 77 | Claim movie-ticket reward | ![0%](percent/0.svg) | Medium | |
 | 78 | No factory entry | ➖ | High | No executor; never sent |
-| 79 | Spin-wheel car action | ![0%](percent/0.svg) | Low | |
-| 80 | End wheel spin | ![0%](percent/0.svg) | Medium | |
-| 81 | Spin-wheel car action | ![0%](percent/0.svg) | Low | |
-| 82 | Buy wheel spin | ![0%](percent/0.svg) | Medium | |
-| 83 | Spin wheel ended | ![0%](percent/0.svg) | Medium | |
+| 79 | Spin the wheel | ![90%](percent/90.svg) | High | Uses the free or a bought spin; the prize is predicted from the wheel's private RNG |
+| 80 | Collect wheel prize | ![85%](percent/85.svg) | High | Goods, decorations and jackpot coins are credited; boosters are kept in metadata only |
+| 81 | Close the wheel | ![90%](percent/90.svg) | High | Pays an open prize; the wheel leaves after five minutes |
+| 82 | Buy wheel spin | ![90%](percent/90.svg) | High | 1, 2, 3... diamonds, starting over at the daily reset |
+| 83 | Open the wheel | ![90%](percent/90.svg) | High | |
 | 84 | No factory entry | ➖ | High | No executor; never sent |
 | 85 | No factory entry | ➖ | High | No executor; never sent |
 | 86 | Feed pet habitat | ![10%](percent/10.svg) | Medium | Food consumed; pet state not modelled |
