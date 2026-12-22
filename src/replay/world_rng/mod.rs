@@ -191,11 +191,12 @@ impl World {
             _ => 0,
         };
         self.mystery.update_objects(after);
-        let updated = landmarks(after);
-        if updated != self.landmarks || matches!(command_type, 3 | 4 | 20 | 54 | 61 | 268) {
-            self.landmarks = updated;
+        // Only these commands make the client rebuild its lists (callers of
+        // 0x406106); planting or storing an object does not.
+        if matches!(command_type, 3 | 4 | 20 | 54 | 61 | 189 | 191 | 193 | 268) {
             self.spawner.dirty = true;
         }
+        self.landmarks = landmarks(after);
         self.boat_blocks_fish = boat_blocks_fish(after);
         self.farm.retain(|a| after.iter().any(|o| o.instance == a.instance));
         self.ambient.retain(|a| a.instance.is_none_or(|id| after.iter().any(|o| o.instance == id)));
@@ -376,6 +377,17 @@ mod command_tests {
         assert!(replay.worlds.iter().all(|world| world.truck.position().is_some()));
     }
 
+    #[test]
+    fn only_listed_commands_rebuild_the_landmark_lists() {
+        let deco = object(300000, json!({"ID":300024,"X":10,"Y":10}));
+        let mut world = World::load(&[deco.clone()], false, 13, 11, &Value::Null);
+        world.spawner.dirty = false;
+        world.update_objects(&[deco.clone()], &[], &command(93, vec![json!(300000), json!(5)]));
+        assert!(!world.spawner.dirty);
+        world.update_objects(&[], &[deco], &command(4, vec![json!(300000), json!(-1), json!(5120), json!(5120), json!(true), json!(false), json!(6)]));
+        assert!(world.spawner.dirty);
+    }
+
     // The RNG words in these tests come from the client's own code.
     #[test]
     fn finished_building_releases_butterflies_and_command_50_aims_its_animal() {
@@ -475,6 +487,7 @@ mod external_command_check {
             let mut home = crate::game::starter::new_home().unwrap();
             home.c = data["farm"].clone();
             home.avatar_stats = serde_json::from_value(data["avatar_stats"].clone()).unwrap();
+            home.replay_state["Bits"] = serde_json::json!({"80": data["expansions"]});
             let mut replay = Replay::with_visitor_policy(&home, true).unwrap()
                 .for_account(data["account_id"].as_u64().unwrap());
             let mut drops = Vec::new();
