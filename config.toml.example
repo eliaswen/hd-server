@@ -42,6 +42,11 @@ idle_secs = 900
 # "sqlite" stores saves in sqlite_file (default data/accounts.sqlite3).
 # "postgres" uses HD_POSTGRES_URL or the connection file below.
 # Select one of "file", "sqlite", or "postgres" before starting the server.
+#
+# The recommended backend depends on your use case:
+# - "file" is great for small servers and easy editing, but performance suffers with slow storage
+# - "sqlite" is great for unattended servers with mid tier storage, it is best choice that doesn't require a seperate DB
+# - "postgres" is the recommended backend for large servers and many users, but it requires a separate database server and more setup
 # storage_backend = "file"
 # accounts_file = "data/accounts.json"
 # sqlite_file = "data/accounts.sqlite3"
@@ -58,7 +63,10 @@ idle_secs = 900
 
 # Disconnect a client whose turn checksum differs from the server's, with an
 # "out of sync" notice. Only own-farm turns on replayed farms are checked.
-# eject_on_checksum_mismatch = true
+# Enabling this feature is not recommended at the moment, while it minimizes the 
+# risk of a client being out of sync with the server for an extended period of
+# time, it will probably kick the client often as many features are not implemented yet.
+# eject_on_checksum_mismatch = false
 
 # Greg's AI farm for visit mode is read from <resources_dir>/home-greg.json.
 # A missing file disables Greg visits.
