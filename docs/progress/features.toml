@@ -586,7 +586,7 @@ note = "Candidate state is validated and unsupported effects warn; own-farm chec
 [[section.feature]]
 name = "Deterministic generated content and RNG parity"
 progress = 65
-note = "Private mystery-box reward RNG and tick-by-tick own-farm animal, ambient-spawner and mystery-box spawn RNG prediction are implemented, with level- and checksum-selected startup and forward recovery. All eight external fixtures match the expected tick draw bounds and RNG states. Bonus drops, enclosure and animal commands, finished buildings and truck drives are reproduced; so are visitors. All 28 recorded sessions match, up to 77 minutes. Higher-level draw schedules and generated content remain incomplete."
+note = "Private mystery-box reward RNG and tick-by-tick own-farm animal, ambient-spawner and mystery-box spawn RNG prediction are implemented, with level- and checksum-selected startup and forward recovery. All eight external fixtures match the expected tick draw bounds and RNG states. Bonus drops, enclosure and animal commands, finished buildings and truck drives are reproduced; so are visitors. All 28 recorded sessions match, up to 10.8 hours. Higher-level draw schedules and generated content remain incomplete."
 
 [[section.feature]]
 name = "Duplicate/reordered actions and reconnect idempotency"

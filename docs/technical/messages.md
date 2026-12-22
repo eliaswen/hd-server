@@ -197,7 +197,11 @@ threshold between ticks (see [Mystery box replay](mystery-boxes.md)).
 
 The startup schedule has two variable parts. At tick 0 the client shuffles the
 wheel of fortune (11 draws) if the `SpinWheelCar` feature is unlocked, from
-level 8; the server derives this from the player's level. At tick 1 the
+level 8; the server derives this from the player's level. The wheel is shuffled
+once more when it resets at `DailyResetHour` (8). That clock starts at zero when
+the farm loads and counts 33 ms per tick, so the reset falls on tick 872,728,
+about 8 hours into a session. Wheel spins and reaching level 8 during a session
+are not modeled. At tick 1 the
 board-game stand picks a varying number of weighted rewards. Totals of 12, 13
 and 14 draws are observed, and the stopping rule is unknown. The server
 simulates every count from 8 to 20 until checksums select one, and logs the
@@ -292,7 +296,7 @@ animals other than birds avoid a moving truck within four tiles, unless they
 were loaded with the farm.
 
 Checked against 28 recorded sessions at levels 6 to 12, with and without
-visitors: every turn checksum matches, over 2,139 turns and up to 77 minutes
+visitors: every turn checksum matches, over 5,432 turns and up to 10.8 hours
 in one session. The recordings are not part of the repository; the
 ignored test `verify_recorded_command_sessions` runs them.
 
