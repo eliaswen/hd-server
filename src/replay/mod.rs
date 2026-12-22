@@ -400,7 +400,7 @@ pub struct Replay {
     next: BTreeMap<u32, u32>,
     seen: BTreeSet<Vec<u8>>,
     last_turn: Option<u32>,
-    // Four startup schedules remain possible until a checksum selects one.
+    // Several startup schedules remain possible until a checksum selects one.
     worlds: Vec<world_rng::World>,
     rng_synchronized: bool,
     // Keep an independent confirmed anchor: prediction may overshoot the
@@ -447,10 +447,10 @@ impl Replay {
                 replay.objects.last_mut().unwrap().state = state.clone();
             }
         }
-        for wheel_shuffle in [true, false] {
-            for board_draws in [13, 14] {
-                replay.worlds.push(world_rng::World::load(&replay.objects, wheel_shuffle, board_draws));
-            }
+        // The client creates and shuffles the wheel of fortune only once it is unlocked.
+        let wheel_shuffle = feature_enabled("SpinWheelCar", home)?;
+        for board_draws in [13, 14] {
+            replay.worlds.push(world_rng::World::load(&replay.objects, wheel_shuffle, board_draws));
         }
         Ok(replay)
     }
@@ -502,7 +502,7 @@ impl Replay {
             return Ok(Some(ChecksumCheck::Unsolved { estimate, predicted, reason: "no reachable RNG state" }));
         };
         // If startup could not be calibrated, continue with the first
-        // remaining schedule (the common wheel shuffle and 13 board draws).
+        // remaining schedule (the common 13 board draws).
         self.worlds.truncate(1);
         self.worlds[0].rng = rng;
         self.confirmed_rng = rng;

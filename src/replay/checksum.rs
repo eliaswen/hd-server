@@ -229,7 +229,7 @@ mod tests {
     fn startup_schedule_is_selected_by_prediction() {
         use crate::replay::{ChecksumCheck, Replay};
         let home = home(&[("ExpLevel", 11)]);
-        for choice in 0..4 {
+        for choice in 0..Replay::new(&home).unwrap().worlds.len() {
             let mut replay = Replay::new(&home).unwrap();
             replay.advance_to(304);
             let world = replay.worlds[choice].clone();
@@ -239,6 +239,15 @@ mod tests {
             assert_eq!(replay.worlds.len(), 1);
             assert_eq!(replay.worlds[0].wheel_shuffle, world.wheel_shuffle);
             assert_eq!(replay.worlds[0].board_draws, world.board_draws);
+        }
+    }
+
+    #[test]
+    fn wheel_shuffle_starts_at_its_unlock_level() {
+        use crate::replay::Replay;
+        for (level, shuffled) in [(1, false), (7, false), (8, true), (11, true)] {
+            let replay = Replay::new(&home(&[("ExpLevel", level)])).unwrap();
+            assert!(replay.worlds.iter().all(|world| world.wheel_shuffle == shuffled), "level {level}");
         }
     }
 
