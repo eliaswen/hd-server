@@ -233,8 +233,7 @@ The `rng_recovery` object records the outcome:
 After a mismatch, `synchronized` remains false until the next own-farm load,
 even if future predicted checksums match. Recovery establishes the RNG word
 under the checksum model, while earlier random results may still affect the
-animation and game state. Visitors, moving trucks,
-higher-level objects, and most command-driven draws remain incomplete.
+animation and game state. Visitors and higher-level objects remain incomplete.
 The current tick schedule covers the 85×71 own-farm map. Comparisons are
 limited to own-farm replay and work with either `disable_visitors` setting,
 although visitor contributions can prevent recovery.
@@ -256,6 +255,32 @@ Building rows are the levels of the named item (for example `LobsterPool`, not
 `LobsterPoolBroken`), at index `max(1, rank) - 1`, clamped to the last level.
 Recorded turns on both sides of two barn upgrades confirm the barn mapping
 (High); the other tables are inferred from matching values (Medium).
+
+#### Command-driven animation
+
+These commands draw from the shared RNG or change what later ticks draw. The
+prediction follows them even when the server rejects the command, because the
+client has already run it.
+
+| Command | Effect |
+|---|---|
+| 5 | Drops the animal on the open tile nearest to the given point. Each axis that moves to another tile draws an offset (511). |
+| 6 | Clears the enclosure's tile reservations, then every animal runs with its `StatePanic...` time and `PanicMovementSpeed` until that time is over. |
+| 9 | The animal picks a tile to walk to. |
+| 15 | Selects the growing animal with the lowest whole percentage of progress; ties go to the last one. |
+| 17 | Draws a position and spawns a butterfly 100 times around the building, or until there are more than 1000 ambient animals. |
+| 21 | The selected animal stops where it is. It and the previously selected one draw a new timer. |
+| 28 | The truck loads for 36 ticks, leaves for 405 ticks and returns for 576. |
+| 50 | Draws the table row, speed and heading, then turns towards the goal. |
+
+The client visits the animals of an enclosure last to first. Ambient
+animals other than birds avoid a moving truck within four tiles, unless they
+were loaded with the farm.
+
+Checked against five recorded sessions with commands (205 turns, levels 9 to
+12), up to the first visitor or, in one session, up to an unexplained mismatch
+at tick 3031. The recordings are not part of the repository; the ignored test
+`verify_recorded_command_sessions` runs them.
 
 ### ServerCommand (28430)
 

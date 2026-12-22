@@ -8,13 +8,13 @@ Circular indicators show each item's estimated implementation percentage, colore
 
 ## Overview
 
-[![Overall progress: 31% (features 40%, turn commands 19%, messages 24%)](progress/overall.svg)](progress.md)
+[![Overall progress: 31% (features 41%, turn commands 20%, messages 24%)](progress/overall.svg)](progress.md)
 
 | Area | Progress | | ✅ | 🟡 | ❌ |
 | --- | --- | ---: | :---: | :---: | :---: |
 | [Connection and accounts](progress.md#connection-and-accounts) | 🟩🟩🟩🟨⬜⬜⬜⬜⬜⬜ | **39%** | 3 | 2 | 5 |
 | [Progression and economy](progress.md#progression-and-economy) | 🟨🟨🟨🟨🟨⬜⬜⬜⬜⬜ | **48%** | 0 | 9 | 1 |
-| [Crops and animals](progress.md#crops-and-animals) | 🟩🟩🟩🟩🟩🟨⬜⬜⬜⬜ | **57%** | 4 | 4 | 1 |
+| [Crops and animals](progress.md#crops-and-animals) | 🟩🟩🟩🟩🟨🟨⬜⬜⬜⬜ | **61%** | 4 | 4 | 1 |
 | [Production and storage](progress.md#production-and-storage) | 🟩🟩🟨🟨🟨🟨⬜⬜⬜⬜ | **61%** | 2 | 4 | 2 |
 | [Mining and gathering](progress.md#mining-and-gathering) | 🟨⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **10%** | 0 | 2 | 1 |
 | [Farm building and customization](progress.md#farm-building-and-customization) | 🟩🟩🟩🟩🟨🟨🟨⬜⬜⬜ | **73%** | 4 | 4 | 1 |
@@ -25,10 +25,10 @@ Circular indicators show each item's estimated implementation percentage, colore
 | [Events and special rewards](progress.md#events-and-special-rewards) | 🟨⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **10%** | 0 | 2 | 5 |
 | [Valley and map gameplay](progress.md#valley-and-map-gameplay) | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **0%** | 0 | 0 | 4 |
 | [Server API and administration](progress.md#server-api-and-administration) | 🟩🟩🟨🟨⬜⬜⬜⬜⬜⬜ | **36%** | 2 | 5 | 2 |
-| [Persistence and reliability](progress.md#persistence-and-reliability) | 🟩🟩🟨🟨🟨⬜⬜⬜⬜⬜ | **48%** | 2 | 8 | 1 |
+| [Persistence and reliability](progress.md#persistence-and-reliability) | 🟩🟩🟨🟨🟨⬜⬜⬜⬜⬜ | **49%** | 2 | 8 | 1 |
 | [Deployment and operations](progress.md#deployment-and-operations) | 🟩🟩🟩🟨🟨⬜⬜⬜⬜⬜ | **50%** | 4 | 9 | 3 |
-| **[All features](progress.md)** | 🟩🟩🟨🟨⬜⬜⬜⬜⬜⬜ | **40%** | 22 | 66 | 38 |
-| **[Turn commands](progress/commands.md)** (292 types) | 🟩🟨⬜⬜⬜⬜⬜⬜⬜⬜ | **19%** | 28 | 55 | 209 |
+| **[All features](progress.md)** | 🟩🟩🟨🟨⬜⬜⬜⬜⬜⬜ | **41%** | 22 | 66 | 38 |
+| **[Turn commands](progress/commands.md)** (292 types) | 🟩🟨⬜⬜⬜⬜⬜⬜⬜⬜ | **20%** | 29 | 54 | 209 |
 | **[Messages](progress/messages.md)** (216 types) | 🟩🟨⬜⬜⬜⬜⬜⬜⬜⬜ | **24%** | 17 | 58 | 141 |
 
 ✅ 100% · 🟡 1–99% · ❌ 0% · ➖ not applicable (excluded). Every item has an editable percentage. Bars show credited completion: 🟩 completed items · 🟨 work on partial items · ⬜ remaining work.
@@ -82,7 +82,7 @@ Research: the effect of **59** command types is known with high certainty and **
 | Farm animal feeding and collection | ![100%](progress/percent/100.svg) | Feeding, production timers, collection and diamond acceleration are implemented. |
 | Pets | ![10%](progress/percent/10.svg) | Feeding can consume food, but habitat ownership/capacity, pet movement/sleep/wake state, collection rewards and persistent pet state are incomplete. |
 | Sanctuary animals | ![0%](progress/percent/0.svg) | No complete puzzle collection/unlocks, habitat ownership, feeding/collection, sanctuary events or town-visitor interaction loop. |
-| Ambient animals | ![35%](progress/percent/35.svg) | Spawn/removal state exists; shared RNG, target flags and movement are incomplete. |
+| Ambient animals | ![70%](progress/percent/70.svg) | Spawning, goals, movement and truck avoidance are simulated for the RNG prediction. Animals spawned by the simulation are not saved. |
 
 ## Production and storage
 
@@ -215,7 +215,7 @@ Research: the effect of **59** command types is known with high certainty and **
 | Backup and restore workflow | ![35%](progress/percent/35.svg) | Stopped-server file copies and validated home replacement are possible; no coordinated online backup/restore tooling. |
 | Offline farm simulation | ![70%](progress/percent/70.svg) | Load-time catch-up covers ordinary timers; visitor reconstruction and unsupported systems remain approximate. |
 | Replay validation and recovery | ![60%](progress/percent/60.svg) | Candidate state is validated and unsupported effects warn; own-farm checksum prediction and forward RNG recovery warn on mismatches and continue replay. Complete action validation and recovery of earlier game-state divergence are absent. |
-| Deterministic generated content and RNG parity | ![40%](progress/percent/40.svg) | Private mystery-box reward RNG and tick-by-tick own-farm animal, ambient-spawner and mystery-box spawn RNG prediction are implemented, with level- and checksum-selected startup and forward recovery. All eight external fixtures match the expected tick draw bounds and RNG states. Bonus-drop draws are reproduced. Visitor, most other command-driven, and higher-level draw schedules and generated content remain incomplete. |
+| Deterministic generated content and RNG parity | ![55%](progress/percent/55.svg) | Private mystery-box reward RNG and tick-by-tick own-farm animal, ambient-spawner and mystery-box spawn RNG prediction are implemented, with level- and checksum-selected startup and forward recovery. All eight external fixtures match the expected tick draw bounds and RNG states. Bonus drops, enclosure and animal commands, finished buildings and truck drives are reproduced; five recorded sessions with commands match until the first visitor or a known mismatch. Visitor and higher-level draw schedules and generated content remain incomplete. |
 | Duplicate/reordered actions and reconnect idempotency | ![35%](progress/percent/35.svg) | Exact duplicate packets are suppressed within a replay session; reordered ticks still replay in arrival order, and durable cross-reconnect idempotency is not established. |
 | Atomic account operations and crash recovery | ![40%](progress/percent/40.svg) | Individual snapshots/index files are synced and atomically replaced; multi-file account/turn transactions, interrupted-operation recovery and corrupt-data repair are incomplete. |
 | Clock changes and timer boundary handling | ![20%](progress/percent/20.svg) | Tick and wall-clock catch-up exist; system clock jumps, long absences, daily reset boundaries and restart timing need a consistent verified policy. |

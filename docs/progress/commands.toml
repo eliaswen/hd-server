@@ -15,7 +15,7 @@
 3 = { name = "move placed object", progress = 100 }
 4 = { name = "buy/place building or decoration", progress = 100, note = "Temporary shop flag rejected (client error 0xb); stored decorations consume stock before any purchase charges. Neighborhood repair debits 200 coins and starts construction." }
 5 = { name = "buy animal into habitat", progress = 100 }
-6 = { name = "Tap animal enclosure", progress = 10, note = "No persistent effect; world RNG not reproduced" }
+6 = { name = "Tap animal enclosure", progress = 100, note = "No persistent effect; animal movement is followed in the RNG prediction" }
 7 = { name = "use booster on field", progress = 10, note = "Booster consumed; its timer effect is not traced" }
 8 = { name = "Buy extra field or crop seed", progress = 100, note = "Sugarcane and carrot seed purchases live-confirmed across reconnect" }
 9 = { name = "Feed animal", progress = 100 }
@@ -59,7 +59,7 @@
 47 = { name = "Buy from AI roadside shop", progress = 85, note = "Generated goods, quantities and DumbValue prices; debit cash, credit item and set mask atomically in loaded Greg visits. Duplicate, day, balance and avatar-rank storage capacity checks implemented. Live-client purchase parity unverified." }
 48 = { name = "Take mystery box reward", progress = 65, note = "Home diamond spend, ordinary reward delivery and seed advance; booster/puzzle entitlements retained pending client storage format" }
 49 = { name = "set app-rating prompt state", progress = 80, note = "Saved as an avatar stat" }
-50 = { name = "spawn ambient animal (butterfly/bird)", progress = 35, note = "Target flags and AI motion not replayed" }
+50 = { name = "spawn ambient animal (butterfly/bird)", progress = 90, note = "Row draw, goal and movement are followed in the RNG prediction; frog effect flag ignored" }
 51 = { name = "claim achievement reward", progress = 80, note = "Map-0 completion and claimed cells persist; claims require state 1, grant XP/diamonds once and retain score through FBScore. Decoration/custom rewards remain unresolved." }
 52 = { name = "buy ad tokens with diamonds", progress = 70 }
 53 = { name = "Flip (mirror) object", progress = 100 }

@@ -7,13 +7,13 @@ Replay status of every command type the client sends in
 
 Percentages estimate replay implementation; ➖ means never sent (excluded). Research certainty is separate from implementation progress.
 
-🟩🟩🟨🟨⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ **19%** of 292 command types (✅ 28 · 🟡 55 · ❌ 209 · ➖ 12)
+🟩🟩🟨🟨⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ **20%** of 292 command types (✅ 29 · 🟡 54 · ❌ 209 · ➖ 12)
 
 ## By research certainty
 
 | Certainty | Progress | | ✅ | 🟡 | ❌ |
 | --- | --- | ---: | :---: | :---: | :---: |
-| High (59) | 🟩🟩🟩🟩🟩🟨🟨🟨⬜⬜ | **82%** | 23 | 25 | 0 |
+| High (59) | 🟩🟩🟩🟩🟩🟨🟨🟨🟨⬜ | **86%** | 24 | 24 | 0 |
 | Medium (88) | 🟨⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **16%** | 3 | 28 | 56 |
 | Low (157) | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **1%** | 2 | 2 | 153 |
 
@@ -26,7 +26,7 @@ Percentages estimate replay implementation; ➖ means never sent (excluded). Res
 | 3 | move placed object | ![100%](percent/100.svg) | Medium | |
 | 4 | buy/place building or decoration | ![100%](percent/100.svg) | High | Temporary shop flag rejected (client error 0xb); stored decorations consume stock before any purchase charges. Neighborhood repair debits 200 coins and starts construction. |
 | 5 | buy animal into habitat | ![100%](percent/100.svg) | High | |
-| 6 | Tap animal enclosure | ![10%](percent/10.svg) | High | No persistent effect; world RNG not reproduced |
+| 6 | Tap animal enclosure | ![100%](percent/100.svg) | High | No persistent effect; animal movement is followed in the RNG prediction |
 | 7 | use booster on field | ![10%](percent/10.svg) | Medium | Booster consumed; its timer effect is not traced |
 | 8 | Buy extra field or crop seed | ![100%](percent/100.svg) | High | Sugarcane and carrot seed purchases live-confirmed across reconnect |
 | 9 | Feed animal | ![100%](percent/100.svg) | High | |
@@ -70,7 +70,7 @@ Percentages estimate replay implementation; ➖ means never sent (excluded). Res
 | 47 | Buy from AI roadside shop | ![85%](percent/85.svg) | Medium | Generated goods, quantities and DumbValue prices; debit cash, credit item and set mask atomically in loaded Greg visits. Duplicate, day, balance and avatar-rank storage capacity checks implemented. Live-client purchase parity unverified. |
 | 48 | Take mystery box reward | ![65%](percent/65.svg) | High | Home diamond spend, ordinary reward delivery and seed advance; booster/puzzle entitlements retained pending client storage format |
 | 49 | set app-rating prompt state | ![80%](percent/80.svg) | Medium | Saved as an avatar stat |
-| 50 | spawn ambient animal (butterfly/bird) | ![35%](percent/35.svg) | High | Target flags and AI motion not replayed |
+| 50 | spawn ambient animal (butterfly/bird) | ![90%](percent/90.svg) | High | Row draw, goal and movement are followed in the RNG prediction; frog effect flag ignored |
 | 51 | claim achievement reward | ![80%](percent/80.svg) | High | Map-0 completion and claimed cells persist; claims require state 1, grant XP/diamonds once and retain score through FBScore. Decoration/custom rewards remain unresolved. |
 | 52 | buy ad tokens with diamonds | ![70%](percent/70.svg) | Medium | |
 | 53 | Flip (mirror) object | ![100%](percent/100.svg) | Medium | |
