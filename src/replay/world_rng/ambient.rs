@@ -66,6 +66,12 @@ impl Animal {
         }
     }
 
+    /// Fly towards `goal`, as set by command 50 (0x62d4a8).
+    pub fn aim(&mut self, goal: Point) {
+        self.goal = goal;
+        self.heading = (goal - self.position).angle() * 8;
+    }
+
     pub fn give_lists(&mut self) {
         self.avoid_active = true;
         self.attract_active = true;

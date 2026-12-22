@@ -681,7 +681,7 @@ impl Replay {
                 Ok(()) => {
                     for world in &mut candidate.worlds {
                         if !market_only {
-                            world.update_objects(&self.objects, &candidate.objects, command.command_type());
+                            world.update_objects(&self.objects, &candidate.objects, command);
                         }
                         world.update_mystery_context(next_home.avatar_stats.get(&1900002).copied().unwrap_or(1),
                             &candidate.extra["Bits"]["80"]);
@@ -1530,7 +1530,7 @@ pub(crate) mod tests {
             assert_eq!(home.avatar_stats[&1900023], 24);
         }
     }
-    fn schema_command(kind: u32, fields: Vec<Value>) -> TurnCommand {
+    pub(super) fn schema_command(kind: u32, fields: Vec<Value>) -> TurnCommand {
         TurnCommand::Schema {
             command_type: kind,
             fields,

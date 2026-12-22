@@ -6,7 +6,7 @@ mod math;
 mod mystery;
 mod spawner;
 
-use super::{Object, Row, definition, rng::LogicRandom, tables};
+use super::{Object, Row, TurnCommand, definition, rng::LogicRandom, tables};
 use crate::game::special_objects;
 use math::Point;
 use serde_json::Value;
@@ -170,7 +170,12 @@ impl World {
 
     // Commands are executed between tick steps. Carry forward known changes
     // to the animation inputs without reloading the session or resetting RNG.
-    pub fn update_objects(&mut self, before: &[Object], after: &[Object], command_type: u32) {
+    pub fn update_objects(&mut self, before: &[Object], after: &[Object], command: &TurnCommand) {
+        let command_type = command.command_type();
+        let field = |i: usize| match command {
+            TurnCommand::Schema { fields, .. } => fields.get(i).and_then(Value::as_i64).unwrap_or(0) as i32,
+            _ => 0,
+        };
         self.mystery.update_objects(after);
         let updated = landmarks(after);
         if updated != self.landmarks || matches!(command_type, 3 | 4 | 20 | 54 | 61 | 268) {
@@ -204,12 +209,21 @@ impl World {
                 45 if old.is_none() => {
                     if let Some(mut animal) = Self::load_ambient(object, &mut self.rng) {
                         if self.spawner.started() { animal.give_lists(); }
+                        animal.aim(Point::new(field(3), field(4)));
                         self.ambient.push(animal);
                     }
                 }
                 _ => {}
             }
         }
+    }
+
+    /// Picks the table row for an ambient animal of this behavior (0x9ba60).
+    pub fn ambient_row(&mut self, behavior: i32) -> Option<u32> {
+        let rows: Vec<_> = tables()["ambient_animals"].iter().filter(|r| r.get("Name").is_some_and(|n| !n.is_empty())).collect();
+        let start = self.rng.draw(rows.len() as i32) as usize;
+        (0..rows.len()).map(|i| (start + i) % rows.len())
+            .find(|&i| integer(rows[i], "Behavior") == behavior).map(|i| i as u32)
     }
 
     pub fn update_mystery_context(&mut self, level: u32, expansions: &Value) {
@@ -262,6 +276,34 @@ impl World {
             }
         }
         self.tick += 1;
+    }
+}
+
+#[cfg(test)]
+mod command_tests {
+    use super::*;
+    use serde_json::json;
+
+    fn object(instance: u32, value: Value) -> Object {
+        Object { instance, value, harvested: false, state: Value::Null }
+    }
+    fn command(command_type: u32, fields: Vec<Value>) -> TurnCommand {
+        super::super::tests::schema_command(command_type, fields)
+    }
+
+    // The RNG words in this test come from the client's own code.
+    #[test]
+    fn command_50_draws_the_row_and_aims_the_animal() {
+        let mut world = World::load(&[], false, 13, 11, &Value::Null);
+        world.rng = LogicRandom::new(0xb44a19bbu32 as i32);
+        let row = world.ambient_row(0).unwrap();
+        assert!(row < 4);
+        let bird = object(4500000, json!({"ID":4500000+row,"X":17,"Y":9,"AccurateX":9186,"AccurateY":5090}));
+        world.update_objects(&[], &[bird], &command(50, vec![json!(0), json!(9186), json!(5090), json!(0), json!(0), json!(false)]));
+        assert_eq!((world.rng.state as u32, world.rng.draws), (0xe2d7eb83, 3));
+        let spawned = world.ambient.last().unwrap();
+        assert_eq!(spawned.position, Point::new(9186, 5090));
+        assert_eq!(spawned.heading, Point::new(-9186, -5090).angle() * 8);
     }
 }
 

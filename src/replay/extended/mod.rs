@@ -251,19 +251,25 @@ impl Replay {
                 home.avatar_stats.insert(stat("AppRateState")?, u32::try_from(arg(0)?)?);
             }
             50 => {
-                let row = u32::try_from(arg(0)?)?;
-                ensure!(row < 5, "ambient row not spawnable");
+                // The first field is a behavior; the client draws the row.
+                let behavior = arg(0)?;
+                ensure!((0..5).contains(&behavior), "ambient behavior not spawnable");
                 let x = arg(1)?;
                 let y = arg(2)?;
                 ensure!(
                     self.objects.iter().filter(|o| o.instance / 100000 == 45).count() < (replay_config()["MaxAmbientAnimals"] as usize),
                     "ambient list full"
                 );
+                let mut row = None;
+                for world in &mut self.worlds {
+                    let pick = world.ambient_row(behavior);
+                    row = row.or(pick);
+                }
+                let row = row.context("ambient behavior has no row")?;
                 self.create(json!({
                     "ID":4500000+row,"X":x/512,"Y":y/512,"AccurateX":x,"AccurateY":y
                 }
                 ))?;
-                self.unknown("ambient object saved; target flags and shared world-AI RNG motion not replayed");
             }
             51 => {
                 self.claim_achievement(home, u32::try_from(arg(0)?)?)?;
@@ -429,7 +435,7 @@ mod tests {
             &mut home,
             50,
             vec![
-                json!(4),
+                json!(1),
                 json!(-1875),
                 json!(11110),
                 json!(0),
