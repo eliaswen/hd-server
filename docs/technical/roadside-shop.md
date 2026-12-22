@@ -39,6 +39,11 @@ found. The server must therefore store the full count in 1900008: a new
 account needs `1900008 = 4` (InitialRoadsideShopStandCount minus any friend-gate
 stands), and each command 30 adds 1.
 
+The client also adds free stands for its number of friends
+(`FriendGateRequiredFriends` in `roadside_shop.csv`) without sending a command.
+The server raises 1900027 by one when command 32 lists goods on the stand right
+after the last known one. This was seen once in a live session.
+
 The stand list is grown, never shrunk, to that count with empty stands
 (`0x164486`).
 

@@ -34,8 +34,9 @@ collections. The client keeps mine goods and smelter bars in the same way in
 CollectMineGood, CollectFromSmelter, SpinTheWheel, BoatScore, SanctuaryAnimals and
 SanctuaryAnimalsCalfs are not tracked.
 Turbo objectives have no persistent progress counter and their timed rules are
-not simulated. Existing cells for these actions are preserved and state-1 cells
-can be claimed. Decoration/custom reward storage is unresolved; claims retain
+not simulated. The client offers a claim only after completion, so the server
+accepts one claim of an objective it does not track and notes it. Refusing it
+would lose the XP and could leave the server a level behind the client. Decoration/custom reward storage is unresolved; claims retain
 the known rewards and emit a replay warning when such a reward is present.
 
 The score display combines FBScore (1900004) with the client's 64-bit FarmScore
