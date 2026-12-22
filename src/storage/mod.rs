@@ -22,11 +22,10 @@ use model::{Counter, Farm, TurnRecord};
 use serde::Deserialize;
 use std::path::PathBuf;
 
-#[derive(Clone, Debug, Default, Deserialize, PartialEq, Eq, clap::ValueEnum)]
+#[derive(Clone, Debug, Deserialize, PartialEq, Eq, clap::ValueEnum)]
 #[serde(rename_all = "snake_case")]
 #[value(rename_all = "snake_case")]
 pub enum BackendKind {
-    #[default]
     File,
     Postgres,
     Sqlite,

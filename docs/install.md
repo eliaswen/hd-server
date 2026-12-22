@@ -65,8 +65,11 @@ directory. See [Content updates](technical/content-update.md).
 cp config.toml.example config.toml
 ```
 
-The example is annotated. At minimum, review:
+The example is annotated. Set `storage_backend` and review the network settings:
 
+- `storage_backend` selects `file`, `sqlite`, or `postgres`. For an existing
+  JSON save directory, select `"file"` or follow the
+  [migration guide](storage-redesign.md#migrate-existing-saves).
 - `http_listen` and `game_listen`: the defaults bind to loopback. Use
   `0.0.0.0:8080` and `0.0.0.0:9339` (or a specific interface) for a device on
   another host.

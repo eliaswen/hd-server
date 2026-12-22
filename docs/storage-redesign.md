@@ -1,7 +1,9 @@
 # Saved games
 
 The file, SQLite, and PostgreSQL backends use the same saved-game model and storage
-operations. The server owns the configured save location while it runs.
+operations. Select a backend explicitly in TOML or with `--storage-backend`
+when starting the server or migrating saves. The server owns the configured
+save location while it runs.
 Session and admin code use the same account, progress, inventory, map, replay,
 and neighborhood operations for either backend. Resource definitions and
 gameplay rules determine valid actions. The game layer turns a complete saved
@@ -9,8 +11,9 @@ farm back into the client snapshot.
 
 ## JSON files
 
-The default backend is `file`. By default the account index is
-`data/accounts.json`. Set `accounts_file` or `--accounts-file` to change it.
+Set `storage_backend = "file"` or pass `--storage-backend file` to use JSON
+saves. The account index defaults to `data/accounts.json`. Set
+`accounts_file` or `--accounts-file` to change its location.
 Keep each account index in a separate save directory.
 
 | Path relative to the index directory | Contents |

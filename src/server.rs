@@ -55,9 +55,9 @@ pub struct Options {
     /// Console verbosity; overrides TOML log_level and RUST_LOG.
     #[arg(long, value_parser = ["off", "error", "warn", "info", "debug", "trace"])]
     pub log_level: Option<String>,
-    /// Account storage backend. Overrides the TOML storage_backend setting.
-    #[arg(long, value_enum, default_value_t = storage::BackendKind::default())]
-    pub storage_backend: storage::BackendKind,
+    /// Account storage backend. Required here or as storage_backend in TOML.
+    #[arg(long, value_enum)]
+    pub storage_backend: Option<storage::BackendKind>,
     /// JSON account index; per-account files live beside it in <id>/.
     #[arg(long, default_value = "data/accounts.json")]
     pub accounts_file: PathBuf,
@@ -195,7 +195,10 @@ pub struct Options {
 
 impl Options {
     fn storage_config(&self) -> Result<storage::StorageConfig> {
-        match self.storage_backend {
+        let backend = self.storage_backend.as_ref().context(
+            "storage backend is required; set storage_backend in TOML or pass --storage-backend",
+        )?;
+        match backend {
             storage::BackendKind::File => Ok(storage::StorageConfig::File {
                 accounts_file: self.accounts_file.clone(),
             }),
@@ -218,10 +221,11 @@ impl Options {
 
     /// Migrate the specified file saves and return the number of verified accounts.
     pub fn migrate_saves(&self, source: PathBuf) -> Result<usize> {
+        let storage = self.storage_config()?;
         check_resources(&self.resources_dir)?;
         data::resource_data::configure(self.resources_dir.clone())?;
         parse_resources(&self.resources_dir)?;
-        self.storage_config()?.migrate_from_file(source)
+        storage.migrate_from_file(source)
     }
 
     /// Fill in settings from the TOML file named by `config`, for every
@@ -732,6 +736,7 @@ impl Server {
     /// the listeners and start serving on the current Tokio runtime.
     pub async fn start(options: Options) -> Result<Self> {
         let args = options;
+        let storage = args.storage_config()?;
         check_resources(&args.resources_dir)?;
         data::resource_data::configure(args.resources_dir.clone())?;
         parse_resources(&args.resources_dir)?;
@@ -754,7 +759,6 @@ impl Server {
         // Validate the starter and every existing account before serving clients.
         // Overrides are applied to message copies, never to the store's initializer.
         progress.apply(initial_home.message())?;
-        let storage = args.storage_config()?;
         let store = Arc::new(tokio::task::spawn_blocking(move || storage.open(initial_home)).await??);
         store.validate_progress(progress)?;
         let admin_listener = if args.admin && !args.no_admin {
@@ -1121,7 +1125,7 @@ xp = 30
         assert_eq!(args.idle_secs, 1800);
         assert!(args.admin);
         assert!(args.no_dump);
-        assert_eq!(args.storage_backend, storage::BackendKind::File);
+        assert_eq!(args.storage_backend, Some(storage::BackendKind::File));
         assert_eq!(args.accounts_file, PathBuf::from("data/test-accounts.json"));
         assert_eq!(args.sqlite_file, PathBuf::from("data/test-accounts.sqlite3"));
         let matches = Options::command()
@@ -1163,7 +1167,7 @@ xp = 30
         assert_eq!(args.idle_secs, 900);
         assert!(args.no_admin);
         assert!(!args.admin);
-        assert_eq!(args.storage_backend, storage::BackendKind::Sqlite);
+        assert_eq!(args.storage_backend, Some(storage::BackendKind::Sqlite));
         assert_eq!(args.accounts_file, PathBuf::from("data/cli.json"));
         assert!(matches!(args.storage_config().unwrap(), storage::StorageConfig::Sqlite { database_file }
             if database_file == PathBuf::from("data/cli.sqlite3")));
@@ -1184,11 +1188,25 @@ xp = 30
             args.apply_config(&matches).unwrap();
             assert_eq!((args.level, args.xp), expected);
         }
+        std::fs::write(&path, "sqlite_file = 'data/explicit-path.sqlite3'").unwrap();
+        let config_only = ["hd-server", "--config", path.to_str().unwrap()];
+        let matches = Options::command().try_get_matches_from(config_only).unwrap();
+        let mut args = Options::from_arg_matches(&matches).unwrap();
+        args.apply_config(&matches).unwrap();
+        let error = args.storage_config().err().unwrap();
+        assert!(error.to_string().contains("storage backend is required"));
+        let matches = Options::command()
+            .try_get_matches_from(config_only.into_iter().chain(["--storage-backend", "sqlite"]))
+            .unwrap();
+        let mut args = Options::from_arg_matches(&matches).unwrap();
+        args.apply_config(&matches).unwrap();
+        assert!(matches!(args.storage_config().unwrap(), storage::StorageConfig::Sqlite { database_file }
+            if database_file == Path::new("data/explicit-path.sqlite3")));
         std::fs::write(&path, "unknown_key = true").unwrap();
         assert!(config::settings::FileConfig::load(&path).is_err());
         std::fs::write(&path, "storage_backend = 'sqlite'").unwrap();
         let file = config::settings::FileConfig::load(&path).unwrap();
-        assert_eq!(file.storage_backend, storage::BackendKind::Sqlite);
+        assert_eq!(file.storage_backend, Some(storage::BackendKind::Sqlite));
         std::fs::write(&path, "storage_backend = 'unsupported'").unwrap();
         let error = config::settings::FileConfig::load(&path).err().unwrap();
         assert!(format!("{error:#}").contains("unknown variant `unsupported`"));

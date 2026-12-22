@@ -8,6 +8,7 @@
 //! ```no_run
 //! # async fn run() -> anyhow::Result<()> {
 //! let mut options = hd_server::Options::in_dir("/data/user/0/app/files/server");
+//! options.storage_backend = Some(hd_server::BackendKind::File);
 //! options.game_host = Some("127.0.0.1".into());
 //! options.asset_url = Some("http://game-assets.haydaygame.com/".into());
 //! options.no_dump = true;

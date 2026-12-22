@@ -18,6 +18,7 @@ fn scratch(name: &str) -> PathBuf {
 
 fn options(dir: &std::path::Path) -> Options {
     let mut options = Options::in_dir(dir);
+    options.storage_backend = Some(BackendKind::File);
     options.game_host = Some("127.0.0.1".into());
     options.asset_url = Some("http://assets.invalid/".into());
     options.http_listen = "127.0.0.1:0".into();
@@ -31,11 +32,28 @@ fn defaults_and_in_dir() {
     assert_eq!(defaults.resources_dir, PathBuf::from("resources"));
     assert_eq!(defaults.http_listen, "127.0.0.1:8080");
     assert!(!defaults.no_dump);
+    assert_eq!(defaults.storage_backend, None);
     let rooted = Options::in_dir("/srv/hd");
     assert_eq!(rooted.resources_dir, PathBuf::from("/srv/hd/resources"));
     assert_eq!(rooted.accounts_file, PathBuf::from("/srv/hd/data/accounts.json"));
     assert_eq!(rooted.sqlite_file, PathBuf::from("/srv/hd/data/accounts.sqlite3"));
     assert_eq!(rooted.key_file, PathBuf::from("/srv/hd/dumps/server-key.bin"));
+}
+
+#[tokio::test]
+async fn requires_explicit_storage_for_startup_and_migration() {
+    let dir = scratch("missing-backend");
+    let mut opts = options(&dir);
+    opts.storage_backend = None;
+    let error = Server::start(opts.clone())
+        .await
+        .err()
+        .expect("start must fail");
+    assert!(error.to_string().contains("storage backend is required"));
+    let error = opts.migrate_saves(dir.join("legacy/accounts.json")).unwrap_err();
+    assert!(error.to_string().contains("storage backend is required"));
+    assert!(!dir.join("data").exists());
+    std::fs::remove_dir_all(dir).unwrap();
 }
 
 #[tokio::test]
@@ -112,7 +130,7 @@ async fn serves_bootstrap_and_stops_cleanly() {
     assert_eq!(again.http_addr(), http);
     again.stop().await.unwrap();
 
-    opts.storage_backend = BackendKind::Sqlite;
+    opts.storage_backend = Some(BackendKind::Sqlite);
     let sqlite = Server::start(opts.clone()).await.unwrap();
     assert!(opts.sqlite_file.is_file());
     sqlite.stop().await.unwrap();
