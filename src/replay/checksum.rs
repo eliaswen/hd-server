@@ -231,15 +231,35 @@ mod tests {
         let home = home(&[("ExpLevel", 11)]);
         for choice in 0..Replay::new(&home).unwrap().worlds.len() {
             let mut replay = Replay::new(&home).unwrap();
-            replay.advance_to(304);
-            let world = replay.worlds[choice].clone();
-            let client = estimate(&home, 304, world.rng.state).unwrap();
-            assert!(matches!(replay.check_checksum(&home, 304, client).unwrap(),
-                Some(ChecksumCheck::Matched { synchronized: true, .. })));
+            let mut world = replay.worlds[choice].clone();
+            // Schedules whose draw counts coincide at a turn end share its RNG
+            // word. They all stay until a later turn tells them apart.
+            for tick in (304..=304 * 20).step_by(304) {
+                world.advance_to(tick);
+                replay.advance_to(tick);
+                let client = estimate(&home, tick, world.rng.state).unwrap();
+                assert!(matches!(replay.check_checksum(&home, tick, client).unwrap(),
+                    Some(ChecksumCheck::Matched { synchronized: true, .. })));
+                assert!(replay.worlds.iter().any(|w| w.board_draws == world.board_draws));
+                if replay.worlds.len() == 1 {
+                    break;
+                }
+                assert!(replay.worlds.iter().all(|w| w.rng.draws == world.rng.draws));
+            }
             assert_eq!(replay.worlds.len(), 1);
             assert_eq!(replay.worlds[0].wheel_shuffle, world.wheel_shuffle);
             assert_eq!(replay.worlds[0].board_draws, world.board_draws);
         }
+    }
+
+    #[test]
+    fn startup_covers_observed_board_draws() {
+        use crate::replay::Replay;
+        let replay = Replay::new(&home(&[("ExpLevel", 4)])).unwrap();
+        for draws in [12, 13, 14] {
+            assert!(replay.worlds.iter().any(|world| world.board_draws == draws), "{draws} draws");
+        }
+        assert_eq!(replay.worlds[0].board_draws, 13);
     }
 
     #[test]

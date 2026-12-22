@@ -34,6 +34,11 @@ pub(crate) fn preload() {
     visitors::preload();
 }
 
+/// Startup draws of the board-game stand to try. The client's count depends on
+/// how many weighted rewards it picks: 12 to 14 are observed, and the rest allow
+/// for unseen counts. The first entry is the fallback, so keep the common 13 there.
+const BOARD_DRAWS: [u32; 13] = [13, 14, 12, 8, 9, 10, 11, 15, 16, 17, 18, 19, 20];
+
 fn tables() -> &'static BTreeMap<String, Vec<Row>> {
     static DATA: OnceLock<BTreeMap<String, Vec<Row>>> = OnceLock::new();
     DATA.get_or_init(|| {
@@ -449,7 +454,7 @@ impl Replay {
         }
         // The client creates and shuffles the wheel of fortune only once it is unlocked.
         let wheel_shuffle = feature_enabled("SpinWheelCar", home)?;
-        for board_draws in [13, 14] {
+        for board_draws in BOARD_DRAWS {
             replay.worlds.push(world_rng::World::load(&replay.objects, wheel_shuffle, board_draws));
         }
         Ok(replay)
