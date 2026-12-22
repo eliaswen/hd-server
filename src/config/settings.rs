@@ -33,6 +33,7 @@ pub struct FileConfig {
     pub admin_enabled: Option<bool>,
     pub env_settings: Option<PathBuf>,
     pub replay_commands: Option<bool>,
+    pub eject_on_checksum_mismatch: Option<bool>,
     pub cash: Option<u32>,
     pub diamonds: Option<u32>,
     pub stats: Option<Vec<String>>,

@@ -282,26 +282,28 @@ impl Store {
         Ok(())
     }
     #[cfg(test)]
-    pub fn capture_turn(&self, id: u64, body: &[u8]) -> Result<()> {
+    pub fn capture_turn(&self, id: u64, body: &[u8]) -> Result<bool> {
         self.capture_turn_with_replay(id, body, None)
     }
+    /// The capture functions return whether the server's turn checksum differs
+    /// from the client's. Turns that are not checked report no difference.
     pub fn capture_turn_with_replay(
         &self,
         id: u64,
         body: &[u8],
         replay: Option<&mut crate::replay::Replay>,
-    ) -> Result<()> {
+    ) -> Result<bool> {
         self.capture_turn_impl(id, body, replay, true, false)
     }
-    pub fn capture_turn_log_only(&self, id: u64, body: &[u8]) -> Result<()> {
+    pub fn capture_turn_log_only(&self, id: u64, body: &[u8]) -> Result<bool> {
         self.capture_turn_impl(id, body, None, false, false)
     }
     pub fn capture_greg_turn(
         &self, id: u64, body: &[u8], replay: Option<&mut crate::replay::Replay>,
-    ) -> Result<()> {
+    ) -> Result<bool> {
         self.capture_turn_impl(id, body, replay, false, false)
     }
-    pub(crate) fn capture_market_turn(&self, id: u64, body: &[u8], replay: Option<&mut crate::replay::Replay>) -> Result<()> {
+    pub(crate) fn capture_market_turn(&self, id: u64, body: &[u8], replay: Option<&mut crate::replay::Replay>) -> Result<bool> {
         self.capture_turn_impl(id, body, replay, false, true)
     }
     fn capture_turn_impl(
@@ -311,7 +313,7 @@ impl Store {
         mut replay: Option<&mut crate::replay::Replay>,
         persist_tutorials: bool,
         market_only: bool,
-    ) -> Result<()> {
+    ) -> Result<bool> {
         let mut backend = self.lock()?;
         ensure!(backend.account(id)?.is_some(), "account {id} not found");
         let turn = EndClientTurn::parse(body);
@@ -404,7 +406,8 @@ impl Store {
         if let Some((state, next)) = replay.as_mut().zip(candidate) {
             **state = next;
         }
-        Ok(())
+        // A recovered RNG state reproduces the client's checksum, so it agrees.
+        Ok(server_checksum.zip(turn).is_some_and(|(server, turn)| server != turn.b))
     }
 
     pub fn turns(&self, id: u64) -> Result<Value> {

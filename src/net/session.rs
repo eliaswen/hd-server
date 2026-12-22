@@ -201,6 +201,10 @@ impl AreaSnapshot {
     }
 }
 
+/// 20103 kind that shows "Connection failed" with the server's own text.
+const CUSTOM_TEXT_NOTICE: u32 = 9;
+const CHECKSUM_MISMATCH_TEXT: &str = "Your farm is out of sync with the server. Please reconnect.";
+
 pub struct Config {
     pub secret: [u8; 32],
     pub account_id: u64,
@@ -210,6 +214,8 @@ pub struct Config {
     /// Use the account's current stored home instead of an explicit experiment list.
     pub account_home: bool,
     pub replay_commands: bool,
+    /// End the session when an own-farm turn checksum disagrees.
+    pub eject_on_checksum_mismatch: bool,
     pub updates: Option<std::sync::Arc<crate::content_update::ContentUpdate>>,
     pub dev_friends: bool,
     /// Nonpersistent overrides, reapplied whenever a stored home is sent.
@@ -621,20 +627,31 @@ impl<'a> Session<'a> {
                     if let Some((store, account)) =
                         self.config.accounts.as_ref().zip(self.account.as_ref())
                     {
-                        if self.config.account_home {
+                        let mismatch = if self.config.account_home {
                             if self.mode == Some(3) {
-                                store.capture_greg_turn(account.id, &body, self.greg_replay.as_mut())?;
+                                store.capture_greg_turn(account.id, &body, self.greg_replay.as_mut())?
                             } else if matches!(self.mode, Some(4 | 6)) {
-                                store.capture_market_turn(account.id, &body, self.away_replay.as_mut())?;
+                                store.capture_market_turn(account.id, &body, self.away_replay.as_mut())?
                             } else {
                                 store.capture_turn_with_replay(
                                     account.id,
                                     &body,
                                     self.replay.as_mut(),
-                                )?;
+                                )?
                             }
                         } else {
-                            store.capture_turn_log_only(account.id, &body)?;
+                            store.capture_turn_log_only(account.id, &body)?
+                        };
+                        if mismatch && self.config.eject_on_checksum_mismatch && self.mode == Some(1) {
+                            tracing::warn!(account_id = account.id, "turn checksum mismatch; ejecting client");
+                            let (record, reply) = seal(tx, &Outgoing::new(&StatusNotice::new(
+                                CUSTOM_TEXT_NOTICE, CHECKSUM_MISMATCH_TEXT,
+                            )));
+                            step.records.push(record);
+                            step.replies.push(reply);
+                            *sent += 1;
+                            step.close = true;
+                            return Ok(step);
                         }
                     }
                 }
@@ -1401,6 +1418,7 @@ pub(crate) mod tests {
             accounts: None,
             account_home: false,
             replay_commands: false,
+            eject_on_checksum_mismatch: false,
             updates: None,
             dev_friends: false,
             progress: crate::game::progression::Overrides::default(),
@@ -2005,6 +2023,40 @@ pub(crate) mod tests {
             1
         );
         std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn checksum_mismatch_ejects_only_when_enabled() {
+        for eject in [false, true] {
+            let (store, dir) = crate::storage::test_store("checksum-eject");
+            let cfg = Config {
+                accounts: Some(store.clone()),
+                account_home: true,
+                replay_commands: true,
+                eject_on_checksum_mismatch: eject,
+                after_ready: Config::default_after_ready(),
+                ..config()
+            };
+            let client = TestClient::new(&cfg.secret);
+            let mut session = Session::new(&cfg);
+            let hello = session.handle(&TestClient::hello()).unwrap().replies.remove(0);
+            let login = session.handle(&client.login(&hello)).unwrap();
+            let (account, mut ciphers) = client.login_ok(&login.replies[0]);
+            let own = session.handle(&ciphers.send(10366, &[])).unwrap();
+            ciphers.receive(&own.replies[0]);
+            // The test turn carries checksum 0, which no farm state produces.
+            let bytes = crate::replay::tests::turn(304, &[]);
+            let step = session.handle(&ciphers.send(11292, &bytes)).unwrap();
+            assert_eq!(step.close, eject);
+            if eject {
+                let notice = StatusNotice::from_bytes(&ciphers.receive(&step.replies[0])).unwrap();
+                assert_eq!(notice, StatusNotice::new(CUSTOM_TEXT_NOTICE, CHECKSUM_MISMATCH_TEXT));
+            } else {
+                assert!(step.replies.is_empty());
+            }
+            assert_eq!(store.turns(account.account_id).unwrap().as_array().unwrap().len(), 1);
+            std::fs::remove_dir_all(dir).unwrap();
+        }
     }
 
     #[test]

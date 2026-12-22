@@ -56,6 +56,10 @@ idle_secs = 900
 # replay automatically. Existing farms keep their progress.
 # replay_commands = true
 
+# Disconnect a client whose turn checksum differs from the server's, with an
+# "out of sync" notice. Only own-farm turns on replayed farms are checked.
+# eject_on_checksum_mismatch = true
+
 # Greg's AI farm for visit mode is read from <resources_dir>/home-greg.json.
 # A missing file disables Greg visits.
 

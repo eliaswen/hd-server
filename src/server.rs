@@ -117,6 +117,10 @@ pub struct Options {
     /// Explicitly opt existing accounts into supported command replay.
     #[arg(long)]
     pub replay_commands: bool,
+    /// Disconnect the client with a notice when its turn checksum differs from
+    /// the server's. Only farms with command replay are checked.
+    #[arg(long)]
+    pub eject_on_checksum_mismatch: bool,
     /// New accounts only: plain cash balance (does not replace FreeCash).
     #[arg(long, value_parser = clap::value_parser!(u32).range(0..=i32::MAX as i64))]
     pub cash: Option<u32>,
@@ -299,6 +303,9 @@ impl Options {
         }
         if !explicit("replay_commands") {
             self.replay_commands = file.replay_commands.unwrap_or(false);
+        }
+        if !explicit("eject_on_checksum_mismatch") {
+            self.eject_on_checksum_mismatch = file.eject_on_checksum_mismatch.unwrap_or(false);
         }
         if !explicit("cash") {
             self.cash = file.cash;
@@ -791,6 +798,7 @@ impl Server {
             accounts: Some(store.clone()),
             account_home: args.after_ready.is_empty() && args.test_status_notice.is_none(),
             replay_commands: args.replay_commands,
+            eject_on_checksum_mismatch: args.eject_on_checksum_mismatch,
             dev_friends: args.dev_friends,
             progress,
             updates: updates.clone(),

@@ -254,7 +254,7 @@ pub async fn serve(
                                 dumps.send(&mut stream, record, reply).await?;
                             }
                             if step.close {
-                                reason = "development friend action; reload account";
+                                reason = "server ended the session";
                                 stream.shutdown().await?;
                                 return anyhow::Ok(());
                             }
