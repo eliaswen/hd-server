@@ -70,9 +70,12 @@ fn replay_config() -> &'static BTreeMap<String, u32> {
     })
 }
 fn feature_enabled(name: &str, home: &HomeData) -> Result<bool> {
+    feature_unlocked(name, &home.avatar_stats)
+}
+fn feature_unlocked(name: &str, stats: &BTreeMap<u32, u32>) -> Result<bool> {
     let rows = tables().get("features").context("features table missing")?;
     let row = rows.iter().find(|r| r.get("Name").is_some_and(|n| n == name)).context("feature missing")?;
-    let balance = |id| home.avatar_stats.get(&id).copied().unwrap_or(0);
+    let balance = |id| stats.get(&id).copied().unwrap_or(0);
     Ok(row.get("Enabled").is_some_and(|v| v.eq_ignore_ascii_case("true"))
         && balance(1900002).max(1) >= number(row, "UnlockLevel")?
         && balance(1900105) >= number(row, "ReputationUnlockLevel")?
@@ -266,13 +269,14 @@ pub fn elapsed_home(mut home: HomeData, now: u64) -> HomeData {
         if let Some(objects) = home.c.get_mut("Objects").and_then(Value::as_array_mut) {
             let states = home.replay_state["ObjectStates"].as_array_mut();
             let mut states = states.into_iter().flatten();
-            for object in objects {
+            for object in objects.iter_mut() {
                 timers::advance_object(object, ticks);
                 orders::apply_travel(object, travel);
                 if let Some(state) = states.next() {
                     timers::advance_state(object, state, ticks);
                 }
             }
+            world_rng::tom::catch_up(objects, ticks);
         }
         home.timer_saved_at_ms = Some(saved.saturating_add(ticks * 66));
     }
@@ -288,13 +292,14 @@ pub fn finish_timers(home: &mut HomeData) {
     if let Some(objects) = home.c.get_mut("Objects").and_then(Value::as_array_mut) {
         let states = home.replay_state["ObjectStates"].as_array_mut();
         let mut states = states.into_iter().flatten();
-        for object in objects {
+        for object in objects.iter_mut() {
             orders::apply_travel(object, 0);
             timers::advance_object(object, u64::MAX);
             if let Some(state) = states.next() {
                 timers::advance_state(object, state, u64::MAX);
             }
         }
+        world_rng::tom::finish(objects);
     }
 }
 
@@ -454,6 +459,8 @@ impl Replay {
             clock_tick: 0,
             clock_fraction: 0,
         };
+        // Older saves kept Tom's commands here; he is a farm object now.
+        if let Some(extra) = replay.extra.as_object_mut() { extra.remove("Tom"); }
         for (index, value) in values.iter().enumerate() {
             replay.create(value.clone())?;
             if let Some(state) = home.replay_state["ObjectStates"].get(index) {
@@ -465,6 +472,7 @@ impl Replay {
         for board_draws in BOARD_DRAWS {
             let level = home.avatar_stats.get(&1900002).copied().unwrap_or(1);
             let mut world = world_rng::World::load(&replay.objects, wheel_shuffle, board_draws, level, &replay.extra["Bits"]["80"]);
+            world.create_tom(&home.avatar_stats, false);
             if disable_generated_visitors { world.disable_generated_visitors(); }
             replay.worlds.push(world);
         }
@@ -600,7 +608,19 @@ impl Replay {
         self.create(value)?;
         Ok(())
     }
-    fn save_objects(&self, home: &mut HomeData) {
+    /// Copies the simulated Tom and his box into the farm objects.
+    fn sync_tom(&mut self) {
+        let Some(tom) = self.worlds.first().and_then(|world| world.tom.as_ref()) else { return };
+        for value in tom.save() {
+            if let Some(object) = self.objects.iter_mut().find(|o| o.value["ID"] == value["ID"]) {
+                object.value = value;
+            } else if let Err(error) = self.create(value) {
+                tracing::warn!(%error, "Tom could not be added to the farm");
+            }
+        }
+    }
+    fn save_objects(&mut self, home: &mut HomeData) {
+        self.sync_tom();
         // Market updates are authoritative in the persisted home, including
         // asynchronous 12215 sales between turns and offline catch-up.
         let shop = market::shop(home).cloned();
@@ -1836,7 +1856,8 @@ pub(crate) mod tests {
             let mut expected = before.clone();
             expected.insert(id, 1);
             assert_eq!(home.avatar_stats, expected);
-            assert_eq!(home.c["Objects"], json!([
+            // Tom and his box follow; this level has unlocked them.
+            assert_eq!(json!(home.c["Objects"].as_array().unwrap()[..2]), json!([
                 {"ID":400000,"X":12,"Y":25},
                 {"ID":id,"X":13,"Y":25}
             ]));

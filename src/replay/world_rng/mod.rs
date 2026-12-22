@@ -5,6 +5,7 @@ mod farm;
 mod math;
 mod mystery;
 mod spawner;
+pub(super) mod tom;
 mod truck;
 mod visitors;
 
@@ -146,6 +147,7 @@ pub(super) struct World {
     boat_blocks_fish: bool,
     truck: truck::Truck,
     visitors: visitors::Spawner,
+    pub tom: Option<tom::Tom>,
 }
 
 impl World {
@@ -184,6 +186,7 @@ impl World {
             boat_blocks_fish: boat_blocks_fish(objects),
             truck: truck::Truck::load(truck.map_or(1, |o| o.value["State"].as_i64().unwrap_or(1))),
             visitors: visitors::Spawner::default(),
+            tom: tom::Tom::load(objects.iter().map(|o| &o.value)),
         };
         world.number_ambient();
         world
@@ -212,6 +215,7 @@ impl World {
         // Bound work for abnormally large tick jumps in untrusted packets.
         // Recovery can still establish a forward anchor at the turn boundary.
         if tick.saturating_sub(self.tick) > 108_000 {
+            if let Some(tom) = &mut self.tom { tom.catch_up(u64::from(tick - self.tick) / 2); }
             self.tick = tick;
             return false;
         }
@@ -303,6 +307,7 @@ impl World {
             }
             21 => self.select(field(0) as u32, field(1) as u32),
             28 => self.truck.leave(),
+            33 => if let Some(tom) = &mut self.tom { tom.unlock(); },
             42 => {
                 if let Some(animal) = self.ambient.iter_mut().find(|a| a.client_id == Some(field(0) as u32)) {
                     animal.tap();
@@ -362,6 +367,17 @@ impl World {
     pub fn update_home(&mut self, stats: &BTreeMap<u32, u32>, expansions: &Value) {
         self.mystery.update_context(stats.get(&1900002).copied().unwrap_or(1), expansions);
         self.visitors.stats.clone_from(stats);
+        self.create_tom(stats, true);
+    }
+
+    /// The client adds a missing Tom to an unlocked farm. When that happens on
+    /// reaching the unlock level during play, he waits for command 33.
+    pub fn create_tom(&mut self, stats: &BTreeMap<u32, u32>, playing: bool) {
+        if self.tom.is_some() || !super::feature_unlocked("Boy", stats).unwrap_or(false) { return; }
+        let unlock = tables()["features"].iter().find(|r| r.get("Name").is_some_and(|n| n == "Boy"))
+            .map_or(0, |row| integer(row, "UnlockLevel"));
+        let level = stats.get(&1900002).copied().unwrap_or(1);
+        self.tom = Some(tom::Tom::new(playing && level == unlock as u32));
     }
 
     pub fn disable_generated_visitors(&mut self) { self.visitors.disabled = true; }
@@ -410,6 +426,7 @@ impl World {
             if self.wheel_shuffle { self.shuffle_wheel(); }
         }
         self.truck.tick();
+        if let Some(tom) = &mut self.tom { tom.walk(); }
         for animal in &mut self.farm {
             if let Some(habitat) = self.habitats.iter_mut().find(|h| h.instance == animal.habitat) {
                 animal.fast(habitat, &mut self.rng);
@@ -430,6 +447,7 @@ impl World {
                     animal.odd(habitat, &mut self.rng);
                 }
             }
+            if let Some(tom) = &mut self.tom { tom.tick(&mut self.rng); }
             if self.tick == 1 {
                 // All board-game bounds are positive. Their results are unused.
                 for _ in 0..self.board_draws { self.rng.step(); }

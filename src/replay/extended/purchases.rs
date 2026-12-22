@@ -95,8 +95,10 @@ mod tests {
                 .insert(1900002, number(row, "UnlockLevel").unwrap());
             home.avatar_stats.insert(1900001, price);
             let coins = home.avatar_stats[&1900000];
-            let objects = home.c.clone();
             let mut state = Replay::new(&home).unwrap();
+            let mut prepared = home.clone();
+            state.save_objects(&mut prepared);
+            let objects = prepared.c;
             let bytes = crate::replay::tests::turn(1, &[vec![8, id, 1]]);
             let notes = state.apply(&mut home, &EndClientTurn::parse(&bytes).unwrap(), &bytes);
             assert!(notes.is_empty(), "{}: {notes:?}", row["Name"]);

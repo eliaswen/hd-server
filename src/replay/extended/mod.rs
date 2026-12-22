@@ -3,6 +3,7 @@ use super::*;
 mod forest;
 pub(crate) mod market;
 mod purchases;
+mod tom;
 mod upgrades;
 
 /// Integer field `i` of a command.
@@ -138,6 +139,7 @@ impl Replay {
     /// Credits this turn's predicted drops once its checksum confirms the RNG
     /// prediction. Unconfirmed drops stay pending; see `spend_item`.
     pub(crate) fn settle_drops(&mut self, home: &mut HomeData, confirmed: bool) -> Result<()> {
+        self.confirm_tom(home);
         let drops = std::mem::take(&mut self.turn_drops);
         if !confirmed || drops.is_empty() {
             return Ok(());
@@ -294,15 +296,7 @@ impl Replay {
                 home.avatar_stats.insert(stat("ConsecutiveBoatOrdersCompleted")?, 0);
                 self.unknown("boat streak reset; current order state unavailable");
             }
-            68 | 70 | 71 => {
-                let field = match kind {
-                    68 => "HireIndex",
-                    70 => "SelectedOffer",
-                    _ => "SearchData",
-                };
-                self.extra["Tom"][field] = json!(arg(0)?);
-                self.unknown("Tom action recorded; hire and offer prices, timing and world RNG unresolved");
-            }
+            68..=75 | 132 => self.tom(home, kind, f)?,
             86 => {
                 let i = self.position(arg(0)?)?;
                 let habitat = &self.objects[i];
@@ -324,18 +318,6 @@ impl Replay {
                 ensure!(!matches!(row["Name"].as_str(), "Axe" | "Saw"), "tool is not used for mining");
                 remove(&mut home.avatar_stats, tool, 1)?;
                 self.unknown("mining tool consumed; world-RNG ore yields unknown");
-            }
-            73 => self.unknown("Tom collection recognized; purchased goods and offer state unavailable"),
-            69 | 72 | 74 => {
-                if !self.extra["Tom"].is_object() {
-                    self.extra["Tom"] = json!({});
-                }
-                if kind == 72 {
-                    self.extra["Tom"]["OfferRejected"] = json!(true);
-                } else {
-                    self.extra["Tom"]["State"] = json!(if kind == 69 { 13 } else { 3 });
-                }
-                self.unknown("Tom state transition applied server-side; offer, timing and JSON persistence incomplete");
             }
             67 => {
                 let flag = f.first().and_then(Value::as_bool).context("expected reward flag")?;

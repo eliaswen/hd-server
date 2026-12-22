@@ -509,20 +509,7 @@ impl Replay {
             self.order_board_unlocked = true;
             home.order_board_unlocked = true;
         }
-        if let Some(tom) = tables()["features"]
-            .iter()
-            .find(|r| r.get("Name").is_some_and(|n| n == "Boy"))
-        {
-            if current + 1 >= number(tom, "UnlockLevel")?
-                && self.extra["Tom"]["State"].as_u64().unwrap_or(9) == 9
-            {
-                if !self.extra["Tom"].is_object() {
-                    self.extra["Tom"] = json!({});
-                }
-                self.extra["Tom"]["State"] = json!(1);
-            }
-        }
-        self.unknown("known board/Tom unlock state applied; remaining unlock target and client state JSON mapping untraced");
+        self.unknown("order board and Tom unlocked; other unlock targets and the board state JSON mapping untraced");
         self.fill_orders(home)?;
         Ok(())
     }

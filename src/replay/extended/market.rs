@@ -92,7 +92,7 @@ pub(crate) fn validate(home: &HomeData) -> Result<()> {
     Ok(())
 }
 
-fn item_value(item: u32) -> Result<u32> {
+pub(super) fn item_value(item: u32) -> Result<u32> {
     let row = definition(item)?;
     ensure!(
         matches!(item / 100000,
@@ -105,7 +105,7 @@ fn item_value(item: u32) -> Result<u32> {
     ensure!(value > 0, "item has no sellable value");
     Ok(value)
 }
-fn item_unlocked(home: &HomeData, item: u32) -> Result<()> {
+pub(super) fn item_unlocked(home: &HomeData, item: u32) -> Result<()> {
     let row = definition(item)?;
     let level = balance(home, 1900002).max(1);
     ensure!(level >= number(row, "UnlockLevel")?, "roadside item locked");
