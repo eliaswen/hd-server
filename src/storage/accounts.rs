@@ -314,7 +314,9 @@ impl Store {
             if !market_only && replay_notes != ["duplicate turn ignored"] {
                 if let Some((state, turn)) = candidate.as_mut().zip(turn.as_ref()) {
                     use crate::replay::ChecksumCheck;
-                    match state.check_checksum(&home, turn.a, turn.b) {
+                    let check = state.check_checksum(&home, turn.a, turn.b);
+                    state.settle_drops(&mut home, matches!(check, Ok(Some(ChecksumCheck::Matched { .. }))))?;
+                    match check {
                         Ok(Some(ChecksumCheck::Matched { checksum, state, draws, total_draws, synchronized, startup })) => {
                             server_checksum = Some(checksum);
                             rng_recovery = json!({"status":"matched","state":state,"draws":draws,"total_draws":total_draws,"synchronized":synchronized});

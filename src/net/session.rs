@@ -442,7 +442,7 @@ impl<'a> Session<'a> {
                     && message.avatar_stats == home.avatar_stats
                     && message.blobs == home.blobs()
                 {
-                    Some(crate::replay::Replay::with_visitor_policy(&home, self.config.generated_visitors_disabled())?)
+                    Some(crate::replay::Replay::with_visitor_policy(&home, self.config.generated_visitors_disabled())?.for_account(account.id))
                 } else {
                     None
                 };
@@ -796,7 +796,7 @@ impl<'a> Session<'a> {
                             self.delivered_neighborhood = message.neighborhood.clone();
                             self.membership_echoed = false;
                             self.replay = if home.command_replay || self.config.replay_commands {
-                                Some(crate::replay::Replay::with_visitor_policy(&home, self.config.generated_visitors_disabled())?)
+                                Some(crate::replay::Replay::with_visitor_policy(&home, self.config.generated_visitors_disabled())?.for_account(account.id))
                             } else {
                                 None
                             };
@@ -880,7 +880,7 @@ impl<'a> Session<'a> {
                                                         && message.avatar_stats == home.avatar_stats
                                                         && message.blobs == home.blobs()
                                                     {
-                                                        Some(crate::replay::Replay::with_visitor_policy(&home, self.config.generated_visitors_disabled())?)
+                                                        Some(crate::replay::Replay::with_visitor_policy(&home, self.config.generated_visitors_disabled())?.for_account(account.id))
                                                     } else {
                                                         None
                                                     };

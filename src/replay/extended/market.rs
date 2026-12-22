@@ -132,7 +132,7 @@ fn item_unlocked(home: &HomeData, item: u32) -> Result<()> {
     Ok(())
 }
 
-fn day_counter(home: &mut HomeData, day_id: u32, count_id: u32, max_id: u32, amount: u32) -> Result<()> {
+pub(super) fn day_counter(home: &mut HomeData, day_id: u32, count_id: u32, max_id: u32, amount: u32) -> Result<()> {
     // Same UTC day policy used by Greg's visit stock.
     let day = (now_ms() / 86_400_000) as u32;
     if balance(home, day_id) != day {

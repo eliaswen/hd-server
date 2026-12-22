@@ -407,6 +407,10 @@ pub struct Replay {
     last_turn: Option<u32>,
     // Several startup schedules remain possible until a checksum selects one.
     worlds: Vec<world_rng::World>,
+    // Low word of the avatar ID, which selects the bonus-drop weights.
+    avatar_id: u32,
+    // Bonus drops predicted this turn, until its checksum confirms them.
+    turn_drops: Vec<u32>,
     rng_synchronized: bool,
     // Keep an independent confirmed anchor: prediction may overshoot the
     // client's actual draw count, or a previous turn may be unsolvable.
@@ -440,6 +444,8 @@ impl Replay {
             seen: BTreeSet::new(),
             last_turn: None,
             worlds: Vec::new(),
+            avatar_id: 0,
+            turn_drops: Vec::new(),
             rng_synchronized: true,
             confirmed_rng: rng::LogicRandom::new(0),
             rng_tick: 0,
@@ -459,6 +465,10 @@ impl Replay {
                 home.avatar_stats.get(&1900002).copied().unwrap_or(1), &replay.extra["Bits"]["80"]));
         }
         Ok(replay)
+    }
+    pub(crate) fn for_account(mut self, id: u64) -> Self {
+        self.avatar_id = id as u32;
+        self
     }
     /// Compare the prediction before attempting recovery. The corrected word
     /// applies only to future ticks; animation state is retained as-is.

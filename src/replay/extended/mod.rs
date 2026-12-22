@@ -43,6 +43,23 @@ fn droppable(id: u32) -> bool {
     })
 }
 
+/// Unlocked bonus drops as (item, amount, weight). Players are split over the
+/// `Group1..N` weight columns by the low word of their avatar ID (0x641ace).
+fn drop_weights(avatar_id: u32, level: u32) -> Result<Vec<(u32, u32, u32)>> {
+    let rows = tables().get("events").context("events table missing; regenerate resources")?;
+    let groups = rows.first().map_or(0, |row| row.keys().filter(|key| key.starts_with("Group")).count());
+    ensure!(groups > 0, "events table has no weight groups");
+    let column = format!("Group{}", avatar_id as usize % groups + 1);
+    let mut items = Vec::new();
+    for row in rows.iter().filter(|row| row.get("GoodReward").is_some_and(|name| !name.is_empty())) {
+        let (item, _) = crate::game::starter::resolve(&row["GoodReward"])?;
+        if number(definition(item)?, "UnlockLevel")? <= level {
+            items.push((item, number(row, "GoodAmount")?, number(row, &column)?));
+        }
+    }
+    Ok(items)
+}
+
 pub(super) fn continuation_rows(
     table: &'static [Row],
     base: &'static Row,
@@ -71,28 +88,67 @@ impl Replay {
     }
     /// Bonus drop rule (0x679caa), run after the action's XP. Below the
     /// level's `EventCounterClicks` the counter goes up by `increment`, which
-    /// is 0 for finished products. At or above
-    /// it the client drops an item, chosen with its shared world RNG, and
-    /// resets the counter. The server cannot know which item, so it keeps
-    /// the drop as pending; see `spend_item`.
+    /// is 0 for finished products. At or above it the client draws one item
+    /// from its shared world RNG. A full barn or the daily `MaxEvents` limit
+    /// stops the award and keeps the counter, but only after the draw.
     pub(super) fn drop_counter(&mut self, home: &mut HomeData, counter: &str, increment: u32) -> Result<()> {
         let level = home.avatar_stats.get(&1900002).copied().unwrap_or(1);
         let row = level_row(level)?;
+        let id = stat(counter)?;
         if !row.contains_key("EventCounterClicks") {
             self.unknown("EventCounterClicks missing; regenerate resources. Drop counter only incremented");
-            return if increment > 0 { bump(home, counter, increment) } else { Ok(()) };
-        }
-        let clicks = number(row, "EventCounterClicks")?;
-        let id = stat(counter)?;
-        if home.avatar_stats.get(&id).copied().unwrap_or(0) < clicks {
             return if increment > 0 { add(&mut home.avatar_stats, id, increment) } else { Ok(()) };
         }
+        if home.avatar_stats.get(&id).copied().unwrap_or(0) < number(row, "EventCounterClicks")? {
+            return if increment > 0 { add(&mut home.avatar_stats, id, increment) } else { Ok(()) };
+        }
+        let items = drop_weights(self.avatar_id, level)?;
+        let total: u32 = items.iter().map(|(_, _, weight)| weight).sum();
+        if total == 0 {
+            return Ok(());
+        }
+        let mut picks = Vec::new();
+        for world in &mut self.worlds {
+            let mut ticket = world.rng.draw(i32::try_from(total)?) as u32;
+            let pick = items.iter().find(|(_, _, weight)| {
+                let hit = ticket < *weight;
+                ticket = ticket.saturating_sub(*weight);
+                hit
+            });
+            picks.extend(pick.map(|(item, amount, _)| (*item, *amount)));
+        }
+        let (item, amount) = *picks.first().context("no world RNG prediction for bonus drop")?;
+        let today = home.avatar_stats.get(&stat("DailyEventCountToday")?).copied().unwrap_or(0);
+        if (feature_enabled("EventCheck", home)? && today >= number(row, "MaxEvents")?)
+            || !production::storage_room(home, item, amount)?
+        {
+            return Ok(());
+        }
         home.avatar_stats.insert(id, 0);
+        market::day_counter(home, stat("DailyEventCountLastDayIndex")?, stat("DailyEventCountToday")?,
+            stat("DailyEventMostEventsInDay")?, 1)?;
         let pending = self.extra["PendingDrops"].as_u64().unwrap_or(0);
-        self.extra["PendingDrops"] = json!(pending + 1);
-        self.unknown(format!(
-            "bonus drop due ({counter}); the client picks the item with its world RNG, kept as pending"
-        ));
+        self.extra["PendingDrops"] = json!(pending + u64::from(amount));
+        // Startup schedules that disagree leave the item unknown.
+        if picks.iter().all(|pick| *pick == (item, amount)) {
+            self.turn_drops.extend(std::iter::repeat_n(item, amount as usize));
+        }
+        Ok(())
+    }
+    /// Credits this turn's predicted drops once its checksum confirms the RNG
+    /// prediction. Unconfirmed drops stay pending; see `spend_item`.
+    pub(crate) fn settle_drops(&mut self, home: &mut HomeData, confirmed: bool) -> Result<()> {
+        let drops = std::mem::take(&mut self.turn_drops);
+        if !confirmed || drops.is_empty() {
+            return Ok(());
+        }
+        let pending = self.extra["PendingDrops"].as_u64().unwrap_or(0);
+        for item in &drops {
+            add(&mut home.avatar_stats, *item, 1)?;
+        }
+        self.extra["PendingDrops"] = json!(pending.saturating_sub(drops.len() as u64));
+        home.replay_state["PendingDrops"] = self.extra["PendingDrops"].clone();
+        tracing::debug!(?drops, "credited bonus drops confirmed by the turn checksum");
         Ok(())
     }
     /// Removes items, first crediting a missing droppable item from pending
@@ -105,6 +161,12 @@ impl Replay {
             let pending = self.extra["PendingDrops"].as_u64().unwrap_or(0);
             if pending >= u64::from(missing) {
                 self.extra["PendingDrops"] = json!(pending - u64::from(missing));
+                // Do not credit the same drop again when the turn settles.
+                for _ in 0..missing {
+                    if let Some(i) = self.turn_drops.iter().position(|item| *item == id) {
+                        self.turn_drops.remove(i);
+                    }
+                }
                 add(&mut home.avatar_stats, id, missing)?;
                 self.unknown(format!("{missing} of data ID {id} taken from pending bonus drops"));
             }

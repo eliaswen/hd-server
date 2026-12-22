@@ -317,19 +317,103 @@ mod tests {
             .is_err());
     }
 
+    fn full_counter(name: &str, level: u32) -> (HomeData, Replay, u32) {
+        let mut home = crate::game::starter::new_home().unwrap();
+        home.avatar_stats.insert(1900002, level);
+        let id = stat(name).unwrap();
+        home.avatar_stats.insert(id, number(level_row(level).unwrap(), "EventCounterClicks").unwrap());
+        let replay = Replay::new(&home).unwrap().for_account(9);
+        (home, replay, id)
+    }
+
+    #[test]
+    fn bonus_drops_match_client_draws_and_wait_for_the_checksum() {
+        // RNG words around the draw, and the item, as computed by the client.
+        for (counter, level, before, after, item) in [
+            ("CounterAnimalCollect", 9, 0xfa42653eu32, 0x6a55b7ccu32, 2200000),
+            ("CounterFieldCollect", 10, 0x2ba04bd2, 0x79994d5f, 2200002),
+            ("CounterFieldCollect", 11, 0x7cc10552, 0xd1060787, 3800004),
+            ("CounterAnimalCollect", 12, 0x2e404962, 0xcaef4054, 2200002),
+        ] {
+            let (mut home, mut replay, id) = full_counter(counter, level);
+            for world in &mut replay.worlds {
+                world.rng.state = before as i32;
+            }
+            replay.drop_counter(&mut home, counter, 1).unwrap();
+            assert!(replay.worlds.iter().all(|world| world.rng.state as u32 == after && world.rng.draws == 1));
+            assert_eq!(replay.turn_drops, [item]);
+            assert_eq!(home.avatar_stats[&id], 0);
+            assert_eq!(home.avatar_stats[&stat("DailyEventCountToday").unwrap()], 1);
+            assert_eq!(replay.extra["PendingDrops"], 1);
+            let held = |home: &HomeData| home.avatar_stats.get(&item).copied().unwrap_or(0);
+            let start = held(&home);
+
+            let (mut other_home, mut other) = (home.clone(), replay.clone());
+            other.settle_drops(&mut other_home, false).unwrap();
+            assert_eq!(held(&other_home), start);
+            assert_eq!(other.extra["PendingDrops"], 1);
+            other.settle_drops(&mut other_home, true).unwrap();
+            assert_eq!(held(&other_home), start);
+
+            replay.settle_drops(&mut home, true).unwrap();
+            assert_eq!(held(&home), start + 1);
+            assert_eq!(replay.extra["PendingDrops"], 0);
+            assert_eq!(home.replay_state["PendingDrops"], 0);
+        }
+    }
+
+    #[test]
+    fn a_drop_spent_in_its_own_turn_is_not_credited_twice() {
+        let (mut home, mut replay, _) = full_counter("CounterAnimalCollect", 9);
+        for world in &mut replay.worlds {
+            world.rng.state = 0xfa42653eu32 as i32;
+        }
+        home.avatar_stats.insert(2200000, 0);
+        replay.drop_counter(&mut home, "CounterAnimalCollect", 1).unwrap();
+        replay.spend_item(&mut home, 2200000, 1).unwrap();
+        replay.settle_drops(&mut home, true).unwrap();
+        assert_eq!(home.avatar_stats[&2200000], 0);
+        assert_eq!(replay.extra["PendingDrops"], 0);
+    }
+
+    #[test]
+    fn blocked_drops_still_draw_and_keep_the_counter() {
+        let counter = "CounterAnimalCollect";
+        for full_barn in [true, false] {
+            let (mut home, mut replay, id) = full_counter(counter, 9);
+            let clicks = home.avatar_stats[&id];
+            if full_barn {
+                home.avatar_stats.insert(1500000, 100_000);
+            } else {
+                let limit = number(level_row(9).unwrap(), "MaxEvents").unwrap();
+                home.avatar_stats.insert(stat("DailyEventCountToday").unwrap(), limit);
+            }
+            replay.drop_counter(&mut home, counter, 1).unwrap();
+            assert!(replay.worlds.iter().all(|world| world.rng.draws == 1));
+            assert_eq!(home.avatar_stats[&id], clicks);
+            assert!(replay.turn_drops.is_empty());
+            assert!(replay.extra["PendingDrops"].is_null());
+        }
+    }
+
     #[test]
     fn products_check_for_drops_without_raising_the_counter() {
-        let mut home = crate::game::starter::new_home().unwrap();
-        home.avatar_stats.insert(1900002, 9);
         let counter = "CounterProcessingBuildingCollect";
-        let id = stat(counter).unwrap();
-        home.avatar_stats.insert(id, number(level_row(9).unwrap(), "EventCounterClicks").unwrap());
-        let mut replay = Replay::new(&home).unwrap();
-        for _ in 0..2 {
-            replay.drop_counter(&mut home, counter, 0).unwrap();
-            assert_eq!(home.avatar_stats[&id], 0);
-            assert_eq!(replay.extra["PendingDrops"], 1);
-        }
+        let (mut home, mut replay, id) = full_counter(counter, 9);
+        replay.drop_counter(&mut home, counter, 0).unwrap();
+        assert_eq!(replay.turn_drops.len(), 1);
+        assert_eq!(home.avatar_stats[&id], 0);
+        replay.drop_counter(&mut home, counter, 0).unwrap();
+        assert_eq!(home.avatar_stats[&id], 0);
+        assert!(replay.worlds.iter().all(|world| world.rng.draws == 1));
+    }
+
+    #[test]
+    fn drop_weights_follow_the_avatar_group_and_unlocks() {
+        let weights = |avatar, level| drop_weights(avatar, level).unwrap();
+        assert_eq!(weights(0, 22), weights(27, 22));
+        assert_ne!(weights(0, 22), weights(9, 22));
+        assert_eq!(weights(0, 21).len() + 3, weights(0, 22).len());
     }
 
     #[test]
