@@ -539,10 +539,11 @@ mod tests {
             current.avatar_stats[&400001],
             initial.avatar_stats.get(&400001).copied().unwrap_or(0) + 2
         );
-        assert_eq!(
-            OwnHomeData::from_bytes(&ciphers.receive(&retry)).unwrap(),
-            current.message()
-        );
+        // The ages of timed achievement events follow the wall clock.
+        let mut sent = OwnHomeData::from_bytes(&ciphers.receive(&retry)).unwrap();
+        let mut expected = current.message();
+        for home in [&mut sent, &mut expected] { home.blobs[2]["TimeLists"].take(); }
+        assert_eq!(sent, expected);
         let grant = VisitPlayer {
             selector: 0,
             target_account_id: crate::game::dev_friends::RESOURCES_ID,
@@ -562,10 +563,10 @@ mod tests {
                 );
             }
             assert_eq!(home.c, current.c);
-            assert_eq!(
-                OwnHomeData::from_bytes(&ciphers.receive(&reply)).unwrap(),
-                home.message()
-            );
+            let mut sent = OwnHomeData::from_bytes(&ciphers.receive(&reply)).unwrap();
+            let mut expected = home.message();
+            for home in [&mut sent, &mut expected] { home.blobs[2]["TimeLists"].take(); }
+            assert_eq!(sent, expected);
         }
         client.shutdown().await.unwrap();
         server.await.unwrap();

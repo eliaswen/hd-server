@@ -1779,10 +1779,11 @@ pub(crate) mod tests {
                 order["Exp"].as_u64().unwrap() as u32
             );
             let frame = home_frame(&mut session, &mut ciphers);
-            assert_eq!(
-                OwnHomeData::from_bytes(&ciphers.receive(&frame)).unwrap(),
-                prepare_own_home(stored.clone()).unwrap().message()
-            );
+            // The ages of timed achievement events follow the wall clock.
+            let mut sent = OwnHomeData::from_bytes(&ciphers.receive(&frame)).unwrap();
+            let mut expected = prepare_own_home(stored.clone()).unwrap().message();
+            for home in [&mut sent, &mut expected] { home.blobs[2]["TimeLists"].take(); }
+            assert_eq!(sent, expected);
             drop(session);
             drop(cfg);
             drop(store);

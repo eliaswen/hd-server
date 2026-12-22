@@ -564,6 +564,7 @@ impl Replay {
             )?;
         }
         super::extended::bump(home, "CarOrderCompleteCount", 1)?;
+        achievements::count_timed(home, achievements::Timed::CarOrders);
         self.extra["OrderReward"] = json!({"Cash":order["Cash"],"Exp":order["Exp"]});
         self.extra["TruckTravel"] = json!(FULL_TRAVEL);
         self.sync_truck()?;

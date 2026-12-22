@@ -278,6 +278,7 @@ pub fn elapsed_home(mut home: HomeData, now: u64) -> HomeData {
             }
             world_rng::tom::catch_up(objects, ticks);
         }
+        achievements::age_timed(&mut home, ticks);
         home.timer_saved_at_ms = Some(saved.saturating_add(ticks * 66));
     }
     home
@@ -686,6 +687,7 @@ impl Replay {
         }
         for (command_index, command) in turn.decoded.iter().enumerate() {
             if let Some(tick) = command.tick() {
+                achievements::advance_timed(home, self.clock_tick, tick);
                 let elapsed = self.advance_to(tick);
                 if elapsed > 0 {
                     market::advance(home, elapsed, false);
@@ -751,6 +753,7 @@ impl Replay {
         if turn.decoded.len() != turn.n as usize || !turn.raw_remainder.is_empty() {
             notes.push("unknown/truncated command or optional tail retained raw; replay continues on the next packet".into());
         }
+        achievements::advance_timed(home, self.clock_tick, turn.a);
         let elapsed = self.advance_to(turn.a);
         market::advance(home, elapsed, false);
         // A timer-only turn can make an empty order slot ready too.
@@ -772,6 +775,7 @@ impl Replay {
         }
         if self.extra["TruckTravel"].as_u64().unwrap_or(0) > 0
             || home.timer_saved_at_ms.is_some()
+            || achievements::has_timed_events(home)
             || self
                 .objects
                 .iter()
@@ -809,6 +813,7 @@ impl Replay {
                 add(&mut home.avatar_stats, id, number(row, "Harvest")?)?;
                 award_xp(&mut home.avatar_stats, number(row, "ExpCollect")?)?;
                 self.objects[i].harvested = true;
+                achievements::count_timed(home, achievements::Timed::Harvest);
             }
             // The crop is credited on command 21; the client counts the harvest
             // towards a bonus drop here (0x6f922d).

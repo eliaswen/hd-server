@@ -95,7 +95,7 @@ note = "Crop seed and ordinary production ingredient purchases persist; special 
 [[section.feature]]
 name = "Achievements and farm score"
 progress = 90
-note = "Known counter/object objectives become claimable in map 0; tier claims and XP/diamond rewards persist with duplicate protection. FBScore retains earned XP score; claimed cells drive client house rank. Animal product objectives count collections per product. Timed, mine and smelter objectives and special rewards remain incomplete."
+note = "Known counter/object objectives become claimable in map 0; tier claims and XP/diamond rewards persist with duplicate protection. FBScore retains earned XP score; claimed cells drive client house rank. Animal product, ore and bar objectives count collections, and timed objectives follow the client's window. Boat score, sanctuary, wheel and ore objectives need their features; special rewards remain incomplete."
 
 [[section.feature]]
 name = "Random tools and bonus drops"
