@@ -61,6 +61,12 @@ idle_secs = 900
 # replay automatically. Existing farms keep their progress.
 # replay_commands = true
 
+# A client that presents a wrong token is always rejected, and so is one with an
+# account ID the server does not know. Set this to create accounts for unknown
+# IDs instead, for example after losing server data. Anyone can then claim an
+# unused ID, so turn it off once players have reconnected.
+# recover_accounts = false
+
 # Disconnect a client whose turn checksum differs from the server's, with an
 # "out of sync" notice. Only own-farm turns on replayed farms are checked.
 # Enabling this feature is not recommended at the moment, while it minimizes the 

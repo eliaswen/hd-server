@@ -16,6 +16,7 @@ use crate::protocol::scframe::Frame;
 use anyhow::{Context, Result, bail, ensure};
 
 use crate::{
+    storage::BadCredentials,
     protocol::crypto,
     protocol::{
         Message, catalogue,
@@ -203,6 +204,7 @@ impl AreaSnapshot {
 
 /// 20103 kind that shows "Connection failed" with the server's own text.
 const CUSTOM_TEXT_NOTICE: u32 = 9;
+const BAD_CREDENTIALS_TEXT: &str = &concat!("Login failed! Your account could not be verified. Please contact the server operator. If this is unexpected, please open an issue on GitHub.\nhd-server v", env!("CARGO_PKG_VERSION"));
 const CHECKSUM_MISMATCH_TEXT: &str = &concat!("Your farm is out of sync with the server. Please reconnect. If this happens repeatedly, please open an issue on GitHub.\nhd-server v", env!("CARGO_PKG_VERSION"));
 
 pub struct Config {
@@ -355,6 +357,7 @@ enum State {
         fingerprint: String,
     },
     UpdateSent,
+    LoginRejected,
     Established {
         rx: Cipher,
         tx: Cipher,
@@ -587,6 +590,7 @@ impl<'a> Session<'a> {
                 self.login(frame, challenge, needs_update, &mut step)?;
             }
             State::UpdateSent => bail!("expected reconnect after content update"),
+            State::LoginRejected => bail!("message after rejected login"),
             State::Established {
                 rx,
                 tx,
@@ -1090,15 +1094,17 @@ impl<'a> Session<'a> {
             return Ok(());
         }
 
-        // Decode the ID high/low + token prefix; preserve presented credentials
-        // on this local server, including after an account-data wipe.
-        if !needs_update {
-            self.account = self
-                .config
-                .accounts
-                .as_ref()
-                .map(|store| store.login(&plain[48..]))
-                .transpose()?;
+        // Decode the ID high/low + token prefix and check it against the store.
+        let mut rejected = false;
+        if !needs_update && let Some(store) = &self.config.accounts {
+            match store.login(&plain[48..]) {
+                Ok(account) => self.account = Some(account),
+                Err(error) if error.is::<BadCredentials>() => {
+                    tracing::warn!(%error, "login rejected");
+                    rejected = true;
+                }
+                Err(error) => return Err(error),
+            }
         }
         let (account_id, pass_token) = self
             .account
@@ -1114,7 +1120,10 @@ impl<'a> Session<'a> {
         let server_nonce = crypto::random::<24>()?;
         let session_key = crypto::random::<32>()?;
         let default_response;
-        let (first, remaining) = if needs_update {
+        let (first, remaining) = if rejected {
+            default_response = Outgoing::new(&StatusNotice::new(CUSTOM_TEXT_NOTICE, BAD_CREDENTIALS_TEXT));
+            (&default_response, &[][..])
+        } else if needs_update {
             let update = self.config.updates.as_ref().expect("update requested");
             tracing::info!(master = %update.master, "client content update required");
             let mut notice = StatusNotice::new(7, "");
@@ -1155,6 +1164,10 @@ impl<'a> Session<'a> {
             payload: sealed,
         });
         tracing::info!(label = %catalogue::label(first.msg_type), corrupt = first.corrupt, "sent encrypted Login response");
+        if rejected {
+            self.state = State::LoginRejected;
+            return Ok(());
+        }
         if needs_update {
             self.state = State::UpdateSent;
             return Ok(());
@@ -1446,6 +1459,7 @@ pub(crate) mod tests {
     fn encrypted_neighborhood_creation_join_chat_and_avatar_refresh() {
         use crate::protocol::stream::Writer;
         let (store, dir) = crate::storage::test_store("encrypted-neighborhood");
+        store.set_account_recovery(true);
         let cfg = Config {
             accounts: Some(store.clone()),
             account_home: true,
@@ -1567,6 +1581,7 @@ pub(crate) mod tests {
         for enabled in [false, true] {
             for target in [RESET_ID, RESOURCES_ID, 77] {
                 let (store, dir) = crate::storage::test_store("development-friends");
+                store.set_account_recovery(true);
                 let cfg = Config {
                     accounts: Some(store.clone()),
                     dev_friends: enabled,
@@ -2965,6 +2980,33 @@ pub(crate) mod tests {
         let mut login = client.login(&hello);
         *login.payload.last_mut().unwrap() ^= 1;
         assert!(session.handle(&login).is_err());
+    }
+
+    #[test]
+    fn bad_credentials_get_a_notice_instead_of_login_ok() {
+        let (store, dir) = crate::storage::test_store("bad-credentials");
+        let account = store.login(&[0; 12]).unwrap();
+        let config = Config {
+            accounts: Some(store.clone()),
+            account_home: true,
+            ..config()
+        };
+        let mut session = Session::new(&config);
+        let client = TestClient::new(&config.secret);
+        let hello = session.handle(&TestClient::hello()).unwrap().replies.remove(0);
+        let mut body = crate::protocol::stream::Writer::new();
+        body.long(account.id).string("wrong-token");
+        let step = session.handle(&client.login_body(&hello, &body.into_bytes())).unwrap();
+        assert_eq!(step.replies.len(), 1);
+        assert_eq!(step.replies[0].msg_type, StatusNotice::TYPE);
+        let notice = StatusNotice::from_bytes(&step.records[1].body).unwrap();
+        assert_eq!(notice.kind, CUSTOM_TEXT_NOTICE);
+        assert_eq!(notice.message.as_deref(), Some(BAD_CREDENTIALS_TEXT));
+        assert!(matches!(session.state, State::LoginRejected));
+        assert!(session.account.is_none());
+        assert!(session.handle(&client.login(&hello)).is_err());
+        assert_eq!(store.list().unwrap().as_array().unwrap().len(), 1);
+        std::fs::remove_dir_all(dir).unwrap();
     }
 
     #[test]

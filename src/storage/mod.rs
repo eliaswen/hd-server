@@ -13,7 +13,7 @@ mod verification;
 pub(crate) use json_save::{decode_home, load_home};
 pub(crate) use neighborhoods::Subscription;
 
-pub use accounts::{Account, Store};
+pub use accounts::{Account, BadCredentials, Store};
 pub use model::{Balance, PlayerProgress};
 
 use crate::game::{home::HomeData, neighborhood::Neighborhoods};

@@ -624,6 +624,7 @@ mod neighborhood_recovery_tests {
     #[test]
     fn interrupted_neighborhood_creation_recovers_cash_and_membership_once() {
         let (store, dir) = crate::storage::test_store("neighborhood-recovery");
+        store.set_account_recovery(true);
         let mut login = Writer::new();
         login.long(1).string("token");
         store.login(&login.into_bytes()).unwrap();

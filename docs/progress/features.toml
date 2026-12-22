@@ -26,8 +26,8 @@ note = "New IDs receive a starter farm; saved farms load on reconnect and return
 
 [[section.feature]]
 name = "Account authentication and ownership"
-progress = 0
-note = "Presented IDs and tokens are adopted without validating ownership."
+progress = 70
+note = "Login rejects a wrong token or an unknown ID, unless account recovery is enabled. Tokens are stored unhashed, and the rejection notice is not live-tested."
 
 [[section.feature]]
 name = "Account recovery and device linking"

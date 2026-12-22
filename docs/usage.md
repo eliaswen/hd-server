@@ -29,6 +29,7 @@ paths are resolved from the working directory.
 | `postgres_connection_file` | `--postgres-connection-file` | | PostgreSQL connection file, or set `HD_POSTGRES_URL` |
 | `dev_friends` | `--dev-friends` | `false` | Development entries in the friends bar |
 | `replay_commands` | `--replay-commands` | `false` | Opt existing farms into command replay |
+| `recover_accounts` | `--recover-accounts` | `false` | Create accounts for unknown IDs at login |
 | `admin_enabled` | `--admin` / `--no-admin` | `false` | Admin API |
 | `admin_listen` | `--admin-listen` | `127.0.0.1:8081` | Admin listener |
 | `dump_enabled` | `--no-dump` | `true` | Record every game connection (see [Captures](#captures)) |
@@ -163,6 +164,10 @@ migration and backups.
 
 - New accounts get a starter farm generated from `resources/`. Legacy
   file saves are read automatically and use the new format on their next write.
+- Login checks the account ID and token the client stores. A wrong token, or
+  an ID the server does not know, shows an error on the client. To restore
+  accounts after losing server data, set `recover_accounts = true` until
+  players have reconnected. While it is on, anyone can claim an unused ID.
 - New farms replay commands automatically. Older farms need
   `replay_commands = true`.
 - Replay is partial. When a command's effect is not understood, the server

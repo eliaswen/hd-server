@@ -117,6 +117,10 @@ pub struct Options {
     /// Explicitly opt existing accounts into supported command replay.
     #[arg(long)]
     pub replay_commands: bool,
+    /// Accept unknown account IDs and tokens, to restore accounts after server
+    /// data is lost. A wrong token for a stored account is still rejected.
+    #[arg(long)]
+    pub recover_accounts: bool,
     /// Disconnect the client with a notice when its turn checksum differs from
     /// the server's. Only farms with command replay are checked.
     #[arg(long)]
@@ -303,6 +307,9 @@ impl Options {
         }
         if !explicit("replay_commands") {
             self.replay_commands = file.replay_commands.unwrap_or(false);
+        }
+        if !explicit("recover_accounts") {
+            self.recover_accounts = file.recover_accounts.unwrap_or(false);
         }
         if !explicit("eject_on_checksum_mismatch") {
             self.eject_on_checksum_mismatch = file.eject_on_checksum_mismatch.unwrap_or(false);
@@ -767,6 +774,7 @@ impl Server {
         // Overrides are applied to message copies, never to the store's initializer.
         progress.apply(initial_home.message())?;
         let store = Arc::new(tokio::task::spawn_blocking(move || storage.open(initial_home)).await??);
+        store.set_account_recovery(args.recover_accounts);
         store.validate_progress(progress)?;
         let admin_listener = if args.admin && !args.no_admin {
             Some(TcpListener::bind(net::admin::address(&args.admin_listen, args.admin_insecure)?).await?)

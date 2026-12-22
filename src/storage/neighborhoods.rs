@@ -943,6 +943,7 @@ mod tests {
     #[test]
     fn membership_creation_chat_roles_kick_and_persistence() {
         let (store, dir) = crate::storage::test_store("neighborhood");
+        store.set_account_recovery(true);
         player(&store, 1, 10, 600);
         player(&store, 2, 10, 100);
         player(&store, 3, 9, 100);
@@ -1034,6 +1035,7 @@ mod tests {
     #[test]
     fn requests_invites_and_board_are_permission_checked() {
         let (store, dir) = crate::storage::test_store("neighborhood-requests");
+        store.set_account_recovery(true);
         for id in 1..=4 {
             player(&store, id, 12, 1000);
         }

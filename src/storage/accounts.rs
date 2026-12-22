@@ -4,7 +4,22 @@ use crate::{game::home::HomeData, protocol::messages::EndClientTurn};
 use anyhow::{Context, Result, ensure};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-use std::sync::{Mutex, MutexGuard};
+use std::sync::{
+    Mutex, MutexGuard,
+    atomic::{AtomicBool, Ordering},
+};
+
+/// Login presented an account ID and token that the store does not accept.
+#[derive(Debug)]
+pub struct BadCredentials;
+
+impl std::fmt::Display for BadCredentials {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("account ID and token do not match a stored account")
+    }
+}
+
+impl std::error::Error for BadCredentials {}
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Account {
@@ -18,6 +33,7 @@ pub struct Store {
     // Hold the lock across read/modify/write operations, including replay and login.
     backend: Mutex<Box<dyn Backend>>,
     pub(super) neighborhood_hub: Mutex<super::neighborhoods::Hub>,
+    recover_accounts: AtomicBool,
 }
 
 impl Store {
@@ -32,6 +48,7 @@ impl Store {
             initial: Farm::from_home(initial)?,
             backend: Mutex::new(backend),
             neighborhood_hub: Mutex::new(Default::default()),
+            recover_accounts: AtomicBool::new(false),
         })
     }
 
@@ -39,6 +56,13 @@ impl Store {
         self.backend
             .lock()
             .map_err(|_| anyhow::anyhow!("account store lock poisoned"))
+    }
+
+    /// Let Login create an account for an unknown ID and token, to restore
+    /// identities after server data is lost. Off by default. A wrong token for
+    /// a stored account is rejected either way.
+    pub fn set_account_recovery(&self, enabled: bool) {
+        self.recover_accounts.store(enabled, Ordering::Relaxed);
     }
 
     /// Read-only preflight of session overrides against every stored home.
@@ -71,38 +95,30 @@ impl Store {
             ensure!(!token.is_empty(), "nonzero Login ID requires a token");
         }
         let mut backend = self.lock()?;
-        let existing = if id == 0 { None } else { backend.account(id)? };
-        if let Some(account) = &existing
-            && account.pass_token == token
-        {
-            tracing::debug!(
-                account_id = id,
-                "matched Login ID and token; reusing stored account"
-            );
-            return Ok(account.clone());
+        if id != 0 {
+            match backend.account(id)? {
+                Some(account) if account.pass_token == token => {
+                    tracing::debug!(
+                        account_id = id,
+                        "matched Login ID and token; reusing stored account"
+                    );
+                    return Ok(account);
+                }
+                Some(_) => return Err(BadCredentials.into()),
+                None if !self.recover_accounts.load(Ordering::Relaxed) => {
+                    return Err(BadCredentials.into());
+                }
+                None => tracing::info!(account_id = id, "recovering unknown account"),
+            }
         }
-        tracing::debug!(
-            presented_id = id,
-            existing_id = existing.is_some(),
-            new_identity = id == 0,
-            "selecting local account; nonzero presented credentials are adopted without resetting an existing home"
-        );
-        let account = if id == 0 {
-            Account {
-                id: backend.next_account_id()?,
-                pass_token: crate::net::connection::hex(&crate::protocol::crypto::random::<32>()?),
-                created_at: chrono::Utc::now().to_rfc3339(),
-            }
-        } else {
-            // Explicit local-server recovery: preserve the client's identity.
-            // A token rotation never resets an existing account's saved farm.
-            Account {
-                id,
-                pass_token: token,
-                created_at: existing
-                    .map(|a| a.created_at)
-                    .unwrap_or_else(|| chrono::Utc::now().to_rfc3339()),
-            }
+        let account = Account {
+            id: if id == 0 { backend.next_account_id()? } else { id },
+            pass_token: if id == 0 {
+                crate::net::connection::hex(&crate::protocol::crypto::random::<32>()?)
+            } else {
+                token
+            },
+            created_at: chrono::Utc::now().to_rfc3339(),
         };
         backend.save_account(&account, &self.initial)?;
         Ok(account)
@@ -431,6 +447,7 @@ mod tests {
     fn greg_refresh_and_mask_survive_store_reopen_until_next_utc_day() {
         use crate::replay::greg_shop::{LAST_VISIT_DAY, PURCHASED_BITS};
         let (store, dir) = test_store("greg-days");
+        store.set_account_recovery(true);
         let mut credentials = crate::protocol::stream::Writer::new();
         credentials.long(39).string("retained-token");
         store.login(&credentials.into_bytes()).unwrap();
@@ -452,6 +469,7 @@ mod tests {
     #[test]
     fn development_reset_cooldown_survives_reconnect_and_store_reopen() {
         let (store, dir) = test_store("reset-cooldown");
+        store.set_account_recovery(true);
         let mut w = crate::protocol::stream::Writer::new();
         w.long(39).string("retained-token");
         let credentials = w.into_bytes();
@@ -500,31 +518,35 @@ mod tests {
         let second = store.login(&unrelated).unwrap();
         assert_ne!(first.id, second.id);
         let id = (3u64 << 32) | 38;
+        let rejected = |store: &Store, body: &[u8]| {
+            store.login(body).unwrap_err().is::<BadCredentials>()
+        };
+        // Unknown identities are refused unless recovery is enabled.
+        assert!(rejected(&store, &body(id, "client-retained-token")));
+        assert!(!store.contains(id).unwrap());
+        store.set_account_recovery(true);
         let adopted = store.login(&body(id, "client-retained-token")).unwrap();
         assert_eq!(adopted.id, id);
         assert_eq!(adopted.pass_token, "client-retained-token");
         assert_eq!(
-            store.login(&body(id, "client-retained-token")).unwrap().id,
-            id
+            store.login(&body(id, "client-retained-token")).unwrap(),
+            adopted
         );
         let mut home = store.home(id).unwrap();
         home.avatar_stats.insert(1900000, 123);
         store.replace_home(id, home.clone()).unwrap();
-        let before = fs::read(dir.join(id.to_string()).join("home.json")).unwrap();
-        let rotated = store.login(&body(id, "replacement-token")).unwrap();
-        assert_eq!(rotated.id, id);
-        assert_eq!(rotated.created_at, adopted.created_at);
+        // A wrong token never takes over a stored account, even in recovery.
+        for recovery in [true, false] {
+            store.set_account_recovery(recovery);
+            assert!(rejected(&store, &body(id, "replacement-token")));
+            assert!(rejected(&store, &body(first.id, "client-retained-token")));
+        }
         assert_eq!(
-            fs::read(dir.join(id.to_string()).join("home.json")).unwrap(),
-            before
+            store.login(&body(id, "client-retained-token")).unwrap(),
+            adopted
         );
-        // Identity is ID + token: identical tokens on another presented ID do
-        // not redirect to whichever account happens to share that token.
-        assert_eq!(
-            store.login(&body(id + 5, "replacement-token")).unwrap().id,
-            id + 5
-        );
-        assert_eq!(store.login(&body(0, "")).unwrap().id, id + 6);
+        assert_eq!(store.home(id).unwrap(), home);
+        assert_eq!(store.login(&body(0, "")).unwrap().id, id + 1);
         let count = store.list().unwrap().as_array().unwrap().len();
         for malformed in [vec![], vec![0; 8], body(id, ""), body(0, "token")] {
             assert!(store.login(&malformed).is_err());
@@ -532,7 +554,7 @@ mod tests {
         assert_eq!(store.list().unwrap().as_array().unwrap().len(), count);
         drop(store);
         let store = open_file(dir.join("accounts.json"), HomeData::default()).unwrap();
-        assert_eq!(store.login(&body(id, "replacement-token")).unwrap().id, id);
+        assert_eq!(store.login(&body(id, "client-retained-token")).unwrap().id, id);
         assert_eq!(store.home(id).unwrap(), home);
         drop(store);
         fs::remove_dir_all(&dir).unwrap();
@@ -542,7 +564,9 @@ mod tests {
             crate::game::starter::new_home().unwrap(),
         )
         .unwrap();
-        assert_eq!(store.login(&body(id, "replacement-token")).unwrap().id, id);
+        assert!(rejected(&store, &body(id, "client-retained-token")));
+        store.set_account_recovery(true);
+        assert_eq!(store.login(&body(id, "client-retained-token")).unwrap().id, id);
         assert!(store.home(id).unwrap().command_replay);
         assert_eq!(
             store.home(id).unwrap().c["Objects"]
@@ -569,6 +593,7 @@ mod tests {
         let store = open_file(index, HomeData::default()).unwrap();
         let new_account = store.login(&[0; 12]).unwrap();
         assert!(new_account.id > account.id);
+        store.set_account_recovery(true);
 
         let mut login = crate::protocol::stream::Writer::new();
         login.long(account.id).string(&account.pass_token);

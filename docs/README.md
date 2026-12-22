@@ -27,7 +27,7 @@ Client                                        Server
   |                                            |
   |  ClientHello 10100 (cleartext) ----------> |   version check
   |  <---------------------- ServerHello 20100 |   24-byte challenge
-  |  Login 10101 (X25519 + secretbox) -------> |   account ID + token adopted
+  |  Login 10101 (X25519 + secretbox) -------> |   account ID + token checked
   |  <------------------------- LoginOk 29501  |   session key; encrypted from here on
   |                                            |
   |  PostLoginReady 10366 -------------------> |

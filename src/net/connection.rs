@@ -405,6 +405,7 @@ mod tests {
         let mut initial = crate::game::home::HomeData::default();
         initial.avatar_stats.extend([(1900000, 1000), (1900002, 10)]);
         let store = Arc::new(crate::storage::open_file(dir.join("accounts.json"), initial).unwrap());
+        store.set_account_recovery(true);
         let cfg = Arc::new(Config {
             accounts: Some(store.clone()),
             account_home: true,
