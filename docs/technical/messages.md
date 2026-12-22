@@ -276,7 +276,7 @@ client has already run it.
 | 6 | Clears the enclosure's tile reservations, then every animal runs with its `StatePanic...` time and `PanicMovementSpeed` until that time is over. |
 | 9 | The animal picks a tile to walk to. |
 | 15 | Selects the growing animal with the lowest whole percentage of progress; ties go to the last one. |
-| 17 | Draws a position and spawns a butterfly 100 times around the building, or until there are more than 1000 ambient animals. |
+| 17 | Draws a position and spawns a butterfly 100 times around the building, or until there are more than 1000 ambient animals. It then ends the current ambient wave without a draw, so its animals leave from the next tick. |
 | 21 | The selected animal stops where it is. It and the previously selected one draw a new timer. |
 | 28 | The truck loads for 36 ticks, leaves for 405 ticks and returns for 576. |
 | 42 | The tapped animal picks a new direction on the next tick; all but birds go to their top speed. The ID counts every ambient animal of the session, including unsaved ones. |

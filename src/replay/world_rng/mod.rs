@@ -353,6 +353,7 @@ impl World {
             let position = center + Point::new(x - 512, y - 512);
             spawner::Spawner::spawn(0, (position, true), Point::default(), &mut self.ambient, &mut self.rng);
         }
+        self.spawner.end_wave();
     }
 
     /// Picks the table row for an ambient animal of this behavior (0x9ba60).
@@ -549,11 +550,16 @@ mod command_tests {
         let site = object(2100000, json!({"ID":2100000,"X":26,"Y":17}));
         let built = object(600000, json!({"ID":600001,"X":26,"Y":17}));
         let mut world = World::load(&[site.clone()], false, 13, 11, &Value::Null);
+        world.advance_to(10);
+        world.ambient.clear();
+        assert!(!world.spawner.wave_over());
         world.rng = LogicRandom::new(0x21aa4cb8);
         world.update_objects(&[site], &[built], &command(17, vec![json!(2100000), json!(7961)]), false);
         assert_eq!((world.rng.state as u32, world.rng.draws), (0xf379cfb4, 500));
         assert_eq!(world.ambient.len(), 100);
         assert!(world.ambient.iter().all(|a| a.kind == 0));
+        // The current wave ends with it.
+        assert!(world.spawner.wave_over());
 
         world.rng = LogicRandom::new(0xb44a19bbu32 as i32);
         let row = world.ambient_row(0).unwrap();
