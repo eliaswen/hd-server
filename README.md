@@ -71,7 +71,7 @@ key. The [install guide](docs/install.md) covers each step.
 
 The server also runs on Android, next to the game: the patched client talks to
 it over `127.0.0.1`. Each [release](https://github.com/eliaswen/hd-server/releases)
-has command-line builds for arm64 and x86_64 Android (Termux, `adb shell`); to
+has command-line builds for arm64, ARMv7 and x86_64 Android (Termux, `adb shell`); to
 build one yourself, use [cargo-ndk](https://github.com/bbqsrc/cargo-ndk):
 
 ```sh

@@ -96,6 +96,14 @@ jobs:
             os: ubuntu-24.04-arm
             archive: tar.gz
             packages: true
+          # Cross-compiled. Needs ARMv7 or newer with hardware floats.
+          - target: armv7-unknown-linux-gnueabihf
+            os: ubuntu-latest
+            archive: tar.gz
+            packages: true
+            gnu_cross: arm-linux-gnueabihf
+            # cargo-generate-rpm would say armv7, which dnf and zypper reject.
+            rpm_arch: armv7hl
           - target: aarch64-apple-darwin
             os: macos-latest
             archive: tar.gz
@@ -105,6 +113,10 @@ jobs:
             os: ubuntu-latest
             archive: tar.gz
             android_abi: arm64-v8a
+          - target: armv7-linux-androideabi
+            os: ubuntu-latest
+            archive: tar.gz
+            android_abi: armeabi-v7a
           - target: x86_64-linux-android
             os: ubuntu-latest
             archive: tar.gz
@@ -136,6 +148,12 @@ jobs:
         with:
           key: ${{ matrix.target }}
 
+      - name: Install cross toolchain
+        if: matrix.gnu_cross
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc-${{ matrix.gnu_cross }} libc6-dev-armhf-cross
+
       - name: Install cargo-ndk
         if: matrix.android_abi
         uses: taiki-e/install-action@v2
@@ -145,6 +163,7 @@ jobs:
       - name: Build
         env:
           ANDROID_ABI: ${{ matrix.android_abi }}
+          CARGO_TARGET_ARMV7_UNKNOWN_LINUX_GNUEABIHF_LINKER: arm-linux-gnueabihf-gcc
         run: |
           if [[ -n "$ANDROID_ABI" ]]; then
             # The hosted runners ship an NDK; API 24 is Android 7.0.
@@ -186,9 +205,10 @@ jobs:
         if: matrix.packages
         env:
           TARGET: ${{ matrix.target }}
+          RPM_ARCH: ${{ matrix.rpm_arch }}
         run: |
           cargo deb --no-build --locked --target "$TARGET" --output dist/
-          cargo generate-rpm --target "$TARGET" --output dist/
+          cargo generate-rpm --target "$TARGET" ${RPM_ARCH:+--arch "$RPM_ARCH"} --output dist/
 
       - name: Upload archive
         uses: actions/upload-artifact@v4
@@ -579,7 +599,7 @@ jobs:
           </head>
           <body>
           <h1>${REPO_NAME} packages</h1>
-          <p>Signed apt and dnf repositories for <a href="${REPO_URL}">${REPO_NAME}</a>, for x86_64 and arm64.
+          <p>Signed apt and dnf repositories for <a href="${REPO_URL}">${REPO_NAME}</a>, for x86_64, arm64 and ARMv7.
           Binaries for other platforms are on the <a href="${REPO_URL}/releases">releases page</a>.</p>
           <p>Signing key: <a href="key.asc">key.asc</a> (fingerprint <code>${SIGNING_KEY_ID}</code>).</p>
           <h2>Debian and Ubuntu</h2>
