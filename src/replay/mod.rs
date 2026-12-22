@@ -763,7 +763,13 @@ impl Replay {
                 award_xp(&mut home.avatar_stats, number(row, "ExpCollect")?)?;
                 self.objects[i].harvested = true;
             }
-            TurnCommand::FollowUp22 { .. } => {}
+            // The crop is credited on command 21; the client counts the harvest
+            // towards a bonus drop here (0x6f922d).
+            TurnCommand::FollowUp22 { object_id, .. } => {
+                if self.position(*object_id).is_ok_and(|i| self.objects[i].harvested) {
+                    self.drop_counter(home, "CounterFieldCollect", 1)?;
+                }
+            }
             TurnCommand::FollowUp23 { object_id, .. } => {
                 let i = self.position(*object_id)?;
                 ensure!(

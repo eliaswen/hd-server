@@ -177,6 +177,9 @@ impl Replay {
             .as_array_mut()
             .unwrap()
             .remove(slot);
+        // Every collection path (commands 10, 12 and 13) checks for a drop,
+        // but none of them raises the counter (0x6280ff passes 0).
+        self.drop_counter(home, "CounterProcessingBuildingCollect", 0)?;
         Ok(true)
     }
     pub(super) fn start_production(
@@ -235,8 +238,7 @@ impl Replay {
         let i = self.building(building, true)?;
         timers::advance_object(&mut self.objects[i].value, 0);
         ensure!(self.collect_finished(home, i, 0)?, "storage is full");
-        // Bonus drop caller 0x6280ff; counter row inferred from its name.
-        self.drop_counter(home, "CounterProcessingBuildingCollect")
+        Ok(())
     }
     pub(super) fn instant_production(
         &mut self,
@@ -308,8 +310,7 @@ impl Replay {
         award_xp(&mut home.avatar_stats, number(product, "ExpCollect")?)?;
         self.objects[i].value["Fed"] = json!(false);
         self.objects[i].value["Timer"] = Value::Null;
-        // Bonus drop caller 0x14beb7; counter row inferred from its name.
-        self.drop_counter(home, "CounterAnimalCollect")
+        self.drop_counter(home, "CounterAnimalCollect", 1)
     }
     pub(super) fn instant_animal(&mut self, home: &mut HomeData, animal: i32) -> Result<()> {
         let i = self.position(animal)?;

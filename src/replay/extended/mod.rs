@@ -70,21 +70,22 @@ impl Replay {
         Ok(())
     }
     /// Bonus drop rule (0x679caa), run after the action's XP. Below the
-    /// level's `EventCounterClicks` the counter goes up by one. At or above
+    /// level's `EventCounterClicks` the counter goes up by `increment`, which
+    /// is 0 for finished products. At or above
     /// it the client drops an item, chosen with its shared world RNG, and
     /// resets the counter. The server cannot know which item, so it keeps
     /// the drop as pending; see `spend_item`.
-    pub(super) fn drop_counter(&mut self, home: &mut HomeData, counter: &str) -> Result<()> {
+    pub(super) fn drop_counter(&mut self, home: &mut HomeData, counter: &str, increment: u32) -> Result<()> {
         let level = home.avatar_stats.get(&1900002).copied().unwrap_or(1);
         let row = level_row(level)?;
         if !row.contains_key("EventCounterClicks") {
             self.unknown("EventCounterClicks missing; regenerate resources. Drop counter only incremented");
-            return bump(home, counter, 1);
+            return if increment > 0 { bump(home, counter, increment) } else { Ok(()) };
         }
         let clicks = number(row, "EventCounterClicks")?;
         let id = stat(counter)?;
         if home.avatar_stats.get(&id).copied().unwrap_or(0) < clicks {
-            return add(&mut home.avatar_stats, id, 1);
+            return if increment > 0 { add(&mut home.avatar_stats, id, increment) } else { Ok(()) };
         }
         home.avatar_stats.insert(id, 0);
         let pending = self.extra["PendingDrops"].as_u64().unwrap_or(0);

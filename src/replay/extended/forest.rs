@@ -36,7 +36,7 @@ impl Replay {
             _ => {
                 ensure!(started, "obstacle clearing not started");
                 award_xp(&mut home.avatar_stats, number(row, "ExpClear")?)?;
-                self.drop_counter(home, "CounterForestCollect")?;
+                self.drop_counter(home, "CounterForestCollect", 1)?;
                 self.objects.remove(i);
             }
         }
@@ -91,7 +91,7 @@ impl Replay {
                     "tree removal not started"
                 );
                 award_xp(&mut home.avatar_stats, number(row, "ExpClear")?)?;
-                self.unknown("tree removal can roll a bonus drop; its counter is not identified");
+                self.drop_counter(home, "CounterForestCollect", 1)?;
                 self.objects.remove(i);
             }
             62 => {
@@ -315,6 +315,21 @@ mod tests {
         assert!(state
             .execute(&mut home, &schema(18, vec![json!(fourth), json!(4)]))
             .is_err());
+    }
+
+    #[test]
+    fn products_check_for_drops_without_raising_the_counter() {
+        let mut home = crate::game::starter::new_home().unwrap();
+        home.avatar_stats.insert(1900002, 9);
+        let counter = "CounterProcessingBuildingCollect";
+        let id = stat(counter).unwrap();
+        home.avatar_stats.insert(id, number(level_row(9).unwrap(), "EventCounterClicks").unwrap());
+        let mut replay = Replay::new(&home).unwrap();
+        for _ in 0..2 {
+            replay.drop_counter(&mut home, counter, 0).unwrap();
+            assert_eq!(home.avatar_stats[&id], 0);
+            assert_eq!(replay.extra["PendingDrops"], 1);
+        }
     }
 
     #[test]
