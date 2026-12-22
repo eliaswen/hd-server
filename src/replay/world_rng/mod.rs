@@ -68,13 +68,16 @@ impl Landmark {
 
 fn landmarks(objects: &[Object]) -> Vec<Landmark> {
     let mut result: Vec<_> = objects.iter().filter_map(Landmark::load).collect();
-    if !result.iter().any(|o| o.class == 35) {
-        let shop = Object {
-            instance: 3500000,
-            value: serde_json::json!({"ID":3500000}),
-            harvested: false, state: Value::Null,
-        };
-        result.extend(Landmark::load(&shop));
+    // The client always has a roadside shop and a mailbox, even if the save
+    // has none.
+    for class in [35, 40] {
+        if !result.iter().any(|o| o.class == class) {
+            let instance = class * 100000;
+            result.extend(Landmark::load(&Object {
+                instance, value: serde_json::json!({"ID": instance}),
+                harvested: false, state: Value::Null,
+            }));
+        }
     }
     result
 }
@@ -404,6 +407,12 @@ mod command_tests {
         assert!(!world.spawner.dirty);
         world.update_objects(&[], &[deco], &command(4, vec![json!(300000), json!(-1), json!(5120), json!(5120), json!(true), json!(false), json!(6)]));
         assert!(world.spawner.dirty);
+    }
+
+    #[test]
+    fn missing_shop_and_mailbox_are_landmarks() {
+        let corners: Vec<_> = landmarks(&[]).iter().map(|o| (o.class, o.corner)).collect();
+        assert_eq!(corners, [(35, Point::new(12 * 512, 32 * 512)), (40, Point::new(19 * 512, 32 * 512))]);
     }
 
     #[test]
