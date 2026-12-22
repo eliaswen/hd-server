@@ -1187,9 +1187,12 @@ xp = 30
         std::fs::write(&path, "unknown_key = true").unwrap();
         assert!(config::settings::FileConfig::load(&path).is_err());
         std::fs::write(&path, "storage_backend = 'sqlite'").unwrap();
+        let file = config::settings::FileConfig::load(&path).unwrap();
+        assert_eq!(file.storage_backend, storage::BackendKind::Sqlite);
+        std::fs::write(&path, "storage_backend = 'unsupported'").unwrap();
         let error = config::settings::FileConfig::load(&path).err().unwrap();
-        assert!(format!("{error:#}").contains("unknown variant `sqlite`"));
-        let error = Options::try_parse_from(["hd-server", "--storage-backend", "sqlite"])
+        assert!(format!("{error:#}").contains("unknown variant `unsupported`"));
+        let error = Options::try_parse_from(["hd-server", "--storage-backend", "unsupported"])
             .err()
             .unwrap();
         assert_eq!(error.kind(), clap::error::ErrorKind::InvalidValue);
