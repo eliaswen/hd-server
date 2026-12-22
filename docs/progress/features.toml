@@ -342,8 +342,8 @@ note = "Crate and streak counters exist; order generation, loading/expiry, depar
 
 [[section.feature]]
 name = "Tom hiring, search and goods delivery"
-progress = 10
-note = "Some actions are recorded; offer pricing, timing and collected goods are unresolved."
+progress = 85
+note = "Hiring, searches, offers, purchases, delivery, cooldowns and promotions follow the client and continue while the player is away. Offers match the client's own code. A live free hire, search, purchase and collection matched the client after a replay; paid hires, rejection and promotions are not live-tested. Boosters that shorten his rest are not modeled."
 
 [[section]]
 title = "Fishing and town"

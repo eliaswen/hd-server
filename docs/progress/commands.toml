@@ -77,14 +77,14 @@
 65 = { name = "create help / notification request (client UI)", progress = 100 }
 66 = { name = "send request item notification (client UI)", progress = 100 }
 67 = { name = "Facebook login reward given", progress = 80, note = "Saved as an avatar stat" }
-68 = { name = "Hire Tom", progress = 10, note = "Recorded only" }
-69 = { name = "Change Tom state", progress = 15, note = "State only" }
-70 = { name = "Select Tom offer", progress = 10, note = "Recorded only" }
-71 = { name = "Send Tom to search", progress = 10, note = "Recorded only" }
-72 = { name = "Reject Tom offer", progress = 15, note = "State only" }
-73 = { name = "Claim Tom goods", progress = 5, note = "Recognized; not applied" }
-74 = { name = "Change Tom state", progress = 15, note = "State only" }
-75 = { name = "Tom state action", progress = 0 }
+68 = { name = "Hire Tom", progress = 90, note = "Free three-day hire once, then 1, 5 or 10 days for diamonds, with the promotion price; persists with its timers" }
+69 = { name = "Send Tom to sleep", progress = 90, note = "Only without a hire; which button sends it is unknown" }
+70 = { name = "Select Tom offer", progress = 90, note = "Charges the predicted price in coins, starts the cooldown and delivers to his box" }
+71 = { name = "Send Tom to search", progress = 90, note = "Three offers drawn from the shared world RNG as in the client" }
+72 = { name = "Reject Tom offer", progress = 90, note = "Clears the offers and starts the short cooldown" }
+73 = { name = "Claim Tom goods", progress = 90, note = "Moves the goods from his box to the barn or silo if there is room" }
+74 = { name = "Wake Tom", progress = 90, note = "Which button sends it is unknown" }
+75 = { name = "Tom's goods collected", progress = 90, note = "Follows a collection; Tom rests until the cooldown ends" }
 76 = { name = "No factory entry", status = "na", note = "No executor; never sent" }
 77 = { name = "Claim movie-ticket reward", progress = 0 }
 78 = { name = "No factory entry", status = "na", note = "No executor; never sent" }
@@ -141,7 +141,7 @@
 129 = { name = "Exchange resources (likely) (generic helper only)", progress = 0 }
 130 = { name = "—", progress = 0 }
 131 = { name = "Toggle settings/notification bit", progress = 50 }
-132 = { name = "—", progress = 0 }
+132 = { name = "Pause Tom's promotion", progress = 90, note = "Stops the promotion timer in the RNG prediction" }
 133 = { name = "Add resource (likely) (generic helper only)", progress = 0 }
 134 = { name = "Join neighborhood (server command)", progress = 85, note = "Membership persists before injection; the echo triggers updated avatar delivery. Client refresh behavior remains unverified." }
 135 = { name = "Clear neighborhood membership (server command)", progress = 85, note = "Removal persists, server sends the matching membership ID, and accepts the echo." }

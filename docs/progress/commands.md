@@ -7,15 +7,15 @@ Replay status of every command type the client sends in
 
 Percentages estimate replay implementation; ➖ means never sent (excluded). Research certainty is separate from implementation progress.
 
-🟩🟩🟨🟨⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ **20%** of 292 command types (✅ 30 · 🟡 53 · ❌ 209 · ➖ 12)
+🟩🟩🟨🟨⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ **22%** of 292 command types (✅ 30 · 🟡 55 · ❌ 207 · ➖ 12)
 
 ## By research certainty
 
 | Certainty | Progress | | ✅ | 🟡 | ❌ |
 | --- | --- | ---: | :---: | :---: | :---: |
-| High (59) | 🟩🟩🟩🟩🟩🟨🟨🟨🟨⬜ | **88%** | 25 | 23 | 0 |
-| Medium (88) | 🟨⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **16%** | 3 | 28 | 56 |
-| Low (157) | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **1%** | 2 | 2 | 153 |
+| High (65) | 🟩🟩🟩🟩🟩🟨🟨🟨🟨⬜ | **88%** | 25 | 29 | 0 |
+| Medium (84) | 🟨🟨⬜⬜⬜⬜⬜⬜⬜⬜ | **19%** | 3 | 24 | 56 |
+| Low (155) | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **2%** | 2 | 2 | 151 |
 
 ## All commands
 
@@ -88,14 +88,14 @@ Percentages estimate replay implementation; ➖ means never sent (excluded). Res
 | 65 | create help / notification request (client UI) | ![100%](percent/100.svg) | Low | |
 | 66 | send request item notification (client UI) | ![100%](percent/100.svg) | Low | |
 | 67 | Facebook login reward given | ![80%](percent/80.svg) | Medium | Saved as an avatar stat |
-| 68 | Hire Tom | ![10%](percent/10.svg) | Medium | Recorded only |
-| 69 | Change Tom state | ![15%](percent/15.svg) | Medium | State only |
-| 70 | Select Tom offer | ![10%](percent/10.svg) | Medium | Recorded only |
-| 71 | Send Tom to search | ![10%](percent/10.svg) | Medium | Recorded only |
-| 72 | Reject Tom offer | ![15%](percent/15.svg) | Medium | State only |
-| 73 | Claim Tom goods | ![5%](percent/5.svg) | Medium | Recognized; not applied |
-| 74 | Change Tom state | ![15%](percent/15.svg) | Medium | State only |
-| 75 | Tom state action | ![0%](percent/0.svg) | Low | |
+| 68 | Hire Tom | ![90%](percent/90.svg) | High | Free three-day hire once, then 1, 5 or 10 days for diamonds, with the promotion price; persists with its timers |
+| 69 | Send Tom to sleep | ![90%](percent/90.svg) | Medium | Only without a hire; which button sends it is unknown |
+| 70 | Select Tom offer | ![90%](percent/90.svg) | High | Charges the predicted price in coins, starts the cooldown and delivers to his box |
+| 71 | Send Tom to search | ![90%](percent/90.svg) | High | Three offers drawn from the shared world RNG as in the client |
+| 72 | Reject Tom offer | ![90%](percent/90.svg) | High | Clears the offers and starts the short cooldown |
+| 73 | Claim Tom goods | ![90%](percent/90.svg) | High | Moves the goods from his box to the barn or silo if there is room |
+| 74 | Wake Tom | ![90%](percent/90.svg) | Medium | Which button sends it is unknown |
+| 75 | Tom's goods collected | ![90%](percent/90.svg) | High | Follows a collection; Tom rests until the cooldown ends |
 | 76 | No factory entry | ➖ | High | No executor; never sent |
 | 77 | Claim movie-ticket reward | ![0%](percent/0.svg) | Medium | |
 | 78 | No factory entry | ➖ | High | No executor; never sent |
@@ -152,7 +152,7 @@ Percentages estimate replay implementation; ➖ means never sent (excluded). Res
 | 129 | Exchange resources (likely) (generic helper only) | ![0%](percent/0.svg) | Low | |
 | 130 | — | ![0%](percent/0.svg) | Low | |
 | 131 | Toggle settings/notification bit | ![50%](percent/50.svg) | High | |
-| 132 | — | ![0%](percent/0.svg) | Low | |
+| 132 | Pause Tom's promotion | ![90%](percent/90.svg) | Medium | Stops the promotion timer in the RNG prediction |
 | 133 | Add resource (likely) (generic helper only) | ![0%](percent/0.svg) | Low | |
 | 134 | Join neighborhood (server command) | ![85%](percent/85.svg) | High | Membership persists before injection; the echo triggers updated avatar delivery. Client refresh behavior remains unverified. |
 | 135 | Clear neighborhood membership (server command) | ![85%](percent/85.svg) | Medium | Removal persists, server sends the matching membership ID, and accepts the echo. |

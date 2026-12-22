@@ -73,14 +73,14 @@ The table lists every command type 1–304. Rows that existed before 2026-11-25 
 | 65 | Low | create help / notification request (client UI) | VInt objId, VInt tick | Builds a type-7 request record for the avatar listener from the object and its item (likely 'ask neighbours for help'). No resource or object effect in the executor. Server: no-op (H). |
 | 66 | Low | send request item notification (client UI) | VInt objId, VInt tick | Calls the listener with the item for this object. No resource effect. Server: no-op (H). |
 | 67 | Medium | Facebook login reward given | bool, VInt tick | Sets FacebookLoginRewardGiven (the one-time Facebook login reward flag). The bool is the flag value. Server: persist the flag; reward grant is client-side (U). |
-| 68 | Medium | Hire Tom | VInt hire index, VInt tick | Pays diamonds for selected hire duration; persist helper state. **Captured:** `[-1, tick]` once (HireIndex −1), followed 3 s later by 71 and 186. |
-| 69 | Medium | Change Tom state | VInt tick | Validates then sets Tom state 13; rest/skip interpretation unconfirmed. |
-| 70 | Medium | Select Tom offer | VInt offer index, VInt tick | Accept offer; pays coins; claim goods separately. |
-| 71 | Medium | Send Tom to search | VInt item data ID, VInt tick | Start search and persist Tom state; offers use shared world RNG. **Captured:** `[2600001, tick]` once, 3 s after 68; in the same turn as 186. |
-| 72 | Medium | Reject Tom offer | VInt tick | Changes Tom state after rejecting offer. |
-| 73 | Medium | Claim Tom goods | VInt tick | Grants purchased goods and changes Tom state. |
-| 74 | Medium | Change Tom state | VInt tick | Validates and sets Tom state 3; wake/cancel interpretation unconfirmed. |
-| 75 | Low | Tom state action | VInt tick | Validates then calls 0x6f3bec; exact effect unknown. |
+| 68 | High | Hire Tom | VInt hire index, VInt tick | Index -1 is the free first hire (3 days), only while Tom has never been hired. 0, 1 and 2 pay 15, 60 or 100 diamonds for 1, 5 or 10 days (15, 54 or 90 while his promotion runs). See [Tom](farm-objects.md#tom-objects-7000000-and-7100000). **Captured:** `[-1, tick]` once (HireIndex −1), followed 3 s later by 71 and 186. |
+| 69 | Medium | Send Tom to sleep | VInt tick | Requires that Tom is not hired; clears his offers and sets state 13. The button that sends it is unknown. |
+| 70 | High | Select Tom offer | VInt offer index, VInt tick | Pays the offer's total price in coins, starts the two-hour cooldown and sends Tom to fetch the goods. Rejected if the coins are short. |
+| 71 | High | Send Tom to search | VInt item data ID, VInt tick | Draws three offers from the shared world RNG and sends Tom away. **Captured:** `[2600001, tick]` once, 3 s after 68; in the same turn as 186. |
+| 72 | High | Reject Tom offer | VInt tick | Clears the offers and starts a two-minute cooldown. |
+| 73 | High | Claim Tom goods | VInt tick | Moves the goods from Tom's box to the barn or silo. Without room nothing changes. No XP. |
+| 74 | Medium | Wake Tom | VInt tick | Requires state 7 or 13; clears offers and sets state 3. The button that sends it is unknown. |
+| 75 | High | Tom's goods collected | VInt tick | Requires state 12, which follows a collection. Tom rests if his cooldown runs. |
 | 76 | High | No factory entry | Unknown (no factory/schema entry) | No factory or executor found in supplied schema; do not infer a tick-only command. |
 | 77 | Medium | Claim movie-ticket reward | VInt tick | Analytics FinishedReward; exact reward handling unknown. |
 | 78 | High | No factory entry | Unknown (no factory/schema entry) | No factory or executor found in supplied schema; do not infer a tick-only command. |
@@ -137,7 +137,7 @@ The table lists every command type 1–304. Rows that existed before 2026-11-25 
 | 129 | Low | Exchange resources (likely) (generic helper only) | vint unknown, vint unknown, VInt tick | Spends one resource and adds another (both spend and add guards present). Server must replay both deltas; the field ids are the spent and gained resource ids or amounts. Evidence: executor 0x6e10ea; d2 'spendResource with a negative amount', 'addResource with a negative amount'; d1 'getDataById deprecated' |
 | 130 | Low | — | bool unknown, VInt tick | Executor exists; action and state effects not established. |
 | 131 | High | Toggle settings/notification bit | VInt data ID, VInt table type, packed bool set, VInt tick | |
-| 132 | Low | — | bool field 1, VInt tick | Executor shows no strings; 4 callees. Server should accept and ignore unless a bool-flag state is confirmed. |
+| 132 | Medium | Pause Tom's promotion | bool paused, VInt tick | Stops or resumes the promotion timer, probably while its window is open. Not saved. |
 | 133 | Low | Add resource (likely) (generic helper only) | VInt tick | Tick-only payload; resource grant via LogicInventory::addResource. Same callee set as 127 and 158. Server must replay the gain. Evidence: executor 0x40d9f4; d2 'addResource with a negative amount'; d3 'modifyResourceCount when it's not allowed' |
 | 134 | High | Join neighborhood (server command) | LogicLong neighborhood ID, string, bool, 3 VInts badge, 2 VInts, bool, VInt server-command ID, VInt tick | `LogicJoinNeighborhoodCommand` sets the membership ID. The server-command ID must not be −1. The server persists membership and injects through 28430; the client echoes the command in 11292. The echo triggers an updated avatar delivery. The client refresh behavior is provisional. See [Neighborhoods](neighborhoods.md). |
 | 135 | Medium | Clear neighborhood membership (server command) | LogicLong neighborhood ID, VInt server-command ID, VInt tick | Clears membership if the ID matches the current neighborhood. The server persists removal before injecting 28430 and accepts the echo. Exact client class name remains unknown. See [Neighborhoods](neighborhoods.md). |
