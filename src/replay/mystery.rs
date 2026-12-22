@@ -15,7 +15,8 @@ pub(super) struct Mystery {
 impl Mystery {
     pub(super) fn load(home: &HomeData) -> Self {
         Self {
-            rng: Random(home.avatar_stats.get(&SEED).copied().unwrap_or(0) as i32),
+            // Without a saved seed the client takes the farm clock (0x488488).
+            rng: Random(home.avatar_stats.get(&SEED).copied().filter(|seed| *seed != 0).unwrap_or(home.clock) as i32),
             pending: BTreeMap::new(),
             retired: BTreeSet::new(),
         }
@@ -133,9 +134,6 @@ impl Replay {
             if eligible(&snapshot, row)? {
                 candidates.push((index, row));
             }
-        }
-        if home.avatar_stats.get(&SEED).copied().unwrap_or(0) == 0 {
-            self.unknown("zero mystery-box seed: using the private RNG zero fallback; the client's initial fallback seed is unverified");
         }
         let index = pick(
             &mut self.mystery.rng,

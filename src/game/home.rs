@@ -194,6 +194,7 @@ impl HomeData {
         let mut delivery = self.clone();
         crate::replay::achievements::refresh(&mut delivery);
         let mut message = OwnHomeData {
+            clock: self.clock,
             unlocked: if self.table_unlocks {
                 crate::game::starter::unlocks(level)
             } else {

@@ -261,6 +261,7 @@ pub fn now_ms() -> u64 {
 /// Prepare a copy at delivery time. Stored homes are not silently rewritten
 /// on login; the next replayed turn saves the newly advanced timer snapshot.
 pub fn elapsed_home(mut home: HomeData, now: u64) -> HomeData {
+    home.clock = u32::try_from(now / 1000).unwrap_or(0);
     market::catch_up(&mut home, now);
     if let Some(saved) = home.timer_saved_at_ms {
         let ticks = now.saturating_sub(saved) / 66;

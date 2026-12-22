@@ -1417,6 +1417,13 @@ pub(crate) mod tests {
         }
     }
 
+    /// The clock is the time of delivery, so take it from the sent message.
+    fn at_clock_of(sent: &OwnHomeData, mut expected: OwnHomeData) -> OwnHomeData {
+        assert!(crate::replay::now_ms() / 1000 - u64::from(sent.clock) < 60);
+        expected.clock = sent.clock;
+        expected
+    }
+
     #[test]
     fn encrypted_neighborhood_creation_join_chat_and_avatar_refresh() {
         use crate::protocol::stream::Writer;
@@ -1585,9 +1592,9 @@ pub(crate) mod tests {
                         OwnHomeData::from_bytes(&ciphers.receive(&step.replies[0])).unwrap();
                     assert_eq!(
                         snapshot,
-                        prepare_own_home(store.home(account.account_id).unwrap())
+                        at_clock_of(&snapshot, prepare_own_home(store.home(account.account_id).unwrap())
                             .unwrap()
-                            .message()
+                            .message())
                     );
                     assert_eq!(session.mode, Some(1));
                     assert!(step.clear_deferred);
@@ -1747,7 +1754,7 @@ pub(crate) mod tests {
             let frame = home_frame(&mut session, &mut ciphers);
             let sent = OwnHomeData::from_bytes(&ciphers.receive(&frame)).unwrap();
             let prepared = prepare_own_home(initial.clone()).unwrap();
-            assert_eq!(sent, prepared.message());
+            assert_eq!(sent, at_clock_of(&sent, prepared.message()));
             assert_eq!(
                 std::fs::read(dir.join(account.account_id.to_string()).join("home.json")).unwrap(),
                 saved
@@ -1783,7 +1790,7 @@ pub(crate) mod tests {
             let mut sent = OwnHomeData::from_bytes(&ciphers.receive(&frame)).unwrap();
             let mut expected = prepare_own_home(stored.clone()).unwrap().message();
             for home in [&mut sent, &mut expected] { home.blobs[2]["TimeLists"].take(); }
-            assert_eq!(sent, expected);
+            assert_eq!(sent, at_clock_of(&sent, expected));
             drop(session);
             drop(cfg);
             drop(store);
@@ -2037,15 +2044,16 @@ pub(crate) mod tests {
             assert_eq!(account.tail, LoginOkTail::Trimmed);
             assert_ne!(account.pass_token, "token");
             let own = session.handle(&ciphers.send(10366, &[])).unwrap();
+            let sent = OwnHomeData::from_bytes(&ciphers.receive(&own.replies[0])).unwrap();
             assert_eq!(
-                OwnHomeData::from_bytes(&ciphers.receive(&own.replies[0])).unwrap(),
-                progress
+                sent,
+                at_clock_of(&sent, progress
                     .apply(
                         prepare_own_home(store.home(account.account_id).unwrap())
                             .unwrap()
                             .message()
                     )
-                    .unwrap()
+                    .unwrap())
             );
             let mut changed = crate::game::home::HomeData::default();
             changed.c["Objects"] = serde_json::json!([{"ID":400001,"X":19,"Y":20}]);
@@ -2053,11 +2061,12 @@ pub(crate) mod tests {
                 .replace_home(account.account_id, changed.clone())
                 .unwrap();
             let own = session.handle(&ciphers.send(10366, &[])).unwrap();
+            let sent = OwnHomeData::from_bytes(&ciphers.receive(&own.replies[0])).unwrap();
             assert_eq!(
-                OwnHomeData::from_bytes(&ciphers.receive(&own.replies[0])).unwrap(),
-                progress
+                sent,
+                at_clock_of(&sent, progress
                     .apply(prepare_own_home(changed.clone()).unwrap().message())
-                    .unwrap()
+                    .unwrap())
             );
             for body in [
                 &[0x8d, 0x0e, 0x93, 0x8d, 0x85, 0xad, 0x01, 0x00][..],
@@ -2092,11 +2101,12 @@ pub(crate) mod tests {
             assert_eq!(again.account_id, account.account_id);
             assert_eq!(again.pass_token, account.pass_token);
             let own = reconnect.handle(&ciphers.send(10366, &[])).unwrap();
+            let sent = OwnHomeData::from_bytes(&ciphers.receive(&own.replies[0])).unwrap();
             assert_eq!(
-                OwnHomeData::from_bytes(&ciphers.receive(&own.replies[0])).unwrap(),
-                progress
+                sent,
+                at_clock_of(&sent, progress
                     .apply(prepare_own_home(changed.clone()).unwrap().message())
-                    .unwrap()
+                    .unwrap())
             );
             assert_eq!(store.list().unwrap().as_array().unwrap().len(), 1);
             assert_eq!(store.home(account.account_id).unwrap(), changed);
@@ -2164,10 +2174,10 @@ pub(crate) mod tests {
             let home = OwnHomeData::from_bytes(&ciphers.receive(&frame)).unwrap();
             assert_eq!(
                 home,
-                config
+                at_clock_of(&home, config
                     .progress
                     .apply(prepare_own_home(changed.clone()).unwrap().message())
-                    .unwrap()
+                    .unwrap())
             );
             assert_eq!(home.avatar_stats[&1_900_002], 5);
             assert_eq!(home.avatar_stats[&1_900_003], 7);
@@ -2289,12 +2299,8 @@ pub(crate) mod tests {
             .apply(store.home(account.account_id).unwrap().message())
             .unwrap();
         expected.blobs = ai.home.blobs.clone();
-        assert_eq!(
-            AiHomeData::from_bytes(&ciphers.receive(&visit.replies[0]))
-                .unwrap()
-                .home,
-            expected
-        );
+        let sent = AiHomeData::from_bytes(&ciphers.receive(&visit.replies[0])).unwrap().home;
+        assert_eq!(sent, at_clock_of(&sent, expected));
         // Each visit rereads the account, even without another own-home send.
         let mut updated = store.home(account.account_id).unwrap();
         updated.avatar_stats.insert(1900000, 9876);
@@ -2308,7 +2314,7 @@ pub(crate) mod tests {
             .home;
         let mut expected = cfg.progress.apply(updated.message()).unwrap();
         expected.blobs = ai.home.blobs.clone();
-        assert_eq!(visit_home, expected);
+        assert_eq!(visit_home, at_clock_of(&visit_home, expected));
         assert_eq!(session.mode, Some(3));
         assert!(session.replay.is_none());
         assert!(session.away_replay.is_some());
