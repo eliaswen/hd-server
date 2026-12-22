@@ -269,6 +269,20 @@ jobs:
           done < <(git log --reverse --pretty=tformat:'%H%x09%s' "$range") \
             >> release-notes.md
 
+      # Puts a chart of commits and changed lines per commit prefix above the
+      # commit list. Any failure leaves the notes as they are.
+      - name: Add work breakdown
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m unittest discover -s tools -p test_release_activity.py
+          python3 tools/release_activity.py "$RELEASE_RANGE" > "$RUNNER_TEMP/activity.md"
+          if [[ -s "$RUNNER_TEMP/activity.md" ]]; then
+            { cat "$RUNNER_TEMP/activity.md"; echo; cat release-notes.md; } > "$RUNNER_TEMP/notes.md"
+            mv "$RUNNER_TEMP/notes.md" release-notes.md
+          fi
+
       # Puts a Progress section above the commit list, comparing the status
       # files with the previous tag's. A tag from before progress tracking
       # gives the current figures only; any failure leaves the notes as they are.
