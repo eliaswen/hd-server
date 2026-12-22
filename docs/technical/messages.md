@@ -284,14 +284,16 @@ Planting, harvesting, storing a decoration (93) and placing a stored one (4) do
 not. The lists always contain the roadside shop and the mailbox at their fixed
 tiles, even when the save has neither.
 
+Moving or placing a decoration that birds land on (`BirdsLand`) makes every
+resting bird on the farm take off, wherever it is.
+
 The client visits the animals of an enclosure last to first. Ambient
 animals other than birds avoid a moving truck within four tiles, unless they
 were loaded with the farm.
 
 Checked against 28 recorded sessions at levels 6 to 12, with and without
-visitors. In 25 of them every turn checksum matches to the end, the longest to
-tick 132,369. The other three first differ at ticks 34,149, 72,312 and 107,792
-for reasons not yet known. The recordings are not part of the repository; the
+visitors: every turn checksum matches, over 2,139 turns and up to 77 minutes
+in one session. The recordings are not part of the repository; the
 ignored test `verify_recorded_command_sessions` runs them.
 
 ### ServerCommand (28430)
