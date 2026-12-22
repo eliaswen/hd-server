@@ -271,7 +271,12 @@ client has already run it.
 | 17 | Draws a position and spawns a butterfly 100 times around the building, or until there are more than 1000 ambient animals. |
 | 21 | The selected animal stops where it is. It and the previously selected one draw a new timer. |
 | 28 | The truck loads for 36 ticks, leaves for 405 ticks and returns for 576. |
+| 42 | The tapped animal picks a new direction on the next tick; all but birds go to their top speed. The ID counts every ambient animal of the session, including unsaved ones. |
 | 50 | Draws the table row, speed and heading, then turns towards the goal. |
+
+Commands 3, 4, 20, 54, 61, 189, 191, 193 and 268 also make the client rebuild the
+lists of objects that attract or repel ambient animals, which can cost a draw.
+Planting, harvesting and storing a decoration (93) do not.
 
 The client visits the animals of an enclosure last to first. Ambient
 animals other than birds avoid a moving truck within four tiles, unless they
