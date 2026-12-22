@@ -114,6 +114,7 @@ pub(super) struct World {
     habitats: Vec<farm::Habitat>,
     farm: Vec<farm::Animal>,
     ambient: Vec<ambient::Animal>,
+    next_ambient: u32,
     landmarks: Vec<Landmark>,
     spawner: spawner::Spawner,
     has_box_spawner: bool,
@@ -151,12 +152,22 @@ impl World {
         for animal in &mut ambient { animal.sees_truck = false; }
         let truck = objects.iter().find(|o| class(o) == 2);
         // The load draws initialize animation state. The stream is then reset.
-        Self {
+        let mut world = Self {
             rng: LogicRandom::new(0), wheel_shuffle, board_draws, tick: 0,
-            habitats, farm, ambient, landmarks: landmarks(objects),
+            habitats, farm, ambient, next_ambient: 4500000, landmarks: landmarks(objects),
             spawner: spawner::Spawner::default(), has_box_spawner, mystery,
             boat_blocks_fish: boat_blocks_fish(objects),
             truck: truck::Truck::load(truck.map_or(1, |o| o.value["State"].as_i64().unwrap_or(1))),
+        };
+        world.number_ambient();
+        world
+    }
+
+    /// Gives new ambient animals the next client instance IDs.
+    fn number_ambient(&mut self) {
+        for animal in self.ambient.iter_mut().filter(|a| a.client_id.is_none()) {
+            animal.client_id = Some(self.next_ambient);
+            self.next_ambient += 1;
         }
     }
 
@@ -250,8 +261,14 @@ impl World {
             }
             21 => self.select(field(0) as u32, field(1) as u32),
             28 => self.truck.leave(),
+            42 => {
+                if let Some(animal) = self.ambient.iter_mut().find(|a| a.client_id == Some(field(0) as u32)) {
+                    animal.tap();
+                }
+            }
             _ => {}
         }
+        self.number_ambient();
     }
 
     /// The client visits the animals of a habitat last to first.
@@ -336,6 +353,7 @@ impl World {
             animal.tick(&self.spawner.lists[animal.kind], self.truck.position(), &mut self.rng);
         }
         self.spawner.tick(&self.landmarks, &mut self.ambient, &mut self.rng, self.boat_blocks_fish);
+        self.number_ambient();
         self.mystery.tick(&mut self.rng);
         self.ambient.retain(|a| !a.leaving);
         if self.tick & 1 != 0 {
@@ -386,6 +404,16 @@ mod command_tests {
         assert!(!world.spawner.dirty);
         world.update_objects(&[], &[deco], &command(4, vec![json!(300000), json!(-1), json!(5120), json!(5120), json!(true), json!(false), json!(6)]));
         assert!(world.spawner.dirty);
+    }
+
+    #[test]
+    fn tapped_butterfly_speeds_up_and_turns() {
+        let butterfly = |id| object(id, json!({"ID":4500000,"X":10,"Y":10,"AccurateX":5120,"AccurateY":5120}));
+        let mut world = World::load(&[butterfly(4500000), butterfly(4500001)], false, 13, 11, &Value::Null);
+        for animal in &mut world.ambient { animal.speed = 10; }
+        world.update_objects(&[], &[butterfly(4500000), butterfly(4500001)], &command(42, vec![json!(4500001), json!(5)]));
+        let speed = |id| world.ambient.iter().find(|a| a.client_id == Some(id)).unwrap().speed;
+        assert_eq!((speed(4500000), speed(4500001)), (10, 44));
     }
 
     // The RNG words in these tests come from the client's own code.

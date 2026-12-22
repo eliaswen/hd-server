@@ -17,11 +17,13 @@ pub(super) struct Animal {
     pub kind: usize,
     pub position: Point,
     pub instance: Option<u32>,
+    /// The client's instance ID, which also counts animals the server never saved.
+    pub client_id: Option<u32>,
     pub heading: i32,
     pub goal: Point,
     pub leaving: bool,
     state: i32,
-    speed: i32,
+    pub speed: i32,
     scale: i32,
     lift: i32,
     turn: i32,
@@ -77,6 +79,21 @@ impl Animal {
         self.avoid_active = true;
         self.attract_active = true;
         self.land_active = true;
+    }
+
+    fn limit_speed(&mut self) {
+        let (lo, hi) = [(10, 44), (80, 120), (16, 28), (24, 36), (0, 0)][self.kind];
+        self.speed = self.speed.clamp(lo, hi) * self.scale / 100;
+    }
+
+    /// A tapped animal picks a new direction at once. All but birds also
+    /// speed up (0x59b8da).
+    pub fn tap(&mut self) {
+        self.turn_timer = 0;
+        if self.kind != 1 {
+            self.speed = 999_999;
+            self.limit_speed();
+        }
     }
 
     fn rest(&self, rng: &mut LogicRandom) -> i32 {
@@ -292,9 +309,8 @@ impl Animal {
         self.speed_timer -= 1;
         if self.speed_timer <= 0 {
             let r = match k { 0 => rng.draw(18) - 8, 1 => rng.draw(34) - 16, 4 => 0, _ => rng.draw(10) - 4 };
-            let (lo, hi) = [(10, 44), (80, 120), (16, 28), (24, 36), (0, 0)][k];
             self.speed += r * self.scale / 100;
-            self.speed = self.speed.clamp(lo, hi) * self.scale / 100;
+            self.limit_speed();
             self.speed_timer = match k { 0 => rng.draw(15), 1 => rng.draw(90) + 30, _ => rng.draw(45) + 15 };
         }
         self.climb_timer -= 1;
