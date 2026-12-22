@@ -88,11 +88,11 @@
 76 = { name = "No factory entry", status = "na", note = "No executor; never sent" }
 77 = { name = "Claim movie-ticket reward", progress = 0 }
 78 = { name = "No factory entry", status = "na", note = "No executor; never sent" }
-79 = { name = "Spin-wheel car action", progress = 0 }
-80 = { name = "End wheel spin", progress = 0 }
-81 = { name = "Spin-wheel car action", progress = 0 }
-82 = { name = "Buy wheel spin", progress = 0 }
-83 = { name = "Spin wheel ended", progress = 0 }
+79 = { name = "Spin the wheel", progress = 90, note = "Uses the free or a bought spin; the prize is predicted from the wheel's private RNG" }
+80 = { name = "Collect wheel prize", progress = 85, note = "Goods, decorations and jackpot coins are credited; boosters are kept in metadata only" }
+81 = { name = "Close the wheel", progress = 90, note = "Pays an open prize; the wheel leaves after five minutes" }
+82 = { name = "Buy wheel spin", progress = 90, note = "1, 2, 3... diamonds, starting over at the daily reset" }
+83 = { name = "Open the wheel", progress = 90 }
 84 = { name = "No factory entry", status = "na", note = "No executor; never sent" }
 85 = { name = "No factory entry", status = "na", note = "No executor; never sent" }
 86 = { name = "Feed pet habitat", progress = 10, note = "Food consumed; pet state not modelled" }

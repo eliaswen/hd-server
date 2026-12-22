@@ -84,11 +84,11 @@ The table lists every command type 1–304. Rows that existed before 2026-11-25 
 | 76 | High | No factory entry | Unknown (no factory/schema entry) | No factory or executor found in supplied schema; do not infer a tick-only command. |
 | 77 | Medium | Claim movie-ticket reward | VInt tick | Analytics FinishedReward; exact reward handling unknown. |
 | 78 | High | No factory entry | Unknown (no factory/schema entry) | No factory or executor found in supplied schema; do not infer a tick-only command. |
-| 79 | Low | Spin-wheel car action | VInt tick | Spin-wheel car action; exact state transition unknown. |
-| 80 | Medium | End wheel spin | VInt tick | LogicSpinWheelEndedCommand; exact rewards/state transition unknown. |
-| 81 | Low | Spin-wheel car action | VInt tick | Associated with spin-wheel car per report; exact effect unknown. |
-| 82 | Medium | Buy wheel spin | VInt tick | Spend diamonds to buy a spin; exact price unknown. |
-| 83 | Medium | Spin wheel ended | VInt tick | Ends a spin-wheel session and awards the prize; server must replay the LogicSpinWheelCar spin count/prize state. No payload fields beyond tick. Evidence: executor 0x1db8a4 = LogicSpinWheelEndedCommand::execute (d2 strings: 'LogicSpinWheelCar cannot set negative amount of spins',… |
+| 79 | High | Spin the wheel | VInt tick | Uses the free spin, else a bought one, and draws the prize slot. See [Wheel of fortune](wheel-of-fortune.md). |
+| 80 | High | Collect wheel prize | VInt tick | Pays the prize of the last spin. |
+| 81 | High | Close the wheel | VInt tick | Sets state 6 and pays a prize that is still open. The truck leaves 300 seconds later. |
+| 82 | High | Buy wheel spin | VInt tick | Costs 1, 2, 3... diamonds within a day. Only without a spin left. |
+| 83 | High | Open the wheel | VInt tick | Sets state 1, which keeps the truck parked. |
 | 84 | High | No factory entry | Unknown (no factory/schema entry) | No factory or executor found in supplied schema; do not infer a tick-only command. |
 | 85 | High | No factory entry | Unknown (no factory/schema entry) | No factory or executor found in supplied schema; do not infer a tick-only command. |
 | 86 | Medium | Feed pet habitat | VInt pet habitat instance, VInt tick | Consumes pet food; increments PetFeedCount. |

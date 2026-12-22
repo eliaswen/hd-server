@@ -451,8 +451,8 @@ note = "Friend/town collection flows are unresolved."
 
 [[section.feature]]
 name = "Wheel of Fortune"
-progress = 0
-note = "Spins, costs and reward settlement are not implemented."
+progress = 80
+note = "Daily visit, prizes, free and bought spins, jackpots and payouts follow the client's code and persist. Not yet tried with a live client. Boosters are kept only in metadata, and event wheels are missing."
 
 [[section.feature]]
 name = "Timed events and event rewards"
