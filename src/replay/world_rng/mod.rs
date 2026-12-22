@@ -198,7 +198,7 @@ impl World {
 
     // Commands are executed between tick steps. Carry forward known changes
     // to the animation inputs without reloading the session or resetting RNG.
-    pub fn update_objects(&mut self, before: &[Object], after: &[Object], command: &TurnCommand) {
+    pub fn update_objects(&mut self, before: &[Object], after: &[Object], command: &TurnCommand, from_storage: bool) {
         let command_type = command.command_type();
         let field = |i: usize| match command {
             TurnCommand::Schema { fields, .. } => fields.get(i).and_then(Value::as_i64).unwrap_or(0) as i32,
@@ -206,8 +206,8 @@ impl World {
         };
         self.mystery.update_objects(after);
         // Only these commands make the client rebuild its lists (callers of
-        // 0x406106); planting or storing an object does not.
-        if matches!(command_type, 3 | 4 | 20 | 54 | 61 | 189 | 191 | 193 | 268) {
+        // 0x406106); planting, or moving a decoration to or from storage, does not.
+        if matches!(command_type, 3 | 4 | 20 | 54 | 61 | 189 | 191 | 193 | 268) && !from_storage {
             self.spawner.dirty = true;
         }
         self.landmarks = landmarks(after);
@@ -403,9 +403,12 @@ mod command_tests {
         let deco = object(300000, json!({"ID":300024,"X":10,"Y":10}));
         let mut world = World::load(&[deco.clone()], false, 13, 11, &Value::Null);
         world.spawner.dirty = false;
-        world.update_objects(&[deco.clone()], &[], &command(93, vec![json!(300000), json!(5)]));
+        world.update_objects(&[deco.clone()], &[], &command(93, vec![json!(300000), json!(5)]), false);
         assert!(!world.spawner.dirty);
-        world.update_objects(&[], &[deco], &command(4, vec![json!(300000), json!(-1), json!(5120), json!(5120), json!(true), json!(false), json!(6)]));
+        let place = command(4, vec![json!(300000), json!(-1), json!(5120), json!(5120), json!(true), json!(false), json!(6)]);
+        world.update_objects(&[], &[deco.clone()], &place, true);
+        assert!(!world.spawner.dirty);
+        world.update_objects(&[], &[deco], &place, false);
         assert!(world.spawner.dirty);
     }
 
@@ -420,7 +423,7 @@ mod command_tests {
         let butterfly = |id| object(id, json!({"ID":4500000,"X":10,"Y":10,"AccurateX":5120,"AccurateY":5120}));
         let mut world = World::load(&[butterfly(4500000), butterfly(4500001)], false, 13, 11, &Value::Null);
         for animal in &mut world.ambient { animal.speed = 10; }
-        world.update_objects(&[], &[butterfly(4500000), butterfly(4500001)], &command(42, vec![json!(4500001), json!(5)]));
+        world.update_objects(&[], &[butterfly(4500000), butterfly(4500001)], &command(42, vec![json!(4500001), json!(5)]), false);
         let speed = |id| world.ambient.iter().find(|a| a.client_id == Some(id)).unwrap().speed;
         assert_eq!((speed(4500000), speed(4500001)), (10, 44));
     }
@@ -432,7 +435,7 @@ mod command_tests {
         let built = object(600000, json!({"ID":600001,"X":26,"Y":17}));
         let mut world = World::load(&[site.clone()], false, 13, 11, &Value::Null);
         world.rng = LogicRandom::new(0x21aa4cb8);
-        world.update_objects(&[site], &[built], &command(17, vec![json!(2100000), json!(7961)]));
+        world.update_objects(&[site], &[built], &command(17, vec![json!(2100000), json!(7961)]), false);
         assert_eq!((world.rng.state as u32, world.rng.draws), (0xf379cfb4, 500));
         assert_eq!(world.ambient.len(), 100);
         assert!(world.ambient.iter().all(|a| a.kind == 0));
@@ -441,7 +444,7 @@ mod command_tests {
         let row = world.ambient_row(0).unwrap();
         assert!(row < 4);
         let bird = object(4500000, json!({"ID":4500000+row,"X":17,"Y":9,"AccurateX":9186,"AccurateY":5090}));
-        world.update_objects(&[], &[bird], &command(50, vec![json!(0), json!(9186), json!(5090), json!(0), json!(0), json!(false)]));
+        world.update_objects(&[], &[bird], &command(50, vec![json!(0), json!(9186), json!(5090), json!(0), json!(0), json!(false)]), false);
         assert_eq!((world.rng.state as u32, world.rng.draws), (0xe2d7eb83, 3));
         let spawned = world.ambient.last().unwrap();
         assert_eq!(spawned.position, Point::new(9186, 5090));

@@ -81,6 +81,12 @@ fn feature_enabled(name: &str, home: &HomeData) -> Result<bool> {
 fn storable_decoration(id: u32) -> bool {
     matches!(id / 100000, 3 | 48 | 170)
 }
+/// Placing such a decoration (command 4) takes it from storage for free.
+fn has_stored_decoration(id: u32, home: &HomeData) -> Result<bool> {
+    Ok(storable_decoration(id)
+        && home.avatar_stats.get(&id).copied().unwrap_or(0) > 0
+        && feature_enabled("DecoStorage", home)?)
+}
 fn duration(row: &Row) -> Result<u32> {
     number(row, "TimeMin")?
         .checked_mul(60)
@@ -667,6 +673,12 @@ impl Replay {
                 notes.push(format!("command_index={command_index} type={}: unsupported in own away area", command.command_type()));
                 continue;
             }
+            let from_storage = match command {
+                TurnCommand::Schema { command_type: 4, fields, .. } => fields.first().and_then(Value::as_u64)
+                    .and_then(|id| u32::try_from(id).ok())
+                    .is_some_and(|id| has_stored_decoration(id, home).unwrap_or(false)),
+                _ => false,
+            };
             let mut candidate = self.clone();
             let mut next_home = home.clone();
             let result = if market_only {
@@ -681,7 +693,7 @@ impl Replay {
                 Ok(()) => {
                     for world in &mut candidate.worlds {
                         if !market_only {
-                            world.update_objects(&self.objects, &candidate.objects, command);
+                            world.update_objects(&self.objects, &candidate.objects, command, from_storage);
                         }
                         world.update_mystery_context(next_home.avatar_stats.get(&1900002).copied().unwrap_or(1),
                             &candidate.extra["Bits"]["80"]);
@@ -702,7 +714,7 @@ impl Replay {
                     // rejects it, so its animations and draws still count.
                     if !market_only {
                         for world in &mut self.worlds {
-                            world.update_objects(&self.objects, &self.objects, command);
+                            world.update_objects(&self.objects, &self.objects, command, from_storage);
                         }
                     }
                     let reason = format!(
@@ -986,10 +998,7 @@ impl Replay {
                         let row = definition(id)?;
                         let level = home.avatar_stats.get(&1900002).copied().unwrap_or(1);
                         let decoration = storable_decoration(id);
-                        let from_storage = *command_type == 4
-                            && decoration
-                            && home.avatar_stats.get(&id).copied().unwrap_or(0) > 0
-                            && feature_enabled("DecoStorage", home)?;
+                        let from_storage = *command_type == 4 && has_stored_decoration(id, home)?;
                         ensure!(
                             from_storage || number(row, "UnlockLevel")? <= level,
                             "purchase locked at current level"
