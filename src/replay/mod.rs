@@ -739,6 +739,9 @@ impl Replay {
                 notes.push(format!("command_index={command_index} type={}: unsupported in own away area", command.command_type()));
                 continue;
             }
+            // Saved animals that have left the farm in every world are gone.
+            let worlds = &self.worlds;
+            self.objects.retain(|o| o.instance / 100000 != 45 || worlds.iter().any(|world| world.has_ambient(o.instance)));
             let from_storage = match command {
                 TurnCommand::Schema { command_type: 4, fields, .. } => fields.first().and_then(Value::as_u64)
                     .and_then(|id| u32::try_from(id).ok())

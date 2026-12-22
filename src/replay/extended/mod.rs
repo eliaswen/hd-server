@@ -262,12 +262,12 @@ impl Replay {
                 ensure!((0..5).contains(&behavior), "ambient behavior not spawnable");
                 let x = arg(1)?;
                 let y = arg(2)?;
-                ensure!(
-                    self.objects.iter().filter(|o| o.instance / 100000 == 45).count() < (replay_config()["MaxAmbientAnimals"] as usize),
-                    "ambient list full"
-                );
+                // The client counts the animals in the world (0x31aad2), not the
+                // saved ones: some have left, and spawned waves are never saved.
+                let limit = replay_config()["MaxAmbientAnimals"] as usize;
+                ensure!(self.worlds.first().is_some_and(|world| world.ambient_count() < limit), "ambient list full");
                 let mut row = None;
-                for world in &mut self.worlds {
+                for world in self.worlds.iter_mut().filter(|world| world.ambient_count() < limit) {
                     let pick = world.ambient_row(behavior);
                     row = row.or(pick);
                 }

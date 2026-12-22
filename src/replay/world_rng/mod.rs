@@ -366,6 +366,10 @@ impl World {
         self.spawner.end_wave();
     }
 
+    /// Ambient animals now in the world, saved or not.
+    pub fn ambient_count(&self) -> usize { self.ambient.len() }
+    pub fn has_ambient(&self, instance: u32) -> bool { self.ambient.iter().any(|a| a.instance == Some(instance)) }
+
     /// Picks the table row for an ambient animal of this behavior (0x9ba60).
     pub fn ambient_row(&mut self, behavior: i32) -> Option<u32> {
         let rows: Vec<_> = tables()["ambient_animals"].iter().filter(|r| r.get("Name").is_some_and(|n| !n.is_empty())).collect();
@@ -505,6 +509,32 @@ mod command_tests {
         let notes = replay.apply(&mut home, &turn, &body);
         assert!(notes.iter().any(|note| note.contains("type=28")), "{notes:?}");
         assert!(replay.worlds.iter().all(|world| world.truck.position().is_some()));
+    }
+
+    #[test]
+    fn departed_animals_do_not_block_a_new_one() {
+        let mut home = crate::game::starter::new_home().unwrap();
+        let animal = json!({"ID":4500000,"X":10,"Y":10,"AccurateX":5120,"AccurateY":5120});
+        let objects = home.c["Objects"].as_array_mut().unwrap();
+        objects.retain(|o| o["ID"].as_u64().unwrap() / 100000 != 45);
+        objects.extend(std::iter::repeat_n(animal, 50));
+        let spawn = |home: &mut crate::game::home::HomeData, departed: usize| {
+            let mut replay = super::super::Replay::new(home).unwrap();
+            for world in &mut replay.worlds { world.ambient.drain(..departed); }
+            // Behavior 0 at tick 0.
+            let mut w = crate::protocol::stream::Writer::new();
+            w.vint(0).vint(0).vint(1).vint(50).vint(0).vint(9698).signed_vint(-30).vint(0).vint(0).u8(0).vint(0);
+            let body = w.into_bytes();
+            let turn = crate::protocol::messages::EndClientTurn::parse(&body).unwrap();
+            assert_eq!(turn.decoded.len(), 1);
+            replay.apply(home, &turn, &body)
+        };
+        let saved = |home: &crate::game::home::HomeData| home.c["Objects"].as_array().unwrap().iter()
+            .filter(|o| o["ID"].as_u64().unwrap() / 100000 == 45).count();
+        assert!(spawn(&mut home.clone(), 0).iter().any(|note| note.contains("ambient list full")));
+        assert!(spawn(&mut home, 20).is_empty());
+        // The 20 that left are no longer saved.
+        assert_eq!(saved(&home), 31);
     }
 
     #[test]
