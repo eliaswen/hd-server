@@ -276,16 +276,18 @@ client has already run it.
 
 Commands 3, 4, 20, 54, 61, 189, 191, 193 and 268 also make the client rebuild the
 lists of objects that attract or repel ambient animals, which can cost a draw.
-Planting, harvesting and storing a decoration (93) do not.
+Planting, harvesting, storing a decoration (93) and placing a stored one (4) do
+not. The lists always contain the roadside shop and the mailbox at their fixed
+tiles, even when the save has neither.
 
 The client visits the animals of an enclosure last to first. Ambient
 animals other than birds avoid a moving truck within four tiles, unless they
 were loaded with the farm.
 
-Checked against five recorded sessions with commands (205 turns, levels 9 to
-12), up to the first visitor or, in one session, up to an unexplained mismatch
-at tick 3031. The recordings are not part of the repository; the ignored test
-`verify_recorded_command_sessions` runs them.
+Checked against all 28 usable recorded sessions (651 turns, levels 6 to 12).
+Every turn checksum matches until the session ends or the first visitor appears
+near tick 15,689. The recordings are not part of the repository; the ignored
+test `verify_recorded_command_sessions` runs them.
 
 ### ServerCommand (28430)
 
