@@ -165,6 +165,7 @@ impl Spawner {
         if self.wave.is_none() { self.start_wave(animals, rng); }
         if self.dirty {
             self.rebuild(landmarks, rng);
+            for animal in animals.iter_mut() { animal.forget_nearby(); }
             self.dirty = false;
         }
         let wave = self.wave.as_mut().unwrap();

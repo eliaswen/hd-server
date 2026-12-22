@@ -231,6 +231,16 @@ impl World {
         if matches!(command_type, 3 | 4 | 20 | 54 | 61 | 189 | 191 | 193 | 268) && !from_storage {
             self.spawner.dirty = true;
         }
+        // Setting the position of a decoration that birds land on startles all
+        // birds, wherever they are (0x49436e).
+        let placed = match command_type {
+            3 => after.iter().find(|o| o.instance == field(0) as u32).and_then(|o| o.value["ID"].as_u64()),
+            4 => u64::try_from(field(0)).ok(),
+            _ => None,
+        };
+        if placed.is_some_and(|id| id / 100000 == 3 && definition(id as u32).is_ok_and(|row| flag(row, "BirdsLand"))) {
+            for animal in &mut self.ambient { animal.startle(); }
+        }
         self.landmarks = landmarks(after);
         self.boat_blocks_fish = boat_blocks_fish(after);
         self.farm.retain(|a| after.iter().any(|o| o.instance == a.instance));
@@ -443,6 +453,24 @@ mod command_tests {
     }
 
     #[test]
+    fn moving_a_birdhouse_startles_resting_birds() {
+        let mut world = World::load(&[], false, 13, 11, &Value::Null);
+        let bird = |kind| {
+            let mut animal = ambient::Animal::new(kind, 100, Point::new(29687, 32548), &mut LogicRandom::new(1));
+            animal.rest_for(17);
+            animal
+        };
+        world.ambient = vec![bird(1), bird(0)];
+        let timers = |world: &World| world.ambient.iter().map(|a| a.rest_left()).collect::<Vec<_>>();
+        let deco = |id: u32| object(300024, json!({"ID":id,"X":10,"Y":10}));
+        let command = command(3, vec![json!(300024), json!(-4608), json!(2560), json!(false), json!(24), json!(24), json!(300011), json!(6)]);
+        world.update_objects(&[deco(300000)], &[deco(300000)], &command, false);
+        assert_eq!(timers(&world), [17, 17]);
+        world.update_objects(&[deco(300011)], &[deco(300011)], &command, false);
+        assert_eq!(timers(&world), [0, 17]);
+    }
+
+    #[test]
     fn only_listed_commands_rebuild_the_landmark_lists() {
         let deco = object(300000, json!({"ID":300024,"X":10,"Y":10}));
         let mut world = World::load(&[deco.clone()], false, 13, 11, &Value::Null);
@@ -572,6 +600,7 @@ mod external_command_check {
             home.c = data["farm"].clone();
             home.avatar_stats = serde_json::from_value(data["avatar_stats"].clone()).unwrap();
             home.replay_state["Bits"] = serde_json::json!({"80": data["expansions"]});
+            home.predefined_orders = data["predefined_orders"].as_u64().unwrap_or(0) as u32;
             let mut replay = Replay::with_visitor_policy(&home, data["visitors_disabled"] == true).unwrap()
                 .for_account(data["account_id"].as_u64().unwrap());
             let mut drops = Vec::new();

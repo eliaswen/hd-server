@@ -75,10 +75,29 @@ impl Animal {
         self.heading = (goal - self.position).angle() * 8;
     }
 
+    /// The remembered object is an index into the lists, so rebuilding the
+    /// lists clears it (0x0a26ee).
+    pub fn forget_nearby(&mut self) { self.nearby = None; }
+
     pub fn give_lists(&mut self) {
         self.avoid_active = true;
         self.attract_active = true;
         self.land_active = true;
+    }
+
+    #[cfg(test)]
+    pub fn rest_for(&mut self, ticks: i32) { self.state = 3; self.turn_timer = ticks; }
+    #[cfg(test)]
+    pub fn rest_left(&self) -> i32 { self.turn_timer }
+
+    /// A resting bird takes off and a landing one gives up (0x22e698).
+    pub fn startle(&mut self) {
+        if self.kind != 1 { return; }
+        match self.state {
+            3 => self.turn_timer = 0,
+            4 => { self.state = 0; self.lift = 8; }
+            _ => {}
+        }
     }
 
     fn limit_speed(&mut self) {
