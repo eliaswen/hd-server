@@ -53,9 +53,9 @@
 41 = { name = "Collect pending truck reward", progress = 85, note = "Ordinary payout is collected exactly once without resetting travel; arrival does not pay automatically. Special payout modifiers remain unmodelled" }
 42 = { name = "tap ambient animal", progress = 100 }
 43 = { name = "Decline visitor deal", progress = 60 }
-44 = { name = "Open mystery box", progress = 70, note = "Home reward preparation, coin conversion and free-open cooldown replay; static/local checks only, special storage and exact eligibility unresolved" }
-45 = { name = "Discard mystery box", progress = 65, note = "Home discard updates spawner and removes box; friend/town flow unresolved" }
-46 = { name = "Check mystery box lock", progress = 50, note = "Reconstructs home spawn with private reward RNG; advances the shared RNG prediction for an ambiguous lock, which defaults to free with a warning" }
+44 = { name = "Open mystery box", progress = 70, note = "Home reward preparation, coin conversion, free-open cooldown and world RNG threshold redraw; redraw needs live verification, special storage and exact eligibility unresolved" }
+45 = { name = "Discard mystery box", progress = 65, note = "Home discard removes box and redraws world RNG spawn threshold; redraw needs live verification, friend/town flow unresolved" }
+46 = { name = "Check mystery box lock", progress = 50, note = "Home spawn timing and placement predicted in world RNG; private reward selection and ambiguous lock draw replay, with free-lock policy and warning" }
 47 = { name = "Buy from AI roadside shop", progress = 85, note = "Generated goods, quantities and DumbValue prices; debit cash, credit item and set mask atomically in loaded Greg visits. Duplicate, day, balance and avatar-rank storage capacity checks implemented. Live-client purchase parity unverified." }
 48 = { name = "Take mystery box reward", progress = 65, note = "Home diamond spend, ordinary reward delivery and seed advance; booster/puzzle entitlements retained pending client storage format" }
 49 = { name = "set app-rating prompt state", progress = 80, note = "Saved as an avatar stat" }

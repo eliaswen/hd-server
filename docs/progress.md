@@ -173,7 +173,7 @@ Research: the effect of **59** command types is known with high certainty and **
 
 | Feature | Progress | Notes |
 | --- | :---: | --- |
-| Home-farm mystery boxes | ![65%](progress/percent/65.svg) | Reward generation and collection exist; lock RNG, eligibility and special reward storage remain approximate. Latest implementation has local verification only. |
+| Home-farm mystery boxes | ![65%](progress/percent/65.svg) | Home spawn timing and placement RNG match recorded fixtures; reward generation and collection exist. Threshold redraws and unlocked-land placement need live verification; lock RNG, eligibility and special reward storage remain approximate. |
 | Mystery boxes on visited farms and in town | ![5%](progress/percent/5.svg) | Friend/town collection flows are unresolved. |
 | Wheel of Fortune | ![0%](progress/percent/0.svg) | Spins, costs and reward settlement are not implemented. |
 | Timed events and event rewards | ![0%](progress/percent/0.svg) | No active schedule, participation, personal/global objectives, special payout rules, score settlement or reward delivery. |
@@ -215,7 +215,7 @@ Research: the effect of **59** command types is known with high certainty and **
 | Backup and restore workflow | ![35%](progress/percent/35.svg) | Stopped-server file copies and validated home replacement are possible; no coordinated online backup/restore tooling. |
 | Offline farm simulation | ![70%](progress/percent/70.svg) | Load-time catch-up covers ordinary timers; visitor reconstruction and unsupported systems remain approximate. |
 | Replay validation and recovery | ![60%](progress/percent/60.svg) | Candidate state is validated and unsupported effects warn; own-farm checksum prediction and forward RNG recovery warn on mismatches and continue replay. Complete action validation and recovery of earlier game-state divergence are absent. |
-| Deterministic generated content and RNG parity | ![40%](progress/percent/40.svg) | Private mystery-box reward RNG and tick-by-tick own-farm animal and ambient-spawner RNG prediction are implemented, with level- and checksum-selected startup and forward recovery. Idle sessions match a live client on two farms (levels 4 and 12); drift remains on some level 7 to 10 recordings. Visitor, command-driven, and higher-level draw schedules and generated content remain incomplete. |
+| Deterministic generated content and RNG parity | ![40%](progress/percent/40.svg) | Private mystery-box reward RNG and tick-by-tick own-farm animal, ambient-spawner and mystery-box spawn RNG prediction are implemented, with level- and checksum-selected startup and forward recovery. All eight external fixtures match the expected tick draw bounds and RNG states. Visitor, command-driven, and higher-level draw schedules and generated content remain incomplete. |
 | Duplicate/reordered actions and reconnect idempotency | ![35%](progress/percent/35.svg) | Exact duplicate packets are suppressed within a replay session; reordered ticks still replay in arrival order, and durable cross-reconnect idempotency is not established. |
 | Atomic account operations and crash recovery | ![40%](progress/percent/40.svg) | Individual snapshots/index files are synced and atomically replaced; multi-file account/turn transactions, interrupted-operation recovery and corrupt-data repair are incomplete. |
 | Clock changes and timer boundary handling | ![20%](progress/percent/20.svg) | Tick and wall-clock catch-up exist; system clock jumps, long absences, daily reset boundaries and restart timing need a consistent verified policy. |

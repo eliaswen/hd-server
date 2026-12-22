@@ -442,7 +442,7 @@ title = "Events and special rewards"
 [[section.feature]]
 name = "Home-farm mystery boxes"
 progress = 65
-note = "Reward generation and collection exist; lock RNG, eligibility and special reward storage remain approximate. Latest implementation has local verification only."
+note = "Home spawn timing and placement RNG match recorded fixtures; reward generation and collection exist. Threshold redraws and unlocked-land placement need live verification; lock RNG, eligibility and special reward storage remain approximate."
 
 [[section.feature]]
 name = "Mystery boxes on visited farms and in town"
@@ -586,7 +586,7 @@ note = "Candidate state is validated and unsupported effects warn; own-farm chec
 [[section.feature]]
 name = "Deterministic generated content and RNG parity"
 progress = 40
-note = "Private mystery-box reward RNG and tick-by-tick own-farm animal and ambient-spawner RNG prediction are implemented, with level- and checksum-selected startup and forward recovery. Idle sessions match a live client on two farms (levels 4 and 12); drift remains on some level 7 to 10 recordings. Visitor, command-driven, and higher-level draw schedules and generated content remain incomplete."
+note = "Private mystery-box reward RNG and tick-by-tick own-farm animal, ambient-spawner and mystery-box spawn RNG prediction are implemented, with level- and checksum-selected startup and forward recovery. All eight external fixtures match the expected tick draw bounds and RNG states. Visitor, command-driven, and higher-level draw schedules and generated content remain incomplete."
 
 [[section.feature]]
 name = "Duplicate/reordered actions and reconnect idempotency"

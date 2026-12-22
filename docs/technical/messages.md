@@ -188,10 +188,12 @@ using the client's wrapping 32-bit accumulator, simulation tick, avatar
 capacity values and session-local shared RNG. The RNG starts at zero while the
 farm objects are loaded, then resets to zero before tick 0. Load-time draws
 initialize farm-animal timers and ambient-animal movement. For each tick the
-server advances farm animals, ambient animals and the ambient spawner in
-client order, followed by the farm animals' odd-tick pass. Commands execute
-between ticks and update known animation inputs, including feeding and changes
-to the ambient spawner's object lists.
+server advances farm animals, ambient animals, the ambient spawner and the
+home mystery-box spawner in client order, followed by the farm animals' odd-tick
+pass. Commands execute between ticks and update known animation inputs,
+including feeding, changes to the ambient spawner's object lists and mystery-box
+placement inputs. Opening and discarding a home mystery box redraw its spawn
+threshold between ticks (see [Mystery box replay](mystery-boxes.md)).
 
 The startup schedule has two variable parts. At tick 0 the client shuffles the
 wheel of fortune (11 draws) if the `SpinWheelCar` feature is unlocked, from
@@ -231,7 +233,7 @@ The `rng_recovery` object records the outcome:
 After a mismatch, `synchronized` remains false until the next own-farm load,
 even if future predicted checksums match. Recovery establishes the RNG word
 under the checksum model, while earlier random results may still affect the
-animation and game state. Visitors, mystery-box spawning, moving trucks,
+animation and game state. Visitors, moving trucks,
 higher-level objects, and most command-driven draws remain incomplete.
 The current tick schedule covers the 85×71 own-farm map. Comparisons are
 limited to own-farm replay and work with either `disable_visitors` setting,

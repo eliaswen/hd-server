@@ -1,13 +1,34 @@
 # Mystery box replay
 
 Home-farm commands 46, 44, 45 and 48 replay the client-derived lifecycle.
-The implementation is based on static client analysis and local regression
-checks; live client parity has not been established.
+The spawn RNG schedule is based on client analysis and compared with recorded
+client RNG states and turn checksums at levels 7, 8 and 10. Reward selection,
+lock handling and threshold redraws on removal retain unverified client behavior.
 
-An unknown class-53 instance in command 46 represents a client spawn. The server
-accepts that instance number, selects an eligible `home` row in CSV order from
-`mystery_boxes`, and copies its reward, amount and diamond cost. It does not
-simulate spawn timing or placement. At most one box or opening is active.
+The session-local world RNG predicts when a box appears and consumes the draws
+for its placement. A class-54 spawner loads the third of its four existing
+initialization draws as the home threshold; when no spawner is saved, the first
+home-box draw at tick 0 sets the threshold to 1467 ticks. The threshold is the
+minimum spawn time plus a draw over the configured range, using 30 ticks per
+second. The counter starts at the saved numeric `Timer` or zero and stops while
+a box is active. Below the spawner's unlock level (5) the counter resets at its
+threshold without placement draws.
+
+After the ambient spawner's tick, an eligible spawn tries up to 5000 pairs of
+world RNG draws with bounds 73 and 59, adding 6 to each coordinate. Every tile of
+the 2×2 box must allow building, belong to unlocked land, be free of other
+objects, and lie outside the farmhouse exclusion area. Object footprints use
+their table dimensions (swapped when mirrored), including fixed map positions,
+obstacles and the fallback roadside shop. Placement uses the current level,
+object layout and expansion bitset 80. The fixed client fallback after 5000
+failed attempts consumes no additional draws.
+
+Command 46 supplies the actual class-53 instance number. The server accepts
+that instance number, selects an eligible `home` row in CSV order from
+`mystery_boxes`, and copies its reward, amount and diamond cost. The predicted
+box stays in the world simulation until command 46 supplies its instance. An
+unexpected check activates the prediction and records a warning. At most one
+box or opening is active.
 
 The weighted draw uses the spawner's private signed xorshift generator, seeded
 at home load from avatar stat `MysteryBoxRandomSeed` (1900094). A spawn makes the
@@ -32,6 +53,10 @@ the saved objects. It sets spawner `LastOpened=true`, clears its count-up
 48 spends the prepared diamond cost, credits the prepared reward once, and
 advances the seed. Command 45 removes the checked box without rewarding it,
 sets `LastOpened=false`, clears `Timer`, and leaves the cooldown alone. Both
+removal commands reset the prediction counter, deactivate the box and redraw
+the home threshold once from the shared world RNG between ticks, using the new
+`LastOpened` value. Command 48 has no known shared RNG draw. These redraws and
+placement on unlocked expansions still need live-client verification. Both
 home and friend cooldown timer keys advance with ordinary replay and offline
 elapsed time; they are removed on expiry. Friend opening commands and town
 crate selection are still unresolved.
@@ -60,8 +85,10 @@ is session-local because instance numbers are reallocated on load; these
 interrupted entries are not automatically paid after reconnect. The ordinary
 46/44/48 sequence in one turn completes and clears the recovery record.
 
-Regression checks cover signed RNG reference vectors, client-created instance
-IDs, a known seed's reward sequence, seed behavior after reload, duplicate
+Regression checks cover all eight external world RNG fixtures, timer gating,
+placement, search exhaustion, shared threshold redraws, signed RNG reference
+vectors, client-created instance IDs, a known seed's reward sequence, seed
+behavior after reload, duplicate
 turns, deferred delivery, lock extremes and the free policy, insufficient
 funds, discard, storage filtering and special reward retention. No proprietary
 resource rows or client captures are embedded in tests.

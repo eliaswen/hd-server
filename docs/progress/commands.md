@@ -64,9 +64,9 @@ Percentages estimate replay implementation; ➖ means never sent (excluded). Res
 | 41 | Collect pending truck reward | ![85%](percent/85.svg) | High | Ordinary payout is collected exactly once without resetting travel; arrival does not pay automatically. Special payout modifiers remain unmodelled |
 | 42 | tap ambient animal | ![100%](percent/100.svg) | Medium | |
 | 43 | Decline visitor deal | ![60%](percent/60.svg) | High | |
-| 44 | Open mystery box | ![70%](percent/70.svg) | High | Home reward preparation, coin conversion and free-open cooldown replay; static/local checks only, special storage and exact eligibility unresolved |
-| 45 | Discard mystery box | ![65%](percent/65.svg) | High | Home discard updates spawner and removes box; friend/town flow unresolved |
-| 46 | Check mystery box lock | ![50%](percent/50.svg) | High | Reconstructs home spawn with private reward RNG; advances the shared RNG prediction for an ambiguous lock, which defaults to free with a warning |
+| 44 | Open mystery box | ![70%](percent/70.svg) | High | Home reward preparation, coin conversion, free-open cooldown and world RNG threshold redraw; redraw needs live verification, special storage and exact eligibility unresolved |
+| 45 | Discard mystery box | ![65%](percent/65.svg) | High | Home discard removes box and redraws world RNG spawn threshold; redraw needs live verification, friend/town flow unresolved |
+| 46 | Check mystery box lock | ![50%](percent/50.svg) | High | Home spawn timing and placement predicted in world RNG; private reward selection and ambiguous lock draw replay, with free-lock policy and warning |
 | 47 | Buy from AI roadside shop | ![85%](percent/85.svg) | Medium | Generated goods, quantities and DumbValue prices; debit cash, credit item and set mask atomically in loaded Greg visits. Duplicate, day, balance and avatar-rank storage capacity checks implemented. Live-client purchase parity unverified. |
 | 48 | Take mystery box reward | ![65%](percent/65.svg) | High | Home diamond spend, ordinary reward delivery and seed advance; booster/puzzle entitlements retained pending client storage format |
 | 49 | set app-rating prompt state | ![80%](percent/80.svg) | Medium | Saved as an avatar stat |
