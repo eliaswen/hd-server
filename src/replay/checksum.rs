@@ -1,5 +1,5 @@
 //! EndClientTurn checksum for an own farm, with forward RNG recovery using
-//! the last confirmed state. The visitor checksum contribution is incomplete.
+//! the last confirmed state.
 use super::{
     level_row, number,
     production::storage_capacity,
@@ -47,8 +47,8 @@ fn capacities(home: &HomeData) -> Result<[u32; 7]> {
     ])
 }
 
-pub(super) fn estimate(home: &HomeData, tick: u32, rng_state: i32) -> Result<u32> {
-    Ok(own_farm(tick, rng_state, capacities(home)?))
+pub(super) fn estimate(home: &HomeData, tick: u32, rng_state: i32, visitors: &[Step]) -> Result<u32> {
+    Ok(own_farm(tick, rng_state, capacities(home)?, visitors))
 }
 
 /// Accumulator before the RNG word is hashed.
@@ -66,19 +66,20 @@ fn before_rng(tick: u32) -> Accumulator {
     acc
 }
 
-#[derive(Clone, Copy)]
-enum Step {
+#[derive(Clone, Copy, Debug)]
+pub(super) enum Step {
     Int(u32),
+    Bool(bool),
     Word(u32),
     Repeat,
 }
 
 /// Everything hashed after the RNG word, in order. Each step is invertible,
 /// so the same list calculates a checksum and recovers the RNG from one.
-fn after_rng(capacity: [u32; 7]) -> [Step; 23] {
+fn after_rng(capacity: [u32; 7], visitors: &[Step]) -> Vec<Step> {
     use Step::*;
     let [silo, barn, tackle, lobster, duck, caretaker, miller] = capacity;
-    [
+    let mut steps = vec![
         // The own-home encoder sends zero identity/version fields.
         Int(0), Repeat,
         Word(0), Word(0), Word(0), Word(0),
@@ -87,27 +88,32 @@ fn after_rng(capacity: [u32; 7]) -> [Step; 23] {
         Int(tackle), Int(lobster), Int(duck), Repeat,
         Int(caretaker), Int(miller), Repeat,
         Repeat, // Avatar checksum return value.
-        // TODO: Hash visitors and subsequent world classes when the visitor
-        // list is nonempty. The empty traversal contributes no object fields.
+    ];
+    steps.extend_from_slice(visitors);
+    steps.extend([
         Repeat,
         Int(0), // Empty mode-dependent list.
         Repeat,
         Int(0xb),
-    ]
+    ]);
+    steps
 }
 
-fn own_farm(tick: u32, rng_state: i32, capacity: [u32; 7]) -> u32 {
+fn own_farm(tick: u32, rng_state: i32, capacity: [u32; 7], visitors: &[Step]) -> u32 {
     let mut acc = before_rng(tick);
     acc.add(rng_state as u32, 9);
-    for step in after_rng(capacity) {
+    for step in after_rng(capacity, visitors) {
         match step {
             Step::Int(value) => acc.int(value),
+            Step::Bool(value) => acc.add(0, bool_offset(value)),
             Step::Word(value) => acc.add(value, 9),
             Step::Repeat => acc.repeat(),
         }
     }
     acc.0
 }
+
+fn bool_offset(value: bool) -> u32 { if value { 13 } else { 7 } }
 
 /// Accumulators that `Accumulator::repeat` turns into `after`. It computes
 /// 3a + (top bit of a) + 0x21, so there are at most two.
@@ -119,14 +125,15 @@ fn before_repeat(after: u32) -> impl Iterator<Item = u32> {
     })
 }
 
-/// RNG words for which a visitor-free farm has this checksum.
-fn rng_candidates(tick: u32, checksum: u32, capacity: [u32; 7]) -> Vec<i32> {
+/// RNG words for which a farm with these visitors has this checksum.
+fn rng_candidates(tick: u32, checksum: u32, capacity: [u32; 7], visitors: &[Step]) -> Vec<i32> {
     let undo = |after: u32, value: u32, offset: u32| {
         after.wrapping_sub(value).wrapping_sub(offset).rotate_right(1)
     };
     let mut states = vec![checksum];
-    for step in after_rng(capacity).into_iter().rev() {
+    for step in after_rng(capacity, visitors).into_iter().rev() {
         states = match step {
+            Step::Bool(value) => states.into_iter().map(|s| undo(s, 0, bool_offset(value))).collect(),
             Step::Int(value) => states.into_iter().map(|s| undo(s, value, 0x21)).collect(),
             Step::Word(value) => states.into_iter().map(|s| undo(s, value, 9)).collect(),
             Step::Repeat => states.into_iter().flat_map(before_repeat).collect(),
@@ -143,17 +150,18 @@ const DRAWS_PER_TICK: u32 = 300;
 const EXTRA_DRAWS: u32 = 10_000;
 const MAX_DRAWS: u32 = 3_000_000;
 
-/// Recover the client's RNG after a visitor-free turn: undo the checksum, then
+/// Recover the client's RNG after a turn: undo the checksum, then
 /// walk the generator forward from the last known state. `None` means that the
-/// tick, capacities, RNG stream or visitor-free assumption does not fit.
+/// tick, capacities, RNG stream or predicted visitors do not fit.
 pub(super) fn recover(
     home: &HomeData,
     tick: u32,
     checksum: u32,
     from: LogicRandom,
     elapsed: u32,
+    visitors: &[Step],
 ) -> Result<Option<(LogicRandom, u32)>> {
-    let candidates = rng_candidates(tick, checksum, capacities(home)?);
+    let candidates = rng_candidates(tick, checksum, capacities(home)?, visitors);
     if candidates.is_empty() {
         return Ok(None);
     }
@@ -179,11 +187,11 @@ mod tests {
         for _ in 0..297838 {
             rng.draw(1);
         }
-        assert_eq!(own_farm(11122, rng.state, capacity), 812612217);
+        assert_eq!(own_farm(11122, rng.state, capacity, &[]), 812612217);
         for _ in 0..3388 {
             rng.draw(1);
         }
-        assert_eq!(own_farm(11425, rng.state, capacity), 354339980);
+        assert_eq!(own_farm(11425, rng.state, capacity, &[]), 354339980);
     }
 
     fn home(stats: &[(&str, u32)]) -> HomeData {
@@ -206,12 +214,12 @@ mod tests {
             rng.draw(1);
         }
         let before = home(&[("ExpLevel", 11), ("SiloRank", 2), ("WarehouseRank", 2)]);
-        assert_eq!(estimate(&before, 303, rng.state).unwrap(), 1056735993);
+        assert_eq!(estimate(&before, 303, rng.state, &[]).unwrap(), 1056735993);
         for _ in 11145..49526 {
             rng.draw(1);
         }
         let after = home(&[("ExpLevel", 11), ("SiloRank", 2), ("WarehouseRank", 3)]);
-        assert_eq!(estimate(&after, 1212, rng.state).unwrap(), 2312511687);
+        assert_eq!(estimate(&after, 1212, rng.state, &[]).unwrap(), 2312511687);
     }
 
     #[test]
@@ -237,7 +245,7 @@ mod tests {
             for tick in (304..=304 * 20).step_by(304) {
                 world.advance_to(tick);
                 replay.advance_to(tick);
-                let client = estimate(&home, tick, world.rng.state).unwrap();
+                let client = estimate(&home, tick, world.rng.state, &[]).unwrap();
                 assert!(matches!(replay.check_checksum(&home, tick, client).unwrap(),
                     Some(ChecksumCheck::Matched { synchronized: true, .. })));
                 assert!(replay.worlds.iter().any(|w| w.board_draws == world.board_draws));
@@ -278,7 +286,7 @@ mod tests {
         let mut replay = Replay::new(&home).unwrap();
         replay.advance_to(304);
         let anchor = replay.worlds[0].rng;
-        let client = estimate(&home, 304, anchor.state).unwrap();
+        let client = estimate(&home, 304, anchor.state, &[]).unwrap();
         replay.check_checksum(&home, 304, client).unwrap();
 
         // Simulate a client that made fewer draws than our prediction.
@@ -287,7 +295,7 @@ mod tests {
         let mut actual = anchor;
         actual.step();
         assert_ne!(predicted.state, actual.state);
-        let client = estimate(&home, 607, actual.state).unwrap();
+        let client = estimate(&home, 607, actual.state, &[]).unwrap();
         let mut expected = replay.worlds[0].clone();
         expected.rng = actual;
         assert!(matches!(replay.check_checksum(&home, 607, client).unwrap(),
@@ -299,7 +307,7 @@ mod tests {
         expected.advance_to(910);
         replay.advance_to(910);
         assert_eq!(replay.worlds[0].rng.state, expected.rng.state);
-        let client = estimate(&home, 910, expected.rng.state).unwrap();
+        let client = estimate(&home, 910, expected.rng.state, &[]).unwrap();
         assert!(matches!(replay.check_checksum(&home, 910, client).unwrap(),
             Some(ChecksumCheck::Matched { synchronized: false, .. })));
 

@@ -6,11 +6,14 @@ mod math;
 mod mystery;
 mod spawner;
 mod truck;
+mod visitors;
 
-use super::{Object, Row, TurnCommand, definition, rng::LogicRandom, tables};
+use super::{Object, Row, TurnCommand, checksum::Step, definition, rng::LogicRandom, tables};
+pub(super) use visitors::{experience as visitor_experience, Offer};
 use crate::game::special_objects;
 use math::Point;
 use serde_json::Value;
+use std::collections::BTreeMap;
 
 fn integer(row: &Row, name: &str) -> i32 {
     row.get(name).and_then(|v| v.parse().ok()).unwrap_or(0)
@@ -82,6 +85,16 @@ fn landmarks(objects: &[Object]) -> Vec<Landmark> {
     result
 }
 
+fn hash_object(object: &Object, steps: &mut Vec<Step>) {
+    let Some(landmark) = Landmark::load(object) else { return };
+    let id = object.value["ID"].as_u64().unwrap_or(0) as u32;
+    let int = |value: i32| Step::Int(value as u32);
+    steps.extend([
+        int(landmark.corner.x), int(landmark.corner.y), Step::Int(object.instance), Step::Int(id),
+        int(landmark.size.x), int(landmark.size.y), Step::Bool(truthy(&object.value["Mirrored"])), Step::Int(0),
+    ]);
+}
+
 fn object_center(object: &Object) -> Option<Point> {
     let row = definition(object.value["ID"].as_u64()? as u32).ok()?;
     let mut size = Point::new(integer(row, "TileWidth").max(1), integer(row, "TileHeight").max(1));
@@ -124,6 +137,7 @@ pub(super) struct World {
     mystery: mystery::Spawner,
     boat_blocks_fish: bool,
     truck: truck::Truck,
+    visitors: visitors::Spawner,
 }
 
 impl World {
@@ -161,6 +175,7 @@ impl World {
             spawner: spawner::Spawner::default(), has_box_spawner, mystery,
             boat_blocks_fish: boat_blocks_fish(objects),
             truck: truck::Truck::load(truck.map_or(1, |o| o.value["State"].as_i64().unwrap_or(1))),
+            visitors: visitors::Spawner::default(),
         };
         world.number_ambient();
         world
@@ -204,6 +219,12 @@ impl World {
             TurnCommand::Schema { fields, .. } => fields.get(i).and_then(Value::as_i64).unwrap_or(0) as i32,
             _ => 0,
         };
+        match command {
+            TurnCommand::TutorialStarted { data_id, .. } => self.visitors.start_tutorial(*data_id as u32),
+            TurnCommand::People { data_id, .. } => self.visitors.leave(*data_id as u32, false),
+            _ if command_type == 40 => self.visitors.leave(field(0) as u32, true),
+            _ => {}
+        }
         self.mystery.update_objects(after);
         // Only these commands make the client rebuild its lists (callers of
         // 0x406106); planting, or moving a decoration to or from storage, does not.
@@ -319,8 +340,30 @@ impl World {
             .find(|&i| integer(rows[i], "Behavior") == behavior).map(|i| i as u32)
     }
 
-    pub fn update_mystery_context(&mut self, level: u32, expansions: &Value) {
-        self.mystery.update_context(level, expansions);
+    /// Level, goods and land decide what spawns next.
+    pub fn update_home(&mut self, stats: &BTreeMap<u32, u32>, expansions: &Value) {
+        self.mystery.update_context(stats.get(&1900002).copied().unwrap_or(1), expansions);
+        self.visitors.stats.clone_from(stats);
+    }
+
+    pub fn disable_generated_visitors(&mut self) { self.visitors.disabled = true; }
+
+    pub fn visitor_offer(&self, instance: u32) -> Option<Offer> { self.visitors.offer_of(instance) }
+
+    /// What visitors add to the turn checksum. The client hashes these classes
+    /// in order and stops at the first one without objects, so a farm without
+    /// visitors adds nothing.
+    pub fn checksum(&self, objects: &[Object]) -> Vec<Step> {
+        let mut steps = Vec::new();
+        if self.visitors.is_empty() { return steps; }
+        self.visitors.checksum(&mut steps);
+        // The client always has a roadside shop.
+        let shop = Object {
+            instance: 3500000, value: serde_json::json!({"ID": 3500000}), harvested: false, state: Value::Null,
+        };
+        let shop = objects.iter().find(|o| class(o) == 35).unwrap_or(&shop);
+        hash_object(shop, &mut steps);
+        steps
     }
 
     pub fn mystery_removed(&mut self, opened: bool) {
@@ -337,7 +380,7 @@ impl World {
         if self.tick == 0 {
             self.spawner.roll = self.rng.draw(100);
             self.spawner.rebuild(&self.landmarks, &mut self.rng);
-            self.rng.draw(23400);
+            self.visitors.redraw(&mut self.rng);
             if !self.has_box_spawner {
                 self.mystery.redraw(true, &mut self.rng);
                 self.rng.draw(box_time(true, true).1);
@@ -357,6 +400,7 @@ impl World {
         }
         self.spawner.tick(&self.landmarks, &mut self.ambient, &mut self.rng, self.boat_blocks_fish);
         self.number_ambient();
+        self.visitors.tick(&mut self.rng);
         self.mystery.tick(&mut self.rng);
         self.ambient.retain(|a| !a.leaving);
         if self.tick & 1 != 0 {
@@ -528,7 +572,7 @@ mod external_command_check {
             home.c = data["farm"].clone();
             home.avatar_stats = serde_json::from_value(data["avatar_stats"].clone()).unwrap();
             home.replay_state["Bits"] = serde_json::json!({"80": data["expansions"]});
-            let mut replay = Replay::with_visitor_policy(&home, true).unwrap()
+            let mut replay = Replay::with_visitor_policy(&home, data["visitors_disabled"] == true).unwrap()
                 .for_account(data["account_id"].as_u64().unwrap());
             let mut drops = Vec::new();
             for turn in data["turns"].as_array().unwrap() {

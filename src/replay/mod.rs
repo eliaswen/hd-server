@@ -400,8 +400,6 @@ pub(crate) enum ChecksumCheck {
 pub struct Replay {
     greg_visit: Option<greg_shop::Visit>,
     mystery: mystery::Mystery,
-    visitors: visitors::Visitors,
-    disable_generated_visitors: bool,
     extra: Value,
     warnings: Vec<String>,
     order_board_unlocked: bool,
@@ -438,8 +436,6 @@ impl Replay {
         let mut replay = Self {
             greg_visit: None,
             mystery: mystery::Mystery::load(home),
-            visitors: visitors::Visitors::load_with_policy(home, disable_generated_visitors),
-            disable_generated_visitors,
             extra: home.replay_state.clone(),
             warnings: Vec::new(),
             order_board_unlocked: home.order_board_unlocked,
@@ -467,8 +463,10 @@ impl Replay {
         // The client creates and shuffles the wheel of fortune only once it is unlocked.
         let wheel_shuffle = feature_enabled("SpinWheelCar", home)?;
         for board_draws in BOARD_DRAWS {
-            replay.worlds.push(world_rng::World::load(&replay.objects, wheel_shuffle, board_draws,
-                home.avatar_stats.get(&1900002).copied().unwrap_or(1), &replay.extra["Bits"]["80"]));
+            let level = home.avatar_stats.get(&1900002).copied().unwrap_or(1);
+            let mut world = world_rng::World::load(&replay.objects, wheel_shuffle, board_draws, level, &replay.extra["Bits"]["80"]);
+            if disable_generated_visitors { world.disable_generated_visitors(); }
+            replay.worlds.push(world);
         }
         Ok(replay)
     }
@@ -484,7 +482,8 @@ impl Replay {
         }
         self.advance_world_to(tick);
         let predicted = self.worlds[0].rng.state;
-        let estimate = checksum::estimate(home, tick, predicted)?;
+        let visitors = self.worlds[0].checksum(&self.objects);
+        let estimate = checksum::estimate(home, tick, predicted, &visitors)?;
         if tick < self.clock_tick || tick < self.rng_tick {
             self.rng_synchronized = false;
             return Ok(Some(ChecksumCheck::Unsolved { estimate, predicted, reason: "stale turn tick" }));
@@ -492,7 +491,7 @@ impl Replay {
         let elapsed = tick.saturating_sub(self.rng_tick);
         let mut matches = Vec::new();
         for (i, world) in self.worlds.iter().enumerate() {
-            if checksum::estimate(home, tick, world.rng.state)? == client {
+            if checksum::estimate(home, tick, world.rng.state, &world.checksum(&self.objects))? == client {
                 matches.push(i);
             }
         }
@@ -520,7 +519,7 @@ impl Replay {
             }));
         }
         self.rng_synchronized = false;
-        let Some((rng, draws)) = checksum::recover(home, tick, client, self.confirmed_rng, elapsed)? else {
+        let Some((rng, draws)) = checksum::recover(home, tick, client, self.confirmed_rng, elapsed, &visitors)? else {
             return Ok(Some(ChecksumCheck::Unsolved { estimate, predicted, reason: "no reachable RNG state" }));
         };
         // If startup could not be calibrated, continue with the first
@@ -530,7 +529,7 @@ impl Replay {
         self.confirmed_rng = rng;
         self.rng_tick = tick;
         Ok(Some(ChecksumCheck::Recovered {
-            checksum: checksum::estimate(home, tick, rng.state)?,
+            checksum: checksum::estimate(home, tick, rng.state, &visitors)?,
             estimate, predicted, state: rng.state, draws, total_draws: rng.draws,
         }))
     }
@@ -656,6 +655,9 @@ impl Replay {
             return vec!["duplicate turn ignored".into()];
         }
         achievements::refresh(home);
+        for world in &mut self.worlds {
+            world.update_home(&home.avatar_stats, &self.extra["Bits"]["80"]);
+        }
         let mut notes = Vec::new();
         // Development policy: arrival order wins. No divergence or tick check
         // is allowed to disable this simulation's replay context.
@@ -695,8 +697,7 @@ impl Replay {
                         if !market_only {
                             world.update_objects(&self.objects, &candidate.objects, command, from_storage);
                         }
-                        world.update_mystery_context(next_home.avatar_stats.get(&1900002).copied().unwrap_or(1),
-                            &candidate.extra["Bits"]["80"]);
+                        world.update_home(&next_home.avatar_stats, &candidate.extra["Bits"]["80"]);
                     }
                     for warning in candidate.warnings.drain(..) {
                         notes.push(format!("command_index={command_index} type={} ({}): {warning}; known effects applied, replay continues",command.command_type(),command.meaning()));
@@ -736,10 +737,7 @@ impl Replay {
         if !market_only {
             let mut board_candidate = self.clone();
             let mut board_home = home.clone();
-            match board_candidate
-                .fill_orders(&mut board_home)
-                .and_then(|_| board_candidate.tick_visitors(&board_home))
-            {
+            match board_candidate.fill_orders(&mut board_home) {
                 Ok(()) => {
                     notes.append(&mut board_candidate.warnings);
                     *self = board_candidate;
@@ -1162,14 +1160,11 @@ impl Replay {
                     }
                 }
             }
-            TurnCommand::TutorialStarted { data_id, .. } => {
-                self.start_tutorial_visitor(home, *data_id)?
-            }
-            TurnCommand::People { data_id, .. } => self.decline_visitor(*data_id),
+            // Tutorial visitors and declined deals only change the simulation;
+            // see `World::update_objects`.
             _ => {}
         }
         self.fill_orders(home)?;
-        self.tick_visitors(home)?;
         self.save_objects(home);
         Ok(())
     }
