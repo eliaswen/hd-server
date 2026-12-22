@@ -41,8 +41,6 @@ fn entries<'a>(objects: impl IntoIterator<Item = &'a Landmark>, radius_squared: 
 }
 
 impl Spawner {
-    pub fn started(&self) -> bool { self.wave.is_some() }
-
     pub fn rebuild(&mut self, landmarks: &[Landmark], rng: &mut LogicRandom) {
         let classes = |classes: &[u32]| -> Vec<&Landmark> {
             classes.iter().flat_map(|&class| landmarks.iter().filter(move |o| o.class == class)).collect()
@@ -151,7 +149,7 @@ impl Spawner {
         }
     }
 
-    fn spawn(kind: usize, position: (Point, bool), goal: Point, animals: &mut Vec<Animal>, rng: &mut LogicRandom) {
+    pub(super) fn spawn(kind: usize, position: (Point, bool), goal: Point, animals: &mut Vec<Animal>, rng: &mut LogicRandom) {
         rng.draw(8);
         let row = [0, 4, 5, 6, 7][kind];
         let scale = definition(4500000 + row).map(|r| integer(r, "SpeedMultiplier")).unwrap_or(100);

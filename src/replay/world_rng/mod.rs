@@ -78,6 +78,13 @@ fn landmarks(objects: &[Object]) -> Vec<Landmark> {
     result
 }
 
+fn object_center(object: &Object) -> Option<Point> {
+    let row = definition(object.value["ID"].as_u64()? as u32).ok()?;
+    let mut size = Point::new(integer(row, "TileWidth").max(1), integer(row, "TileHeight").max(1));
+    if object.value["Mirrored"] == true { std::mem::swap(&mut size.x, &mut size.y); }
+    Some(Point::new(coordinate(&object.value, "X"), coordinate(&object.value, "Y")).scaled(512, 1) + size.scaled(256, 1))
+}
+
 fn box_time(friend: bool, opened: bool) -> (i32, i32) {
     let Some(row) = definition(5400000).ok() else {
         return (0, 0);
@@ -203,18 +210,75 @@ impl World {
                             animal.update(old, object, habitat, &mut self.rng);
                         }
                     } else if old.is_none() {
-                        self.farm.extend(farm::Animal::load(object, &self.habitats, &mut self.rng));
+                        let origin = after.iter().find(|o| o.instance == field(3) as u32)
+                            .map(|o| Point::new(coordinate(&o.value, "X") * 512, coordinate(&o.value, "Y") * 512))
+                            .unwrap_or_default();
+                        self.farm.extend(farm::Animal::buy(object, &self.habitats,
+                            Point::new(field(1), field(2)) - origin, &mut self.rng));
                     }
                 }
                 45 if old.is_none() => {
                     if let Some(mut animal) = Self::load_ambient(object, &mut self.rng) {
-                        if self.spawner.started() { animal.give_lists(); }
+                        animal.give_lists();
                         animal.aim(Point::new(field(3), field(4)));
                         self.ambient.push(animal);
                     }
                 }
                 _ => {}
             }
+        }
+        match command_type {
+            6 => {
+                if let Some(habitat) = self.habitats.iter_mut().find(|h| h.instance == field(0) as u32) {
+                    habitat.clear_reservations();
+                }
+                self.each_animal(field(0) as u32, |animal, habitat, rng| animal.panic(habitat, rng));
+            }
+            15 => self.select_next(field(0) as u32),
+            17 => {
+                if let Some(building) = after.iter().rfind(|o| !before.iter().any(|b| b.instance == o.instance)) {
+                    self.celebrate(building);
+                }
+            }
+            21 => self.select(field(0) as u32, field(1) as u32),
+            _ => {}
+        }
+    }
+
+    /// The client visits the animals of a habitat last to first.
+    fn each_animal(&mut self, habitat: u32, mut action: impl FnMut(&mut farm::Animal, &mut farm::Habitat, &mut LogicRandom)) {
+        if let Some(habitat) = self.habitats.iter_mut().find(|h| h.instance == habitat) {
+            let instance = habitat.instance;
+            for animal in self.farm.iter_mut().rev().filter(|a| a.habitat == instance) {
+                action(animal, habitat, &mut self.rng);
+            }
+        }
+    }
+
+    fn select(&mut self, habitat: u32, selected: u32) {
+        self.each_animal(habitat, |animal, habitat, rng| animal.select(animal.instance == selected, habitat, rng));
+    }
+
+    /// After an instant completion the client selects the other growing
+    /// animal in the habitat with the lowest progress (0x6e6f1c).
+    fn select_next(&mut self, completed: u32) {
+        let Some(habitat) = self.farm.iter().find(|a| a.instance == completed).map(|a| a.habitat) else { return };
+        let next = self.farm.iter().rev()
+            .filter(|a| a.habitat == habitat && a.instance != completed)
+            .filter_map(|a| a.progress().map(|progress| (progress, a.instance)))
+            .min_by_key(|(progress, _)| *progress);
+        if let Some((_, instance)) = next { self.select(habitat, instance); }
+    }
+
+    /// Finishing a building releases 100 butterflies around it (0x16c8de).
+    fn celebrate(&mut self, building: &Object) {
+        let Some(center) = object_center(building) else { return };
+        for _ in 0..100 {
+            if self.ambient.len() > 1000 { break; }
+            let x = self.rng.draw(1024);
+            let y = self.rng.draw(1024);
+            let position = center + Point::new(x - 512, y - 512);
+            spawner::Spawner::spawn(0, (position, true), Point::default(), &mut self.ambient, &mut self.rng);
         }
     }
 
@@ -291,10 +355,18 @@ mod command_tests {
         super::super::tests::schema_command(command_type, fields)
     }
 
-    // The RNG words in this test come from the client's own code.
+    // The RNG words in these tests come from the client's own code.
     #[test]
-    fn command_50_draws_the_row_and_aims_the_animal() {
-        let mut world = World::load(&[], false, 13, 11, &Value::Null);
+    fn finished_building_releases_butterflies_and_command_50_aims_its_animal() {
+        let site = object(2100000, json!({"ID":2100000,"X":26,"Y":17}));
+        let built = object(600000, json!({"ID":600001,"X":26,"Y":17}));
+        let mut world = World::load(&[site.clone()], false, 13, 11, &Value::Null);
+        world.rng = LogicRandom::new(0x21aa4cb8);
+        world.update_objects(&[site], &[built], &command(17, vec![json!(2100000), json!(7961)]));
+        assert_eq!((world.rng.state as u32, world.rng.draws), (0xf379cfb4, 500));
+        assert_eq!(world.ambient.len(), 100);
+        assert!(world.ambient.iter().all(|a| a.kind == 0));
+
         world.rng = LogicRandom::new(0xb44a19bbu32 as i32);
         let row = world.ambient_row(0).unwrap();
         assert!(row < 4);

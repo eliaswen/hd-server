@@ -219,7 +219,9 @@ impl Replay {
     ) -> Result<bool> {
         let arg = |i: usize| int(f, i);
         match kind {
-            6 | 88 => {
+            // Only moves the animals; see `World::update_objects`.
+            6 => {}
+            88 => {
                 self.unknown("cosmetic AI action has no persistent effect; its shared world-RNG rolls are not reproduced");
             }
             42 | 65 | 66 => {}
