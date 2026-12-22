@@ -315,17 +315,31 @@ impl Store {
                 if let Some((state, turn)) = candidate.as_mut().zip(turn.as_ref()) {
                     use crate::replay::ChecksumCheck;
                     match state.check_checksum(&home, turn.a, turn.b) {
-                        Ok(Some(ChecksumCheck::Recovered { checksum, state, draws, total_draws })) => {
+                        Ok(Some(ChecksumCheck::Matched { checksum, state, draws, total_draws, synchronized, startup })) => {
                             server_checksum = Some(checksum);
-                            rng_recovery = json!({"status":"recovered","state":state,"draws":draws,"total_draws":total_draws});
-                            tracing::debug!(account_id=id, turn_tick=turn.a, rng_state=state, draws, total_draws,
-                                "turn checksum verified; client RNG state recovered");
+                            rng_recovery = json!({"status":"matched","state":state,"draws":draws,"total_draws":total_draws,"synchronized":synchronized});
+                            if let Some((wheel_shuffle, board_draws)) = startup {
+                                rng_recovery["startup"] = json!({"wheel_shuffle":wheel_shuffle,"board_draws":board_draws});
+                                tracing::info!(account_id=id, turn_tick=turn.a, wheel_shuffle, board_draws,
+                                    "selected world RNG startup schedule");
+                            }
+                            tracing::debug!(account_id=id, turn_tick=turn.a, rng_state=state, draws, total_draws, synchronized,
+                                "predicted world RNG checksum matches client");
                         }
-                        Ok(Some(ChecksumCheck::Unsolved { estimate })) => {
+                        Ok(Some(ChecksumCheck::Recovered { checksum, estimate, predicted, state, draws, total_draws })) => {
                             server_checksum = Some(estimate);
-                            rng_recovery = json!({"status":"unsolved"});
+                            rng_recovery = json!({"status":"recovered","predicted_state":predicted,"state":state,
+                                "checksum":checksum,"draws":draws,"total_draws":total_draws,"synchronized":false});
                             tracing::warn!(account_id=id, turn_tick=turn.a, client_checksum=turn.b, server_checksum=estimate,
-                                "turn checksum fits no reachable RNG state, so it was calculated from the last recovered state: a visitor is present or the state has diverged; replay continues");
+                                predicted_rng_state=predicted, recovered_rng_state=state, draws, total_draws,
+                                "turn checksum mismatch; recovered client RNG state for future turns; replay continues");
+                        }
+                        Ok(Some(ChecksumCheck::Unsolved { estimate, predicted, reason })) => {
+                            server_checksum = Some(estimate);
+                            rng_recovery = json!({"status":"unsolved","predicted_state":predicted,"reason":reason,"synchronized":false});
+                            tracing::warn!(account_id=id, turn_tick=turn.a, client_checksum=turn.b, server_checksum=estimate,
+                                predicted_rng_state=predicted, reason,
+                                "turn checksum could not be resolved under the visitor-free model; prediction and replay continue");
                         }
                         Ok(None) => {}
                         Err(error) => tracing::warn!(account_id=id, turn_tick=turn.a, %error,
@@ -526,12 +540,12 @@ mod tests {
     fn checksums_are_recovered_or_estimated_and_replay_continues() {
         let (store, dir) = test_store("turn-checksum");
         let account = store.login(&[0; 12]).unwrap();
-        // A checksum that fits the starting state is recovered. One that fits
-        // no reachable state falls back to the calculated estimate.
+        // A predicted checksum matches without recovery. A checksum that
+        // fits no reachable state preserves prediction and continues replay.
         let home = store.home(account.id).unwrap();
         let expected = crate::replay::Replay::new(&home).unwrap();
         let expected = match expected.clone().check_checksum(&home, 304, 0).unwrap() {
-            Some(crate::replay::ChecksumCheck::Unsolved { estimate }) => estimate,
+            Some(crate::replay::ChecksumCheck::Unsolved { estimate, .. }) => estimate,
             other => panic!("expected no solution for checksum 0, got {other:?}"),
         };
         for visitors_disabled in [false, true] {
@@ -545,7 +559,8 @@ mod tests {
         let rows = store.turns(account.id).unwrap();
         for pair in rows.as_array().unwrap().chunks(2) {
             assert_eq!(pair[0]["server_checksum"], expected);
-            assert_eq!(pair[0]["rng_recovery"], json!({"status":"recovered","state":-1,"draws":0,"total_draws":0}));
+            assert_eq!(pair[0]["rng_recovery"]["status"], "matched");
+            assert_eq!(pair[0]["rng_recovery"]["synchronized"], true);
             assert_eq!(pair[1]["b"], expected ^ 1);
             assert_eq!(pair[1]["server_checksum"], expected);
             assert_eq!(pair[1]["rng_recovery"]["status"], "unsolved");

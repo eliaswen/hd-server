@@ -1,6 +1,5 @@
-//! EndClientTurn checksum for an own farm. The shared RNG's draw schedule and
-//! visitor state are still incomplete, so the RNG state is recovered from the
-//! client's checksum, which works while no visitor is present.
+//! EndClientTurn checksum for an own farm, with forward RNG recovery using
+//! the last confirmed state. The visitor checksum contribution is incomplete.
 use super::{
     level_row, number,
     production::storage_capacity,
@@ -161,7 +160,7 @@ pub(super) fn recover(
     let limit = elapsed.saturating_mul(DRAWS_PER_TICK).saturating_add(EXTRA_DRAWS).min(MAX_DRAWS);
     let mut rng = from;
     for draws in 0..=limit {
-        if candidates.contains(&rng.0) {
+        if candidates.contains(&rng.state) {
             return Ok(Some((rng, draws)));
         }
         rng.step();
@@ -176,15 +175,15 @@ mod tests {
     #[test]
     fn matches_captured_visitor_free_checksum() {
         let capacity = [75, 75, 20, 1, 1, 30, 30];
-        let mut rng = LogicRandom(-1);
+        let mut rng = LogicRandom::new(-1);
         for _ in 0..297838 {
             rng.draw(1);
         }
-        assert_eq!(own_farm(11122, rng.0, capacity), 812612217);
+        assert_eq!(own_farm(11122, rng.state, capacity), 812612217);
         for _ in 0..3388 {
             rng.draw(1);
         }
-        assert_eq!(own_farm(11425, rng.0, capacity), 354339980);
+        assert_eq!(own_farm(11425, rng.state, capacity), 354339980);
     }
 
     fn home(stats: &[(&str, u32)]) -> HomeData {
@@ -202,17 +201,17 @@ mod tests {
     #[test]
     fn captured_barn_upgrade_changes_the_checksum() {
         // Turns on both sides of a live barn upgrade from rank 2 to 3.
-        let mut rng = LogicRandom(-1);
+        let mut rng = LogicRandom::new(-1);
         for _ in 0..11145 {
             rng.draw(1);
         }
         let before = home(&[("ExpLevel", 11), ("SiloRank", 2), ("WarehouseRank", 2)]);
-        assert_eq!(estimate(&before, 303, rng.0).unwrap(), 1056735993);
+        assert_eq!(estimate(&before, 303, rng.state).unwrap(), 1056735993);
         for _ in 11145..49526 {
             rng.draw(1);
         }
         let after = home(&[("ExpLevel", 11), ("SiloRank", 2), ("WarehouseRank", 3)]);
-        assert_eq!(estimate(&after, 1212, rng.0).unwrap(), 2312511687);
+        assert_eq!(estimate(&after, 1212, rng.state).unwrap(), 2312511687);
     }
 
     #[test]
@@ -224,6 +223,63 @@ mod tests {
         let last = capacities(&home(&[("LobsterPoolRank", 99), ("ExpLevel", 9999)])).unwrap();
         assert_eq!(last[3], 6);
         assert!(last[5] >= 30 && last[6] >= 30);
+    }
+
+    #[test]
+    fn startup_schedule_is_selected_by_prediction() {
+        use crate::replay::{ChecksumCheck, Replay};
+        let home = home(&[("ExpLevel", 11)]);
+        for choice in 0..4 {
+            let mut replay = Replay::new(&home).unwrap();
+            replay.advance_to(304);
+            let world = replay.worlds[choice].clone();
+            let client = estimate(&home, 304, world.rng.state).unwrap();
+            assert!(matches!(replay.check_checksum(&home, 304, client).unwrap(),
+                Some(ChecksumCheck::Matched { synchronized: true, .. })));
+            assert_eq!(replay.worlds.len(), 1);
+            assert_eq!(replay.worlds[0].wheel_shuffle, world.wheel_shuffle);
+            assert_eq!(replay.worlds[0].board_draws, world.board_draws);
+        }
+    }
+
+    #[test]
+    fn recovery_uses_last_confirmed_word_and_only_rebases_future_ticks() {
+        use crate::replay::{ChecksumCheck, Replay};
+        let home = home(&[("ExpLevel", 11)]);
+        let mut replay = Replay::new(&home).unwrap();
+        replay.advance_to(304);
+        let anchor = replay.worlds[0].rng;
+        let client = estimate(&home, 304, anchor.state).unwrap();
+        replay.check_checksum(&home, 304, client).unwrap();
+
+        // Simulate a client that made fewer draws than our prediction.
+        replay.advance_to(607);
+        let predicted = replay.worlds[0].rng;
+        let mut actual = anchor;
+        actual.step();
+        assert_ne!(predicted.state, actual.state);
+        let client = estimate(&home, 607, actual.state).unwrap();
+        let mut expected = replay.worlds[0].clone();
+        expected.rng = actual;
+        assert!(matches!(replay.check_checksum(&home, 607, client).unwrap(),
+            Some(ChecksumCheck::Recovered { state, predicted: p, draws: 1, .. })
+                if state == actual.state && p == predicted.state));
+        assert_eq!(replay.worlds[0].rng.state, actual.state);
+        assert_eq!(replay.clock_tick, 607);
+        assert!(!replay.rng_synchronized);
+        expected.advance_to(910);
+        replay.advance_to(910);
+        assert_eq!(replay.worlds[0].rng.state, expected.rng.state);
+        let client = estimate(&home, 910, expected.rng.state).unwrap();
+        assert!(matches!(replay.check_checksum(&home, 910, client).unwrap(),
+            Some(ChecksumCheck::Matched { synchronized: false, .. })));
+
+        // A late checksum may not rewind the anchor or the live stream.
+        assert!(matches!(replay.check_checksum(&home, 607, 0).unwrap(),
+            Some(ChecksumCheck::Unsolved { .. })));
+        assert_eq!(replay.worlds[0].rng.state, expected.rng.state);
+        assert_eq!(replay.rng_tick, 910);
+        assert!(Replay::new(&home).unwrap().rng_synchronized);
     }
 
     #[test]

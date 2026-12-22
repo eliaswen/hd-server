@@ -21,6 +21,7 @@ mod production;
 mod rng;
 mod timers;
 mod visitors;
+mod world_rng;
 
 type Row = BTreeMap<String, String>;
 /// Parse every cached replay table now (see `Server::start`).
@@ -371,12 +372,18 @@ struct Object {
 /// Result of checking a turn's checksum.
 #[derive(Clone, Copy, Debug)]
 pub(crate) enum ChecksumCheck {
-    /// A reachable RNG state explains the checksum, so the other hashed
-    /// values match too.
-    Recovered { checksum: u32, state: i32, draws: u32, total_draws: u64 },
-    /// No reachable RNG state explains the checksum, usually because a
-    /// visitor is present. `estimate` uses the last recovered state.
-    Unsolved { estimate: u32 },
+    Matched {
+        checksum: u32,
+        state: i32,
+        draws: u64,
+        total_draws: u64,
+        synchronized: bool,
+        startup: Option<(bool, u32)>,
+    },
+    /// A reachable state explains the checksum under the visitor-free model.
+    Recovered { checksum: u32, estimate: u32, predicted: i32, state: i32, draws: u32, total_draws: u64 },
+    /// No reachable state fits the checksum; prediction continues.
+    Unsolved { estimate: u32, predicted: i32, reason: &'static str },
 }
 #[derive(Clone, Debug)]
 pub struct Replay {
@@ -393,11 +400,13 @@ pub struct Replay {
     next: BTreeMap<u32, u32>,
     seen: BTreeSet<Vec<u8>>,
     last_turn: Option<u32>,
-    // Session-local shared world stream, reset on each farm load.
-    world_rng: rng::LogicRandom,
-    // Tick and draw count at which world_rng was last recovered.
+    // Four startup schedules remain possible until a checksum selects one.
+    worlds: Vec<world_rng::World>,
+    rng_synchronized: bool,
+    // Keep an independent confirmed anchor: prediction may overshoot the
+    // client's actual draw count, or a previous turn may be unsolvable.
+    confirmed_rng: rng::LogicRandom,
     rng_tick: u32,
-    rng_draws: u64,
     clock_tick: u32,
     clock_fraction: u64,
 }
@@ -425,9 +434,10 @@ impl Replay {
             next: BTreeMap::new(),
             seen: BTreeSet::new(),
             last_turn: None,
-            world_rng: rng::LogicRandom(-1),
+            worlds: Vec::new(),
+            rng_synchronized: true,
+            confirmed_rng: rng::LogicRandom::new(0),
             rng_tick: 0,
-            rng_draws: 0,
             clock_tick: 0,
             clock_fraction: 0,
         };
@@ -437,37 +447,83 @@ impl Replay {
                 replay.objects.last_mut().unwrap().state = state.clone();
             }
         }
+        for wheel_shuffle in [true, false] {
+            for board_draws in [13, 14] {
+                replay.worlds.push(world_rng::World::load(&replay.objects, wheel_shuffle, board_draws));
+            }
+        }
         Ok(replay)
     }
-    /// Check an own-farm turn's checksum and move `world_rng` to the client's
-    /// state. Recovery assumes no visitor is present; an unsolved turn keeps
-    /// the last good state so that a later turn can still be solved.
+    /// Compare the prediction before attempting recovery. The corrected word
+    /// applies only to future ticks; animation state is retained as-is.
     pub(crate) fn check_checksum(&mut self, home: &HomeData, tick: u32, client: u32) -> Result<Option<ChecksumCheck>> {
         if self.greg_visit.is_some() {
             return Ok(None);
         }
+        self.advance_world_to(tick);
+        let predicted = self.worlds[0].rng.state;
+        let estimate = checksum::estimate(home, tick, predicted)?;
+        if tick < self.clock_tick || tick < self.rng_tick {
+            self.rng_synchronized = false;
+            return Ok(Some(ChecksumCheck::Unsolved { estimate, predicted, reason: "stale turn tick" }));
+        }
         let elapsed = tick.saturating_sub(self.rng_tick);
-        let Some((rng, draws)) = checksum::recover(home, tick, client, self.world_rng, elapsed)? else {
-            let estimate = checksum::estimate(home, tick, self.world_rng.0)?;
-            return Ok(Some(ChecksumCheck::Unsolved { estimate }));
+        let mut matches = Vec::new();
+        for (i, world) in self.worlds.iter().enumerate() {
+            if checksum::estimate(home, tick, world.rng.state)? == client {
+                matches.push(i);
+            }
+        }
+        if !matches.is_empty() {
+            let previous_count = self.worlds.len();
+            let state = self.worlds[matches[0]].rng;
+            let mut index = 0;
+            self.worlds.retain(|_| {
+                let keep = matches.contains(&index);
+                index += 1;
+                keep
+            });
+            let startup = (previous_count > 1 && self.worlds.len() == 1)
+                .then(|| (self.worlds[0].wheel_shuffle, self.worlds[0].board_draws));
+            let draws = state.draws.saturating_sub(self.confirmed_rng.draws);
+            // An early turn can match several schedules. Keep the prior
+            // anchor if the matching checksum admits different RNG words.
+            if self.worlds.iter().all(|world| world.rng.state == state.state) {
+                self.confirmed_rng = state;
+                self.rng_tick = tick;
+            }
+            return Ok(Some(ChecksumCheck::Matched {
+                checksum: client, state: state.state, draws, total_draws: state.draws,
+                synchronized: self.rng_synchronized, startup,
+            }));
+        }
+        self.rng_synchronized = false;
+        let Some((rng, draws)) = checksum::recover(home, tick, client, self.confirmed_rng, elapsed)? else {
+            return Ok(Some(ChecksumCheck::Unsolved { estimate, predicted, reason: "no reachable RNG state" }));
         };
-        self.world_rng = rng;
+        // If startup could not be calibrated, continue with the first
+        // remaining schedule (the common wheel shuffle and 13 board draws).
+        self.worlds.truncate(1);
+        self.worlds[0].rng = rng;
+        self.confirmed_rng = rng;
         self.rng_tick = tick;
-        self.rng_draws += u64::from(draws);
         Ok(Some(ChecksumCheck::Recovered {
-            checksum: checksum::estimate(home, tick, rng.0)?,
-            state: rng.0,
-            draws,
-            total_draws: self.rng_draws,
+            checksum: checksum::estimate(home, tick, rng.state)?,
+            estimate, predicted, state: rng.state, draws, total_draws: rng.draws,
         }))
+    }
+    fn advance_world_to(&mut self, tick: u32) {
+        for world in &mut self.worlds {
+            if !world.advance_to(tick) {
+                self.rng_synchronized = false;
+            }
+        }
     }
     fn advance_to(&mut self, tick: u32) -> u64 {
         if tick <= self.clock_tick {
             return 0;
         }
-        // TODO: Advance world_rng at the actual client tick and command RNG
-        // call sites once their order and predicates are established. Until
-        // then check_checksum recovers it at the end of visitor-free turns.
+        self.advance_world_to(tick);
         orders::advance_travel(&mut self.extra, u64::from(tick - self.clock_tick) * 1000);
         // ticks * 1000/(30*66); carry the fractional 66-ms unit between calls.
         let numerator = u64::from(tick - self.clock_tick) * 1000 + self.clock_fraction;
@@ -604,6 +660,11 @@ impl Replay {
             };
             match result {
                 Ok(()) => {
+                    if !market_only {
+                        for world in &mut candidate.worlds {
+                            world.update_objects(&self.objects, &candidate.objects, command.command_type());
+                        }
+                    }
                     for warning in candidate.warnings.drain(..) {
                         notes.push(format!("command_index={command_index} type={} ({}): {warning}; known effects applied, replay continues",command.command_type(),command.meaning()));
                     }

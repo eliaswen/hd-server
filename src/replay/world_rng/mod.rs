@@ -1,0 +1,288 @@
+//! Session-local own-farm simulation of the shared random stream. Positions
+//! and timers here are client animation state and never enter saved homes.
+mod ambient;
+mod farm;
+mod math;
+mod spawner;
+
+use super::{Object, Row, definition, rng::LogicRandom, tables};
+use math::Point;
+use serde_json::Value;
+
+fn integer(row: &Row, name: &str) -> i32 {
+    row.get(name).and_then(|v| v.parse().ok()).unwrap_or(0)
+}
+fn flag(row: &Row, name: &str) -> bool {
+    row.get(name).is_some_and(|v| v.eq_ignore_ascii_case("true"))
+}
+fn coordinate(value: &Value, name: &str) -> i32 {
+    // Limit malformed positions to a generous range around the map.
+    let limit = if matches!(name, "X" | "Y") { 1024 } else { 100_000 };
+    value[name].as_i64().unwrap_or(0).clamp(-limit, limit) as i32
+}
+fn truthy(value: &Value) -> bool {
+    value == true || value.as_i64().is_some_and(|n| n != 0)
+}
+fn class(object: &Object) -> u32 { object.instance / 100000 }
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct Landmark {
+    class: u32,
+    corner: Point,
+    size: Point,
+    forest_type: i32,
+    butterflies: bool,
+    birds_land: bool,
+    birds_spawn: bool,
+    frogs: bool,
+}
+
+impl Landmark {
+    fn load(object: &Object) -> Option<Self> {
+        let class = class(object);
+        if !matches!(class, 3 | 4 | 5 | 6 | 10 | 11 | 14 | 18 | 21 | 32 | 35 | 40 | 48 | 62) {
+            return None;
+        }
+        let v = &object.value;
+        let row = definition(v["ID"].as_u64()? as u32).ok()?;
+        let mut size = Point::new(integer(row, "TileWidth").max(1), integer(row, "TileHeight").max(1));
+        if v["Mirrored"] == true { std::mem::swap(&mut size.x, &mut size.y); }
+        Some(Self {
+            class, corner: Point::new(coordinate(v, "X") * 512, coordinate(v, "Y") * 512),
+            size, forest_type: integer(row, "Type"),
+            butterflies: flag(row, "AttractsButterflies"),
+            birds_land: flag(row, "BirdsLand"),
+            birds_spawn: flag(row, "SpawnsBirds"),
+            frogs: flag(row, "SpawnsFrogs"),
+        })
+    }
+
+    fn center(&self) -> Point { self.corner + self.size.scaled(256, 1) }
+}
+
+fn landmarks(objects: &[Object]) -> Vec<Landmark> {
+    let mut result: Vec<_> = objects.iter().filter_map(Landmark::load).collect();
+    if !result.iter().any(|o| o.class == 35) {
+        let shop = Object {
+            instance: 3500000,
+            value: serde_json::json!({"ID":3500000,"X":26,"Y":40}),
+            harvested: false, state: Value::Null,
+        };
+        result.extend(Landmark::load(&shop));
+    }
+    result
+}
+
+fn box_delay(friend: bool, opened: bool) -> i32 {
+    let Some(row) = definition(5400000).ok() else {
+        return 0;
+    };
+    let suffix = match (friend, opened) {
+        (false, true) => "Opened",
+        (false, false) => "Closed",
+        (true, true) => "OpenedFriend",
+        (true, false) => "ClosedFriend",
+    };
+    (integer(row, &format!("MaxSpawnTime{suffix}")) - integer(row, &format!("MinSpawnTime{suffix}"))) * 30
+}
+
+fn boat_blocks_fish(objects: &[Object]) -> bool {
+    objects.iter().find(|o| class(o) == 58).is_some_and(|o| matches!(o.value["State"].as_i64(), Some(3 | 5)))
+}
+
+#[derive(Clone, Debug)]
+pub(super) struct World {
+    pub rng: LogicRandom,
+    pub wheel_shuffle: bool,
+    pub board_draws: u32,
+    tick: u32,
+    habitats: Vec<farm::Habitat>,
+    farm: Vec<farm::Animal>,
+    ambient: Vec<ambient::Animal>,
+    landmarks: Vec<Landmark>,
+    spawner: spawner::Spawner,
+    has_box_spawner: bool,
+    boat_blocks_fish: bool,
+}
+
+impl World {
+    pub fn load(objects: &[Object], wheel_shuffle: bool, board_draws: u32) -> Self {
+        let mut rng = LogicRandom::new(0);
+        let habitats: Vec<_> = objects.iter().filter(|o| class(o) == 11).filter_map(farm::Habitat::load).collect();
+        let mut farm = Vec::new();
+        let mut ambient = Vec::new();
+        let mut has_box_spawner = false;
+        for object in objects {
+            let v = &object.value;
+            match class(object) {
+                13 => farm.extend(farm::Animal::load(object, &habitats, &mut rng)),
+                45 => ambient.extend(Self::load_ambient(object, &mut rng)),
+                54 => {
+                    has_box_spawner = true;
+                    rng.draw(box_delay(false, true));
+                    rng.draw(box_delay(true, true));
+                    rng.draw(box_delay(false, truthy(&v["LastOpened"])));
+                    rng.draw(box_delay(true, truthy(&v["LastOpenedFriend"])));
+                }
+                _ => {}
+            }
+        }
+        // The load draws initialize animation state. The stream is then reset.
+        Self {
+            rng: LogicRandom::new(0), wheel_shuffle, board_draws, tick: 0,
+            habitats, farm, ambient, landmarks: landmarks(objects),
+            spawner: spawner::Spawner::default(), has_box_spawner,
+            boat_blocks_fish: boat_blocks_fish(objects),
+        }
+    }
+
+    fn load_ambient(object: &Object, rng: &mut LogicRandom) -> Option<ambient::Animal> {
+        let v = &object.value;
+        let row = definition(v["ID"].as_u64()? as u32).ok()?;
+        let kind = integer(row, "Behavior") as usize;
+        if kind >= 5 { return None; }
+        let mut animal = ambient::Animal::new(kind, integer(row, "SpeedMultiplier"),
+            Point::new(coordinate(v, "AccurateX"), coordinate(v, "AccurateY")), rng);
+        animal.instance = Some(object.instance);
+        Some(animal)
+    }
+
+    pub fn advance_to(&mut self, tick: u32) -> bool {
+        // Bound work for abnormally large tick jumps in untrusted packets.
+        // Recovery can still establish a forward anchor at the turn boundary.
+        if tick.saturating_sub(self.tick) > 108_000 {
+            self.tick = tick;
+            return false;
+        }
+        while self.tick < tick { self.step(); }
+        true
+    }
+
+    // Commands are executed between tick steps. Carry forward known changes
+    // to the animation inputs without reloading the session or resetting RNG.
+    pub fn update_objects(&mut self, before: &[Object], after: &[Object], command_type: u32) {
+        let updated = landmarks(after);
+        if updated != self.landmarks || matches!(command_type, 3 | 4 | 20 | 54 | 61 | 268) {
+            self.landmarks = updated;
+            self.spawner.dirty = true;
+        }
+        self.boat_blocks_fish = boat_blocks_fish(after);
+        self.farm.retain(|a| after.iter().any(|o| o.instance == a.instance));
+        self.ambient.retain(|a| a.instance.is_none_or(|id| after.iter().any(|o| o.instance == id)));
+        self.habitats.retain(|h| after.iter().any(|o| o.instance == h.instance));
+        for object in after.iter().filter(|o| class(o) == 11) {
+            if !self.habitats.iter().any(|h| h.instance == object.instance) {
+                self.habitats.extend(farm::Habitat::load(object));
+            }
+        }
+        for habitat in &mut self.habitats {
+            habitat.retain_reservations(&self.farm);
+        }
+        for object in after.iter().filter(|o| matches!(class(o), 13 | 45)) {
+            let old = before.iter().find(|o| o.instance == object.instance);
+            match class(object) {
+                13 => {
+                    if let Some(animal) = self.farm.iter_mut().find(|a| a.instance == object.instance) {
+                        if let Some((old, habitat)) = old.zip(self.habitats.iter_mut().find(|h| h.instance == animal.habitat)) {
+                            animal.update(old, object, habitat, &mut self.rng);
+                        }
+                    } else if old.is_none() {
+                        self.farm.extend(farm::Animal::load(object, &self.habitats, &mut self.rng));
+                    }
+                }
+                45 if old.is_none() => {
+                    if let Some(mut animal) = Self::load_ambient(object, &mut self.rng) {
+                        if self.spawner.started() { animal.give_lists(); }
+                        self.ambient.push(animal);
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+
+    fn step(&mut self) {
+        if self.tick == 0 {
+            self.spawner.roll = self.rng.draw(100);
+            self.spawner.rebuild(&self.landmarks, &mut self.rng);
+            self.rng.draw(23400);
+            if !self.has_box_spawner {
+                self.rng.draw(box_delay(false, true));
+                self.rng.draw(box_delay(true, true));
+            }
+            if self.wheel_shuffle {
+                for n in (1..=11).rev() { self.rng.draw(n); }
+            }
+        }
+        for animal in &mut self.farm {
+            if let Some(habitat) = self.habitats.iter_mut().find(|h| h.instance == animal.habitat) {
+                animal.fast(habitat, &mut self.rng);
+            }
+        }
+        for animal in &mut self.ambient {
+            animal.tick(&self.spawner.lists[animal.kind], &mut self.rng);
+        }
+        self.spawner.tick(&self.landmarks, &mut self.ambient, &mut self.rng, self.boat_blocks_fish);
+        self.ambient.retain(|a| !a.leaving);
+        if self.tick & 1 != 0 {
+            for animal in &mut self.farm {
+                if let Some(habitat) = self.habitats.iter_mut().find(|h| h.instance == animal.habitat) {
+                    animal.odd(habitat, &mut self.rng);
+                }
+            }
+            if self.tick == 1 {
+                // All board-game bounds are positive. Their results are unused.
+                for _ in 0..self.board_draws { self.rng.step(); }
+            }
+        }
+        self.tick += 1;
+    }
+}
+
+#[cfg(test)]
+mod external_fixture_check {
+    use super::*;
+    use std::{io::{BufRead, BufReader}, fs::File, path::Path};
+    #[test]
+    #[ignore = "requires the external world RNG reference fixtures"]
+    fn verify_external_fixtures() {
+        let root = std::env::var("WORLD_RNG_FIXTURES").unwrap();
+        let root = Path::new(&root);
+        let index: Value = serde_json::from_reader(File::open(root.join("index.json")).unwrap()).unwrap();
+        for (name, info) in index.as_object().unwrap() {
+            let farm: Value = serde_json::from_reader(File::open(root.join(format!("{name}.farm.json"))).unwrap()).unwrap();
+            let mut next = std::collections::BTreeMap::new();
+            let objects: Vec<_> = farm["Objects"].as_array().unwrap().iter().map(|value| {
+                let class = value["ID"].as_u64().unwrap() as u32 / 100000;
+                let serial = next.entry(class).or_insert(0);
+                let instance = class * 100000 + *serial;
+                *serial += 1;
+                Object { instance, value: value.clone(), harvested: false, state: Value::Null }
+            }).collect();
+            super::super::rng::TEST_DRAWS.with(|draws| *draws.borrow_mut() = Some(Vec::new()));
+            let mut world = World::load(&objects, info["wheel_cars_shuffle"] == true, info["tick1_bounds"].as_array().unwrap().len() as u32);
+            super::super::rng::TEST_DRAWS.with(|draws| {
+                assert_eq!(draws.borrow().as_ref().unwrap().len() as u64, info["load_draws"].as_u64().unwrap(), "{name} load draws");
+            });
+            let reader = BufReader::new(flate2::read::GzDecoder::new(File::open(root.join(format!("{name}.ticks.tsv.gz"))).unwrap()));
+            for line in reader.lines().skip(1) {
+                let line = line.unwrap();
+                let mut cols = line.split('\t');
+                let tick = cols.next().unwrap();
+                let state = u32::from_str_radix(cols.next().unwrap(),16).unwrap();
+                let mut expected: Vec<i32> = cols.next().unwrap().split(',').filter(|v| !v.is_empty()).map(|v| v.parse().unwrap()).collect();
+                // The board stand uses only its draw count in the model.
+                // Compare all other bounds, and the final word including the board.
+                if tick == "1" {
+                    expected.truncate(expected.len() - world.board_draws as usize);
+                }
+                super::super::rng::TEST_DRAWS.with(|draws| draws.borrow_mut().as_mut().unwrap().clear());
+                world.step();
+                super::super::rng::TEST_DRAWS.with(|draws| assert_eq!(*draws.borrow().as_ref().unwrap(), expected, "{name} bounds tick {tick}"));
+                assert_eq!(world.rng.state as u32, state, "{name} tick {tick}");
+            }
+            eprintln!("{name}: {} ticks exact", world.tick);
+        }
+        super::super::rng::TEST_DRAWS.with(|draws| *draws.borrow_mut() = None);
+    }
+}

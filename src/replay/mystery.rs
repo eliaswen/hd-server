@@ -1,5 +1,6 @@
 //! Home-farm mystery boxes. Reward draws use the private spawner RNG; lock
-//! draws use the unobservable world RNG. The middle lock band is free by policy.
+//! draws use the shared world RNG. The middle lock band is free by policy
+//! while command-driven RNG parity is incomplete.
 use super::*;
 
 const SEED: u32 = 1900094;
@@ -223,7 +224,17 @@ impl Replay {
             let hours = (u64::from(DAY) - remaining) / 3600;
             let locked = remaining > 0 && hours == 0;
             if remaining > 0 && (1..17).contains(&hours) {
-                self.unknown("mystery-box lock uses unknown world RNG; treating ambiguous 1–16 hour roll as unlocked (no diamonds charged)");
+                // Consume the known lock draw in the prediction. The
+                // result remains uncertain until the turn checksum arrives.
+                if let Some(bound) = self.objects[i].value["ID"].as_u64()
+                    .and_then(|id| definition(id as u32).ok())
+                    .and_then(|row| number(row, "RandomNumberMax").ok())
+                {
+                    for world in &mut self.worlds {
+                        world.rng.draw(bound as i32 + 1);
+                    }
+                }
+                self.unknown("mystery-box lock uses incompletely synchronized world RNG; treating ambiguous 1–16 hour roll as unlocked (no diamonds charged)");
             }
             let value = &mut self.objects[i].value;
             value["LockedChecked"] = json!(true);
@@ -393,7 +404,12 @@ mod tests {
                 .unwrap()
                 .push(json!({"ID":5400000,"OpenedBoxTimer":timers::new(seconds)}));
             let mut replay = Replay::new(&home).unwrap();
+            let mut prediction = replay.clone();
+            prediction.advance_to(1);
             let notes = turn(&mut replay, &mut home, 1, &[vec![46, 5300000, 1]]);
+            for (world, expected) in replay.worlds.iter().zip(&prediction.worlds) {
+                assert_eq!(world.rng.draws, expected.rng.draws + u64::from(ambiguous));
+            }
             assert_eq!(notes.iter().any(|n| n.contains("ambiguous")), ambiguous);
             assert_eq!(
                 replay.objects[replay.position(5300000).unwrap()].value["Locked"],

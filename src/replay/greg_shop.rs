@@ -327,7 +327,7 @@ impl StockRules {
             count == 0 || !eligible.is_empty(),
             "Greg shop has no eligible goods"
         );
-        let mut rng = Random(stats.get(&LAST_VISIT_DAY).copied().unwrap_or(0) as i32);
+        let mut rng = Random::new(stats.get(&LAST_VISIT_DAY).copied().unwrap_or(0) as i32);
         let mask = stats.get(&PURCHASED_BITS).copied().unwrap_or(0);
         let mut remaining = Vec::new();
         let mut stands = Vec::with_capacity(count as usize);
@@ -552,8 +552,8 @@ mod tests {
 
     #[test]
     fn signed_rng_vectors_and_zero_seed() {
-        let mut zero = Random(0);
-        let mut minus_one = Random(-1);
+        let mut zero = Random::new(0);
+        let mut minus_one = Random::new(-1);
         for expected in [
             253983i32,
             -66585089,
@@ -563,13 +563,13 @@ mod tests {
             -1733996308,
         ] {
             assert_eq!(zero.draw(i32::MAX), expected.wrapping_abs() % i32::MAX);
-            assert_eq!(zero.0, expected);
-            assert_eq!(minus_one.draw(i32::MAX), zero.0.wrapping_abs() % i32::MAX);
+            assert_eq!(zero.state, expected);
+            assert_eq!(minus_one.draw(i32::MAX), zero.state.wrapping_abs() % i32::MAX);
         }
-        let mut rng = Random(123);
+        let mut rng = Random::new(123);
         assert_eq!(rng.draw(0), 0);
         assert_eq!(rng.draw(-1), 0);
-        assert_eq!(rng.0, 123);
+        assert_eq!(rng.state, 123);
     }
 
     #[test]
