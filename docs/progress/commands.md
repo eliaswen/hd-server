@@ -13,7 +13,7 @@ Percentages estimate replay implementation; ➖ means never sent (excluded). Res
 
 | Certainty | Progress | | ✅ | 🟡 | ❌ |
 | --- | --- | ---: | :---: | :---: | :---: |
-| High (76) | 🟩🟩🟩🟩🟨🟨🟨🟨🟨⬜ | **86%** | 26 | 38 | 1 |
+| High (76) | 🟩🟩🟩🟩🟨🟨🟨🟨🟨⬜ | **87%** | 26 | 38 | 1 |
 | Medium (79) | 🟨🟨⬜⬜⬜⬜⬜⬜⬜⬜ | **18%** | 3 | 21 | 54 |
 | Low (149) | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **0%** | 0 | 1 | 148 |
 
@@ -31,7 +31,7 @@ Percentages estimate replay implementation; ➖ means never sent (excluded). Res
 | 8 | Buy extra field or crop seed | ![100%](percent/100.svg) | High | Sugarcane and carrot seed purchases live-confirmed across reconnect |
 | 9 | Feed animal | ![100%](percent/100.svg) | High | |
 | 10 | Start production | ![95%](percent/95.svg) | High | Recipe, purchased active queue capacity and finished surplus limit are enforced before automatic collection and ingredient consumption. Maximum rank remains inferred. |
-| 11 | Upgrade a building | ![90%](percent/90.svg) | High | Barn/silo upgrades and production-slot purchases persist with diamond costs. Production-slot behavior is live-tested (user confirmation, 2026-12-17). Production maximum uses inferred CSV row count; other upgrade effects remain incomplete. |
+| 11 | Upgrade a building | ![95%](percent/95.svg) | High | Barn/silo upgrades and production-slot purchases persist with diamond costs. Production-slot behavior is live-tested (user confirmation, 2026-12-17). Production maximum uses inferred CSV row count; other upgrade effects remain incomplete. |
 | 12 | instant-complete production slot and collect | ![100%](percent/100.svg) | High | |
 | 13 | collect finished product | ![100%](percent/100.svg) | High | Includes queued mine ores and diamond rewards, ore XP and MineProducts counters. |
 | 14 | collect animal good | ![100%](percent/100.svg) | High | |
@@ -48,30 +48,30 @@ Percentages estimate replay implementation; ➖ means never sent (excluded). Res
 | 25 | Paint building part | ![100%](percent/100.svg) | High | |
 | 26 | Mark truck orders as seen | ![100%](percent/100.svg) | High | Generated orders save New=true; replay clears New across the addressed board. Live-tested (user confirmation, 2026-12-19). |
 | 27 | Trash truck order | ![100%](percent/100.svg) | High | |
-| 28 | Complete truck order | ![85%](percent/85.svg) | High | Standard-farm travel implemented at 30 Hz with offline catch-up and native return-leg restart on reconnect. Other path lengths and special payout modifiers remain unmodelled |
+| 28 | Complete truck order | ![90%](percent/90.svg) | High | Standard-farm travel implemented at 30 Hz with offline catch-up and native return-leg restart on reconnect. Other path lengths and special payout modifiers remain unmodelled |
 | 29 | skip order trash wait (diamonds) | ![100%](percent/100.svg) | High | |
-| 30 | expand roadside shop (new stand) | ![85%](percent/85.svg) | High | Starter count, missing-stat zero, friend-gate cap, level/feature gates and diamond price progression implemented; client crate display unverified. |
-| 31 | collect roadside sale | ![85%](percent/85.svg) | High | Requires persisted buyer; credits FreeCash and sale/profit counters once, tested through encrypted session and reconnect. Client payout display unverified. |
-| 32 | put item in roadside stand | ![85%](percent/85.svg) | High | Regular/helper inventory, sellability, price and unlock gates, advert tokens/cooldown and counters; listings persist in binary home avatar. Unknown client sellability flag and live parity remain. |
+| 30 | expand roadside shop (new stand) | ![85%](percent/85.svg) | High | Starter count, missing-stat zero, friend-gate cap, level/feature gates and diamond price progression implemented; client crate display unverified. Sent by a real client; no checksum-confirmed turn yet. |
+| 31 | collect roadside sale | ![90%](percent/90.svg) | High | Requires persisted buyer; credits FreeCash and sale/profit counters once, tested through encrypted session and reconnect. Sent by a real client with one clean turn; client payout display unverified. |
+| 32 | put item in roadside stand | ![85%](percent/85.svg) | High | Regular/helper inventory, sellability, price and unlock gates, advert tokens/cooldown and counters; listings persist in binary home avatar. Unknown client sellability flag and live parity remain. Sent by a real client; no clean turn yet. |
 | 33 | level-up unlock acknowledgement | ![70%](percent/70.svg) | High | |
 | 34 | Complete tutorial row | ![100%](percent/100.svg) | High | Valid tutorial data IDs set their completion bit in the persisted six-word avatar bitmap. |
 | 35 | Start tutorial row | ![35%](percent/35.svg) | High | Tutorial visitors only |
 | 36 | advertise stand in newspaper | ![40%](percent/40.svg) | Medium | |
 | 37 | discard roadside stand contents | ![55%](percent/55.svg) | Medium | |
 | 38 | speed up / skip timers (client avatar) | ![0%](percent/0.svg) | Low | |
-| 39 | Buy goods with diamonds | ![80%](percent/80.svg) | High | Corn and production ingredient purchases persist; upgrade "buy missing" (context -24) sets storage upgrade bits; other special delivery contexts not modeled |
+| 39 | Buy goods with diamonds | ![85%](percent/85.svg) | High | Corn and production ingredient purchases persist; upgrade "buy missing" (context -24) sets storage upgrade bits; other special delivery contexts not modeled |
 | 40 | complete visitor (people) deal | ![90%](percent/90.svg) | High | Settles the predicted offer; approximates only after a misprediction |
-| 41 | Collect pending truck reward | ![85%](percent/85.svg) | High | Ordinary payout is collected exactly once without resetting travel; arrival does not pay automatically. Special payout modifiers remain unmodelled |
+| 41 | Collect pending truck reward | ![90%](percent/90.svg) | High | Ordinary payout is collected exactly once without resetting travel; arrival does not pay automatically. Special payout modifiers remain unmodelled |
 | 42 | tap ambient animal | ![100%](percent/100.svg) | Medium | |
 | 43 | Decline visitor deal | ![100%](percent/100.svg) | High | |
 | 44 | Open mystery box | ![70%](percent/70.svg) | High | Home reward preparation, coin conversion, free-open cooldown and world RNG threshold redraw; redraw needs live verification, special storage and exact eligibility unresolved |
 | 45 | Discard mystery box | ![65%](percent/65.svg) | High | Home discard removes box and redraws world RNG spawn threshold; redraw needs live verification, friend/town flow unresolved |
 | 46 | Check mystery box lock | ![50%](percent/50.svg) | High | Home spawn timing and placement predicted in world RNG; private reward selection and ambiguous lock draw replay, with free-lock policy and warning |
-| 47 | Buy from AI roadside shop | ![85%](percent/85.svg) | Medium | Generated goods, quantities and DumbValue prices; debit cash, credit item and set mask atomically in loaded Greg visits. Duplicate, day, balance and avatar-rank storage capacity checks implemented. Live-client purchase parity unverified. |
+| 47 | Buy from AI roadside shop | ![90%](percent/90.svg) | Medium | Generated goods, quantities and DumbValue prices; debit cash, credit item and set mask atomically in loaded Greg visits. Duplicate, day, balance and avatar-rank storage capacity checks implemented. A real client sends it during Greg visits; visit turns carry no checksum prediction, so purchase parity is unverified. |
 | 48 | Take mystery box reward | ![65%](percent/65.svg) | High | Home diamond spend, ordinary reward delivery and seed advance; booster/puzzle entitlements retained pending client storage format |
 | 49 | set app-rating prompt state | ![80%](percent/80.svg) | Medium | Saved as an avatar stat |
-| 50 | spawn ambient animal (butterfly/bird) | ![90%](percent/90.svg) | High | Row draw, goal and movement are followed in the RNG prediction; frog effect flag ignored |
-| 51 | claim achievement reward | ![80%](percent/80.svg) | High | Map-0 completion and claimed cells persist; claims require state 1, grant XP/diamonds once and retain score through FBScore. Decoration/custom rewards remain unresolved. |
+| 50 | spawn ambient animal (butterfly/bird) | ![95%](percent/95.svg) | High | Row draw, goal and movement are followed in the RNG prediction; frog effect flag ignored |
+| 51 | claim achievement reward | ![85%](percent/85.svg) | High | Map-0 completion and claimed cells persist; claims require state 1, grant XP/diamonds once and retain score through FBScore. Decoration/custom rewards remain unresolved. Claims from a real client replayed in clean turns |
 | 52 | buy ad tokens with diamonds | ![70%](percent/70.svg) | Medium | |
 | 53 | Flip (mirror) object | ![100%](percent/100.svg) | Medium | |
 | 54 | remove object (generic object action) | ![25%](percent/25.svg) | Low | Ambient animals only |
@@ -90,12 +90,12 @@ Percentages estimate replay implementation; ➖ means never sent (excluded). Res
 | 67 | Facebook login reward given | ![80%](percent/80.svg) | Medium | Saved as an avatar stat |
 | 68 | Hire Tom | ![90%](percent/90.svg) | High | Free three-day hire once, then 1, 5 or 10 days for diamonds, with the promotion price; persists with its timers |
 | 69 | Send Tom to sleep | ![90%](percent/90.svg) | Medium | Only without a hire; which button sends it is unknown |
-| 70 | Select Tom offer | ![90%](percent/90.svg) | High | Charges the predicted price in coins, starts the cooldown and delivers to his box |
-| 71 | Send Tom to search | ![90%](percent/90.svg) | High | Three offers drawn from the shared world RNG as in the client |
+| 70 | Select Tom offer | ![95%](percent/95.svg) | High | Charges the predicted price in coins, starts the cooldown and delivers to his box. One clean live turn |
+| 71 | Send Tom to search | ![95%](percent/95.svg) | High | Three offers drawn from the shared world RNG as in the client. One clean live turn |
 | 72 | Reject Tom offer | ![90%](percent/90.svg) | High | Clears the offers and starts the short cooldown |
-| 73 | Claim Tom goods | ![90%](percent/90.svg) | High | Moves the goods from his box to the barn or silo if there is room |
+| 73 | Claim Tom goods | ![90%](percent/90.svg) | High | Moves the goods from his box to the barn or silo if there is room. Sent by a real client; no clean turn yet |
 | 74 | Wake Tom | ![90%](percent/90.svg) | Medium | Which button sends it is unknown |
-| 75 | Tom's goods collected | ![90%](percent/90.svg) | High | Follows a collection; Tom rests until the cooldown ends |
+| 75 | Tom's goods collected | ![90%](percent/90.svg) | High | Follows a collection; Tom rests until the cooldown ends. Sent by a real client; no clean turn yet |
 | 76 | No factory entry | ➖ | High | No executor; never sent |
 | 77 | Claim movie-ticket reward | ![0%](percent/0.svg) | Medium | |
 | 78 | No factory entry | ➖ | High | No executor; never sent |
@@ -151,7 +151,7 @@ Percentages estimate replay implementation; ➖ means never sent (excluded). Res
 | 128 | Set timer (speed-up, likely) | ![0%](percent/0.svg) | Medium | |
 | 129 | Exchange resources (likely) (generic helper only) | ![0%](percent/0.svg) | Low | |
 | 130 | — | ![0%](percent/0.svg) | Low | |
-| 131 | Toggle settings/notification bit | ![50%](percent/50.svg) | High | |
+| 131 | Toggle settings/notification bit | ![50%](percent/50.svg) | High | Sent by a real client |
 | 132 | Pause Tom's promotion | ![90%](percent/90.svg) | Medium | Stops the promotion timer in the RNG prediction |
 | 133 | Add resource (likely) (generic helper only) | ![0%](percent/0.svg) | Low | |
 | 134 | Join neighborhood (server command) | ![85%](percent/85.svg) | High | Membership persists before injection; the echo triggers updated avatar delivery. Client refresh behavior remains unverified. |
@@ -200,7 +200,7 @@ Percentages estimate replay implementation; ➖ means never sent (excluded). Res
 | 177 | Derby-related action (likely) | ![0%](percent/0.svg) | Low | |
 | 178 | — | ![0%](percent/0.svg) | Low | |
 | 179 | Neighborhood/derby-related action (likely) | ![0%](percent/0.svg) | Low | |
-| 180 | — | ![0%](percent/0.svg) | Low | |
+| 180 | — | ![0%](percent/0.svg) | Low | Sent once by a real client; purpose unknown |
 | 181 | Derby-related action (likely) | ![0%](percent/0.svg) | Low | |
 | 182 | Neighborhood-related action (likely) | ![0%](percent/0.svg) | Low | |
 | 183 | Neighborhood visitor-related action (likely) | ![0%](percent/0.svg) | Low | |

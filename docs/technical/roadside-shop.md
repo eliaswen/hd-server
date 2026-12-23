@@ -1,7 +1,8 @@
 # Roadside shop (player stands)
 
-Evidence: static analysis of the Hay Day 1.43.150 x86 client (`libg.so`); no
-live capture of these commands yet. Addresses are ELF virtual addresses. Greg's AI shop (command 47) is a separate system; see
+Evidence: static analysis of the Hay Day 1.43.150 x86 client (`libg.so`). A real
+client has since sent commands 30–32, but their on-screen results are not
+confirmed; see [live evidence](../live-evidence.md). Addresses are ELF virtual addresses. Greg's AI shop (command 47) is a separate system; see
 [Greg's shop](greg-shop.md).
 
 The player's roadside shop is a list of stands owned by the **avatar**, not by
@@ -384,7 +385,8 @@ stands in the newspaper.
 ## Server rule for Greg's purchases
 
 Implemented from the static derivation and tested with synthetic encrypted
-sessions. The real client response and timing remain unverified:
+sessions. One real-client request has been recorded and answered; what the
+client then showed remains unverified:
 
 1. **On 12215:** check that the stand exists and is listed and unsold, and that
    item, quantity and price match. Set the buyer to Greg `(−1, −1)` and persist

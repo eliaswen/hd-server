@@ -43,7 +43,7 @@
 11833 = { name = "EnterAiTown", progress = 10, note = "Mode switch handled; no town data is ever sent" }
 11923 = { name = "OpenLayoutSlots", progress = 0, note = "The client sends its current context mode while constructing the layout-slots interface; not handled" }
 12041 = { name = "—", status = "na", note = "Never sent: no code outside the message factory constructs it" }
-12215 = { name = "GregPurchaseRequest", progress = 80, note = "Decoded, listing matched and sold state saved atomically; duplicate request ignored. Client request timing unverified." }
+12215 = { name = "GregPurchaseRequest", progress = 85, note = "Decoded, listing matched and sold state saved atomically; duplicate request ignored. One real-client request was recorded and answered with 26837." }
 12281 = { name = "FillBoatCrate", progress = 0, note = "Requests completion of a boat order row through the ship-orders UI; not handled" }
 12328 = { name = "SpeedUpDerbyTask", progress = 0, note = "Requests a Derby task speed-up after pressing BtnSpeedUp; not handled" }
 12392 = { name = "SearchNeighborhoodMessage", progress = 75, note = "Name search returns header list; advanced filters unresolved." }
@@ -75,7 +75,7 @@
 14497 = { name = "PlayerFollowerCountRequest", progress = 0, note = "Asks the server for the follower count of the current farm; sent when the follower count is unknown (manager value -1) and on game-state refresh; not handled" }
 14543 = { name = "DeclineNeighborhoodInvitation", progress = 85, note = "Declines a stored invitation owned by the account." }
 14581 = { name = "EnterOtherTown", progress = 10, note = "Mode switch handled; no town data is ever sent" }
-14690 = { name = "NeighborhoodDefaultSearch", progress = 75, note = "Friend/language recommendations; native search ordering and spinner unverified." }
+14690 = { name = "NeighborhoodDefaultSearch", progress = 80, note = "Friend/language recommendations; native search ordering and spinner unverified." }
 14796 = { name = "—", status = "na", note = "Never sent: no code outside the message factory constructs it" }
 14821 = { name = "—", progress = 25, note = "Returns current group; exact reply remains unresolved." }
 15174 = { name = "NeighborhoodRequestResponse", progress = 85, note = "Permission-checked pending acceptance or decline; updates membership and streams." }
@@ -153,7 +153,7 @@
 21817 = { name = "FruitTreeRevived", progress = 30, note = "Typed codec; visitor notification locates the exhausted requested tree by HID, records helper, starts growth. Not sent automatically." }
 21823 = { name = "—", progress = 0, note = "Purpose not established; body: VInt count; count x (VInt flagsA; VInt fieldB; LogicLong homeId); count -1 or >10000 = null" }
 21876 = { name = "NeighborhoodEditFailure", progress = 35, note = "Code zero sent after successful edit as provisional editor acknowledgement." }
-21895 = { name = "NeighborhoodRecommendations", progress = 75, note = "Non-null recommendation headers sent; UI pairing unverified." }
+21895 = { name = "NeighborhoodRecommendations", progress = 80, note = "Non-null recommendation headers sent; UI pairing unverified." }
 21901 = { name = "RoadsideStandRefill", progress = 50, note = "Typed codec; remote shop refill flow remains unimplemented." }
 22011 = { name = "FriendRelatedList", progress = 0, note = "Updates a social manager with a list of FriendEntry records and a boolean flag; not sent" }
 22151 = { name = "PingReply", progress = 100 }
@@ -208,7 +208,7 @@
 26656 = { name = "FriendListReply", progress = 100 }
 26697 = { name = "SetUnbotifyEnabled", progress = 0, note = "Forwards a server-provided boolean to the Unbotify Java manager enable method; not sent" }
 26742 = { name = "NotifyOnBoatHelpRequestedMessage", progress = 0, note = "Owner's boat crate crateIndex is shared: creates the shared-crate record {crateIndex, b} if absent; if already present logs 'crate is already shared' and refreshes UI; not sent" }
-26837 = { name = "RoadsideStandSold", progress = 80, note = "Default Greg sale response, persisted buyer and encrypted-session tests; client rendering unverified." }
+26837 = { name = "RoadsideStandSold", progress = 85, note = "Default Greg sale response, persisted buyer and encrypted-session tests; client rendering unverified." }
 26950 = { name = "AvatarStreamEntryUpdate", progress = 0, note = "Single-entry upsert: the arm builds one stream-entry object from the subtype and inserts/replaces it in the list manager at global 0x39b80c via 0x4ce57e(manager, obj, 1, 1); no scene switch. Entries of type 4 with flags trigger 0x2b8c16/0x6b88a2 side effects; not sent" }
 26968 = { name = "NeighborhoodFullUpdate", progress = 85, note = "Full header and member list sent on login and changes; ambiguous fields remain." }
 26973 = { name = "NeighborhoodOnlineCount", progress = 90, note = "Counts unique registered member accounts and broadcasts online changes." }

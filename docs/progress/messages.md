@@ -54,7 +54,7 @@ Percentages estimate server support; ➖ means not needed (excluded). A builder 
 | 11833 | EnterAiTown | C→S | ![10%](percent/10.svg) | Mode switch handled; no town data is ever sent |
 | 11923 | OpenLayoutSlots | C→S | ![0%](percent/0.svg) | The client sends its current context mode while constructing the layout-slots interface; not handled |
 | 12041 | — | C→S | ➖ | Never sent: no code outside the message factory constructs it |
-| 12215 | GregPurchaseRequest | C→S | ![80%](percent/80.svg) | Decoded, listing matched and sold state saved atomically; duplicate request ignored. Client request timing unverified. |
+| 12215 | GregPurchaseRequest | C→S | ![85%](percent/85.svg) | Decoded, listing matched and sold state saved atomically; duplicate request ignored. One real-client request was recorded and answered with 26837. |
 | 12281 | FillBoatCrate | C→S | ![0%](percent/0.svg) | Requests completion of a boat order row through the ship-orders UI; not handled |
 | 12328 | SpeedUpDerbyTask | C→S | ![0%](percent/0.svg) | Requests a Derby task speed-up after pressing BtnSpeedUp; not handled |
 | 12392 | SearchNeighborhoodMessage | C→S | ![75%](percent/75.svg) | Name search returns header list; advanced filters unresolved. |
@@ -86,7 +86,7 @@ Percentages estimate server support; ➖ means not needed (excluded). A builder 
 | 14497 | PlayerFollowerCountRequest | C→S | ![0%](percent/0.svg) | Asks the server for the follower count of the current farm; sent when the follower count is unknown (manager value -1) and on game-state refresh; not handled |
 | 14543 | DeclineNeighborhoodInvitation | C→S | ![85%](percent/85.svg) | Declines a stored invitation owned by the account. |
 | 14581 | EnterOtherTown | C→S | ![10%](percent/10.svg) | Mode switch handled; no town data is ever sent |
-| 14690 | NeighborhoodDefaultSearch | C→S | ![75%](percent/75.svg) | Friend/language recommendations; native search ordering and spinner unverified. |
+| 14690 | NeighborhoodDefaultSearch | C→S | ![80%](percent/80.svg) | Friend/language recommendations; native search ordering and spinner unverified. |
 | 14796 | — | C→S | ➖ | Never sent: no code outside the message factory constructs it |
 | 14821 | — | C→S | ![25%](percent/25.svg) | Returns current group; exact reply remains unresolved. |
 | 15174 | NeighborhoodRequestResponse | C→S | ![85%](percent/85.svg) | Permission-checked pending acceptance or decline; updates membership and streams. |
@@ -164,7 +164,7 @@ Percentages estimate server support; ➖ means not needed (excluded). A builder 
 | 21817 | FruitTreeRevived | S→C | ![30%](percent/30.svg) | Typed codec; visitor notification locates the exhausted requested tree by HID, records helper, starts growth. Not sent automatically. |
 | 21823 | — | S→C | ![0%](percent/0.svg) | Purpose not established; body: VInt count; count x (VInt flagsA; VInt fieldB; LogicLong homeId); count -1 or >10000 = null |
 | 21876 | NeighborhoodEditFailure | S→C | ![35%](percent/35.svg) | Code zero sent after successful edit as provisional editor acknowledgement. |
-| 21895 | NeighborhoodRecommendations | S→C | ![75%](percent/75.svg) | Non-null recommendation headers sent; UI pairing unverified. |
+| 21895 | NeighborhoodRecommendations | S→C | ![80%](percent/80.svg) | Non-null recommendation headers sent; UI pairing unverified. |
 | 21901 | RoadsideStandRefill | S→C | ![50%](percent/50.svg) | Typed codec; remote shop refill flow remains unimplemented. |
 | 22011 | FriendRelatedList | S→C | ![0%](percent/0.svg) | Updates a social manager with a list of FriendEntry records and a boolean flag; not sent |
 | 22151 | PingReply | S→C | ![100%](percent/100.svg) | |
@@ -219,7 +219,7 @@ Percentages estimate server support; ➖ means not needed (excluded). A builder 
 | 26656 | FriendListReply | S→C | ![100%](percent/100.svg) | |
 | 26697 | SetUnbotifyEnabled | S→C | ![0%](percent/0.svg) | Forwards a server-provided boolean to the Unbotify Java manager enable method; not sent |
 | 26742 | NotifyOnBoatHelpRequestedMessage | S→C | ![0%](percent/0.svg) | Owner's boat crate crateIndex is shared: creates the shared-crate record {crateIndex, b} if absent; if already present logs 'crate is already shared' and refreshes UI; not sent |
-| 26837 | RoadsideStandSold | S→C | ![80%](percent/80.svg) | Default Greg sale response, persisted buyer and encrypted-session tests; client rendering unverified. |
+| 26837 | RoadsideStandSold | S→C | ![85%](percent/85.svg) | Default Greg sale response, persisted buyer and encrypted-session tests; client rendering unverified. |
 | 26950 | AvatarStreamEntryUpdate | S→C | ![0%](percent/0.svg) | Single-entry upsert: the arm builds one stream-entry object from the subtype and inserts/replaces it in the list manager at global 0x39b80c via 0x4ce57e(manager, obj, 1, 1); no scene switch. Entries of type 4 with flags trigger 0x2b8c16/0x6b88a2 side effects; not sent |
 | 26968 | NeighborhoodFullUpdate | S→C | ![85%](percent/85.svg) | Full header and member list sent on login and changes; ambiguous fields remain. |
 | 26973 | NeighborhoodOnlineCount | S→C | ![90%](percent/90.svg) | Counts unique registered member accounts and broadcasts online changes. |

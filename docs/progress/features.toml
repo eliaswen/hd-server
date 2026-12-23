@@ -89,7 +89,7 @@ note = "Level-up goods are granted; acknowledgement and reward parity remain inc
 
 [[section.feature]]
 name = "Buying missing goods with diamonds"
-progress = 80
+progress = 85
 note = "Crop seed and ordinary production ingredient purchases persist; special delivery contexts are incomplete."
 
 [[section.feature]]
@@ -162,7 +162,7 @@ note = "No complete puzzle collection/unlocks, habitat ownership, feeding/collec
 
 [[section.feature]]
 name = "Ambient animals"
-progress = 70
+progress = 75
 note = "Spawning, goals, movement and truck avoidance are simulated for the RNG prediction. Animals spawned by the simulation are not saved."
 
 [[section]]
@@ -302,12 +302,12 @@ note = "Ordinary orders, trash waits and diamond replacement work; generation ma
 
 [[section.feature]]
 name = "Truck delivery and payout"
-progress = 85
+progress = 90
 note = "Ordinary delivery and single collection persist; special payouts and modifiers remain incomplete."
 
 [[section.feature]]
 name = "Truck travel and offline return"
-progress = 75
+progress = 85
 note = "Standard-farm travel and catch-up are implemented; live verification and other layout path lengths remain open."
 
 [[section.feature]]
@@ -327,7 +327,7 @@ note = "Starter count, friend-gate cap, diamond price progression, listing adver
 
 [[section.feature]]
 name = "Buying from Greg's shop"
-progress = 80
+progress = 85
 note = "Deterministic stock and DumbValue prices drive transactional command-47 purchases with cash, item and mask persistence. UTC Unix-day refresh on visits is a local policy, not verified official timing. Repeat visits and return-home isolation tested through encrypted sessions; live-client stock and purchase behavior remain unverified."
 
 [[section.feature]]
@@ -342,7 +342,7 @@ note = "Crate and streak counters exist; order generation, loading/expiry, depar
 
 [[section.feature]]
 name = "Tom hiring, search and goods delivery"
-progress = 85
+progress = 90
 note = "Hiring, searches, offers, purchases, delivery, cooldowns and promotions follow the client and continue while the player is away. Offers match the client's own code. A live free hire, search, purchase and collection matched the client after a replay; paid hires, rejection and promotions are not live-tested. Boosters that shorten his rest are not modeled."
 
 [[section]]

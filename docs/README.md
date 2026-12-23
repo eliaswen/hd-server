@@ -112,6 +112,7 @@ Things to keep in mind when working on replay:
 | [Server-driven UI](technical/server-ui.md) | What the server can make the client display (notices, dialogs, news, friend names), player text input, and the actions that report back |
 | [Content updates](technical/content-update.md) | Pushing modified game files (CSVs, texts) through the client's built-in update: manifest, URLs, login timing |
 | [Progress](progress.md) | What is implemented, partial or missing |
+| [Live evidence](live-evidence.md) | Which commands and messages real clients have sent, and how replay agreed |
 | [Usage](usage.md) | Configuration, storage layout, logs and captures, admin API |
 | [Install](install.md) | Building, resources, patching the client, network setup |
 
