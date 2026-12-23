@@ -13,6 +13,7 @@ use std::{
 pub(crate) mod achievements;
 mod checksum;
 mod extended;
+mod fruit_trees;
 pub(crate) use extended::market;
 pub(crate) mod greg_shop;
 mod mystery;
@@ -293,11 +294,22 @@ pub fn now_ms() -> u64 {
         .as_millis()
         .min(u128::from(u64::MAX)) as u64
 }
+fn normalize_saved_trees(home: &mut HomeData) {
+    if let Some(objects) = home.c.get_mut("Objects").and_then(Value::as_array_mut) {
+        let mut states = home.replay_state.get_mut("ObjectStates")
+            .and_then(Value::as_array_mut).into_iter().flatten();
+        for object in objects {
+            let mut empty = json!({});
+            fruit_trees::normalize_saved(object, states.next().unwrap_or(&mut empty));
+        }
+    }
+}
 /// Prepare a copy at delivery time. Stored homes are not silently rewritten
 /// on login; the next replayed turn saves the newly advanced timer snapshot.
 pub fn elapsed_home(mut home: HomeData, now: u64) -> HomeData {
     home.clock = u32::try_from(now / 1000).unwrap_or(0);
     market::catch_up(&mut home, now);
+    normalize_saved_trees(&mut home);
     if let Some(saved) = home.timer_saved_at_ms {
         let ticks = now.saturating_sub(saved) / 66;
         orders::advance_travel(&mut home.replay_state, ticks.saturating_mul(66 * 30));
@@ -309,7 +321,7 @@ pub fn elapsed_home(mut home: HomeData, now: u64) -> HomeData {
                 timers::advance_object(object, ticks);
                 orders::apply_travel(object, travel);
                 if let Some(state) = states.next() {
-                    timers::advance_state(object, state, ticks);
+                    timers::advance_state(state, ticks);
                 }
             }
             world_rng::tom::catch_up(objects, ticks);
@@ -321,9 +333,10 @@ pub fn elapsed_home(mut home: HomeData, now: u64) -> HomeData {
 }
 
 /// Development action: run every server-simulated object timer to completion
-/// (crops, animals, construction, production queues, order slots and object
-/// state timers such as fruit-tree refills). Visitor spawning is not touched.
+/// (crops, animals, construction, production queues, order slots, fruit-tree
+/// growth and private object timers). Visitor spawning is not touched.
 pub fn finish_timers(home: &mut HomeData) {
+    normalize_saved_trees(home);
     market::advance(home, u64::MAX, true);
     orders::advance_travel(&mut home.replay_state, u64::MAX);
     if let Some(objects) = home.c.get_mut("Objects").and_then(Value::as_array_mut) {
@@ -333,7 +346,7 @@ pub fn finish_timers(home: &mut HomeData) {
             orders::apply_travel(object, 0);
             timers::advance_object(object, u64::MAX);
             if let Some(state) = states.next() {
-                timers::advance_state(object, state, u64::MAX);
+                timers::advance_state(state, u64::MAX);
             }
         }
         world_rng::tom::finish(objects);
@@ -507,6 +520,8 @@ impl Replay {
             if let Some(state) = home.replay_state["ObjectStates"].get(index) {
                 replay.objects.last_mut().unwrap().state = state.clone();
             }
+            let object = replay.objects.last_mut().unwrap();
+            fruit_trees::normalize_saved(&mut object.value, &mut object.state);
         }
         for board_draws in BOARD_DRAWS {
             let level = home.avatar_stats.get(&1900002).copied().unwrap_or(1);
@@ -601,7 +616,7 @@ impl Replay {
         for object in &mut self.objects {
             orders::apply_travel(&mut object.value, self.extra["TruckTravel"].as_u64().unwrap_or(0));
             timers::advance_object(&mut object.value, elapsed);
-            timers::advance_state(&mut object.value, &mut object.state, elapsed);
+            timers::advance_state(&mut object.state, elapsed);
         }
         elapsed
     }
@@ -1209,11 +1224,7 @@ impl Replay {
                         let instance = self.create(obj)?;
                         if id / 100000 == 62 {
                             let i = self.position(i32::try_from(instance)?)?;
-                            let fruit_count = number(row, "FruitCount")? as usize;
-                            self.objects[i].state["Timer"] = timers::new(duration(row)?);
-                            self.objects[i].state["RefillFruits"] = json!(true);
-                            self.objects[i].value["Fruits"] = json!(vec![false; fruit_count]);
-                            self.unknown("fruit growth timer saved in replay metadata; client timer key unresolved");
+                            fruit_trees::plant(&mut self.objects[i].value)?;
                         }
                         // : only decorations grant BuyExp on purchase;
                         // processing buildings grant ExpToBuild at claim instead.

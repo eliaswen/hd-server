@@ -27,7 +27,7 @@ use crate::{
             OtherDeviceConnected, OwnHomeData, PingReply, PostLoginReady, ServerHello,
             SessionReady, StatusNotice, ids,
             GregPurchaseRequest, OwnStandSold, RoadsideStandRefill, RoadsideStandSold,
-            RoadsidePurchaseResult,
+            RoadsidePurchaseResult, FruitTreeRevived, FruitTreeReviveStarted,
         },
     },
 };
@@ -153,6 +153,12 @@ impl Outgoing {
             RoadsideStandSold::TYPE => { RoadsideStandSold::from_bytes(&self.body)?; }
             RoadsideStandRefill::TYPE => { RoadsideStandRefill::from_bytes(&self.body)?; }
             RoadsidePurchaseResult::TYPE => { RoadsidePurchaseResult::from_bytes(&self.body)?; }
+            FruitTreeRevived::TYPE => {
+                FruitTreeRevived::from_bytes(&self.body)?;
+            }
+            FruitTreeReviveStarted::TYPE => {
+                FruitTreeReviveStarted::from_bytes(&self.body)?;
+            }
             _ => {}
         }
         Ok(())

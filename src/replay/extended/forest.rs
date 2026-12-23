@@ -1,4 +1,4 @@
-//! Forest obstacles (commands 18-20) and fruit/dead trees (59-63).
+//! Forest obstacles (commands 18-20) and fruit/dead trees (59-63, 65-66).
 use super::*;
 
 impl Replay {
@@ -44,7 +44,8 @@ impl Replay {
     }
 
     pub(super) fn tree(&mut self, home: &mut HomeData, kind: u32, f: &[Value]) -> Result<()> {
-        let i = self.position(f[0].as_i64().context("tree id missing")? as i32)?;
+        ensure!(kind != 63, "tree revival requires a loaded player-farm visit");
+        let i = self.position(int(f, 0)?)?;
         let id = self.objects[i].value["ID"].as_u64().unwrap() as u32;
         ensure!(
             id / 100000 == 62 || (id / 100000 == 148 && matches!(kind, 59 | 60)),
@@ -52,100 +53,85 @@ impl Replay {
         );
         let row = definition(id)?;
         match kind {
-            // On a fruit tree, command 60 starts removing a dead tree
-            // (0x254d90): it spends the tree's Tool and sets the saved
-            // `DestructionStarted` flag. Command 61 finishes the removal.
             60 if id / 100000 == 62 => {
-                ensure!(
-                    self.objects[i].value["DestructionStarted"] != true,
-                    "tree removal already started"
-                );
+                let tree = &self.objects[i].value;
+                ensure!(tree["DestructionStarted"] != true, "tree removal already started");
+                ensure!(fruit_trees::exhausted(tree)?, "tree is not exhausted");
                 if let Some(tool) = row.get("Tool").filter(|tool| !tool.is_empty()) {
                     self.spend_item(home, crate::game::starter::resolve(tool)?.0, 1)?;
                 }
                 self.objects[i].value["DestructionStarted"] = json!(true);
-                self.unknown("tree death is not modelled; removal start not checked against it");
             }
             60 => {
-                ensure!(
-                    timers::remaining(&self.objects[i].state["Timer"]) == 0,
-                    "gatherer already started"
-                );
+                ensure!(timers::remaining(&self.objects[i].state["Timer"]) == 0, "gatherer already started");
                 self.objects[i].state["Timer"] = timers::new(duration(row)?);
                 self.unknown("gatherer tool requirements and yield remain unresolved");
             }
+            59 if id / 100000 == 62 => {
+                let tree = &self.objects[i].value;
+                let timer = tree["GrowTimer"].clone();
+                ensure!(timers::remaining(&timer) > 0, "no running tree timer");
+                self.generic_cost(home, fruit_trees::phase_row(tree)?, &timer)?;
+                fruit_trees::ripen(&mut self.objects[i].value)?;
+            }
             59 => {
                 let timer = self.objects[i].state["Timer"].clone();
-                ensure!(
-                    timers::remaining(&timer) > 0,
-                    "no running tree or gatherer timer"
-                );
+                ensure!(timers::remaining(&timer) > 0, "no running gatherer timer");
                 self.generic_cost(home, row, &timer)?;
-                let object = &mut self.objects[i];
-                object.state["Timer"] = Value::Null;
-                timers::advance_state(&mut object.value, &mut object.state, 0);
+                self.objects[i].state["Timer"] = Value::Null;
+                self.unknown("gatherer timer stored in replay metadata; client timer key unresolved");
             }
             61 => {
-                ensure!(
-                    self.objects[i].value["DestructionStarted"] == true,
-                    "tree removal not started"
-                );
+                ensure!(self.objects[i].value["DestructionStarted"] == true, "tree removal not started");
                 award_xp(&mut home.avatar_stats, number(row, "ExpClear")?)?;
                 self.drop_counter(home, "CounterForestCollect", 1)?;
                 self.objects.remove(i);
             }
             62 => {
-                let slot = f[1].as_u64().context("fruit slot missing")? as usize;
-                ensure!(
-                    timers::remaining(&self.objects[i].state["Timer"]) == 0,
-                    "fruit not ripe"
-                );
-                ensure!(id / 100000 == 62, "fruit tree required");
-                let tree = row.get("Name").context("tree name missing")?;
-                let fruit_row = tables()["fruits"]
-                    .iter()
-                    .find(|r| r.get("ProcessingBuilding") == Some(tree))
-                    .context("no fruit matches tree")?;
+                let slot = usize::try_from(int(f, 1)?)?;
+                let tree = &mut self.objects[i].value;
+                ensure!(tree["DestructionStarted"] != true, "tree removal already started");
+                ensure!(timers::remaining(&tree["GrowTimer"]) == 0, "fruit not ripe");
+                ensure!(!fruit_trees::exhausted(tree)?, "tree exhausted");
+                let fruit_row = fruit_trees::fruit_row(id)?;
                 let (fruit, _) = crate::game::starter::resolve(&fruit_row["Name"])?;
-                let object = &mut self.objects[i];
-                let slots = if object.value["Fruits"].is_array() {
-                    &mut object.value["Fruits"]
-                } else {
-                    if object.state["FruitSlots"].is_null() {
-                        object.state["FruitSlots"] =
-                            json!(vec![true; number(row, "FruitCount")? as usize]);
-                    }
-                    &mut object.state["FruitSlots"]
-                };
-                let slot = slots
-                    .get_mut(slot)
-                    .filter(|v| **v == true)
+                let slot = tree["Fruits"].get_mut(slot).filter(|v| **v == false)
                     .context("fruit slot out of range or already collected")?;
-                *slot = json!(false);
+                ensure!(production::storage_room(home, fruit, 1)?, "silo full");
+                *slot = json!(true);
                 add(&mut home.avatar_stats, fruit, 1)?;
                 award_xp(&mut home.avatar_stats, number(fruit_row, "ExpCollect")?)?;
-                let counter = if row
-                    .get("IsFruit")
-                    .is_some_and(|v| v.eq_ignore_ascii_case("true"))
-                {
+                let counter = if row.get("IsFruit").is_some_and(|v| v.eq_ignore_ascii_case("true")) {
                     "FruitsPicked"
                 } else {
                     "BerriesPicked"
                 };
                 bump(home, counter, 1)?;
+                fruit_trees::advance_harvest(tree)?;
             }
-            63 => {
-                if self.objects[i].state["Revived"] == true {
-                    return Ok(());
+            65 => {
+                ensure!(feature_enabled("FruitTreeReviving", home)?, "tree revival disabled");
+                let tree = &mut self.objects[i].value;
+                ensure!(tree["RState"] == 0, "tree help already requested or used");
+                tree["RState"] = json!(1);
+                tree["HID"] = json!(self.clock.wrapping_mul(1000).wrapping_add(self.clock_tick) as i32);
+            }
+            66 => {
+                let tree = &mut self.objects[i].value;
+                ensure!(tree["RState"] == 2, "tree has not been helped");
+                ensure!(tree["RH"].as_i64().unwrap_or(0) != 0 || tree["RL"].as_i64().unwrap_or(0) != 0, "tree helper missing");
+                ensure!(tree["DestructionStarted"] != true, "tree removal already started");
+                tree["RState"] = json!(3);
+                tree["HID"] = json!(0);
+                fruit_trees::start_growth(tree)?;
+                if feature_enabled("Gifting", home)? {
+                    tree["GiftTimer"] = timers::new(replay_config()["GiftTimeSeconds"]);
+                } else {
+                    tree.as_object_mut().unwrap().remove("RH");
+                    tree.as_object_mut().unwrap().remove("RL");
                 }
-                bump(home, "FruitTreesRevived", 1)?;
-                self.objects[i].state["Revived"] = json!(true);
-                self.unknown("tree revival counted; XP and revive/help cost unknown");
             }
-            _ => {}
-        }
-        if kind == 59 || (kind == 60 && id / 100000 == 148) {
-            self.unknown("tree timer stored in replay metadata; client timer key unresolved");
+            _ => unreachable!(),
         }
         Ok(())
     }
@@ -164,22 +150,19 @@ mod tests {
             .as_array_mut()
             .unwrap()
             .push(json!({"ID":6200003,"X":5,"Y":5,"Fruits":[false,false,false]}));
-        let mut replay = Replay::new(&home).unwrap();
-        let tree = replay.objects.iter().position(|o| o.instance == 6200000).unwrap();
-        replay.objects[tree].state["Timer"] = timers::new(60);
-        replay.objects[tree].state["RefillFruits"] = json!(true);
-        replay.save_objects(&mut home);
+        let mut states = vec![json!({}); index + 1];
+        states[index] = json!({"Timer": timers::new(60), "RefillFruits": true});
+        home.replay_state["ObjectStates"] = json!(states);
         home.timer_saved_at_ms = Some(now_ms());
-        assert_eq!(
-            home.c["Objects"][index]["Fruits"],
-            json!([false, false, false])
-        );
-        let now = home.timer_saved_at_ms.unwrap() + 2 * 24 * 60 * 60 * 1000;
-        let mut home = elapsed_home(home, now);
-        assert_eq!(
-            home.c["Objects"][index]["Fruits"],
-            json!([true, true, true])
-        );
+        let saved = home.timer_saved_at_ms.unwrap();
+        let growing = elapsed_home(home.clone(), saved + 1000);
+        assert_eq!(growing.c["Objects"][index]["Phase"], 1);
+        assert!(growing.c["Objects"][index].get("Fruits").is_none());
+        assert!(timers::remaining(&growing.c["Objects"][index]["GrowTimer"]) > 0);
+        let mut home = elapsed_home(growing, saved + 60_060);
+        assert_eq!(home.c["Objects"][index]["Fruits"], json!([false, false, false]));
+        assert!(home.c["Objects"][index].get("GrowTimer").is_none());
+        assert_eq!(home.replay_state["ObjectStates"][index], json!({}));
         let mut replay = Replay::new(&home).unwrap();
         let mut w = crate::protocol::stream::Writer::new();
         w.vint(20).vint(0).vint(2);
@@ -194,8 +177,106 @@ mod tests {
         assert_eq!(home.avatar_stats[&stat("BerriesPicked").unwrap()], 1);
         assert_eq!(
             home.c["Objects"][index]["Fruits"],
-            json!([false, true, true])
+            json!([true, false, false])
         );
+    }
+
+    #[test]
+    fn plant_harvest_exhaustion_and_accepted_help_survive_reload() {
+        let mut home = crate::game::starter::new_home().unwrap();
+        home.avatar_stats.insert(1900002, 15);
+        home.avatar_stats.insert(1900000, 1000);
+        home.avatar_stats.insert(1900001, 100);
+        let mut replay = Replay::new(&home).unwrap();
+        run(&mut replay, &mut home, 4, vec![json!(6200000), json!(-1), json!(2560), json!(2560), json!(false), json!(false), json!(1)]);
+        let i = replay.position(6200000).unwrap();
+        let tree = &replay.objects[i].value;
+        assert_eq!(tree["GrowTimer"], timers::new(16 * 3600));
+        assert!(tree.get("Fruits").is_none());
+        assert!(replay.execute(&mut home, &schema(60, vec![json!(6200000), json!(1)])).is_err());
+        assert!(replay.execute(&mut home, &schema(62, vec![json!(6200000), json!(0), json!(1)])).is_err());
+        replay.save_objects(&mut home);
+        let mut replay = Replay::new(&home).unwrap();
+        for (phase, count) in [(0, 2), (1, 3), (2, 4)] {
+            assert_eq!(replay.objects[i].value["Phase"], phase);
+            let diamonds = home.avatar_stats[&1900001];
+            run(&mut replay, &mut home, 59, vec![json!(6200000), json!(2)]);
+            assert_eq!(home.avatar_stats[&1900001], diamonds - 13);
+            assert_eq!(replay.objects[i].value["Fruits"], json!(vec![false; count]));
+            for slot in 0..count {
+                run(&mut replay, &mut home, 62, vec![json!(6200000), json!(slot), json!(3)]);
+                replay.save_objects(&mut home);
+                replay = Replay::new(&home).unwrap();
+            }
+        }
+        let fruit = crate::game::starter::resolve("Apple").unwrap().0;
+        assert_eq!(home.avatar_stats[&fruit], 9);
+        assert_eq!(home.avatar_stats[&stat("FruitsPicked").unwrap()], 9);
+        assert!(fruit_trees::exhausted(&replay.objects[i].value).unwrap());
+        assert!(replay.objects[i].value.get("Fruits").is_none());
+        run(&mut replay, &mut home, 65, vec![json!(6200000), json!(4)]);
+        assert_eq!(replay.objects[i].value["RState"], 1);
+        assert!(replay.execute(&mut home, &schema(63, vec![json!(6200000), json!(5)])).is_err());
+        assert!(replay.execute(&mut home, &schema(66, vec![json!(6200000), json!(5)])).is_err());
+        // A help notification from a real helper puts the owner's tree in state 2.
+        replay.objects[i].value["RState"] = json!(2);
+        replay.objects[i].value["RH"] = json!(0);
+        replay.objects[i].value["RL"] = json!(42);
+        replay.save_objects(&mut home);
+        replay = Replay::new(&home).unwrap();
+        run(&mut replay, &mut home, 66, vec![json!(6200000), json!(6)]);
+        assert_eq!(replay.objects[i].value["RState"], 3);
+        assert_eq!(replay.objects[i].value["HID"], 0);
+        assert_eq!(replay.objects[i].value["Phase"], 2);
+        assert_eq!(replay.objects[i].value["GiftTimer"], timers::new(60));
+        replay.save_objects(&mut home);
+        home.timer_saved_at_ms = Some(0);
+        home = elapsed_home(home, 16 * 3600 * 1000);
+        replay = Replay::new(&home).unwrap();
+        assert!(replay.objects[i].value.get("GiftTimer").is_none());
+        assert!(replay.objects[i].value.get("RL").is_none());
+        for slot in 0..4 {
+            run(&mut replay, &mut home, 62, vec![json!(6200000), json!(slot), json!(7)]);
+        }
+        assert_eq!(home.avatar_stats[&fruit], 13);
+        assert!(fruit_trees::exhausted(&replay.objects[i].value).unwrap());
+        assert!(replay.execute(&mut home, &schema(65, vec![json!(6200000), json!(8)])).is_err());
+        assert!(replay.execute(&mut home, &schema(66, vec![json!(6200000), json!(8)])).is_err());
+    }
+
+    #[test]
+    fn native_tree_slots_and_help_request_validate_without_charging() {
+        let mut home = crate::game::starter::new_home().unwrap();
+        home.clock = 1_700_000_000;
+        home.avatar_stats.insert(1900002, 15);
+        home.avatar_stats.insert(400001, 50);
+        home.c["Objects"].as_array_mut().unwrap().push(json!({
+            "ID":6200000,"Phase":0,"Fruits":[false, 0]
+        }));
+        let mut replay = Replay::new(&home).unwrap();
+        let i = replay.position(6200000).unwrap();
+        assert_eq!(replay.objects[i].value["Fruits"], json!([false,true]));
+        let pick = schema(62, vec![json!(6200000), json!(0), json!(1)]);
+        assert!(replay.execute(&mut home, &pick).unwrap_err().to_string().contains("silo full"));
+        assert_eq!(replay.objects[i].value["Fruits"], json!([false,true]));
+        replay.advance_to(90);
+        run(&mut replay, &mut home, 65, vec![json!(6200000), json!(90)]);
+        assert_eq!(replay.objects[i].value["RState"], 1);
+        assert_eq!(replay.objects[i].value["HID"], 1_700_000_000u32.wrapping_mul(1000).wrapping_add(90) as i32);
+        assert!(!fruit_trees::exhausted(&replay.objects[i].value).unwrap());
+    }
+
+    #[test]
+    fn legacy_half_picked_slots_are_inverted_once() {
+        let mut tree = json!({"ID":6200000,"Fruits":[false,true]});
+        let mut state = json!({"Timer":null});
+        fruit_trees::normalize_saved(&mut tree, &mut state);
+        assert_eq!(tree["Fruits"], json!([true,false]));
+        assert_eq!(tree["Phase"], 0);
+        assert_eq!(state, json!({}));
+        let migrated = tree.clone();
+        fruit_trees::normalize_saved(&mut tree, &mut state);
+        assert_eq!(tree, migrated);
     }
 
     fn forest_obstacle(state: &Replay) -> (usize, u32, u32) {
@@ -422,7 +503,7 @@ mod tests {
         home.c["Objects"]
             .as_array_mut()
             .unwrap()
-            .push(json!({"ID":6200000,"X":5,"Y":5}));
+            .push(json!({"ID":6200000,"X":5,"Y":5,"Phase":2}));
         let mut state = Replay::new(&home).unwrap();
         let tree = state.objects.iter().position(|o| o.instance == 6200000).unwrap();
         let row = definition(6200000).unwrap();

@@ -13,7 +13,7 @@ pub(super) fn new(seconds: u32) -> Value {
 pub(super) fn remaining(timer: &Value) -> u64 {
     timer.get("TicksLeft").and_then(Value::as_u64).unwrap_or(0)
 }
-fn decrement(timer: &mut Value, elapsed: u64) {
+pub(super) fn decrement(timer: &mut Value, elapsed: u64) {
     if !timer.is_object() {
         return;
     }
@@ -24,23 +24,16 @@ fn decrement(timer: &mut Value, elapsed: u64) {
         timer["TicksLeft"] = json!(left);
     }
 }
-pub(super) fn advance_state(value: &mut Value, state: &mut Value, elapsed: u64) {
+pub(super) fn advance_state(state: &mut Value, elapsed: u64) {
     if let Some(timer) = state.get_mut("Timer") {
         decrement(timer, elapsed);
-    }
-    if remaining(&state["Timer"]) > 0 || state["RefillFruits"] != true {
-        return;
-    }
-    if let Some(slots) = value["Fruits"].as_array_mut() {
-        slots.fill(json!(true));
-    }
-    if let Some(state) = state.as_object_mut() {
-        state.remove("RefillFruits");
     }
 }
 pub(super) fn advance_object(value: &mut Value, elapsed: u64) {
     let kind = value["ID"].as_u64().unwrap_or(0) / 100000;
-    if kind == 54 {
+    if kind == 62 {
+        super::fruit_trees::advance(value, elapsed);
+    } else if kind == 54 {
         for key in ["OpenedBoxTimer", "OpenedBoxTimerFriend"] {
             if let Some(timer) = value.get_mut(key) {
                 decrement(timer, elapsed);
@@ -115,7 +108,9 @@ pub(super) fn advance_object(value: &mut Value, elapsed: u64) {
 }
 /// Tom always counts: his walks take time as well.
 pub(super) fn has_running(value: &Value) -> bool {
-    remaining(&value["OpenedBoxTimer"]) > 0
+    remaining(&value["GrowTimer"]) > 0
+        || remaining(&value["GiftTimer"]) > 0
+        || remaining(&value["OpenedBoxTimer"]) > 0
         || remaining(&value["OpenedBoxTimerFriend"]) > 0
         || remaining(&value["Timer"]) > 0
         || remaining(&value["ConstructionTimer"]) > 0

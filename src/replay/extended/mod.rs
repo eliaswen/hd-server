@@ -228,7 +228,7 @@ impl Replay {
             88 => {
                 self.unknown("cosmetic AI action has no persistent effect; its shared world-RNG rolls are not reproduced");
             }
-            42 | 65 | 66 => {}
+            42 => {}
             7 => {
                 let id = u32::try_from(arg(0)?)?;
                 ensure!(id / 100000 == 17, "field booster data required");
@@ -313,7 +313,7 @@ impl Replay {
                 self.unknown("pet food consumed; bowl selection and pet state transitions unresolved");
             }
             100 => self.unknown("coin package amount unresolved; diamond and coin balances left unchanged"),
-            59..=63 => self.tree(home, kind, f)?,
+            59..=63 | 65 | 66 => self.tree(home, kind, f)?,
             64 => {
                 let tool = u32::try_from(arg(0)?)?;
                 ensure!(tool / 100000 == 22, "mine requires a tool");

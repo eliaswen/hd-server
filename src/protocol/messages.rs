@@ -830,6 +830,40 @@ impl Message for RoadsideStandRefill {
     }
 }
 
+/// 21817: notify visitors of a revival on the owner's farm (by help key).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct FruitTreeRevived {
+    pub help_id: i32,
+    pub helper: u64,
+    pub owner: u64,
+}
+impl Message for FruitTreeRevived {
+    const TYPE: u16 = 21817;
+    fn encode(&self, w: &mut Writer) {
+        w.signed_vint(self.help_id).long(self.helper).long(self.owner);
+    }
+    fn decode(r: &mut Reader) -> Result<Self> {
+        Ok(Self { help_id: r.signed_vint()?, helper: r.long()?, owner: r.long()? })
+    }
+}
+
+/// 23591: notify the owner of the helper, leaving growth for command 66.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct FruitTreeReviveStarted {
+    pub help_id: i32,
+    pub owner: u64,
+    pub helper: u64,
+}
+impl Message for FruitTreeReviveStarted {
+    const TYPE: u16 = 23591;
+    fn encode(&self, w: &mut Writer) {
+        w.signed_vint(self.help_id).long(self.owner).long(self.helper);
+    }
+    fn decode(r: &mut Reader) -> Result<Self> {
+        Ok(Self { help_id: r.signed_vint()?, owner: r.long()?, helper: r.long()? })
+    }
+}
+
 /// 23066: purchase result while visiting another farm. The fifth VInt's
 /// meaning is unresolved, including its observed -1 sentinel.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -1498,6 +1532,16 @@ mod tests {
         let own = OwnStandSold { stand: 2, buyer: 42 };
         assert_eq!(own.to_bytes(), [2, 0, 0, 0, 0, 0, 0, 0, 42]);
         assert_eq!(OwnStandSold::from_bytes(&own.to_bytes()).unwrap(), own);
+        let revived = FruitTreeRevived { help_id: -123456, helper: 0x102030405, owner: 42 };
+        let started = FruitTreeReviveStarted { help_id: revived.help_id, owner: revived.owner, helper: revived.helper };
+        assert_eq!(FruitTreeRevived::from_bytes(&revived.to_bytes()).unwrap(), revived);
+        assert_eq!(FruitTreeReviveStarted::from_bytes(&started.to_bytes()).unwrap(), started);
+        let mut expected = Writer::new();
+        expected.signed_vint(revived.help_id).long(revived.helper).long(revived.owner);
+        assert_eq!(revived.to_bytes(), expected.into_bytes());
+        let mut expected = Writer::new();
+        expected.signed_vint(started.help_id).long(started.owner).long(started.helper);
+        assert_eq!(started.to_bytes(), expected.into_bytes());
         let sold = RoadsideStandSold { stand: 2, buyer: u64::MAX, seller: 12345 };
         assert_eq!(RoadsideStandSold::from_bytes(&sold.to_bytes()).unwrap(), sold);
         let refill = RoadsideStandRefill { quantity: 3, stand: 2, price: 10, item: 400001, owner: 42 };
