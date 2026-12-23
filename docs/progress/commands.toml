@@ -13,7 +13,7 @@
 1 = { name = "Plant crop", progress = 100 }
 2 = { name = "Harvest crop", progress = 100 }
 3 = { name = "move placed object", progress = 100 }
-4 = { name = "buy/place building or decoration", progress = 100, note = "Temporary shop flag rejected (client error 0xb); stored decorations consume stock before any purchase charges. Neighborhood repair debits 200 coins and starts construction." }
+4 = { name = "buy/place building or decoration", progress = 100, note = "Temporary shop flag rejected (client error 0xb); stored decorations consume stock before any purchase charges. Neighborhood and mine repairs debit their repair prices and start construction. Mine replacement fields inferred." }
 5 = { name = "buy animal into habitat", progress = 100 }
 6 = { name = "Tap animal enclosure", progress = 100, note = "No persistent effect; animal movement is followed in the RNG prediction" }
 7 = { name = "use booster on field", progress = 10, note = "Booster consumed; its timer effect is not traced" }
@@ -22,11 +22,11 @@
 10 = { name = "Start production", progress = 95, note = "Recipe, purchased active queue capacity and finished surplus limit are enforced before automatic collection and ingredient consumption. Maximum rank remains inferred." }
 11 = { name = "Upgrade a building", progress = 90, note = "Barn/silo upgrades and production-slot purchases persist with diamond costs. Production-slot behavior is live-tested (user confirmation, 2026-12-17). Production maximum uses inferred CSV row count; other upgrade effects remain incomplete." }
 12 = { name = "instant-complete production slot and collect", progress = 100 }
-13 = { name = "collect finished product", progress = 100 }
+13 = { name = "collect finished product", progress = 100, note = "Includes queued mine ores and diamond rewards, ore XP and MineProducts counters." }
 14 = { name = "collect animal good", progress = 100 }
 15 = { name = "instant-complete animal production", progress = 100 }
 16 = { name = "construction speed-up", progress = 100, note = "Proportional construction diamond deduction implemented" }
-17 = { name = "claim finished construction", progress = 100, note = "Claims production and neighborhood construction XP; neighborhood repair grants 8 XP." }
+17 = { name = "claim finished construction", progress = 100, note = "Grants target construction XP, including 8 for neighborhood and 28 for mine; building counters limited to their respective classes." }
 18 = { name = "start clearing obstacle (tree/stump/rock)", progress = 100, note = "Tested obstacles clear immediately; tool consumption persists. Pond/lake untested" }
 19 = { name = "instant-clear obstacle (diamonds)", status = "na", note = "Obstacle clearing is immediate in this build; whether this command is sent remains unverified. Replay handles it and can charge a diamond, but its actual use and price are not live-confirmed." }
 20 = { name = "collect cleared obstacle", progress = 100, note = "Obstacle removal and XP persist across reconnect; rock yielded 3 XP. Pond/lake untested" }
@@ -68,12 +68,12 @@
 56 = { name = "fill boat crate", progress = 10, note = "Counters only; crate goods and rewards unavailable" }
 57 = { name = "discard boat order", progress = 20, note = "Streak reset only" }
 58 = { name = "speed up boat with diamonds", progress = 0 }
-59 = { name = "instant-complete tree or mine (diamonds)", progress = 75, note = "Tree speed-up uses the phase duration and ripens every slot; gatherer support remains partial." }
-60 = { name = "start dead tree removal or mine", progress = 75, note = "Exhaustion validated and removal tool consumed; gatherer support remains partial." }
-61 = { name = "remove dead tree", progress = 90, note = "Exhaustion, tool charge, base XP and forest bonus-drop rule persist; XP booster support pending." }
+59 = { name = "instant-complete tree or nectar bush (diamonds)", progress = 75, note = "Tree speed-up uses the phase duration and ripens every slot; gatherer support remains partial." }
+60 = { name = "start dead tree removal or nectar bush action", progress = 75, note = "Exhaustion validated and removal tool consumed; gatherer support remains partial." }
+61 = { name = "remove dead tree", progress = 90, note = "Exhaustion, tool charge, base XP and forest bonus-drop rule persist; XP booster support and nectar bush removal pending." }
 62 = { name = "pick one fruit from tree/bush", progress = 100, note = "Silo room, ripe slot, XP, counters, all three phases and automatic regrowth replay." }
 63 = { name = "help another player revive a dead tree", progress = 0, note = "Visitor-only action identified; own-farm mutation rejected. Cross-account visit replay pending." }
-64 = { name = "start mining (mine)", progress = 10, note = "Tool consumed; ore yields not applied" }
+64 = { name = "start mining (mine)", progress = 85, note = "Private persisted seed, tool and surplus validation, level-weighted ore and diamond rolls, and production queue implemented. Active booster storage and live parity unresolved." }
 65 = { name = "request fruit-tree help", progress = 80, note = "Persistent RState and HID; social request delivery pending." }
 66 = { name = "accept fruit-tree help", progress = 80, note = "Accepts saved helper, starts final growth and gift timer; helper notification delivery pending." }
 67 = { name = "Facebook login reward given", progress = 80, note = "Saved as an avatar stat" }

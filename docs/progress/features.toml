@@ -213,13 +213,13 @@ title = "Mining and gathering"
 
 [[section.feature]]
 name = "Mining tools and ore yields"
-progress = 10
-note = "Mining can consume tools; ore rolls, yield limits, bonus rewards and persistent mine state are incomplete."
+progress = 85
+note = "Mine repair and claim, private persisted RNG, base tool yields, level-weighted ores, diamond rewards, surplus limit and collection implemented. Active mining boosters and live parity remain unresolved."
 
 [[section.feature]]
 name = "Smelting and jewelry economy"
 progress = 20
-note = "Generic production supports recipes, but the complete ore-to-bars-to-jewelry loop is blocked by mining and special-order gaps; integration remains unverified."
+note = "Generic production supports recipes and mining supplies ores; the complete ore-to-bars-to-jewelry loop and special orders remain unverified."
 
 [[section.feature]]
 name = "Bees, nectar bushes and honeycomb"

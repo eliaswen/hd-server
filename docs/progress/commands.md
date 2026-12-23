@@ -13,8 +13,8 @@ Percentages estimate replay implementation; ➖ means never sent (excluded). Res
 
 | Certainty | Progress | | ✅ | 🟡 | ❌ |
 | --- | --- | ---: | :---: | :---: | :---: |
-| High (75) | 🟩🟩🟩🟩🟨🟨🟨🟨🟨⬜ | **86%** | 26 | 37 | 1 |
-| Medium (80) | 🟨🟨⬜⬜⬜⬜⬜⬜⬜⬜ | **18%** | 3 | 22 | 54 |
+| High (76) | 🟩🟩🟩🟩🟨🟨🟨🟨🟨⬜ | **86%** | 26 | 38 | 1 |
+| Medium (79) | 🟨🟨⬜⬜⬜⬜⬜⬜⬜⬜ | **18%** | 3 | 21 | 54 |
 | Low (149) | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **0%** | 0 | 1 | 148 |
 
 ## All commands
@@ -24,7 +24,7 @@ Percentages estimate replay implementation; ➖ means never sent (excluded). Res
 | 1 | Plant crop | ![100%](percent/100.svg) | High | |
 | 2 | Harvest crop | ![100%](percent/100.svg) | High | |
 | 3 | move placed object | ![100%](percent/100.svg) | Medium | |
-| 4 | buy/place building or decoration | ![100%](percent/100.svg) | High | Temporary shop flag rejected (client error 0xb); stored decorations consume stock before any purchase charges. Neighborhood repair debits 200 coins and starts construction. |
+| 4 | buy/place building or decoration | ![100%](percent/100.svg) | High | Temporary shop flag rejected (client error 0xb); stored decorations consume stock before any purchase charges. Neighborhood and mine repairs debit their repair prices and start construction. Mine replacement fields inferred. |
 | 5 | buy animal into habitat | ![100%](percent/100.svg) | High | |
 | 6 | Tap animal enclosure | ![100%](percent/100.svg) | High | No persistent effect; animal movement is followed in the RNG prediction |
 | 7 | use booster on field | ![10%](percent/10.svg) | Medium | Booster consumed; its timer effect is not traced |
@@ -33,11 +33,11 @@ Percentages estimate replay implementation; ➖ means never sent (excluded). Res
 | 10 | Start production | ![95%](percent/95.svg) | High | Recipe, purchased active queue capacity and finished surplus limit are enforced before automatic collection and ingredient consumption. Maximum rank remains inferred. |
 | 11 | Upgrade a building | ![90%](percent/90.svg) | High | Barn/silo upgrades and production-slot purchases persist with diamond costs. Production-slot behavior is live-tested (user confirmation, 2026-12-17). Production maximum uses inferred CSV row count; other upgrade effects remain incomplete. |
 | 12 | instant-complete production slot and collect | ![100%](percent/100.svg) | High | |
-| 13 | collect finished product | ![100%](percent/100.svg) | High | |
+| 13 | collect finished product | ![100%](percent/100.svg) | High | Includes queued mine ores and diamond rewards, ore XP and MineProducts counters. |
 | 14 | collect animal good | ![100%](percent/100.svg) | High | |
 | 15 | instant-complete animal production | ![100%](percent/100.svg) | High | |
 | 16 | construction speed-up | ![100%](percent/100.svg) | High | Proportional construction diamond deduction implemented |
-| 17 | claim finished construction | ![100%](percent/100.svg) | High | Claims production and neighborhood construction XP; neighborhood repair grants 8 XP. |
+| 17 | claim finished construction | ![100%](percent/100.svg) | High | Grants target construction XP, including 8 for neighborhood and 28 for mine; building counters limited to their respective classes. |
 | 18 | start clearing obstacle (tree/stump/rock) | ![100%](percent/100.svg) | High | Tested obstacles clear immediately; tool consumption persists. Pond/lake untested |
 | 19 | instant-clear obstacle (diamonds) | ➖ | High | Obstacle clearing is immediate in this build; whether this command is sent remains unverified. Replay handles it and can charge a diamond, but its actual use and price are not live-confirmed. |
 | 20 | collect cleared obstacle | ![100%](percent/100.svg) | High | Obstacle removal and XP persist across reconnect; rock yielded 3 XP. Pond/lake untested |
@@ -79,12 +79,12 @@ Percentages estimate replay implementation; ➖ means never sent (excluded). Res
 | 56 | fill boat crate | ![10%](percent/10.svg) | Medium | Counters only; crate goods and rewards unavailable |
 | 57 | discard boat order | ![20%](percent/20.svg) | Medium | Streak reset only |
 | 58 | speed up boat with diamonds | ![0%](percent/0.svg) | Medium | |
-| 59 | instant-complete tree or mine (diamonds) | ![75%](percent/75.svg) | High | Tree speed-up uses the phase duration and ripens every slot; gatherer support remains partial. |
-| 60 | start dead tree removal or mine | ![75%](percent/75.svg) | High | Exhaustion validated and removal tool consumed; gatherer support remains partial. |
-| 61 | remove dead tree | ![90%](percent/90.svg) | High | Exhaustion, tool charge, base XP and forest bonus-drop rule persist; XP booster support pending. |
+| 59 | instant-complete tree or nectar bush (diamonds) | ![75%](percent/75.svg) | High | Tree speed-up uses the phase duration and ripens every slot; gatherer support remains partial. |
+| 60 | start dead tree removal or nectar bush action | ![75%](percent/75.svg) | High | Exhaustion validated and removal tool consumed; gatherer support remains partial. |
+| 61 | remove dead tree | ![90%](percent/90.svg) | High | Exhaustion, tool charge, base XP and forest bonus-drop rule persist; XP booster support and nectar bush removal pending. |
 | 62 | pick one fruit from tree/bush | ![100%](percent/100.svg) | High | Silo room, ripe slot, XP, counters, all three phases and automatic regrowth replay. |
 | 63 | help another player revive a dead tree | ![0%](percent/0.svg) | High | Visitor-only action identified; own-farm mutation rejected. Cross-account visit replay pending. |
-| 64 | start mining (mine) | ![10%](percent/10.svg) | Medium | Tool consumed; ore yields not applied |
+| 64 | start mining (mine) | ![85%](percent/85.svg) | High | Private persisted seed, tool and surplus validation, level-weighted ore and diamond rolls, and production queue implemented. Active booster storage and live parity unresolved. |
 | 65 | request fruit-tree help | ![80%](percent/80.svg) | High | Persistent RState and HID; social request delivery pending. |
 | 66 | accept fruit-tree help | ![80%](percent/80.svg) | High | Accepts saved helper, starts final growth and gift timer; helper notification delivery pending. |
 | 67 | Facebook login reward given | ![80%](percent/80.svg) | Medium | Saved as an avatar stat |

@@ -8,7 +8,7 @@ Circular indicators show each item's estimated implementation percentage, colore
 
 ## Overview
 
-[![Overall progress: 35% (features 45%, turn commands 24%, messages 25%)](progress/overall.svg)](progress.md)
+[![Overall progress: 35% (features 46%, turn commands 24%, messages 25%)](progress/overall.svg)](progress.md)
 
 | Area | Progress | | ✅ | 🟡 | ❌ |
 | --- | --- | ---: | :---: | :---: | :---: |
@@ -16,7 +16,7 @@ Circular indicators show each item's estimated implementation percentage, colore
 | [Progression and economy](progress.md#progression-and-economy) | 🟨🟨🟨🟨🟨⬜⬜⬜⬜⬜ | **53%** | 0 | 9 | 1 |
 | [Crops and animals](progress.md#crops-and-animals) | 🟩🟩🟩🟩🟨🟨⬜⬜⬜⬜ | **63%** | 4 | 4 | 1 |
 | [Production and storage](progress.md#production-and-storage) | 🟩🟩🟨🟨🟨🟨⬜⬜⬜⬜ | **61%** | 2 | 4 | 2 |
-| [Mining and gathering](progress.md#mining-and-gathering) | 🟨⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **10%** | 0 | 2 | 1 |
+| [Mining and gathering](progress.md#mining-and-gathering) | 🟨🟨🟨🟨⬜⬜⬜⬜⬜⬜ | **35%** | 0 | 2 | 1 |
 | [Farm building and customization](progress.md#farm-building-and-customization) | 🟩🟩🟩🟩🟨🟨🟨⬜⬜⬜ | **73%** | 4 | 4 | 1 |
 | [Helpers and building customization](progress.md#helpers-and-building-customization) | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **0%** | 0 | 0 | 3 |
 | [Orders and trading](progress.md#orders-and-trading) | 🟩🟨🟨🟨🟨🟨🟨⬜⬜⬜ | **68%** | 1 | 8 | 1 |
@@ -27,7 +27,7 @@ Circular indicators show each item's estimated implementation percentage, colore
 | [Server API and administration](progress.md#server-api-and-administration) | 🟩🟩🟨🟨⬜⬜⬜⬜⬜⬜ | **36%** | 2 | 5 | 2 |
 | [Persistence and reliability](progress.md#persistence-and-reliability) | 🟩🟩🟩🟩🟨🟨🟨⬜⬜⬜ | **66%** | 4 | 7 | 0 |
 | [Deployment and operations](progress.md#deployment-and-operations) | 🟩🟩🟩🟨🟨⬜⬜⬜⬜⬜ | **50%** | 4 | 9 | 3 |
-| **[All features](progress.md)** | 🟩🟩🟨🟨🟨⬜⬜⬜⬜⬜ | **45%** | 24 | 67 | 35 |
+| **[All features](progress.md)** | 🟩🟩🟨🟨🟨⬜⬜⬜⬜⬜ | **46%** | 24 | 67 | 35 |
 | **[Turn commands](progress/commands.md)** (292 types) | 🟩🟨⬜⬜⬜⬜⬜⬜⬜⬜ | **24%** | 29 | 60 | 203 |
 | **[Messages](progress/messages.md)** (206 types) | 🟩🟨🟨⬜⬜⬜⬜⬜⬜⬜ | **25%** | 17 | 60 | 129 |
 
@@ -38,7 +38,7 @@ Overall weighting: features 50, turn commands 30, messages 20. Each part uses th
 
 Statuses describe implementation, not a live-test pass rate or release certification. Percentages are approximate implementation estimates: small values can represent scaffolding, while high values indicate mostly implemented behavior with remaining gaps. Notes identify verification limits. Changing checklist scope can change the percentage without changing the server.
 
-Research: the effect of **75** command types is known with high certainty and **80** with medium certainty; **187** of 236 message types are named.
+Research: the effect of **76** command types is known with high certainty and **79** with medium certainty; **187** of 236 message types are named.
 
 ## Connection and accounts
 
@@ -101,8 +101,8 @@ Research: the effect of **75** command types is known with high certainty and **
 
 | Feature | Progress | Notes |
 | --- | :---: | --- |
-| Mining tools and ore yields | ![10%](progress/percent/10.svg) | Mining can consume tools; ore rolls, yield limits, bonus rewards and persistent mine state are incomplete. |
-| Smelting and jewelry economy | ![20%](progress/percent/20.svg) | Generic production supports recipes, but the complete ore-to-bars-to-jewelry loop is blocked by mining and special-order gaps; integration remains unverified. |
+| Mining tools and ore yields | ![85%](progress/percent/85.svg) | Mine repair and claim, private persisted RNG, base tool yields, level-weighted ores, diamond rewards, surplus limit and collection implemented. Active mining boosters and live parity remain unresolved. |
+| Smelting and jewelry economy | ![20%](progress/percent/20.svg) | Generic production supports recipes and mining supplies ores; the complete ore-to-bars-to-jewelry loop and special orders remain unverified. |
 | Bees, nectar bushes and honeycomb | ![0%](progress/percent/0.svg) | No complete gatherer habitat, flight/nectar cycle, bush depletion, hive upgrades or honeycomb collection model. |
 
 ## Farm building and customization
