@@ -18,8 +18,9 @@ The action-to-counter mapping is in `src/replay/achievements.rs`; counter IDs ar
 money-table IDs in the same map. Existing replay actions maintain visitor,
 roadside sale/ad, fruit and pet-feeding counters. Truck completion increments
 CarOrderCompleteCount (1900022), decoration purchases add their coin cost to
-MoneySpentOnDecorations (1900023), and construction claims increment
-BuildingsConstructedCount (1900029). Other mapped counters can complete objectives
+MoneySpentOnDecorations (1900023), and class-6 construction claims increment
+BuildingsConstructedCount (1900029). Class-134 construction claims increment
+ServiceBuildingCount (1900110). Other mapped counters can complete objectives
 when present, but their gameplay systems may still be unimplemented.
 BigGameFisher divides its counter by 1000. BuyPet and Bees count class-78 and
 class-149 farm objects; Expansion and ExpandTrain count the set unlock bits of
@@ -38,8 +39,9 @@ ore; CollectFromSmelter adds up all bars.
 | BoatScore | BoatScore (1900073) plus BoatHelpScore (1900074) |
 | SanctuaryAnimals, SanctuaryAnimalsCalfs | Adult or calf class-187 farm objects |
 
-Nothing raises these three yet, because their features are not simulated. Ore
-yields from mining tools are not simulated either.
+Nothing raises these three yet, because their features are not simulated.
+Mining produces ore rewards through the [ore mine](farm-objects.md#ore-mine)
+queue and increments MineProducts when the player collects each ore.
 
 ## Timed objectives
 

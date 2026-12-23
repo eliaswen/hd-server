@@ -213,6 +213,82 @@ player queued (live-observed). The server's `start_production`
 booster. The client saves `BoosterID` only when a booster is present
 (`0x2eb436`). Existing saved queue entries are not rewritten.
 
+## Ore mine
+
+The mine is class 63 (`mines.csv`), with rewards in class 64
+(`mine_goods.csv`). The fixed farm position is (18, −3). Class 148
+(`gatherer_mines.csv`) describes the Dandelion nectar bush, whose actions are
+handled by commands 59–61.
+
+| Data ID | Object | Meaning |
+| --- | --- | --- |
+| 6300000 | Mine | Broken mine, repair price 21000 coins |
+| 2100006 | MineConstruction | Construction site targeting 6300001 |
+| 6300001 | RepairedMine | Repaired mine, 36-hour construction time, 28 construction XP |
+
+Command 4 replaces the broken mine with the construction site once the Mine
+feature unlocks at level 24. Older saves can omit the broken mine because the
+client creates it on load. The server accepts its initial instance at the fixed
+position in that case. Command 16 can speed up construction using the ordinary
+proportional diamond cost (full duration costs 71 diamonds). Command 17 claims
+the finished mine and gives 28 XP without incrementing construction counters.
+The exact command-4 replacement fields are inferred from the fixed-building
+repair flow.
+
+### Mining (command 64)
+
+The mine stores a signed 32-bit `RandomSeed` in its object JSON alongside
+`ProductionList`. A missing or zero seed initializes from the farm clock sent
+in OwnHomeData (26017), including on a fresh claim. The exact client
+initialization moment has medium confidence. Subsequent tool uses advance the
+private xorshift (13/17/5) state and save it with the queued rewards.
+
+The client validates command 64 in this order.
+
+| Failure code | Required condition |
+| --- | --- |
+| 1 | Own-farm mode |
+| 2 | Known tool from table 22 |
+| 3 | Mine feature unlocked |
+| 4 | Repaired mine |
+| 5 | Fewer than `MaxSurplusProductionGoods` (50) finished entries |
+| 6 | At least one of the tool in inventory |
+
+An accepted use can exceed the surplus limit. Each use consumes one tool and
+performs exactly one diamond draw followed by one draw per ore, in table order.
+
+| Tool | Data ID | Ores | Bonus diamond chance |
+| --- | --- | --- | --- |
+| Dynamite | 2200000 | 2 | 6% |
+| Demolition Charge | 2200001 | 3 | 9% |
+| Shovel | 2200004 | 4 | 12% |
+| Pickaxe | 2200005 | 5 | 10% |
+
+Known tools absent from the mine's tool rows (Axe and Saw) have zero base
+reward and zero diamond chance, but still consume a tool and a diamond draw.
+Ore selection uses the level-unlocked rows in table order with these weights.
+
+| Ore | Data ID | Unlock level | Weight | Collection XP |
+| --- | --- | --- | --- | --- |
+| Silver | 6400000 | 24 | 3 | 5 |
+| Gold | 6400001 | 24 | 2 | 6 |
+| Platinum | 6400002 | 24 | 1 | 7 |
+| Coal | 6400003 | 33 | 2 | 3 |
+| Iron | 6400004 | 34 | 2 | 4 |
+
+A successful diamond roll adds a `FreeDiamonds` entry (1900015) ahead of the
+ores. The first reward uses a one-second timer (15 timer ticks); the remaining
+entries have zero duration and become finished in order. Command 13 collects
+one finished entry per call. Ores require barn space, give one unit and their
+collection XP, and increment the corresponding row of `MineProducts`. The
+bonus diamond credits the diamond balance and leaves `MineProducts` untouched.
+
+The `MiningMoreOres` booster adds one ore per 100 percent, with `BoosterID` on
+the additional entries. Active booster storage is unresolved, so replay
+currently produces the base yields. Possible inclusion of the mine seed in
+the turn checksum remains unverified. These rules come from static client
+analysis and local replay tests; live mine repair and mining remain unverified.
+
 ## Crop fields (growth timer)
 
 Static analysis of the x86 APK. The server behaviour below has been
