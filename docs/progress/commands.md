@@ -7,15 +7,15 @@ Replay status of every command type the client sends in
 
 Percentages estimate replay implementation; ➖ means never sent (excluded). Research certainty is separate from implementation progress.
 
-🟩🟩🟨🟨🟨⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ **24%** of 292 command types (✅ 30 · 🟡 60 · ❌ 202 · ➖ 12)
+🟩🟩🟨🟨🟨⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ **24%** of 292 command types (✅ 29 · 🟡 60 · ❌ 203 · ➖ 12)
 
 ## By research certainty
 
 | Certainty | Progress | | ✅ | 🟡 | ❌ |
 | --- | --- | ---: | :---: | :---: | :---: |
-| High (70) | 🟩🟩🟩🟩🟨🟨🟨🟨🟨⬜ | **88%** | 25 | 34 | 0 |
-| Medium (81) | 🟨🟨⬜⬜⬜⬜⬜⬜⬜⬜ | **19%** | 3 | 24 | 53 |
-| Low (153) | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **2%** | 2 | 2 | 149 |
+| High (75) | 🟩🟩🟩🟩🟨🟨🟨🟨🟨⬜ | **86%** | 26 | 37 | 1 |
+| Medium (80) | 🟨🟨⬜⬜⬜⬜⬜⬜⬜⬜ | **18%** | 3 | 22 | 54 |
+| Low (149) | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **0%** | 0 | 1 | 148 |
 
 ## All commands
 
@@ -79,14 +79,14 @@ Percentages estimate replay implementation; ➖ means never sent (excluded). Res
 | 56 | fill boat crate | ![10%](percent/10.svg) | Medium | Counters only; crate goods and rewards unavailable |
 | 57 | discard boat order | ![20%](percent/20.svg) | Medium | Streak reset only |
 | 58 | speed up boat with diamonds | ![0%](percent/0.svg) | Medium | |
-| 59 | instant-complete tree or mine (diamonds) | ![60%](percent/60.svg) | Medium | |
-| 60 | start tree regrow or mine | ![50%](percent/50.svg) | Medium | |
-| 61 | remove dead tree | ![85%](percent/85.svg) | High | XP, removal and the bonus drop rule persist; tree death is not modelled. |
-| 62 | pick one fruit from tree/bush | ![70%](percent/70.svg) | High | |
-| 63 | revive dead tree | ![10%](percent/10.svg) | Low | Cost and XP unknown |
+| 59 | instant-complete tree or mine (diamonds) | ![75%](percent/75.svg) | High | Tree speed-up uses the phase duration and ripens every slot; gatherer support remains partial. |
+| 60 | start dead tree removal or mine | ![75%](percent/75.svg) | High | Exhaustion validated and removal tool consumed; gatherer support remains partial. |
+| 61 | remove dead tree | ![90%](percent/90.svg) | High | Exhaustion, tool charge, base XP and forest bonus-drop rule persist; XP booster support pending. |
+| 62 | pick one fruit from tree/bush | ![100%](percent/100.svg) | High | Silo room, ripe slot, XP, counters, all three phases and automatic regrowth replay. |
+| 63 | help another player revive a dead tree | ![0%](percent/0.svg) | High | Visitor-only action identified; own-farm mutation rejected. Cross-account visit replay pending. |
 | 64 | start mining (mine) | ![10%](percent/10.svg) | Medium | Tool consumed; ore yields not applied |
-| 65 | create help / notification request (client UI) | ![100%](percent/100.svg) | Low | |
-| 66 | send request item notification (client UI) | ![100%](percent/100.svg) | Low | |
+| 65 | request fruit-tree help | ![80%](percent/80.svg) | High | Persistent RState and HID; social request delivery pending. |
+| 66 | accept fruit-tree help | ![80%](percent/80.svg) | High | Accepts saved helper, starts final growth and gift timer; helper notification delivery pending. |
 | 67 | Facebook login reward given | ![80%](percent/80.svg) | Medium | Saved as an avatar stat |
 | 68 | Hire Tom | ![90%](percent/90.svg) | High | Free three-day hire once, then 1, 5 or 10 days for diamonds, with the promotion price; persists with its timers |
 | 69 | Send Tom to sleep | ![90%](percent/90.svg) | Medium | Only without a hire; which button sends it is unknown |
@@ -227,7 +227,7 @@ Percentages estimate replay implementation; ➖ means never sent (excluded). Res
 | 204 | — | ![0%](percent/0.svg) | Low | |
 | 205 | — | ![0%](percent/0.svg) | Low | |
 | 206 | — | ![0%](percent/0.svg) | Low | |
-| 207 | — | ![0%](percent/0.svg) | Low | |
+| 207 | apply fruit-tree revival | ![0%](percent/0.svg) | Medium | Help key, owner and helper identified; validator and server-only use unresolved. |
 | 208 | — | ![0%](percent/0.svg) | Low | |
 | 209 | — | ![0%](percent/0.svg) | Low | |
 | 210 | Grant resource (addResource) (likely) (generic helper only) | ![0%](percent/0.svg) | Low | |

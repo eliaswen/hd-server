@@ -68,14 +68,14 @@
 56 = { name = "fill boat crate", progress = 10, note = "Counters only; crate goods and rewards unavailable" }
 57 = { name = "discard boat order", progress = 20, note = "Streak reset only" }
 58 = { name = "speed up boat with diamonds", progress = 0 }
-59 = { name = "instant-complete tree or mine (diamonds)", progress = 60 }
-60 = { name = "start tree regrow or mine", progress = 50 }
-61 = { name = "remove dead tree", progress = 85, note = "XP, removal and the bonus drop rule persist; tree death is not modelled." }
-62 = { name = "pick one fruit from tree/bush", progress = 70 }
-63 = { name = "revive dead tree", progress = 10, note = "Cost and XP unknown" }
+59 = { name = "instant-complete tree or mine (diamonds)", progress = 75, note = "Tree speed-up uses the phase duration and ripens every slot; gatherer support remains partial." }
+60 = { name = "start dead tree removal or mine", progress = 75, note = "Exhaustion validated and removal tool consumed; gatherer support remains partial." }
+61 = { name = "remove dead tree", progress = 90, note = "Exhaustion, tool charge, base XP and forest bonus-drop rule persist; XP booster support pending." }
+62 = { name = "pick one fruit from tree/bush", progress = 100, note = "Silo room, ripe slot, XP, counters, all three phases and automatic regrowth replay." }
+63 = { name = "help another player revive a dead tree", progress = 0, note = "Visitor-only action identified; own-farm mutation rejected. Cross-account visit replay pending." }
 64 = { name = "start mining (mine)", progress = 10, note = "Tool consumed; ore yields not applied" }
-65 = { name = "create help / notification request (client UI)", progress = 100 }
-66 = { name = "send request item notification (client UI)", progress = 100 }
+65 = { name = "request fruit-tree help", progress = 80, note = "Persistent RState and HID; social request delivery pending." }
+66 = { name = "accept fruit-tree help", progress = 80, note = "Accepts saved helper, starts final growth and gift timer; helper notification delivery pending." }
 67 = { name = "Facebook login reward given", progress = 80, note = "Saved as an avatar stat" }
 68 = { name = "Hire Tom", progress = 90, note = "Free three-day hire once, then 1, 5 or 10 days for diamonds, with the promotion price; persists with its timers" }
 69 = { name = "Send Tom to sleep", progress = 90, note = "Only without a hire; which button sends it is unknown" }
@@ -216,7 +216,7 @@
 204 = { name = "—", progress = 0 }
 205 = { name = "—", progress = 0 }
 206 = { name = "—", progress = 0 }
-207 = { name = "—", progress = 0 }
+207 = { name = "apply fruit-tree revival", progress = 0, note = "Help key, owner and helper identified; validator and server-only use unresolved." }
 208 = { name = "—", progress = 0 }
 209 = { name = "—", progress = 0 }
 210 = { name = "Grant resource (addResource) (likely) (generic helper only)", progress = 0 }

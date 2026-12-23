@@ -60,6 +60,62 @@ suggest the flag would allow decorations to be parked in the shop for
 free when they cannot fit on the farm. This purpose is inferred; the
 feature gate and execution branch are established by static analysis.
 
+## Fruit trees and berry bushes (class 62)
+
+The `fruit_trees` table groups one named tree row with its subsequent unnamed
+phase rows. The three phases yield 2, 3 and 4 fruits, respectively. The
+corresponding `fruits` row supplies the unlock level, item and pick XP; the
+named tree row supplies the purchase price, removal tool and clear XP. Growth
+uses the phase row's `TimeMin` and `InstantComplete`.
+
+| JSON key | Meaning |
+| --- | --- |
+| `Phase` | Current harvest phase, from 0 to 2. |
+| `GrowTimer` | Growth timer, `StartSeconds` and `TicksLeft` (66 ms units). Present while growing. |
+| `Fruits` | One boolean per ripe slot. False means available, true means picked. Omitted while growing or exhausted. |
+| `RState` | 0 = unused help, 1 = help requested, 2 = helped, 3 = help accepted. |
+| `HID` | Help request key, farm clock times 1000 plus tick (32-bit arithmetic). |
+| `RH`, `RL` | Helper account ID high and low words. Saved while helped or while eligible to send a thank-you. |
+| `GiftTimer` | Thank-you timer after accepting help, when Gifting is unlocked. |
+| `Gifted` | Thank-you sent flag. |
+| `DestructionStarted` | Removal initiated by command 60. |
+
+Command 4 plants the tree and starts phase 0. Online and offline timer expiry
+fills the appropriate number of ripe slots with false. Command 59 charges
+the proportional diamond cost using the unboosted phase time and then ripens
+all slots. Command 62 checks silo room and credits the fruit, its base XP and
+the appropriate fruit or berry counter. The last pick of each of the first
+two phases immediately starts the next phase. A tree with finished growth,
+no available slots and the final phase is exhausted. An exhausted tree can
+be cleared with command 60 (consumes the tool) and command 61 (credits XP,
+forest bonus drop and removes the tree).
+
+Command 65 saves an owner help request with RState 1 and HID. Command 63 is a
+visitor-only action: on an exhausted requested tree it records the helper,
+starts growth in the visitor's copy and awards the visitor XP and a revival
+counter. Message 23591 sets the owner's tree to RState 2 with the helper,
+leaving growth to command 66. Message 21817 sets the same state and starts
+growth in other visitors' copies. Both look up the tree by HID. Command 66
+accepts a saved helper, sets RState 3, clears HID and starts the last growth
+again. The tree can therefore supply up to 13 fruits with help. Gifting
+opens a thank-you timer when unlocked. The two notification codecs exist;
+player-farm visit delivery, cross-account revival and thank-you sending
+remain pending. Active booster storage and activation are also pending;
+the client applies growth reduction at growth start and XP modifiers for
+revival and removal.
+
+Older server saves used inverted fruit slots and a private `Timer` and
+`RefillFruits` in `ObjectStates`. On load the server converts that metadata
+into `GrowTimer`, inverts legacy slots, and removes obsolete tree metadata.
+The slot count identifies a phase where possible; otherwise phase 0 is
+assumed for legacy data. An old completed first harvest starts phase 1.
+A legacy own-farm `Revived` marker cannot establish a real helper identity.
+Client-native saves use their original boolean interpretation, and a
+missing or non-boolean slot counts as picked. If such a tree has finished
+growth, no available slots and a non-final phase, loading advances growth
+as the client does. A timer that expires during offline catch-up is saved
+with its ripe slots before delivery, so the client can harvest that phase.
+
 ## Barn and silo capacity
 
 Static analysis of the x86 client establishes that the capacity and usage

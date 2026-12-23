@@ -14,7 +14,7 @@ Circular indicators show each item's estimated implementation percentage, colore
 | --- | --- | ---: | :---: | :---: | :---: |
 | [Connection and accounts](progress.md#connection-and-accounts) | 🟩🟩🟩🟨🟨⬜⬜⬜⬜⬜ | **46%** | 3 | 3 | 4 |
 | [Progression and economy](progress.md#progression-and-economy) | 🟨🟨🟨🟨🟨⬜⬜⬜⬜⬜ | **53%** | 0 | 9 | 1 |
-| [Crops and animals](progress.md#crops-and-animals) | 🟩🟩🟩🟩🟨🟨⬜⬜⬜⬜ | **61%** | 4 | 4 | 1 |
+| [Crops and animals](progress.md#crops-and-animals) | 🟩🟩🟩🟩🟨🟨⬜⬜⬜⬜ | **63%** | 4 | 4 | 1 |
 | [Production and storage](progress.md#production-and-storage) | 🟩🟩🟨🟨🟨🟨⬜⬜⬜⬜ | **61%** | 2 | 4 | 2 |
 | [Mining and gathering](progress.md#mining-and-gathering) | 🟨⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **10%** | 0 | 2 | 1 |
 | [Farm building and customization](progress.md#farm-building-and-customization) | 🟩🟩🟩🟩🟨🟨🟨⬜⬜⬜ | **73%** | 4 | 4 | 1 |
@@ -28,8 +28,8 @@ Circular indicators show each item's estimated implementation percentage, colore
 | [Persistence and reliability](progress.md#persistence-and-reliability) | 🟩🟩🟩🟩🟨🟨🟨⬜⬜⬜ | **66%** | 4 | 7 | 0 |
 | [Deployment and operations](progress.md#deployment-and-operations) | 🟩🟩🟩🟨🟨⬜⬜⬜⬜⬜ | **50%** | 4 | 9 | 3 |
 | **[All features](progress.md)** | 🟩🟩🟨🟨🟨⬜⬜⬜⬜⬜ | **45%** | 24 | 67 | 35 |
-| **[Turn commands](progress/commands.md)** (292 types) | 🟩🟨⬜⬜⬜⬜⬜⬜⬜⬜ | **24%** | 30 | 60 | 202 |
-| **[Messages](progress/messages.md)** (206 types) | 🟩🟨🟨⬜⬜⬜⬜⬜⬜⬜ | **25%** | 17 | 58 | 131 |
+| **[Turn commands](progress/commands.md)** (292 types) | 🟩🟨⬜⬜⬜⬜⬜⬜⬜⬜ | **24%** | 29 | 60 | 203 |
+| **[Messages](progress/messages.md)** (206 types) | 🟩🟨🟨⬜⬜⬜⬜⬜⬜⬜ | **25%** | 17 | 60 | 129 |
 
 ✅ 100% · 🟡 1–99% · ❌ 0% · ➖ not applicable (excluded). Every item has an editable percentage. Bars show credited completion: 🟩 completed items · 🟨 work on partial items · ⬜ remaining work.
 
@@ -38,7 +38,7 @@ Overall weighting: features 50, turn commands 30, messages 20. Each part uses th
 
 Statuses describe implementation, not a live-test pass rate or release certification. Percentages are approximate implementation estimates: small values can represent scaffolding, while high values indicate mostly implemented behavior with remaining gaps. Notes identify verification limits. Changing checklist scope can change the percentage without changing the server.
 
-Research: the effect of **70** command types is known with high certainty and **81** with medium certainty; **187** of 236 message types are named.
+Research: the effect of **75** command types is known with high certainty and **80** with medium certainty; **187** of 236 message types are named.
 
 ## Connection and accounts
 
@@ -78,7 +78,7 @@ Research: the effect of **70** command types is known with high certainty and **
 | Crop acceleration | ![100%](progress/percent/100.svg) | Diamond speed-up and resulting growth state were verified across reconnect. |
 | Extra fields and seed purchases | ![100%](progress/percent/100.svg) | Extra fields and planting-palette seed purchases persist. |
 | Boosters and duration modifiers | ![10%](progress/percent/10.svg) | Field boosters can be consumed, but their timer effects and a complete booster activation/storage flow are not implemented. |
-| Fruit trees and bushes | ![55%](progress/percent/55.svg) | Picking, clearing and speed-up have replay support; dead-tree removal advances the forest bonus-drop counter. Exhaustion, regrowth and revive accounting remain incomplete. |
+| Fruit trees and bushes | ![80%](progress/percent/80.svg) | Three harvest phases, growth timers, picking, exhaustion, dead-tree removal and owner help request/acceptance persist. Cross-account revival, gifting and booster effects remain incomplete. |
 | Farm animal feeding and collection | ![100%](progress/percent/100.svg) | Feeding, production timers, collection and diamond acceleration are implemented. |
 | Pets | ![10%](progress/percent/10.svg) | Feeding can consume food, but habitat ownership/capacity, pet movement/sleep/wake state, collection rewards and persistent pet state are incomplete. |
 | Sanctuary animals | ![0%](progress/percent/0.svg) | No complete puzzle collection/unlocks, habitat ownership, feeding/collection, sanctuary events or town-visitor interaction loop. |

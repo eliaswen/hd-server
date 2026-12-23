@@ -142,8 +142,8 @@ note = "Field boosters can be consumed, but their timer effects and a complete b
 
 [[section.feature]]
 name = "Fruit trees and bushes"
-progress = 55
-note = "Picking, clearing and speed-up have replay support; dead-tree removal advances the forest bonus-drop counter. Exhaustion, regrowth and revive accounting remain incomplete."
+progress = 80
+note = "Three harvest phases, growth timers, picking, exhaustion, dead-tree removal and owner help request/acceptance persist. Cross-account revival, gifting and booster effects remain incomplete."
 
 [[section.feature]]
 name = "Farm animal feeding and collection"

@@ -7,7 +7,7 @@ and research notes are in [messages](../technical/messages.md).
 
 Percentages estimate server support; ➖ means not needed (excluded). A builder alone has lower progress than a complete request/reply flow.
 
-🟩🟩🟨🟨🟨⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ **25%** of 206 message types (✅ 17 · 🟡 58 · ❌ 131 · ➖ 30)
+🟩🟩🟨🟨🟨⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ **25%** of 206 message types (✅ 17 · 🟡 60 · ❌ 129 · ➖ 30)
 
 ## By direction
 
@@ -15,7 +15,7 @@ Percentages estimate server support; ➖ means not needed (excluded). A builder 
 | --- | --- | ---: | :---: | :---: | :---: |
 | Connection layer | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **0%** | 0 | 0 | 1 |
 | C→S | 🟩🟨🟨⬜⬜⬜⬜⬜⬜⬜ | **27%** | 9 | 30 | 58 |
-| S→C | 🟩🟨⬜⬜⬜⬜⬜⬜⬜⬜ | **23%** | 8 | 28 | 72 |
+| S→C | 🟩🟨🟨⬜⬜⬜⬜⬜⬜⬜ | **24%** | 8 | 30 | 70 |
 
 ## All messages
 
@@ -161,7 +161,7 @@ Percentages estimate server support; ➖ means not needed (excluded). A builder 
 | 21444 | ReportPlayerOrMessageResult | S→C | ![65%](percent/65.svg) | Report result emitted; client result mapping unverified. |
 | 21608 | ChangeHomeNameResponseMessage | S→C | ![100%](percent/100.svg) | |
 | 21738 | OutOfSyncNotification | S→C | ![0%](percent/0.svg) | Signals an out-of-sync debugger event and sets a singleton flag; not sent |
-| 21817 | FruitTreeRevived | S→C | ![0%](percent/0.svg) | Updates an eligible fruit tree on the matching loaded home to revival state with the supplied helper identity; not sent |
+| 21817 | FruitTreeRevived | S→C | ![30%](percent/30.svg) | Typed codec; visitor notification locates the exhausted requested tree by HID, records helper, starts growth. Not sent automatically. |
 | 21823 | — | S→C | ![0%](percent/0.svg) | Purpose not established; body: VInt count; count x (VInt flagsA; VInt fieldB; LogicLong homeId); count -1 or >10000 = null |
 | 21876 | NeighborhoodEditFailure | S→C | ![35%](percent/35.svg) | Code zero sent after successful edit as provisional editor acknowledgement. |
 | 21895 | NeighborhoodRecommendations | S→C | ![75%](percent/75.svg) | Non-null recommendation headers sent; UI pairing unverified. |
@@ -182,7 +182,7 @@ Percentages estimate server support; ➖ means not needed (excluded). A builder 
 | 23173 | RandomFarmVisitList | S→C | ![0%](percent/0.svg) | Selects one supplied ID randomly and initiates an OtherHome visit; not sent |
 | 23460 | RecoverLostFarmError | S→C | ![0%](percent/0.svg) | Status 4 displays a lost-farm recovery error when the associated UI exists; other statuses are ignored here; not sent |
 | 23549 | HomeSync | S→C | ![100%](percent/100.svg) | |
-| 23591 | FruitTreeReviveStarted | S→C | ![0%](percent/0.svg) | Server tells the home owner that a helper has started reviving a dead fruit tree: finds the tree object by its int key (T+0x6c) in the home's tree lists, and if its state word is 1 (ready/dead) sets T+0x64 = reviverId and state 2; not sent |
+| 23591 | FruitTreeReviveStarted | S→C | ![30%](percent/30.svg) | Typed codec; owner notification identifies tree by HID, records helper; growth waits for command 66. Not sent automatically. |
 | 23594 | DerbyTaskLog | S→C | ![0%](percent/0.svg) | Populates the neighbourhood derby task-log UI with two sections of entries and two additional scalar values; not sent |
 | 23597 | — | S→C | ➖ | BE32 unknown; bit-packed bool unknown; dropped by the client's game switch; never needs sending |
 | 23631 | LayoutNameListMessage | S→C | ![0%](percent/0.svg) | |
