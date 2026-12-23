@@ -333,43 +333,47 @@ impl Replay {
         self.objects[i].value["Timer"] = Value::Null;
         Ok(())
     }
-    /// Command 4 replaces the broken neighborhood building with a construction
-    /// site. The client can spawn the broken building from the fixed level_0
-    /// spot (9,37) even when it is absent from the saved Objects list.
-    pub(super) fn repair_neighborhood_building(
+    /// Command 4 repairs a fixed building, including older homes where the
+    /// client creates the broken object at its map position after loading.
+    pub(super) fn repair_fixed_building(
         &mut self,
         home: &mut HomeData,
+        repaired_id: u32,
         instance: i32,
         x: i32,
         y: i32,
         mirrored: bool,
     ) -> Result<()> {
-        const BROKEN: u32 = 12400000;
-        const REPAIRED: u32 = 12400001;
-        ensure!(home.avatar_stats.get(&1900002).copied().unwrap_or(1) >= 10,
-            "neighborhood building locked at current level");
-        ensure!(instance / 100000 == 124, "repair requires a neighborhood building");
+        let (broken_id, feature, label) = match repaired_id {
+            6300001 => (6300000, "Mine", "mine"),
+            12400001 => (12400000, "Neighborhood", "neighborhood building"),
+            _ => anyhow::bail!("unsupported fixed building repair"),
+        };
+        let class = broken_id / 100000;
+        ensure!(feature_enabled(feature, home)?, "{label} locked at current level");
+        ensure!(instance / 100000 == class as i32, "repair requires a {label}");
         ensure!(x % 512 == 0 && y % 512 == 0, "repair position is not tile-aligned");
         ensure!(!self.objects.iter().any(|o|
-            o.value["ID"] == REPAIRED || o.value["TargetData"] == REPAIRED
-        ), "neighborhood building already repaired or under construction");
+            o.value["ID"] == repaired_id || o.value["TargetData"] == repaired_id
+        ), "{label} already repaired or under construction");
 
         let old = self.objects.iter().position(|o| o.instance == instance as u32);
         let (expected_x, expected_y) = if let Some(i) = old {
             let object = &self.objects[i].value;
-            ensure!(object["ID"] == BROKEN, "repair target is not the broken neighborhood building");
+            ensure!(object["ID"] == broken_id, "repair target is not the broken {label}");
             (object["X"].as_i64().unwrap_or(0), object["Y"].as_i64().unwrap_or(0))
         } else {
-            // Fixed farm spot from level_0 and the captured repair command.
-            ensure!(instance == BROKEN as i32 && !self.objects.iter().any(|o| o.value["ID"] == BROKEN),
-                "broken neighborhood building instance missing");
-            (9, 37)
+            ensure!(instance == broken_id as i32 && !self.objects.iter().any(|o| o.value["ID"] == broken_id),
+                "broken {label} instance missing");
+            let (x, y) = crate::game::special_objects::position(broken_id)
+                .context("fixed building position missing")?;
+            (i64::from(x), i64::from(y))
         };
         ensure!((i64::from(x / 512), i64::from(y / 512)) == (expected_x, expected_y),
-            "neighborhood repair must use the existing building position");
+            "{label} repair must use the existing building position");
 
-        let broken = definition(BROKEN)?;
-        let repaired = definition(REPAIRED)?;
+        let broken = definition(broken_id)?;
+        let repaired = definition(repaired_id)?;
         let site = construction_site(repaired)?;
         let seconds = duration(repaired)?;
         spend(&mut home.avatar_stats, number(broken, "RepairPrice")?)?;
@@ -378,10 +382,10 @@ impl Replay {
         } else {
             // The first instance already exists on the client. A later
             // claim must allocate the next serial in this loaded session.
-            self.next.entry(124).and_modify(|next| *next = (*next).max(1)).or_insert(1);
+            self.next.entry(class).and_modify(|next| *next = (*next).max(1)).or_insert(1);
         }
         let mut object = json!({
-            "ID": site, "TargetData": REPAIRED,
+            "ID": site, "TargetData": repaired_id,
             "X": expected_x, "Y": expected_y,
             "ConstructionTimer": timers::new(seconds),
         });
@@ -389,6 +393,62 @@ impl Replay {
             object["Mirrored"] = json!(true);
         }
         self.create(object)?;
+        Ok(())
+    }
+
+    /// Command 64 rolls the mine's private RNG once for diamonds and once per
+    /// ore. The first reward uses a one-second timer; all later rewards queue
+    /// behind it with zero duration.
+    pub(super) fn start_mining(&mut self, home: &mut HomeData, tool: i32) -> Result<()> {
+        let tool = u32::try_from(tool)?;
+        ensure!(tool / 100000 == 22, "mine requires a tool");
+        let tool_row = definition(tool)?;
+        ensure!(feature_enabled("Mine", home)?, "mine locked at current level");
+        let i = self.objects.iter().position(|o| o.instance / 100000 == 63)
+            .context("mine not repaired")?;
+        let mine = &mut self.objects[i].value;
+        let row = definition(u32::try_from(mine["ID"].as_u64().context("mine ID missing")?)?)?;
+        ensure!(number(row, "RepairPrice")? == 0, "mine not repaired");
+        let seed = mine["RandomSeed"].as_i64().unwrap_or(0) as i32;
+        let mut rng = rng::LogicRandom::new(seed);
+        let list = queue(mine)?;
+        ensure!(list["FinishedProductions"].as_array().unwrap().len()
+            < replay_config()["MaxSurplusProductionGoods"] as usize, "finished mine surplus full");
+        remove(&mut home.avatar_stats, tool, 1)?;
+
+        let rows = &tables()["mines"];
+        let tool_data = std::iter::once(row).chain(extended::continuation_rows(rows, row)?)
+            .find(|r| r.get("Tool") == tool_row.get("Name"));
+        let (base, chance) = match tool_data {
+            Some(r) => (number(r, "NumOres")?, number(r, "DiamondChance")?),
+            None => (0, 0),
+        };
+        let level = home.avatar_stats.get(&1900002).copied().unwrap_or(1);
+        let mut pool = Vec::new();
+        let mut weight = 0i32;
+        for (index, ore) in named_data_rows(&tables()["mine_goods"]).enumerate() {
+            if number(ore, "UnlockLevel")? <= level {
+                weight = weight.checked_add(i32::try_from(number(ore, "Probability")?)?)
+                    .context("mine ore pool weight overflow")?;
+                pool.push((6400000 + index as u32, weight));
+            }
+        }
+        ensure!(base == 0 || weight > 0, "mine has no unlocked ore rewards");
+        let mut rewards = Vec::new();
+        if rng.draw(100) < i32::try_from(chance)? {
+            rewards.push(1900015);
+        }
+        for _ in 0..base {
+            let roll = rng.draw(weight);
+            let &(ore, _) = pool.iter().find(|(_, cumulative)| roll < *cumulative)
+                .context("mine ore roll out of range")?;
+            rewards.push(ore);
+        }
+        let active = list["Productions"].as_array_mut().unwrap();
+        for (index, id) in rewards.into_iter().enumerate() {
+            active.push(json!({"ID": id, "Timer": timers::new(u32::from(index == 0))}));
+        }
+        mine["RandomSeed"] = json!(rng.state);
         Ok(())
     }
 
@@ -495,6 +555,177 @@ mod tests {
         assert_eq!(home.avatar_stats[&FREE_CASH], 400);
         let message = home.message();
         assert_eq!(OwnHomeData::from_bytes(&message.to_bytes()).unwrap(), message);
+    }
+
+    #[test]
+    fn mine_repair_charges_once_and_claims_xp_without_building_count() {
+        use crate::game::home::{CASH, DIAMONDS, FREE_CASH};
+        for saved_broken_mine in [false, true] {
+            let mut home = farm(23);
+            let start_clock = 1455532212;
+            home.clock = start_clock;
+            home.avatar_stats.extend([(CASH, 21000), (FREE_CASH, 0), (DIAMONDS, 71), (1900003, 0), (1900029, 3)]);
+            if saved_broken_mine {
+                home.c["Objects"].as_array_mut().unwrap().push(json!({"ID":6300000,"X":18,"Y":-3}));
+            }
+            let mut state = Replay::with_visitor_policy(&home, true).unwrap();
+            let repair = |tick| vec![4, 6300001, 6300000, 18 * 512, (-3i32 * 512) as u32, 0, tick];
+            assert!(!apply(&mut state, &mut home, 1, &[repair(1)]).is_empty());
+            home.avatar_stats.insert(1900002, 24);
+            home.avatar_stats.insert(CASH, 20999);
+            assert!(!apply(&mut state, &mut home, 2, &[repair(2)]).is_empty());
+            home.avatar_stats.insert(CASH, 21000);
+            let notes = apply(&mut state, &mut home, 3, &[repair(3)]);
+            assert!(notes.is_empty(), "{notes:?}");
+            assert_eq!(home.avatar_stats[&CASH], 0);
+            let site = object(&home, 2100006);
+            assert_eq!(site["TargetData"], 6300001);
+            assert_eq!((site["X"].as_i64(), site["Y"].as_i64()), (Some(18), Some(-3)));
+            assert_eq!(site["ConstructionTimer"], timers::new(2160 * 60));
+            assert!(!apply(&mut state, &mut home, 4, &[repair(4)]).is_empty());
+            assert!(!apply(&mut state, &mut home, 5, &[vec![17, 2100000, 5]]).is_empty());
+            let notes = apply(&mut state, &mut home, 6, &[vec![16, 2100000, 6], vec![17, 2100000, 6]]);
+            assert!(notes.is_empty(), "{notes:?}");
+            assert_eq!(home.avatar_stats[&DIAMONDS], 0);
+            assert_eq!(home.avatar_stats[&1900003], 28);
+            assert_eq!(home.avatar_stats[&1900029], 3);
+            assert_eq!(object(&home, 6300001)["RandomSeed"], start_clock);
+            assert!(state.position(6300001).is_ok());
+            assert!(!apply(&mut state, &mut home, 7, &[repair(7)]).is_empty());
+        }
+    }
+
+    fn mining_home(level: u32, seed: i32) -> HomeData {
+        let mut home = farm(level);
+        home.clock = 1455532212;
+        home.avatar_stats.insert(1900003, 0);
+        home.c["Objects"].as_array_mut().unwrap().push(json!({
+            "ID":6300001,"X":18,"Y":-3,"RandomSeed":seed,"ProductionList":{}
+        }));
+        home
+    }
+
+    #[test]
+    fn mine_rolls_follow_table_order_unlocks_and_private_seed() {
+        for (level, tool, seed, expected_seed, rewards) in [
+            (24, 2200000, 1455532212, 340684589, vec![6400000, 6400002]),
+            (24, 2200001, 1455532212, -321889032, vec![6400000, 6400002, 6400000]),
+            (33, 2200004, 1455532212, 245712063, vec![6400003, 6400002, 6400000, 6400003]),
+            (34, 2200005, 1455532212, 1617134438, vec![6400000, 6400004, 6400000, 6400001, 6400004]),
+            (24, 2200000, 30, 352567675, vec![1900015, 6400002, 6400000]),
+            (24, 2200000, 0, 340684589, vec![6400000, 6400002]),
+        ] {
+            let mut home = mining_home(level, seed);
+            home.avatar_stats.insert(tool, 1);
+            let mut state = Replay::with_visitor_policy(&home, true).unwrap();
+            let world_rng = state.worlds[0].rng.state;
+            let notes = apply(&mut state, &mut home, 0, &[vec![64, tool, 0]]);
+            assert!(notes.is_empty(), "{notes:?}");
+            assert_eq!(state.worlds[0].rng.state, world_rng);
+            assert_eq!(home.avatar_stats[&tool], 0);
+            let mine = object(&home, 6300001);
+            assert_eq!(mine["RandomSeed"], expected_seed);
+            let entries = mine["ProductionList"]["Productions"].as_array().unwrap();
+            assert_eq!(entries.iter().map(|e| e["ID"].as_u64().unwrap() as u32).collect::<Vec<_>>(), rewards);
+            for (index, entry) in entries.iter().enumerate() {
+                assert_eq!(timers::remaining(&entry["Timer"]), if index == 0 { 15 } else { 0 });
+            }
+        }
+    }
+
+    #[test]
+    fn mine_collection_and_next_roll_survive_reconnect() {
+        let mut home = mining_home(24, 1455532212);
+        home.avatar_stats.insert(2200000, 2);
+        let mut state = Replay::with_visitor_policy(&home, true).unwrap();
+        assert!(apply(&mut state, &mut home, 0, &[vec![64, 2200000, 0]]).is_empty());
+        assert!(!apply(&mut state, &mut home, 1, &[vec![13, 6300000, 1]]).is_empty());
+        home.timer_saved_at_ms = Some(1000);
+        let mut home = elapsed_home(serde_json::from_slice(&serde_json::to_vec(&home).unwrap()).unwrap(), 2000);
+        let mut state = Replay::with_visitor_policy(&home, true).unwrap();
+        let notes = apply(&mut state, &mut home, 0, &[vec![13, 6300000, 0], vec![13, 6300000, 0], vec![64, 2200000, 0]]);
+        assert!(notes.is_empty(), "{notes:?}");
+        assert_eq!(home.avatar_stats[&6400000], 1);
+        assert_eq!(home.avatar_stats[&6400002], 1);
+        assert_eq!(home.avatar_stats[&1900003], 12);
+        assert_eq!(home.c["MineProducts"], json!([1,0,1]));
+        assert_eq!(object(&home, 6300001)["RandomSeed"], 1617134438);
+        assert_eq!(object(&home, 6300001)["ProductionList"]["Productions"][0]["ID"], 6400001);
+    }
+
+    #[test]
+    fn mine_diamond_collects_with_full_barn_and_ore_waits_for_space() {
+        let mut home = mining_home(24, 30);
+        home.avatar_stats.extend([(2200000, 1), (1600000, 50)]);
+        let mut state = Replay::with_visitor_policy(&home, true).unwrap();
+        let notes = apply(&mut state, &mut home, 30, &[vec![64, 2200000, 0], vec![13, 6300000, 30]]);
+        assert!(notes.is_empty(), "{notes:?}");
+        assert_eq!(home.avatar_stats[&1900001], 11);
+        assert_eq!(home.avatar_stats[&1900003], 0);
+        assert!(home.c["MineProducts"].is_null());
+        assert!(!apply(&mut state, &mut home, 31, &[vec![13, 6300000, 31]]).is_empty());
+        assert_eq!(object(&home, 6300001)["ProductionList"]["FinishedProductions"][0]["ID"], 6400002);
+        home.avatar_stats.insert(1600000, 49);
+        assert!(apply(&mut state, &mut home, 32, &[vec![13, 6300000, 32]]).is_empty());
+        assert_eq!(home.avatar_stats[&6400002], 1);
+        assert_eq!(home.avatar_stats[&1900003], 7);
+        assert_eq!(home.c["MineProducts"], json!([0,0,1]));
+    }
+
+    #[test]
+    fn mine_rejects_broken_or_missing_mine_and_consumes_zero_yield_tool() {
+        for broken in [false, true] {
+            let mut home = farm(24);
+            if broken {
+                home.c["Objects"].as_array_mut().unwrap().push(json!({"ID":6300000,"X":18,"Y":-3}));
+            }
+            home.avatar_stats.insert(2200000, 1);
+            let mut state = Replay::with_visitor_policy(&home, true).unwrap();
+            assert!(!apply(&mut state, &mut home, 0, &[vec![64, 2200000, 0]]).is_empty());
+            assert_eq!(home.avatar_stats[&2200000], 1);
+        }
+        let mut home = mining_home(24, 1455532212);
+        home.avatar_stats.insert(2200002, 1);
+        let mut state = Replay::with_visitor_policy(&home, true).unwrap();
+        assert!(!apply(&mut state, &mut home, 0, &[vec![64, 2200999, 0]]).is_empty());
+        assert!(apply(&mut state, &mut home, 1, &[vec![64, 2200002, 1]]).is_empty());
+        assert_eq!(home.avatar_stats[&2200002], 0);
+        let mut rng = rng::LogicRandom::new(1455532212);
+        rng.draw(100);
+        let mine = object(&home, 6300001);
+        assert_eq!(mine["RandomSeed"], rng.state);
+        assert_eq!(mine["ProductionList"]["Productions"], json!([]));
+    }
+
+    #[test]
+    fn mine_surplus_and_tool_checks_precede_the_roll() {
+        let mut home = mining_home(24, 30);
+        home.avatar_stats.insert(2200000, 2);
+        let limit = replay_config()["MaxSurplusProductionGoods"] as usize;
+        let mut state = Replay::with_visitor_policy(&home, true).unwrap();
+        let index = state.position(6300000).unwrap();
+        state.objects[index].value["ProductionList"] = json!({
+            "Productions":[], "FinishedProductions": vec![json!({"ID":6400000,"Timer":null}); limit]
+        });
+        state.save_objects(&mut home);
+        let before = object(&home, 6300001).clone();
+        assert!(!apply(&mut state, &mut home, 0, &[vec![64, 2200000, 0]]).is_empty());
+        assert_eq!(object(&home, 6300001), &before);
+        assert_eq!(home.avatar_stats[&2200000], 2);
+        state.objects[index].value["ProductionList"]["FinishedProductions"].as_array_mut().unwrap().pop();
+        home.avatar_stats.insert(1900002, 23);
+        assert!(!apply(&mut state, &mut home, 1, &[vec![64, 2200000, 1]]).is_empty());
+        home.avatar_stats.insert(1900002, 24);
+        assert!(!apply(&mut state, &mut home, 2, &[vec![64, 2200001, 2]]).is_empty());
+        assert_eq!(object(&home, 6300001)["RandomSeed"], 30);
+        assert_eq!(home.avatar_stats[&2200000], 2);
+        assert!(apply(&mut state, &mut home, 3, &[vec![64, 2200000, 3]]).is_empty());
+        assert!(apply(&mut state, &mut home, 33, &[]).is_empty());
+        let mine = object(&home, 6300001);
+        assert_eq!(mine["ProductionList"]["FinishedProductions"].as_array().unwrap().len(), limit + 2);
+        assert_eq!(mine["RandomSeed"], 352567675);
+        assert!(!apply(&mut state, &mut home, 34, &[vec![64, 2200000, 34]]).is_empty());
+        assert_eq!(home.avatar_stats[&2200000], 1);
     }
 
     #[test]

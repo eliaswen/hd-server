@@ -314,14 +314,7 @@ impl Replay {
             }
             100 => self.unknown("coin package amount unresolved; diamond and coin balances left unchanged"),
             59..=63 | 65 | 66 => self.tree(home, kind, f)?,
-            64 => {
-                let tool = u32::try_from(arg(0)?)?;
-                ensure!(tool / 100000 == 22, "mine requires a tool");
-                let row = definition(tool)?;
-                ensure!(!matches!(row["Name"].as_str(), "Axe" | "Saw"), "tool is not used for mining");
-                remove(&mut home.avatar_stats, tool, 1)?;
-                self.unknown("mining tool consumed; world-RNG ore yields unknown");
-            }
+            64 => self.start_mining(home, arg(0)?)?,
             67 => {
                 let flag = f.first().and_then(Value::as_bool).context("expected reward flag")?;
                 home.avatar_stats.insert(stat("FacebookLoginRewardGiven")?, u32::from(flag));

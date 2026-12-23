@@ -640,6 +640,10 @@ impl Replay {
             "allocated object instance in candidate simulation"
         );
         crate::game::special_objects::normalize(&mut value);
+        // Missing or zero mine seeds are initialized from the login clock.
+        if id == 6300001 && value["RandomSeed"].as_i64().unwrap_or(0) == 0 {
+            value["RandomSeed"] = json!(self.clock as i32);
+        }
         self.objects.push(Object {
             instance,
             value,
@@ -1049,22 +1053,21 @@ impl Replay {
                             .as_u64()
                             .context("construction has no target")?;
                         let target = u32::try_from(target)?;
-                        // : construction XP belongs to claim, not purchase
-                        // or speed-up. ExpToBuild column mapping is static/inferred.
-                        let xp = if target / 100000 == 6 || target == 12400001 {
-                            number(definition(target)?, "ExpToBuild")?
-                        } else {
-                            0
-                        };
+                        // Construction XP comes from the target row for every class.
+                        let xp = number(definition(target)?, "ExpToBuild")?;
                         self.replace(i, target)?;
-                        extended::bump(home, "BuildingsConstructedCount", 1)?;
+                        match target / 100000 {
+                            6 => extended::bump(home, "BuildingsConstructedCount", 1)?,
+                            134 => extended::bump(home, "ServiceBuildingCount", 1)?,
+                            _ => {}
+                        }
                         award_xp(&mut home.avatar_stats, xp)?;
                     }
-                    4 if int(0)? == 12400001 => {
+                    4 if matches!(int(0)?, 6300001 | 12400001) => {
                         ensure!(fields.get(5) == Some(&json!(false)), "TempShopObject feature disabled (client error 0xb)");
                         let mirrored = fields.get(4).and_then(Value::as_bool)
                             .context("placement mirrored flag missing or invalid")?;
-                        self.repair_neighborhood_building(home, int(1)?, int(2)?, int(3)?, mirrored)?;
+                        self.repair_fixed_building(home, u32::try_from(int(0)?)?, int(1)?, int(2)?, int(3)?, mirrored)?;
                     }
                     4 | 5 => {
                         if *command_type == 4 {
