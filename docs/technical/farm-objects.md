@@ -589,3 +589,56 @@ The draw and the selected items were checked against the client's own code. One
 animal drop at level 9 was also checked against recorded client checksums. The
 daily limit, full storage and dead trees are based on static analysis. The
 pet and sanctuary commands that use the same rule are not implemented.
+
+## Boat orders
+
+At farm load from level 17, the server supplies object 5800000 at (-10,-10)
+with a complete order in state 3. Its initial private seed comes from the
+farm clock. Later orders continue from `boat_order.RandomSeed`. The avatar
+stores the crate count, help count, streak, score and special-boat calendar.
+The account store saves a new boat or offline payout before sending the home.
+
+| State | Transition |
+| --- | --- |
+| 7 | Generate the first order on the next tick and enter 3 |
+| 3 | Dock after 400 ticks |
+| 4 | Pay each filled crate immediately. Send or expire into 2 |
+| 2 | Generate the next order on the next tick and enter 5 |
+| 5 | After 400 ticks enter 1, or 3 if accelerated |
+| 1 | At Eta enter 3 |
+
+StateTimer counts up at 30 Hz. Offline catch-up adds two ticks per 66 ms.
+A docked expiry pays a full order once or resets the streak. It carries
+excess time into state 1 and defers generation to the first live tick.
+Commands 55–58 cover sending, filling, discarding and accelerating.
+
+Crate generation uses level ranges, ordered goods tables and the boat
+blacklists. Stay time uses a separate difficulty-seeded draw and a world
+draw. Vouchers start at level 20. Replay takes boat draws after the ambient
+step on a shared tick. That ordering still needs a client comparison.
+Server metadata `ActiveBoosters` accepts records with booster data `ID` and
+Unix-second `ExpiresAt` for FasterBoat and EasierBoat. Activation and inventory
+are separate work. Normal farms lack a SanctuaryManager. For custom homes
+with one, the capacity estimate uses 432 slots less PendingBoatPieces and
+does not account for owned animals or other pending prizes. Calendar events
+are not generated.
+
+### Help requests and timed offers
+
+Commands 91 and 259 use scope 1 for general requests and 2 for neighborhood
+requests. The avatar carries boat and truck requests in lists 12 and 17.
+BoatHelp metadata stores crate and scope until the next order. The first
+wire value is provisionally zero. Truck orders store HID and HRD and the
+board tracks daily usage. The truck goods eligibility predicate and
+cross-account fulfillment remain unresolved.
+
+Command 97 uses stats 1900069–1900071. The server models the timer at 30 Hz,
+chooses among the least-stocked eligible tools in table order, rerolls once
+on a repeat, and selects a matching offer with the world RNG. It infers
+spender status from TotalPurchaseCounterUSD. The client's candidate pools
+and exact timer units still need confirmation. As the purchase command
+contains only a tick, a different prediction could change the goods or price.
+
+Command 204 stores the hire on the helper house under Caretaker or Miller.
+The timer ages during play and offline. Automated work and the state after
+expiry are unresolved, so an expired hire can still block another hire.

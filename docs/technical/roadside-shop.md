@@ -95,8 +95,8 @@ each a VInt count followed by pairs: the normal inventory (the stat map the
 server models at byte 365), then the two farm-helper inventories (bytes 366 and
 367, see [command 32](#command-32-list-goods-on-a-stand)). In the minimal body
 the stand count is therefore **byte 368**. Bytes 369–371 are the reads that
-follow (`0x446b0c` bool, then two VInts), and 372 is the vector the server
-already models. Today bytes 360–375 are all zero. Example with two stands
+follow (`0x446b0c` bool, then two VInts), and 372 is the boat help count. The truck help count
+is at 377 in the minimal body. Both counts move with the preceding lists. Example with two stands
 (stand 0: 3 Wheat for 10 coins; stand 1: sold to buyer `(0, 12345)`,
 advertised, 1 Egg 1500000 for 8 coins), starting at byte 368:
 
