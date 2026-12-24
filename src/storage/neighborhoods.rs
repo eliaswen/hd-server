@@ -59,7 +59,7 @@ fn account_member(backend: &dyn Backend, id: u64, role: u32, now: u64) -> Result
         joined_at: now,
     })
 }
-fn avatar(state: &Neighborhoods, player: u64) -> Option<AvatarNeighborhood> {
+pub(super) fn avatar(state: &Neighborhoods, player: u64) -> Option<AvatarNeighborhood> {
     let n = state.membership(player)?;
     Some(AvatarNeighborhood {
         id: n.id,

@@ -345,6 +345,7 @@ pub(crate) fn prepare(mut home: HomeData) -> Result<HomeData> {
         apply_travel(object, travel);
     }
     let mut replay = Replay::new(&home)?;
+    replay.prepare_boat(&mut home)?;
     replay.fill_orders(&mut home)?;
     replay.save_objects(&mut home);
     Ok(home)
@@ -733,6 +734,7 @@ mod tests {
     #[test]
     fn mark_orders_seen_clears_generated_flags_and_persists() {
         let mut home = farm(10);
+        home.avatar_stats.insert(1900070, 18000); // Running tool-offer cooldown.
         let mut expected = board(&home).clone();
         let slots = expected["Orders"].as_array_mut().unwrap();
         assert!(slots.iter().filter(|order| active(order)).count() > 1);
@@ -740,7 +742,7 @@ mod tests {
             assert_eq!(order["New"], true);
             order.as_object_mut().unwrap().remove("New");
         }
-        let stats = home.avatar_stats.clone();
+        let mut stats = home.avatar_stats.clone();
         let mut replay = Replay::new(&home).unwrap();
         let invalid = apply(&mut replay, &mut home, 0, &[vec![26, 400000, 0]]);
         assert_eq!(invalid.len(), 1);
@@ -756,6 +758,7 @@ mod tests {
         let mut replay = Replay::new(&home).unwrap();
         assert!(apply(&mut replay, &mut home, 1, &[vec![26, 3200000, 1]]).is_empty());
         assert_eq!(board(&home), &expected);
+        stats.insert(1900070, 18000 - 1);
         assert_eq!(home.avatar_stats, stats);
     }
     #[test]
@@ -784,10 +787,11 @@ mod tests {
     #[test]
     fn _trash_uses_order_level_and_preserves_seed_until_timer_finishes() {
         let mut home = farm(10);
+        home.avatar_stats.insert(1900070, 18000); // Running tool-offer cooldown.
         home.avatar_stats.insert(1900002, 11); // The order itself is still level 10.
         let mut replay = Replay::new(&home).unwrap();
         let seed = board(&home)["Seed"].clone();
-        let stats = home.avatar_stats.clone();
+        let mut stats = home.avatar_stats.clone();
         assert!(apply(&mut replay, &mut home, 0, &[vec![27, 0, 0]]).is_empty());
         assert_eq!(
             board(&home)["Orders"][0],
@@ -805,6 +809,7 @@ mod tests {
         assert!(active(&board(&home)["Orders"][0]));
         assert_eq!(board(&home)["Orders"][0]["Lvl"], 11);
         assert_ne!(board(&home)["Seed"], seed);
+        stats.insert(1900070, 18000 - 12600);
         assert_eq!(home.avatar_stats, stats);
     }
     #[test]

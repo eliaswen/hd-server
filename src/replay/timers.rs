@@ -30,6 +30,11 @@ pub(super) fn advance_state(state: &mut Value, elapsed: u64) {
     }
 }
 pub(super) fn advance_object(value: &mut Value, elapsed: u64) {
+    if value["ID"] == 17800000 {
+        for helper in ["Caretaker", "Miller"] {
+            if let Some(timer) = value.get_mut(helper).and_then(|h| h.get_mut("Timer")) { decrement(timer, elapsed); }
+        }
+    }
     let kind = value["ID"].as_u64().unwrap_or(0) / 100000;
     if kind == 62 {
         super::fruit_trees::advance(value, elapsed);
@@ -108,7 +113,7 @@ pub(super) fn advance_object(value: &mut Value, elapsed: u64) {
 }
 /// Tom always counts: his walks take time as well.
 pub(super) fn has_running(value: &Value) -> bool {
-    remaining(&value["GrowTimer"]) > 0
+    value["ID"] == 5800000 || remaining(&value["GrowTimer"]) > 0
         || remaining(&value["GiftTimer"]) > 0
         || remaining(&value["OpenedBoxTimer"]) > 0
         || remaining(&value["OpenedBoxTimerFriend"]) > 0

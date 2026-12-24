@@ -145,7 +145,7 @@ impl Store {
     }
 
     /// Persist roadside catch-up before advertising sold stands to a client.
-    /// Other farm timers still advance on the delivery copy as before.
+    /// Persist generated boats and expiry rewards together before delivery.
     pub(crate) fn home_for_delivery(&self, id: u64) -> Result<HomeData> {
         let mut backend = self.lock()?;
         ensure!(backend.account(id)?.is_some(), "account {id} not found");
@@ -157,7 +157,15 @@ impl Store {
             home.validate()?;
             backend.save_home(id, &home)?;
         }
-        crate::replay::orders::prepare(crate::replay::elapsed_home(home, now))
+        let mut prepared = crate::replay::orders::prepare(crate::replay::elapsed_home(home, now))?;
+        let has_order = |h: &HomeData| h.c["Objects"].as_array().into_iter().flatten()
+            .any(|o| o["ID"] == 5800000 && o["boat_order"].is_object());
+        if has_order(&prepared) && (!has_order(&previous) || prepared.avatar_stats != previous.avatar_stats) {
+            prepared.timer_saved_at_ms.get_or_insert(now);
+            prepared.validate()?;
+            backend.save_home(id, &prepared)?;
+        }
+        Ok(prepared)
     }
 
     /// Serialize sale requests with turn replay and account writes. An already
@@ -348,6 +356,9 @@ impl Store {
             let previous = home.clone();
             candidate = replay.as_deref().cloned();
             if let Some((state, turn)) = candidate.as_mut().zip(turn.as_ref()) {
+                if turn.decoded.iter().any(|c| matches!(c.command_type(), 91 | 259)) {
+                    state.in_neighborhood = super::neighborhoods::avatar(&backend.load_neighborhoods()?, id).is_some();
+                }
                 replay_notes = if market_only {
                     state.apply_market_turn(&mut home, turn, body)
                 } else {
@@ -689,6 +700,33 @@ mod tests {
         assert!(!reopened.home(account.id).unwrap().table_unlocks);
         let new_account = reopened.login(&[0; 12]).unwrap();
         assert!(reopened.home(new_account.id).unwrap().table_unlocks);
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn boat_order_is_stable_across_deliveries_and_expiry_pays_once() {
+        let (store, dir) = test_store("boat-expiry");
+        let account = store.login(&[0; 12]).unwrap();
+        let mut home = crate::game::starter::new_home().unwrap();
+        home.avatar_stats.insert(1900002,20);
+        store.replace_home(account.id,home).unwrap();
+        let mut first = store.home_for_delivery(account.id).unwrap();
+        let i = first.c["Objects"].as_array().unwrap().iter().position(|o| o["ID"] == 5800000).unwrap();
+        assert_eq!(store.home(account.id).unwrap().c["Objects"][i],first.c["Objects"][i]);
+        let b = &mut first.c["Objects"][i];
+        b["State"] = json!(4);
+        b["StateTimer"] = b["StayTime"].clone();
+        for c in b["boat_order"]["crate_array"].as_array_mut().unwrap() {
+            c["completed"] = json!(true);
+        }
+        let voucher = b["VoucherRewardGlobalID"].as_u64().unwrap() as u32;
+        store.replace_home(account.id,first).unwrap();
+        for _ in 0..2 {
+            let home = store.home_for_delivery(account.id).unwrap();
+            assert_eq!(home.avatar_stats[&voucher],1);
+            assert_eq!(home.c["Objects"][i]["create_order_next_tick"],true);
+        }
+        drop(store);
         fs::remove_dir_all(dir).unwrap();
     }
 

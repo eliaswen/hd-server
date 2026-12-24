@@ -284,20 +284,25 @@ impl Replay {
                 spend_diamonds(&mut home.avatar_stats, replay_config()["RoadsideShopStandAdvertisementDiamondPrice"])?;
                 bump(home, "AdvertisementDiamondPurchases", 1)?;
             }
-            56 => {
-                ensure!(arg(0)? >= 0, "invalid boat crate index");
-                let counter = if f.get(1) == Some(&Value::Bool(true)) {
-                    "BoatOrderSharedCrateCount"
-                } else {
-                    "BoatCrateCompleteCount"
-                };
-                bump(home, counter, 1)?;
-                self.unknown("boat crate completion counted; generated crate goods and reward unavailable");
+            55..=58 | 91 => {
+                let index = if matches!(kind,56|91) { usize::try_from(arg(0)?)? } else { 0 };
+                self.boat_command(home, kind, index, if kind == 91 { arg(1)? } else { 0 })?;
             }
-            57 => {
-                home.avatar_stats.insert(stat("ConsecutiveBoatOrdersCompleted")?, 0);
-                self.unknown("boat streak reset; current order state unavailable");
+            180 => bump(home, "NoticeDialogToSPrivacyPolicyDisplayed", 1)?,
+            186 => {} // Derived layout validity only.
+            97 => {
+                ensure!(feature_enabled("ToolOffers",home)? && home.avatar_stats.get(&1900070).copied().unwrap_or(0) > 0
+                    && home.avatar_stats.get(&1900071).copied().unwrap_or(0) == 0, "inactive tool offer");
+                let id = *home.avatar_stats.get(&1900069).context("missing offer")?;
+                ensure!(id/100000 == 85, "invalid offer");
+                let row = definition(id)?;
+                let item = crate::game::starter::resolve(&row["Tool"])?.0;
+                spend_diamonds(&mut home.avatar_stats,number(row,"DiscountPrice")?)?;
+                add(&mut home.avatar_stats,item,number(row,"Amount")?)?;
+                home.avatar_stats.insert(1900071,1);
             }
+            204 => self.hire_helper(home,arg(0)?,arg(1)?)?,
+            259 => self.truck_help(usize::try_from(arg(0)?)?,arg(1)?)?,
             68..=75 | 132 => self.tom(home, kind, f)?,
             79..=83 => self.wheel(home, kind)?,
             86 => {
@@ -386,6 +391,30 @@ mod tests {
     }
 
     #[test]
+    fn help_offer_trial_and_notice() {
+        let mut home = crate::game::starter::new_home().unwrap();
+        home.avatar_stats.extend([(1900002,33),(1900001,100),(1900069,8500000),(1900070,500)]);
+        let mut home = orders::prepare(home).unwrap();
+        let mut replay = Replay::new(&home).unwrap();
+        run(&mut replay,&mut home,180,vec![]);
+        run(&mut replay,&mut home,186,vec![]);
+        assert_eq!(home.avatar_stats[&1900150],1);
+        run(&mut replay,&mut home,97,vec![]);
+        assert_eq!(home.avatar_stats[&1900001],64);
+        assert!(replay.extended_command(&mut home,97,&[]).is_err());
+        run(&mut replay,&mut home,204,vec![json!(1),json!(-1)]);
+        assert!(replay.hire_helper(&mut home,1,-1).is_err());
+        for i in 0..3 { replay.truck_help(i,1).unwrap(); }
+        assert!(replay.truck_help(3,1).is_err());
+        replay.in_neighborhood = true;
+        replay.truck_help(3,2).unwrap();
+        replay.save_objects(&mut home);
+        assert_eq!(home.message().truck_help.len(),4);
+        let house = home.c["Objects"].as_array().unwrap().iter().find(|o| o["ID"] == 17800000).unwrap();
+        assert_eq!(house["Miller"]["Timer"],timers::new(7*86400));
+    }
+
+    #[test]
     fn _buy_feed_list_then_feed_and_persist_settings_ambient() {
         let mut home = crate::game::starter::new_home().unwrap();
         home.avatar_stats.insert(1900001, 10);
@@ -450,5 +479,57 @@ mod tests {
 
     pub(super) fn schema(kind: u32, fields: Vec<Value>) -> TurnCommand {
         TurnCommand::Schema { command_type: kind, fields, raw: vec![] }
+    }
+}
+
+impl Replay {
+    fn hire_helper(&mut self, home: &mut HomeData, helper: i32, option: i32) -> Result<()> {
+        let house = &mut self.objects.iter_mut().find(|o| o.value["ID"] == 17800000).context("helper house missing")?.value;
+        let key = match helper { 0 => "Caretaker", 1 => "Miller", _ => anyhow::bail!("invalid helper") };
+        let saved = &mut house[key];
+        let state = saved["State"].as_u64().unwrap_or(0);
+        ensure!(state != 2 && (-1..=2).contains(&option) && feature_enabled("FarmHelpers",home)?, "helper unavailable");
+        ensure!((state == 0) == (option == -1),"invalid trial selection");
+        let rows = &tables()["helpers"];
+        let base = rows.iter().position(|r| r["Name"] == key).context("missing helper definition")?;
+        let first = &rows[base];
+        let days = if option == -1 {
+            number(first,"FirstTryHireDays")?
+        } else {
+            let row = &rows[base+option as usize];
+            let mut price = number(row,"DiamondPrice")?;
+            if state == 3 && option != 2 { price = (price*(100-number(first,"DiscountPercent")?)/100).max(1); }
+            if state == 4 && option == 2 { price = 0; }
+            if price > 0 { spend_diamonds(&mut home.avatar_stats,price)?; }
+            number(row,"HireDays")?
+        };
+        if state == 3 { saved["Offer"] = json!((saved["Offer"].as_u64().unwrap_or(0)+1).min(2)); }
+        saved["State"] = json!(2);
+        saved["Timer"] = timers::new(days*86400);
+        saved["Version"] = json!(number(first,"Version")?);
+        self.unknown("helper hired; automated work and post-hire state unresolved");
+        Ok(())
+    }
+
+    fn truck_help(&mut self, index: usize, scope: i32) -> Result<()> {
+        let day = self.now()/86400;
+        let hid = self.clock.wrapping_mul(1000).wrapping_add(self.clock_tick.wrapping_mul(33));
+        // The client materializes the truck on load even on legacy saves.
+        if !self.objects.iter().any(|o| o.value["ID"] == 200000) {
+            self.create(json!({"ID":200000,"X":17,"Y":21,"State":1,"VoucherCount":1}))?;
+        }
+        let board = &mut self.objects.iter_mut().find(|o| o.value["ID"] == 3200000).context("missing board")?.value;
+        let orders = board["Orders"].as_array().context("missing orders")?;
+        let order = orders.get(index).context("invalid slot")?;
+        ensure!(order["Datas"].as_array().is_some_and(|a| !a.is_empty()) && !matches!(order["HRD"].as_u64(),Some(1|2)), "order unavailable");
+        ensure!(scope == 1 || (scope == 2 && self.in_neighborhood),"invalid truck help scope");
+        let limit = 3 + usize::from(self.in_neighborhood);
+        let count = if board["LastHelpRequestDayIndex"] == day { board["LastHelpRequestCount"].as_u64().unwrap_or(0) } else { 0 };
+        ensure!(orders.iter().filter(|o| matches!(o["HRD"].as_u64(),Some(1|2))).count() < limit && count < limit as u64,"truck help limit");
+        board["Orders"][index]["HID"] = json!(hid as i32);
+        board["Orders"][index]["HRD"] = json!(scope);
+        board["LastHelpRequestDayIndex"] = json!(day);
+        board["LastHelpRequestCount"] = json!(count+1);
+        Ok(())
     }
 }

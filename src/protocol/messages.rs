@@ -599,7 +599,7 @@ impl Message for HomeSync {
 const OWN_HOME_STATS_OFFSET: usize = 365;
 const OWN_HOME_STANDS_END: usize = 369;
 const OWN_HOME_AVATAR_VECTOR_OFFSET: usize = 372;
-const OWN_HOME_AVATAR_VECTOR_END: usize = OWN_HOME_AVATAR_VECTOR_OFFSET + 1;
+const OWN_HOME_TRUCK_HELP: usize = OWN_HOME_AVATAR_VECTOR_OFFSET + 5;
 // Layout helpers derive bitset positions from the fixed phase-B arrays instead
 // of treating 26017 bytes as a hand-maintained blob.
 const OWN_HOME_AVATAR_START: usize = 24;
@@ -923,19 +923,10 @@ pub struct OwnHomeData {
     pub tutorial_words: [u32; 6],
     /// Farm name; `None` is sent as a null string.
     pub farm_name: Option<String>,
-    /// Count of the unknown vector at wire avatar +0x408; only zero is supported.
-    /// This is not XP and has no confirmed gameplay meaning.
-    ///
-    /// Hay Day 1.43.150 x86 ELF VAs: 0x446c74 reads the VInt (body offset
-    /// 372 in the minimal observed message), and 0x446c86 calls reserve at 0x75aafa.
-    /// The client allocates 0x10 bytes per element, constructs at 0x1fd642,
-    /// decodes at 0x206d2c, then inserts at 0x74c62c. Nonempty vectors require
-    /// implementing that element decoder's wire format first; the allocation
-    /// size does not establish an element's serialized size.
-    ///
-    /// Encoding a nonzero count panics before writing any bytes because the
-    /// infallible Message encoder cannot emit elements safely yet.
-    pub unknown_avatar_vector_count: u32,
+    /// Boat value, scope, crate and optional helper.
+    pub boat_help: Vec<(i32, u32, u32, Option<u64>)>,
+    /// Optional helper, request ID, scope and trailing flag.
+    pub truck_help: Vec<(Option<u64>, i32, u32, bool)>,
     pub blobs: [Value; 3],
 }
 
@@ -951,7 +942,8 @@ impl Default for OwnHomeData {
             fields_unlocked: 3,
             tutorial_words: [0; 6],
             farm_name: None,
-            unknown_avatar_vector_count: 0,
+            boat_help: Vec::new(),
+            truck_help: Vec::new(),
             blobs: [
                 json!({}),
                 json!({}),
@@ -967,10 +959,6 @@ impl Default for OwnHomeData {
 impl Message for OwnHomeData {
     const TYPE: u16 = 26017;
     fn encode(&self, w: &mut Writer) {
-        assert_eq!(
-            self.unknown_avatar_vector_count, 0,
-            "nonempty unknown avatar vector elements are not supported"
-        );
         let mut prefix = OWN_HOME_PREFIX;
         let mut offset = OWN_HOME_AVATAR_START;
         for (kind, _, _, _, count) in crate::game::starter::layout() {
@@ -1005,8 +993,20 @@ impl Message for OwnHomeData {
         w.bool(self.neighborhood.is_some());
         if let Some(neighborhood) = &self.neighborhood { neighborhood.encode(w); }
         w.raw(&prefix[OWN_HOME_STANDS_END + 1..OWN_HOME_AVATAR_VECTOR_OFFSET])
-            .vint(self.unknown_avatar_vector_count);
-        write_home(w, &prefix[OWN_HOME_AVATAR_VECTOR_END..], &self.blobs);
+            .vint(self.boat_help.len() as u32);
+        for &(value, scope, index, helper) in &self.boat_help {
+            w.signed_vint(value).vint(scope).vint(index).bool(helper.is_some());
+            if let Some(id) = helper { w.long(id); }
+        }
+        // The following false flag shares the last absent-helper byte.
+        if self.boat_help.last().is_none_or(|r| r.3.is_some()) { w.bool(false); }
+        w.raw(&prefix[OWN_HOME_AVATAR_VECTOR_OFFSET+2..OWN_HOME_TRUCK_HELP]).vint(self.truck_help.len() as u32);
+        for &(helper, hid, scope, flag) in &self.truck_help {
+            w.bool(helper.is_some());
+            if let Some(id) = helper { w.long(id); }
+            w.signed_vint(hid).vint(scope).bool(flag);
+        }
+        write_home(w, &prefix[OWN_HOME_TRUCK_HELP+1..], &self.blobs);
     }
     fn decode(r: &mut Reader) -> Result<Self> {
         // One zero stands for the clock, so the offsets match the prefix.
@@ -1057,11 +1057,22 @@ impl Message for OwnHomeData {
                 == &OWN_HOME_PREFIX[OWN_HOME_STANDS_END + 1..OWN_HOME_AVATAR_VECTOR_OFFSET],
             "OwnHomeData prefix after stats differs from verified prefix"
         );
-        let unknown_avatar_vector_count = r.vint()?;
-        ensure!(
-            unknown_avatar_vector_count == 0,
-            "nonempty unknown avatar vector elements are not supported"
-        );
+        let count = r.vint()?;
+        ensure!(count <= 500, "too many boat requests");
+        let mut boat_help = Vec::new();
+        for _ in 0..count {
+            let entry = (r.signed_vint()?, r.vint()?, r.vint()?, if r.bool()? { Some(r.long()?) } else { None });
+            boat_help.push(entry);
+        }
+        if boat_help.last().is_none_or(|r| r.3.is_some()) { ensure!(!r.bool()?, "unexpected avatar flag"); }
+        ensure!(r.raw(3)? == [0;3], "unexpected avatar lists");
+        let count = r.vint()?;
+        ensure!(count <= 500, "too many truck requests");
+        let mut truck_help = Vec::new();
+        for _ in 0..count {
+            let helper = if r.bool()? { Some(r.long()?) } else { None };
+            truck_help.push((helper, r.signed_vint()?, r.vint()?, r.bool()?));
+        }
         Ok(Self {
             clock,
             unlocked,
@@ -1072,10 +1083,11 @@ impl Message for OwnHomeData {
             fields_unlocked,
             tutorial_words,
             farm_name,
-            unknown_avatar_vector_count,
+            boat_help,
+            truck_help,
             blobs: read_home(
                 r,
-                &OWN_HOME_PREFIX[OWN_HOME_AVATAR_VECTOR_END..],
+                &OWN_HOME_PREFIX[OWN_HOME_TRUCK_HELP+1..],
                 "OwnHomeData",
             )?,
         })
@@ -1855,29 +1867,17 @@ mod tests {
     }
 
     #[test]
-    fn own_home_rejects_nonempty_unknown_avatar_vector() {
-        for count in [1, 64, u32::MAX] {
-            let home = OwnHomeData {
-                unknown_avatar_vector_count: count,
-                ..OwnHomeData::default()
-            };
+    fn own_home_help_vectors() {
+        let home = OwnHomeData {
+            boat_help: vec![(0,1,2,Some(123)), (0,2,3,None)],
+            truck_help: vec![(None,-234,1,false), (Some(12),42,2,true)],
+            ..OwnHomeData::default()
+        };
+        assert_eq!(OwnHomeData::from_bytes(&home.to_bytes()).unwrap(),home);
+        for count in [1,64,u32::MAX] {
             let mut w = Writer::new();
-            let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                home.encode(&mut w);
-            }));
-            assert!(result.is_err());
-            assert!(w.into_bytes().is_empty());
-
-            // Malformed input is rejected at the count, before reading elements.
-            let mut w = Writer::new();
-            w.raw(&OWN_HOME_PREFIX[..OWN_HOME_AVATAR_VECTOR_OFFSET])
-                .vint(count);
-            assert!(
-                OwnHomeData::from_bytes(&w.into_bytes())
-                    .unwrap_err()
-                    .to_string()
-                    .contains("nonempty unknown avatar vector")
-            );
+            w.raw(&OWN_HOME_PREFIX[..OWN_HOME_AVATAR_VECTOR_OFFSET]).vint(count);
+            assert!(OwnHomeData::from_bytes(&w.into_bytes()).is_err());
         }
     }
 

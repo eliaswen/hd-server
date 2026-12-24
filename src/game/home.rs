@@ -216,7 +216,11 @@ impl HomeData {
             fields_unlocked: crate::game::progression::fields_unlocked(level),
             tutorial_words: self.tutorial_words,
             farm_name: self.farm_name.clone(),
-            unknown_avatar_vector_count: 0,
+            boat_help: self.replay_state["BoatHelp"].as_array().into_iter().flatten()
+                .filter_map(|r| Some((0, r[1].as_u64()? as u32, r[0].as_u64()? as u32, None))).collect(),
+            truck_help: self.c["Objects"].as_array().into_iter().flatten().filter(|o| o["ID"] == 3200000)
+                .flat_map(|o| o["Orders"].as_array().into_iter().flatten())
+                .filter_map(|o| Some((None, o["HID"].as_i64()? as i32, o["HRD"].as_u64().filter(|s| matches!(s,1|2))? as u32, false))).collect(),
             blobs: self.blobs(),
         };
         if self.predefined_orders != 0 {

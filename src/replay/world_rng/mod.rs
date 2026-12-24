@@ -144,7 +144,7 @@ pub(super) struct World {
     spawner: spawner::Spawner,
     has_box_spawner: bool,
     mystery: mystery::Spawner,
-    boat_blocks_fish: bool,
+    pub(super) boat_blocks_fish: bool,
     truck: truck::Truck,
     visitors: visitors::Spawner,
     pub tom: Option<tom::Tom>,

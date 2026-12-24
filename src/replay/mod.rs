@@ -11,12 +11,14 @@ use std::{
     sync::OnceLock,
 };
 pub(crate) mod achievements;
+mod boat;
 mod checksum;
 mod extended;
 mod fruit_trees;
 pub(crate) use extended::market;
 pub(crate) mod greg_shop;
 mod mystery;
+mod offers;
 pub(crate) mod orders;
 mod production;
 mod rng;
@@ -326,6 +328,7 @@ pub fn elapsed_home(mut home: HomeData, now: u64) -> HomeData {
             }
             world_rng::tom::catch_up(objects, ticks);
         }
+        if let Err(error) = boat::offline(&mut home, ticks) { tracing::warn!(%error, "boat catch-up failed"); }
         achievements::age_timed(&mut home, ticks);
         home.timer_saved_at_ms = Some(saved.saturating_add(ticks * 66));
     }
@@ -454,6 +457,7 @@ pub(crate) enum ChecksumCheck {
 }
 #[derive(Clone, Debug)]
 pub struct Replay {
+    pub(crate) in_neighborhood: bool,
     greg_visit: Option<greg_shop::Visit>,
     mystery: mystery::Mystery,
     extra: Value,
@@ -492,6 +496,7 @@ impl Replay {
             .and_then(Value::as_array)
             .context("home has no Objects array")?;
         let mut replay = Self {
+            in_neighborhood: false,
             greg_visit: None,
             mystery: mystery::Mystery::load(home),
             extra: home.replay_state.clone(),
@@ -749,7 +754,7 @@ impl Replay {
         for (command_index, command) in turn.decoded.iter().enumerate() {
             if let Some(tick) = command.tick() {
                 achievements::advance_timed(home, self.clock_tick, tick);
-                let elapsed = self.advance_to(tick);
+                let elapsed = self.advance_farm(home, tick, &mut notes);
                 if elapsed > 0 {
                     market::advance(home, elapsed, false);
                 }
@@ -818,7 +823,7 @@ impl Replay {
             notes.push("unknown/truncated command or optional tail retained raw; replay continues on the next packet".into());
         }
         achievements::advance_timed(home, self.clock_tick, turn.a);
-        let elapsed = self.advance_to(turn.a);
+        let elapsed = self.advance_farm(home, turn.a, &mut notes);
         market::advance(home, elapsed, false);
         // A timer-only turn can make an empty order slot ready too.
         if !market_only {
