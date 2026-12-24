@@ -279,8 +279,8 @@ title = "Helpers and building customization"
 
 [[section.feature]]
 name = "Farm helpers"
-progress = 0
-note = "No complete hiring/trial eligibility, helper inventory, animal-care/feed production, limits or offline helper simulation."
+progress = 35
+note = "Trial and paid hires persist state, version and timers. Automated care, production and hire-end transitions remain open."
 
 [[section.feature]]
 name = "Lumberjack service"
@@ -337,8 +337,8 @@ note = "No complete newspaper generation/refresh, remote shop visibility or atom
 
 [[section.feature]]
 name = "Boat orders and rewards"
-progress = 10
-note = "Crate and streak counters exist; order generation, loading/expiry, departure/return, help, vouchers, puzzle/special rewards and streak accounting lack a complete playable loop."
+progress = 75
+note = "Own-farm generation, crate payments, departure, speed-up, offline expiry, streaks, vouchers and request limits are modeled. Calendar events, sanctuary inventory, help fulfillment and live timing remain open."
 
 [[section.feature]]
 name = "Tom hiring, search and goods delivery"

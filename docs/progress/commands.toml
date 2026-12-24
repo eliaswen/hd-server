@@ -64,10 +64,10 @@
 52 = { name = "buy ad tokens with diamonds", progress = 70 }
 53 = { name = "Flip (mirror) object", progress = 100 }
 54 = { name = "remove object (generic object action)", progress = 25, note = "Ambient animals only" }
-55 = { name = "complete whole boat order", progress = 0 }
-56 = { name = "fill boat crate", progress = 10, note = "Counters only; crate goods and rewards unavailable" }
-57 = { name = "discard boat order", progress = 20, note = "Streak reset only" }
-58 = { name = "speed up boat with diamonds", progress = 0 }
+55 = { name = "Complete boat order", progress = 85, note = "Requires a full docked boat. Pays time-scaled XP, voucher and any recorded reward, updates score and streak, then starts departure." }
+56 = { name = "Fill boat crate", progress = 90, note = "Consumes the crate goods and pays OrderPrice and OrderExp per unit. Both flag values increment BoatCrateCompleteCount. The flag only bypasses the whole-order check." }
+57 = { name = "Discard boat order", progress = 95, note = "Requires an incomplete docked boat. Resets the streak and starts departure without a payout." }
+58 = { name = "Speed up boat", progress = 90, note = "Charges diamonds based on remaining travel. Starts arrival immediately or flags a leaving boat for early return." }
 59 = { name = "instant-complete tree or nectar bush (diamonds)", progress = 75, note = "Tree speed-up uses the phase duration and ripens every slot; gatherer support remains partial." }
 60 = { name = "start dead tree removal or nectar bush action", progress = 75, note = "Exhaustion validated and removal tool consumed; gatherer support remains partial." }
 61 = { name = "remove dead tree", progress = 90, note = "Exhaustion, tool charge, base XP and forest bonus-drop rule persist; XP booster support and nectar bush removal pending." }
@@ -100,13 +100,13 @@
 88 = { name = "Tap pet", progress = 10, note = "No persistent effect; world RNG not reproduced" }
 89 = { name = "Collect pet habitat", progress = 0 }
 90 = { name = "Unlock land expansion", progress = 40, note = "Expansion bits and pricing from runtime tables" }
-91 = { name = "Ask boat crate help", progress = 0 }
+91 = { name = "Ask for boat crate help", progress = 65, note = "Checks docked state, eligibility, duplicate and separate scope limits. Saves the request and increments BoatOrderSharedCrateCount. Helper fulfillment remains open." }
 92 = { name = "Ignore Facebook requirement", progress = 80, note = "Saved as an avatar stat" }
 93 = { name = "Store decoration", progress = 95, note = "Stores classes 3, 48 and 170 in avatar stats; command 4 restores stock. Live-tested (user confirmation, 2026-12-19); client validator error 3 remains unresolved." }
 94 = { name = "Offer manager action", progress = 0 }
 95 = { name = "Mark Facebook ad clicked", progress = 80, note = "Saved as an avatar stat" }
 96 = { name = "Instant-complete mastery", progress = 0 }
-97 = { name = "Buy tool offer", progress = 0, note = "Offer shows up in the newspaper and command 97 is sent if the player buys it. Command not replayed." }
+97 = { name = "Buy tool offer", progress = 70, note = "Uses the active timed offer in stats 1900069–1900071. Spends DiscountPrice, grants the listed tool quantity and marks it bought. Rotation uses inferred low-stock tool selection and spender status." }
 98 = { name = "Balloon reward action", progress = 0 }
 99 = { name = "Balloon reward action", progress = 0 }
 100 = { name = "Buy coin pack", progress = 5, note = "Recognized; amount unresolved" }
@@ -189,13 +189,13 @@
 177 = { name = "Derby-related action (likely)", progress = 0 }
 178 = { name = "—", progress = 0 }
 179 = { name = "Neighborhood/derby-related action (likely)", progress = 0 }
-180 = { name = "—", progress = 0, note = "Sent once by a real client; purpose unknown" }
+180 = { name = "Privacy notice displayed", progress = 100, note = "Automatically increments NoticeDialogToSPrivacyPolicyDisplayed (1900150) when the notice appears." }
 181 = { name = "Derby-related action (likely)", progress = 0 }
 182 = { name = "Neighborhood-related action (likely)", progress = 0 }
 183 = { name = "Neighborhood visitor-related action (likely)", progress = 0 }
 184 = { name = "Derby-related action (likely)", progress = 0 }
 185 = { name = "Layout-related action (likely)", progress = 0 }
-186 = { name = "Layout-related action (likely)", progress = 0 }
+186 = { name = "Open layout slots", progress = 30, note = "Refreshes the active layout and recomputes slot validity on the client. Acknowledged without economy changes. Layout storage remains open." }
 187 = { name = "Layout-related action (likely)", progress = 0 }
 188 = { name = "Layout-related action (likely)", progress = 0 }
 189 = { name = "Layout save", progress = 0 }
@@ -213,7 +213,7 @@
 201 = { name = "Neighborhood donation-related action (likely)", progress = 0 }
 202 = { name = "—", progress = 0 }
 203 = { name = "Lumberjack action", progress = 0 }
-204 = { name = "—", progress = 0 }
+204 = { name = "Hire farm helper", progress = 65, note = "Caretaker 0 or Miller 1. Trial −1 or paid option 0–2. Checks eligibility, charges the applicable price and starts the hire timer. Helper work and expiry transitions remain open." }
 205 = { name = "—", progress = 0 }
 206 = { name = "—", progress = 0 }
 207 = { name = "apply fruit-tree revival", progress = 0, note = "Help key, owner and helper identified; validator and server-only use unresolved." }
@@ -268,7 +268,7 @@
 256 = { name = "Town object replacement action (likely)", progress = 0 }
 257 = { name = "—", progress = 0 }
 258 = { name = "—", progress = 0 }
-259 = { name = "Ask for help in order board", progress = 0, note = "Triggered when a player requests help in the order board. Not server implemented." }
+259 = { name = "Ask for truck order help", progress = 70, note = "Checks the slot, scope, open and daily limits. Saves HID, HRD, board counters and avatar requests. Cross-account fulfillment and one goods eligibility check remain open." }
 260 = { name = "—", progress = 0 }
 261 = { name = "—", progress = 0 }
 262 = { name = "—", progress = 0 }

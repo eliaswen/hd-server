@@ -8,7 +8,7 @@ Circular indicators show each item's estimated implementation percentage, colore
 
 ## Overview
 
-[![Overall progress: 35% (features 46%, turn commands 24%, messages 25%)](progress/overall.svg)](progress.md)
+[![Overall progress: 37% (features 47%, turn commands 27%, messages 25%)](progress/overall.svg)](progress.md)
 
 | Area | Progress | | ✅ | 🟡 | ❌ |
 | --- | --- | ---: | :---: | :---: | :---: |
@@ -18,8 +18,8 @@ Circular indicators show each item's estimated implementation percentage, colore
 | [Production and storage](progress.md#production-and-storage) | 🟩🟩🟨🟨🟨🟨⬜⬜⬜⬜ | **61%** | 2 | 4 | 2 |
 | [Mining and gathering](progress.md#mining-and-gathering) | 🟨🟨🟨🟨⬜⬜⬜⬜⬜⬜ | **35%** | 0 | 2 | 1 |
 | [Farm building and customization](progress.md#farm-building-and-customization) | 🟩🟩🟩🟩🟨🟨🟨⬜⬜⬜ | **73%** | 4 | 4 | 1 |
-| [Helpers and building customization](progress.md#helpers-and-building-customization) | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **0%** | 0 | 0 | 3 |
-| [Orders and trading](progress.md#orders-and-trading) | 🟩🟨🟨🟨🟨🟨🟨⬜⬜⬜ | **70%** | 1 | 8 | 1 |
+| [Helpers and building customization](progress.md#helpers-and-building-customization) | 🟨⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **12%** | 0 | 1 | 2 |
+| [Orders and trading](progress.md#orders-and-trading) | 🟩🟨🟨🟨🟨🟨🟨🟨⬜⬜ | **77%** | 1 | 8 | 1 |
 | [Fishing and town](progress.md#fishing-and-town) | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **0%** | 0 | 0 | 6 |
 | [Social and cooperative play](progress.md#social-and-cooperative-play) | 🟨🟨🟨⬜⬜⬜⬜⬜⬜⬜ | **25%** | 0 | 9 | 2 |
 | [Events and special rewards](progress.md#events-and-special-rewards) | 🟨🟨⬜⬜⬜⬜⬜⬜⬜⬜ | **21%** | 0 | 3 | 4 |
@@ -27,8 +27,8 @@ Circular indicators show each item's estimated implementation percentage, colore
 | [Server API and administration](progress.md#server-api-and-administration) | 🟩🟩🟨🟨⬜⬜⬜⬜⬜⬜ | **36%** | 2 | 5 | 2 |
 | [Persistence and reliability](progress.md#persistence-and-reliability) | 🟩🟩🟩🟩🟨🟨🟨⬜⬜⬜ | **66%** | 4 | 7 | 0 |
 | [Deployment and operations](progress.md#deployment-and-operations) | 🟩🟩🟩🟨🟨⬜⬜⬜⬜⬜ | **50%** | 4 | 9 | 3 |
-| **[All features](progress.md)** | 🟩🟩🟨🟨🟨⬜⬜⬜⬜⬜ | **46%** | 24 | 67 | 35 |
-| **[Turn commands](progress/commands.md)** (292 types) | 🟩🟨⬜⬜⬜⬜⬜⬜⬜⬜ | **24%** | 29 | 60 | 203 |
+| **[All features](progress.md)** | 🟩🟩🟨🟨🟨⬜⬜⬜⬜⬜ | **47%** | 24 | 68 | 34 |
+| **[Turn commands](progress/commands.md)** (292 types) | 🟩🟨🟨⬜⬜⬜⬜⬜⬜⬜ | **27%** | 30 | 67 | 195 |
 | **[Messages](progress/messages.md)** (206 types) | 🟩🟨🟨⬜⬜⬜⬜⬜⬜⬜ | **25%** | 17 | 60 | 129 |
 
 ✅ 100% · 🟡 1–99% · ❌ 0% · ➖ not applicable (excluded). Every item has an editable percentage. Bars show credited completion: 🟩 completed items · 🟨 work on partial items · ⬜ remaining work.
@@ -38,7 +38,7 @@ Overall weighting: features 50, turn commands 30, messages 20. Each part uses th
 
 Statuses describe implementation, not a live-test pass rate or release certification. Percentages are approximate implementation estimates: small values can represent scaffolding, while high values indicate mostly implemented behavior with remaining gaps. Notes identify verification limits. Changing checklist scope can change the percentage without changing the server.
 
-Research: the effect of **76** command types is known with high certainty and **79** with medium certainty; **187** of 236 message types are named.
+Research: the effect of **86** command types is known with high certainty and **73** with medium certainty; **187** of 236 message types are named.
 
 ## Connection and accounts
 
@@ -123,7 +123,7 @@ Research: the effect of **76** command types is known with high certainty and **
 
 | Feature | Progress | Notes |
 | --- | :---: | --- |
-| Farm helpers | ![0%](progress/percent/0.svg) | No complete hiring/trial eligibility, helper inventory, animal-care/feed production, limits or offline helper simulation. |
+| Farm helpers | ![35%](progress/percent/35.svg) | Trial and paid hires persist state, version and timers. Automated care, production and hire-end transitions remain open. |
 | Lumberjack service | ![0%](progress/percent/0.svg) | No complete eligibility, hiring, payment, tree-selection or clearing workflow. |
 | Builder visits and customization catalog | ![0%](progress/percent/0.svg) | No complete builder scheduling, house/truck/shop style purchases, catalog/history or style persistence workflow. |
 
@@ -139,7 +139,7 @@ Research: the effect of **76** command types is known with high certainty and **
 | Roadside shop expansion and advertising | ![75%](progress/percent/75.svg) | Starter count, friend-gate cap, diamond price progression, listing advertisement tokens, free cooldown and advert expiry are modeled. Running free-ad timer format, modifier and standalone advertising/discard behavior still need live confirmation. |
 | Buying from Greg's shop | ![85%](progress/percent/85.svg) | Deterministic stock and DumbValue prices drive transactional command-47 purchases with cash, item and mask persistence. UTC Unix-day refresh on visits is a local policy, not verified official timing. Repeat visits and return-home isolation tested through encrypted sessions; live-client stock and purchase behavior remain unverified. |
 | Player-to-player shop purchases and discovery | ![0%](progress/percent/0.svg) | No complete newspaper generation/refresh, remote shop visibility or atomic cross-account purchase. Own-shop Greg sales and seller collection are implemented; visit purchase/refill messages have codecs only. |
-| Boat orders and rewards | ![10%](progress/percent/10.svg) | Crate and streak counters exist; order generation, loading/expiry, departure/return, help, vouchers, puzzle/special rewards and streak accounting lack a complete playable loop. |
+| Boat orders and rewards | ![75%](progress/percent/75.svg) | Own-farm generation, crate payments, departure, speed-up, offline expiry, streaks, vouchers and request limits are modeled. Calendar events, sanctuary inventory, help fulfillment and live timing remain open. |
 | Tom hiring, search and goods delivery | ![90%](progress/percent/90.svg) | Hiring, searches, offers, purchases, delivery, cooldowns and promotions follow the client and continue while the player is away. Offers match the client's own code. A live free hire, search, purchase and collection matched the client after a replay; paid hires, rejection and promotions are not live-tested. Boosters that shorten his rest are not modeled. |
 
 ## Fishing and town

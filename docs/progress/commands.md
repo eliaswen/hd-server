@@ -7,15 +7,15 @@ Replay status of every command type the client sends in
 
 Percentages estimate replay implementation; ➖ means never sent (excluded). Research certainty is separate from implementation progress.
 
-🟩🟩🟨🟨🟨⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ **24%** of 292 command types (✅ 29 · 🟡 60 · ❌ 203 · ➖ 12)
+🟩🟩🟨🟨🟨⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ **27%** of 292 command types (✅ 30 · 🟡 67 · ❌ 195 · ➖ 12)
 
 ## By research certainty
 
 | Certainty | Progress | | ✅ | 🟡 | ❌ |
 | --- | --- | ---: | :---: | :---: | :---: |
-| High (76) | 🟩🟩🟩🟩🟨🟨🟨🟨🟨⬜ | **87%** | 26 | 38 | 1 |
-| Medium (79) | 🟨🟨⬜⬜⬜⬜⬜⬜⬜⬜ | **18%** | 3 | 21 | 54 |
-| Low (149) | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **0%** | 0 | 1 | 148 |
+| High (86) | 🟩🟩🟩🟩🟨🟨🟨🟨🟨⬜ | **86%** | 27 | 47 | 1 |
+| Medium (73) | 🟨🟨⬜⬜⬜⬜⬜⬜⬜⬜ | **20%** | 3 | 19 | 50 |
+| Low (145) | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **0%** | 0 | 1 | 144 |
 
 ## All commands
 
@@ -75,10 +75,10 @@ Percentages estimate replay implementation; ➖ means never sent (excluded). Res
 | 52 | buy ad tokens with diamonds | ![70%](percent/70.svg) | Medium | |
 | 53 | Flip (mirror) object | ![100%](percent/100.svg) | Medium | |
 | 54 | remove object (generic object action) | ![25%](percent/25.svg) | Low | Ambient animals only |
-| 55 | complete whole boat order | ![0%](percent/0.svg) | Medium | |
-| 56 | fill boat crate | ![10%](percent/10.svg) | Medium | Counters only; crate goods and rewards unavailable |
-| 57 | discard boat order | ![20%](percent/20.svg) | Medium | Streak reset only |
-| 58 | speed up boat with diamonds | ![0%](percent/0.svg) | Medium | |
+| 55 | Complete boat order | ![85%](percent/85.svg) | High | Requires a full docked boat. Pays time-scaled XP, voucher and any recorded reward, updates score and streak, then starts departure. |
+| 56 | Fill boat crate | ![90%](percent/90.svg) | High | Consumes the crate goods and pays OrderPrice and OrderExp per unit. Both flag values increment BoatCrateCompleteCount. The flag only bypasses the whole-order check. |
+| 57 | Discard boat order | ![95%](percent/95.svg) | High | Requires an incomplete docked boat. Resets the streak and starts departure without a payout. |
+| 58 | Speed up boat | ![90%](percent/90.svg) | High | Charges diamonds based on remaining travel. Starts arrival immediately or flags a leaving boat for early return. |
 | 59 | instant-complete tree or nectar bush (diamonds) | ![75%](percent/75.svg) | High | Tree speed-up uses the phase duration and ripens every slot; gatherer support remains partial. |
 | 60 | start dead tree removal or nectar bush action | ![75%](percent/75.svg) | High | Exhaustion validated and removal tool consumed; gatherer support remains partial. |
 | 61 | remove dead tree | ![90%](percent/90.svg) | High | Exhaustion, tool charge, base XP and forest bonus-drop rule persist; XP booster support and nectar bush removal pending. |
@@ -111,13 +111,13 @@ Percentages estimate replay implementation; ➖ means never sent (excluded). Res
 | 88 | Tap pet | ![10%](percent/10.svg) | High | No persistent effect; world RNG not reproduced |
 | 89 | Collect pet habitat | ![0%](percent/0.svg) | Medium | |
 | 90 | Unlock land expansion | ![40%](percent/40.svg) | Medium | Expansion bits and pricing from runtime tables |
-| 91 | Ask boat crate help | ![0%](percent/0.svg) | Medium | |
+| 91 | Ask for boat crate help | ![65%](percent/65.svg) | High | Checks docked state, eligibility, duplicate and separate scope limits. Saves the request and increments BoatOrderSharedCrateCount. Helper fulfillment remains open. |
 | 92 | Ignore Facebook requirement | ![80%](percent/80.svg) | Medium | Saved as an avatar stat |
 | 93 | Store decoration | ![95%](percent/95.svg) | High | Stores classes 3, 48 and 170 in avatar stats; command 4 restores stock. Live-tested (user confirmation, 2026-12-19); client validator error 3 remains unresolved. |
 | 94 | Offer manager action | ![0%](percent/0.svg) | Low | |
 | 95 | Mark Facebook ad clicked | ![80%](percent/80.svg) | Medium | Saved as an avatar stat |
 | 96 | Instant-complete mastery | ![0%](percent/0.svg) | Medium | |
-| 97 | Buy tool offer | ![0%](percent/0.svg) | Medium | Offer shows up in the newspaper and command 97 is sent if the player buys it. Command not replayed. |
+| 97 | Buy tool offer | ![70%](percent/70.svg) | High | Uses the active timed offer in stats 1900069–1900071. Spends DiscountPrice, grants the listed tool quantity and marks it bought. Rotation uses inferred low-stock tool selection and spender status. |
 | 98 | Balloon reward action | ![0%](percent/0.svg) | Low | |
 | 99 | Balloon reward action | ![0%](percent/0.svg) | Low | |
 | 100 | Buy coin pack | ![5%](percent/5.svg) | Medium | Recognized; amount unresolved |
@@ -200,13 +200,13 @@ Percentages estimate replay implementation; ➖ means never sent (excluded). Res
 | 177 | Derby-related action (likely) | ![0%](percent/0.svg) | Low | |
 | 178 | — | ![0%](percent/0.svg) | Low | |
 | 179 | Neighborhood/derby-related action (likely) | ![0%](percent/0.svg) | Low | |
-| 180 | — | ![0%](percent/0.svg) | Low | Sent once by a real client; purpose unknown |
+| 180 | Privacy notice displayed | ![100%](percent/100.svg) | High | Automatically increments NoticeDialogToSPrivacyPolicyDisplayed (1900150) when the notice appears. |
 | 181 | Derby-related action (likely) | ![0%](percent/0.svg) | Low | |
 | 182 | Neighborhood-related action (likely) | ![0%](percent/0.svg) | Low | |
 | 183 | Neighborhood visitor-related action (likely) | ![0%](percent/0.svg) | Low | |
 | 184 | Derby-related action (likely) | ![0%](percent/0.svg) | Low | |
 | 185 | Layout-related action (likely) | ![0%](percent/0.svg) | Low | |
-| 186 | Layout-related action (likely) | ![0%](percent/0.svg) | Low | |
+| 186 | Open layout slots | ![30%](percent/30.svg) | High | Refreshes the active layout and recomputes slot validity on the client. Acknowledged without economy changes. Layout storage remains open. |
 | 187 | Layout-related action (likely) | ![0%](percent/0.svg) | Low | |
 | 188 | Layout-related action (likely) | ![0%](percent/0.svg) | Low | |
 | 189 | Layout save | ![0%](percent/0.svg) | Medium | |
@@ -224,7 +224,7 @@ Percentages estimate replay implementation; ➖ means never sent (excluded). Res
 | 201 | Neighborhood donation-related action (likely) | ![0%](percent/0.svg) | Low | |
 | 202 | — | ![0%](percent/0.svg) | Low | |
 | 203 | Lumberjack action | ![0%](percent/0.svg) | Medium | |
-| 204 | — | ![0%](percent/0.svg) | Low | |
+| 204 | Hire farm helper | ![65%](percent/65.svg) | High | Caretaker 0 or Miller 1. Trial −1 or paid option 0–2. Checks eligibility, charges the applicable price and starts the hire timer. Helper work and expiry transitions remain open. |
 | 205 | — | ![0%](percent/0.svg) | Low | |
 | 206 | — | ![0%](percent/0.svg) | Low | |
 | 207 | apply fruit-tree revival | ![0%](percent/0.svg) | Medium | Help key, owner and helper identified; validator and server-only use unresolved. |
@@ -279,7 +279,7 @@ Percentages estimate replay implementation; ➖ means never sent (excluded). Res
 | 256 | Town object replacement action (likely) | ![0%](percent/0.svg) | Low | |
 | 257 | — | ![0%](percent/0.svg) | Low | |
 | 258 | — | ![0%](percent/0.svg) | Low | |
-| 259 | Ask for help in order board | ![0%](percent/0.svg) | Low | Triggered when a player requests help in the order board. Not server implemented. |
+| 259 | Ask for truck order help | ![70%](percent/70.svg) | High | Checks the slot, scope, open and daily limits. Saves HID, HRD, board counters and avatar requests. Cross-account fulfillment and one goods eligibility check remain open. |
 | 260 | — | ![0%](percent/0.svg) | Low | |
 | 261 | — | ![0%](percent/0.svg) | Low | |
 | 262 | — | ![0%](percent/0.svg) | Low | |
