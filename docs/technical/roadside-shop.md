@@ -405,9 +405,22 @@ client then showed remains unverified:
    is harmless: a sold stand is no longer eligible.
 4. **Deduplicate:** a 12215 for a stand the server already sold is a no-op.
 
-The 21901 and 23066 visit-message body codecs are also implemented. Generating
-newspapers and purchasing from other player accounts require a separate
-visitor-shop transaction flow; these messages alone do not establish that flow.
+## Player purchases and newspaper
+
+The newspaper request (10219) returns up to 36 or 60 listings in 28054. The
+server selects advertised, unexpired and unsold stacks belonging to other
+accounts. A short list repeats in the client layout.
+
+While visiting, command 242 asks to buy the displayed item from a stand.
+The server checks the current stack, capacity, cash and eligibility, reserves
+the listing and sends command 243 in 28430. Message 23066 updates the buyer's
+view and reports a reservation conflict or coin shortage. If the stack
+changed, 21901 refreshes it.
+
+The matched 243 echo repeats the balance and capacity checks and atomically
+transfers the goods and marks the stand sold. The seller receives 26837 if
+their farm is active, and collects the proceeds separately with command 31.
+Disconnecting before the echo releases the reservation.
 
 ## Open questions
 
