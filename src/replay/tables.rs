@@ -24,6 +24,19 @@ pub(crate) fn neighborhood_join_delay(level: u32) -> Result<(u64, u64)> {
     Ok((u64::from(number(row, "JoinDelayMinutes")?), u64::from(number(row, "LevelStayTimeMinutes")?)))
 }
 
+/// Whether a badge from the client's editor has a background, a pattern and a
+/// symbol, in that order. Each part is `colour << 24 | data ID`. The client
+/// only packs 7-bit colours (`0x187ec2`, `0x42b286`) and never colours the
+/// pattern.
+pub(crate) fn valid_neighborhood_badge(badge: [u32; 3]) -> bool {
+    badge.into_iter().zip([("Background", 127), ("Pattern", 0), ("Symbol", 127)]).all(|(part, (kind, max_colour))| {
+        let id = part & 0xff_ffff;
+        part >> 24 <= max_colour
+            && id / 100000 == 125
+            && definition(id).is_ok_and(|row| row.get("Type").is_some_and(|t| t == kind))
+    })
+}
+
 pub(super) fn type_tables() -> &'static BTreeMap<u32, String> {
     static DATA: OnceLock<BTreeMap<u32, String>> = OnceLock::new();
     DATA.get_or_init(|| {

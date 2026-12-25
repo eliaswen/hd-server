@@ -448,7 +448,7 @@ mod tests {
         let (mut owner, mut owner_cipher, mut owner_pending) = connect(addr, 1).await;
         let (mut guest, mut guest_cipher, mut guest_pending) = connect(addr, 2).await;
         let mut create = Writer::new();
-        create.vint(1).vint(2).vint(3).string("Club").string("").string("")
+        create.vint(146717760).vint(12500005).vint(79608878).string("Club").string("").string("")
             .vint(0).vint(10).bool(false).string("EN").long(0);
         owner.write_all(&owner_cipher.send(12793, &create.into_bytes()).to_wire()).await.unwrap();
         until(&mut owner, &mut owner_pending, &mut owner_cipher, 26973).await;

@@ -15,6 +15,7 @@ pub(crate) struct Settings {
     pub name: String,
     pub motto: String,
     pub description: String,
+    /// Background, pattern and symbol, each packed as `colour << 24 | data ID`.
     pub badge: [u32; 3],
     pub kind: u32,
     pub min_level: u32,
@@ -30,7 +31,6 @@ impl Settings {
             && self.kind <= 2
             && self.min_level <= 700
             && self.language.len() <= 16
-            && self.badge.iter().all(|&v| v <= 1000)
     }
 }
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

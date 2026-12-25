@@ -8,6 +8,10 @@ impl Transaction<'_> {
     pub(super) fn create(&mut self, settings: Settings) -> Result<()> {
         ensure!(settings.valid(), "invalid neighborhood settings");
         ensure!(
+            crate::replay::valid_neighborhood_badge(settings.badge),
+            "invalid neighborhood badge"
+        );
+        ensure!(
             self.membership.is_none() && self.actor.level >= 10,
             "cannot create neighborhood"
         );
@@ -208,6 +212,10 @@ impl Transaction<'_> {
         let group = group_for(&self.state, self.player)?;
         settings.name = self.state.groups[&group].settings.name.clone();
         ensure!(settings.valid(), "invalid neighborhood settings");
+        ensure!(
+            crate::replay::valid_neighborhood_badge(settings.badge),
+            "invalid neighborhood badge"
+        );
         let manager = self.state.groups[&group].members[&self.player].clone();
         ensure!(manager.manage(), "no permission to edit");
         let n = self.state.groups.get_mut(&group).unwrap();

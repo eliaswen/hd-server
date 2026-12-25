@@ -31,7 +31,7 @@ fn encrypted_neighborhood_creation_join_chat_and_avatar_refresh() {
     let (mut owner,mut owner_cipher)=connect(1);
     let (mut other,mut other_cipher)=connect(2);
     let mut create=Writer::new();
-    create.vint(1).vint(2).vint(3).string("Club").string("Motto").string("Description")
+    create.vint(146717760).vint(12500005).vint(79608878).string("Club").string("Motto").string("Description")
         .vint(0).vint(10).bool(false).string("EN").long(0);
     let step=owner.handle(&owner_cipher.send(12793,&create.into_bytes())).unwrap();
     let mut command=None;

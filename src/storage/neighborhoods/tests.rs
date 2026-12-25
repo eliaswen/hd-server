@@ -21,7 +21,7 @@ fn settings(kind: u32) -> Settings {
         name: "Farm Club".into(),
         motto: "Welcome".into(),
         description: "Friendly".into(),
-        badge: [1, 2, 3],
+        badge: [146717760, 12500005, 79608878],
         kind,
         min_level: 10,
         flag: false,
@@ -190,6 +190,50 @@ fn requests_invites_and_board_are_permission_checked() {
     assert_eq!(store.home(3).unwrap(), before);
     store.neighborhood_request(1, Request::Leave).unwrap();
     assert_eq!(store.neighborhood_avatar(2).unwrap().unwrap().role, LEADER);
+    drop(store);
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+/// Badges captured from the client's editor in 12793.
+#[test]
+fn create_and_edit_check_the_packed_badge() {
+    let (store, dir) = crate::storage::test_store("neighborhood-badge");
+    store.set_account_recovery(true);
+    player(&store, 1, 10, 600);
+    let with = |badge| Settings { badge, ..settings(0) };
+    let good = [146717760, 12500005, 79608878];
+    let bad = [
+        [1, 2, 3],
+        [12500005, 12500005, 12500014], // pattern as background
+        [12500000, 12500004, 12500035], // past the last row
+        [12500000, 1 << 24 | 12500004, 12500008], // coloured pattern
+        [128 << 24 | 12500000, 12500004, 12500008], // colour over 7 bits
+        [12600000, 12500004, 12500008], // another table
+    ];
+    for badge in bad {
+        assert!(store.neighborhood_request(1, Request::Create(with(badge))).is_err(), "{badge:?}");
+    }
+    assert_eq!(store.home(1).unwrap().avatar_stats[&1900000], 600);
+
+    // The captured request body, from the wire to storage.
+    let body = [
+        0x80, 0xf1, 0xf5, 0x8b, 0x01, 0xa5, 0xf0, 0xf5, 0x0b, 0xae, 0xf0, 0xf5, 0x4b, 0, 0, 0, 4,
+        b't', b'e', b's', b't', 0, 0, 0, 0, 0, 0, 0, 0, 0, 0x0a, 0, 0, 0, 0, 2, b'E', b'N', 0, 0, 0,
+        0, 0, 0, 0, 0,
+    ];
+    let request = Request::decode(12793, &body).unwrap().unwrap();
+    store.neighborhood_request(1, request).unwrap();
+    assert_eq!(store.neighborhood_avatar(1).unwrap().unwrap().badge, good);
+
+    for badge in bad {
+        assert!(store.neighborhood_request(1, Request::Edit(with(badge))).is_err(), "{badge:?}");
+    }
+    let edited = [113163297, 12500007, 29277242];
+    store.neighborhood_request(1, Request::Edit(with(edited))).unwrap();
+    drop(store);
+    let store =
+        crate::storage::open_file(dir.join("accounts.json"), HomeData::default()).unwrap();
+    assert_eq!(store.neighborhood_avatar(1).unwrap().unwrap().badge, edited);
     drop(store);
     std::fs::remove_dir_all(dir).unwrap();
 }

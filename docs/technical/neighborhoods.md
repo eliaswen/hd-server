@@ -114,7 +114,14 @@ other clients has not been identified.
 | LogicLong id | +0x48c | neighborhood id (`0x1ebcca` "in neighborhood" = id != 0) |
 | string name | +0x490 | neighborhood name |
 | VInt role | +0x498 | **role**: KickOutMember checks `hasRight(role, right)` on it (M-H) |
-| 3× VInt badge | +0x494 | background, pattern, symbol (`neighborhood_badges.csv`, index base UNKNOWN) |
+| 3× VInt badge | +0x494 | background, pattern, symbol. Each is `colour << 24 \| data ID`; see below |
+
+**Badge parts (H; static and live 12793 captures).** The low 24 bits are the global data ID, `12500000 + row` in
+`neighborhood_badges.csv` (table 125, zero-based rows). The high byte is a 7-bit colour. Setters 0x187ec2 (background)
+and 0x42b286 (symbol) pack it; getters 0x647440, 0x58d966 and 0x2edd88 mask it off. The editor never sets a pattern
+colour, so it is 0. The random badge generator (0x348178) uses colours 0-11; the editor's own colour limit is unverified.
+Example: 146717760, 12500005, 79608878 is Background9 colour 8, Pattern2, Symbol7 colour 4.
+The server checks each part's type and colour in 12793 and 11362.
 
 ### 2.2 Roles and types (H)
 
