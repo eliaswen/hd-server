@@ -8,7 +8,7 @@ mod upgrades;
 mod wheel;
 
 /// Integer field `i` of a command.
-fn int(f: &[Value], i: usize) -> Result<i32> {
+pub(super) fn int(f: &[Value], i: usize) -> Result<i32> {
     f.get(i)
         .and_then(Value::as_i64)
         .and_then(|v| i32::try_from(v).ok())

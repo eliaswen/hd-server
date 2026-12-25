@@ -1,0 +1,154 @@
+//! Client turns (11292): capture, replay and commands on a visited farm.
+use super::*;
+
+pub(super) const CHECKSUM_MISMATCH_TEXT: &str = &concat!("Your farm is out of sync with the server. Please reconnect. If this happens repeatedly, please open an issue on GitHub.\nhd-server v", env!("CARGO_PKG_VERSION"));
+
+impl Session<'_> {
+    /// Captures and replays a turn. Returns whether the session ends because
+    /// its checksum disagrees.
+    pub(super) fn client_turn(&mut self, body: &[u8], count: u32, step: &mut Step) -> Result<bool> {
+        let turn = EndClientTurn::parse(body);
+        self.log_turn(turn.as_ref(), body, count);
+        let Some((store, account_id)) = self.signed_in() else {
+            return Ok(false);
+        };
+        let mismatch = if !self.config.account_home {
+            store.capture_turn_log_only(account_id, body)?
+        } else {
+            match self.mode {
+                Some(3) => store.capture_greg_turn(account_id, body, self.greg_replay.as_mut())?,
+                Some(2) => {
+                    if let Some(turn) = &turn
+                        && let Some(mut visit) = self.player_visit.take()
+                    {
+                        let result = self.visit_turn(store, account_id, &mut visit, turn, step);
+                        self.player_visit = Some(visit);
+                        result?;
+                    }
+                    store.capture_turn_log_only(account_id, body)?
+                }
+                Some(mode @ (4 | 6)) => {
+                    if let Some(replay) = &mut self.away_replay { replay.away_mode = u32::from(mode); }
+                    store.capture_market_turn(account_id, body, self.away_replay.as_mut())?
+                }
+                _ => store.capture_turn_with_replay(account_id, body, self.replay.as_mut())?,
+            }
+        };
+        if mismatch && self.config.eject_on_checksum_mismatch && self.mode == Some(1) {
+            tracing::warn!(account_id, "turn checksum mismatch; ejecting client");
+            self.reply(step, &Outgoing::new(&StatusNotice::new(
+                CUSTOM_TEXT_NOTICE, CHECKSUM_MISMATCH_TEXT,
+            )))?;
+            step.close = true;
+            return Ok(true);
+        }
+        Ok(false)
+    }
+
+    fn log_turn(&self, turn: Option<&EndClientTurn>, body: &[u8], count: u32) {
+        tracing::debug!(account_id=?self.account.as_ref().map(|a|a.id),count,
+            tick=?turn.map(|t|t.a),checksum=?turn.map(|t|t.b),
+            command_count=?turn.map(|t|t.n),
+            decoded_count=?turn.map(|t|t.decoded.len()),
+            raw_remainder_bytes=?turn.map(|t|t.raw_remainder.len()),
+            replay_active=self.replay.is_some(),"decoded client turn; commands are captured before replay and no turn acknowledgment is sent");
+        if let Some(turn) = turn {
+            for (command_index, command) in turn.decoded.iter().enumerate() {
+                tracing::debug!(tick=turn.a,command_index,command_type=command.command_type(),meaning=command.meaning(),
+                    details=%serde_json::to_value(command).expect("serializable command"),"decoded turn command");
+            }
+        }
+        // Log sampled INFO before replay can emit a warning. Every
+        // turn still appears at DEBUG and in the plaintext transcript.
+        if (count == 1 || count.is_multiple_of(10)) && !self.has_reply_rule(11292) {
+            tracing::info!(label=%catalogue::label(11292),count,len=body.len(),body=%crate::net::connection::hex(body),turn=?turn,"client end turn");
+        }
+    }
+
+    /// Runs a turn's commands on the visited player's farm.
+    fn visit_turn(
+        &mut self,
+        store: &Store,
+        account_id: u64,
+        visit: &mut PlayerVisit,
+        turn: &EndClientTurn,
+        step: &mut Step,
+    ) -> Result<()> {
+        for command in &turn.decoded {
+            visit.2.advance_visit(command.tick().unwrap_or(turn.a));
+            for out in self.visit_command(store, account_id, visit, command)? {
+                update_visit_stand(&mut visit.1, &out);
+                self.reply(step, &out)?;
+            }
+        }
+        let (seller, home, replay) = visit;
+        replay.advance_visit(turn.a);
+        match replay.visit_checksum(home, turn.a, turn.b) {
+            Ok(checksum) => tracing::debug!(owner = seller, tick = turn.a, ?checksum,
+                client_checksum = turn.b, "player visit turn checksum"),
+            Err(error) => tracing::debug!(%error, "could not calculate player visit checksum"),
+        }
+        Ok(())
+    }
+
+    /// Trades and order help on a visited farm; returns the messages to send.
+    fn visit_command(
+        &mut self,
+        store: &Store,
+        account_id: u64,
+        (seller, home, _): &mut PlayerVisit,
+        command: &TurnCommand,
+    ) -> Result<Vec<Outgoing>> {
+        let mut replies = Vec::new();
+        match command {
+            TurnCommand::Schema { command_type: 242, fields, .. } => {
+                if let (Some(item), Some(index)) = (
+                    fields.first().and_then(serde_json::Value::as_u64),
+                    fields.get(1).and_then(serde_json::Value::as_u64),
+                ) {
+                    let (purchase, response) = store.request_purchase(
+                        account_id, *seller, index as usize, item as u32,
+                        home.roadside_stands.get(index as usize),
+                    )?;
+                    if let Some(purchase) = purchase {
+                        replies.push(purchase.command.clone());
+                        self.pending_purchases.push(purchase);
+                    }
+                    replies.extend(response);
+                }
+            }
+            TurnCommand::Schema { command_type: 243, raw, .. } => {
+                if let Some(index) = self.pending_purchases.iter()
+                    .position(|purchase| purchase.command.body == *raw)
+                {
+                    let purchase = self.pending_purchases.remove(index);
+                    replies.extend(store.complete_purchase(&purchase)?);
+                }
+            }
+            TurnCommand::Schema { command_type: 260, fields, .. } => {
+                if let (Some(slot), Some(hid)) = (
+                    fields.first().and_then(serde_json::Value::as_u64),
+                    fields.get(1).and_then(serde_json::Value::as_i64),
+                ) {
+                    let (pending, response) = store.request_truck_help(account_id, *seller, slot as usize, hid as i32)?;
+                    if let Some(pending) = pending {
+                        replies.push(pending.command.clone());
+                        self.pending_help.push(pending);
+                    }
+                    replies.extend(response);
+                }
+            }
+            TurnCommand::Schema { command_type: 262 | 304, raw, .. } => {
+                if let Some(index) = self.pending_help.iter()
+                    .position(|pending| pending.command.body == *raw)
+                {
+                    let pending = self.pending_help.remove(index);
+                    store.complete_help(&pending)?;
+                    home.avatar_stats = store.home(account_id)?.avatar_stats;
+                }
+            }
+            _ => {}
+        }
+        Ok(replies)
+    }
+}

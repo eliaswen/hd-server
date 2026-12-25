@@ -121,9 +121,9 @@ Things to keep in mind when working on replay:
 | Concern | Location |
 | --- | --- |
 | HTTP bootstrap | `src/net/http.rs` |
-| Per-connection state machine (handshake, login, replies) | `src/net/session.rs`, `src/net/connection.rs` |
+| Per-connection state machine (handshake, login, replies) | `src/net/session/`, `src/net/connection.rs` |
 | Frame codec, ByteStream, encryption | `src/protocol/scframe.rs`, `stream.rs`, `crypto.rs` |
-| Message catalogue and typed bodies, including EndClientTurn | `src/protocol/catalogue.rs`, `messages.rs` |
+| Message catalogue and typed bodies, including EndClientTurn | `src/protocol/catalogue.rs`, `messages/` |
 | Farm model, starter farm, progression, command schema | `src/game/` |
 | Command replay (orders, production, timers, visitors) | `src/replay/` |
 | Account index, saved farms, turn capture | `src/storage/accounts.rs` |

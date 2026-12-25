@@ -1,0 +1,250 @@
+//! Encrypted client messages after login: dispatch and the short handlers.
+use super::*;
+
+/// The mode a client message announces, following the client's ModeManager.
+fn announced_mode(kind: u16) -> Option<u8> {
+    match kind {
+        10366 => Some(1),
+        18485 => Some(2),
+        13198 => Some(3),
+        17534 => Some(4),
+        16986 => Some(5),
+        19214 => Some(6),
+        14581 => Some(7),
+        11833 => Some(8),
+        _ => None,
+    }
+}
+
+impl Session<'_> {
+    pub(super) fn established(&mut self, frame: &Frame, step: &mut Step) -> Result<()> {
+        let State::Established { rx, seen, .. } = &mut self.state else {
+            bail!("encrypted message before login");
+        };
+        let count = seen.entry(frame.msg_type).or_default();
+        *count += 1;
+        let count = *count;
+        let body = rx
+            .open(&frame.payload)
+            .with_context(|| format!("decrypting {}", catalogue::label(frame.msg_type)))?;
+        step.records.push(record_in(frame, body.clone(), true));
+        if frame.msg_type == 11292 && self.client_turn(&body, count, step)? {
+            return Ok(());
+        }
+        if self.neighborhood_message(frame.msg_type, &body, step)? {
+            return Ok(());
+        }
+        if frame.msg_type == GregPurchaseRequest::TYPE && self.greg_purchase(&body, step)? {
+            return Ok(());
+        }
+        // ModeManager mappings, not guessed visit requests. 19838
+        // is a separate friend-list request and must preserve replay.
+        if frame.msg_type == 19838 {
+            FriendListRequest::from_bytes(&body)?;
+        }
+        if frame.msg_type == ChangeHomeName::TYPE {
+            self.rename_farm(&body, step)?;
+        }
+        if frame.msg_type == 12281 && self.boat_help(&body, step)? {
+            return Ok(());
+        }
+        if frame.msg_type == NewspaperRequest::TYPE && self.newspaper(&body, step)? {
+            return Ok(());
+        }
+        let mut return_home = frame.msg_type == 10366 && self.own_world_replaced;
+        if frame.msg_type == 18485 {
+            match self.visit_player(&body, step)? {
+                VisitOutcome::Answered => return Ok(()),
+                VisitOutcome::ReturnHome => return_home = true,
+                VisitOutcome::ModeOnly => {}
+            }
+        }
+        let kind = if return_home { 10366 } else { frame.msg_type };
+        if let Some(mode) = announced_mode(kind) {
+            self.greg_replay = None;
+            self.player_visit = None;
+            self.pending_purchases.clear();
+            self.pending_help.clear();
+            Self::enter_mode(
+                &mut self.mode,
+                &mut self.replay,
+                &mut self.away_replay,
+                mode,
+            );
+        }
+        match kind {
+            PostLoginReady::TYPE => {
+                if frame.msg_type == PostLoginReady::TYPE {
+                    PostLoginReady::from_bytes(&body)?;
+                }
+                self.own_farm_entered(return_home, step)?;
+            }
+            ids::INBOUND_ENVELOPE => {
+                if let State::Established { acked, .. } = &mut self.state {
+                    *acked += 1;
+                }
+                let rejected = <[u8; 4]>::try_from(body.as_slice())
+                    .map(u32::from_be_bytes)
+                    .ok();
+                tracing::error!(
+                    rejected = ?rejected.map(|t| catalogue::label(t as u16)),
+                    "client failed to decrypt a server message (10099); it will reset the connection"
+                );
+            }
+            other if self.has_reply_rule(other) => {
+                if count == 1 || count.is_power_of_two() {
+                    tracing::info!(label = %catalogue::label(other), count, len = body.len(), "client request");
+                }
+                self.configured_replies(other, step)?;
+            }
+            14690 | 17887 => log_friend_report(frame.msg_type, &body),
+            16368 => {
+                // The ID pair's account-versus-loaded-home scope remains
+                // unresolved. Preserve its bytes without inventing fields.
+                if count == 1 || count.is_multiple_of(10) {
+                    tracing::info!(label = %catalogue::label(16368), count,
+                        len = body.len(), body = %crate::net::connection::hex(&body),
+                        "client avatar/home identity report");
+                }
+            }
+            11292 => tracing::debug!(
+                "client turn handling finished; capture/replay needs no default reply"
+            ),
+            other if count > 1 => {
+                if count.is_power_of_two() {
+                    tracing::info!(label = %catalogue::label(other), count, "repeated client message");
+                }
+            }
+            other => tracing::info!(
+                label = %catalogue::label(other),
+                decoder = ?catalogue::classes(other)
+                    .map(|c| format!("{:#x}@{:#x}", c.decoder, c.vtable))
+                    .collect::<Vec<_>>(),
+                len = body.len(),
+                "unhandled client message"
+            ),
+        }
+        Ok(())
+    }
+
+    /// Settles a purchase by Greg from the own roadside shop. Returns whether
+    /// the message needs no further handling.
+    fn greg_purchase(&mut self, body: &[u8], step: &mut Step) -> Result<bool> {
+        if !self.config.account_home
+            || !matches!(self.mode, Some(1 | 4 | 6))
+            || (self.replay.is_none() && self.away_replay.is_none())
+        {
+            return Ok(false);
+        }
+        let Some((store, account_id)) = self.signed_in() else {
+            return Ok(false);
+        };
+        match GregPurchaseRequest::from_bytes(body).and_then(|request| {
+            store.greg_purchase(account_id, &request).map(|sold| (request, sold))
+        }) {
+            // Explicit experiment replies can select 23809 instead of 26837.
+            Ok((_, true)) if self.has_reply_rule(GregPurchaseRequest::TYPE) => return Ok(false),
+            Ok((request, true)) => self.reply(step, &Outgoing::new(&RoadsideStandSold {
+                stand: request.stand,
+                buyer: crate::replay::market::GREG_ID,
+                seller: account_id,
+            }))?,
+            Ok((_, false)) => {
+                tracing::debug!(account_id, "duplicate Greg purchase ignored");
+            }
+            Err(error) => {
+                tracing::warn!(account_id, %error, "Greg purchase rejected");
+            }
+        }
+        Ok(true)
+    }
+
+    fn rename_farm(&mut self, body: &[u8], step: &mut Step) -> Result<()> {
+        let result = match ChangeHomeName::from_bytes(body) {
+            Ok(request) => match (request.validate(), self.signed_in()) {
+                (Some(name), Some((store, account_id))) => {
+                    tracing::info!(account_id, %name, "farm renamed");
+                    store.rename_home(account_id, name)?;
+                    store.refresh_neighborhood_profile(account_id)?;
+                    ChangeHomeNameResponse::Ok
+                }
+                (None, _) => {
+                    tracing::warn!(name = %request.0, "rejecting invalid farm name");
+                    ChangeHomeNameResponse::Failed
+                }
+                (Some(_), None) => ChangeHomeNameResponse::Failed,
+            },
+            Err(error) => {
+                tracing::warn!(%error, "rejecting malformed farm name request");
+                ChangeHomeNameResponse::Failed
+            }
+        };
+        self.reply_uncounted(step, &Outgoing::new(&result))
+    }
+
+    /// Returns whether the message was answered.
+    fn boat_help(&mut self, body: &[u8], step: &mut Step) -> Result<bool> {
+        if self.has_reply_rule(12281) {
+            return Ok(false);
+        }
+        let Some(owner) = self.player_visit.as_ref().map(|visit| visit.0) else {
+            return Ok(false);
+        };
+        let Some((store, account_id)) = self.signed_in() else {
+            return Ok(false);
+        };
+        let request = crate::storage::help::BoatRequest::decode(body)?;
+        let (pending, response) = store.request_boat_help(account_id, owner, request)?;
+        let command = pending.as_ref().map(|pending| pending.command.clone());
+        self.pending_help.extend(pending);
+        for out in command.into_iter().chain(response) {
+            self.reply(step, &out)?;
+        }
+        Ok(true)
+    }
+
+    /// Returns whether the message was handled.
+    fn newspaper(&mut self, body: &[u8], step: &mut Step) -> Result<bool> {
+        if !self.config.account_home || self.has_reply_rule(NewspaperRequest::TYPE) {
+            return Ok(false);
+        }
+        let Some((store, account_id)) = self.signed_in() else {
+            return Ok(false);
+        };
+        match NewspaperRequest::from_bytes(body) {
+            Ok(request) => {
+                let paper = store.newspaper(account_id, request.capacity as usize)?;
+                self.reply(step, &Outgoing::new(&paper))?;
+            }
+            Err(error) => tracing::debug!(%error, "invalid newspaper request"),
+        }
+        Ok(true)
+    }
+}
+
+fn log_friend_report(kind: u16, body: &[u8]) {
+    match FriendIdReport::decode(kind, body) {
+        Ok(FriendIdReport::WithLanguage { ids, language }) => {
+            tracing::debug!(
+                friend_count = ids.len(),
+                ?language,
+                "decoded friend ID request"
+            );
+        }
+        Ok(FriendIdReport::WithFlag {
+            ids,
+            flag,
+            trailing_id,
+        }) => {
+            tracing::debug!(
+                friend_count = ids.len(),
+                flag,
+                trailing_id,
+                "decoded friend ID report"
+            );
+        }
+        Err(error) => {
+            tracing::debug!(%error, "friend ID report differs from captured layout")
+        }
+    }
+}

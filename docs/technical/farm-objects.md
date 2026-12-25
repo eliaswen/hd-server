@@ -209,7 +209,7 @@ Machines keep `ProductionList` with `Productions` (queued or running) and
 
 Writing `"HelperType": 0` makes the client show Rose's portrait on items the
 player queued (live-observed). The server's `start_production`
-(`src/replay/production.rs`) omits both keys for player-queued items with no
+(`src/replay/production/`) omits both keys for player-queued items with no
 booster. The client saves `BoosterID` only when a booster is present
 (`0x2eb436`). Existing saved queue entries are not rewritten.
 

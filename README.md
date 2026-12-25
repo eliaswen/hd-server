@@ -122,7 +122,7 @@ Windows is not supported.
 | Path | Contents |
 | --- | --- |
 | `src/main.rs` | CLI: settings, console logging, Ctrl-C |
-| `src/lib.rs`, `src/server.rs` | Library: `Options`, startup checks, `Server` start/stop |
+| `src/lib.rs`, `src/server/` | Library: `Options`, startup checks, `Server` start/stop |
 | `src/config/` | Settings file |
 | `src/net/` | HTTP bootstrap, game connections, session state machine, admin listener |
 | `src/protocol/` | Byte-stream codec, frame codec, crypto, message catalogue and bodies |

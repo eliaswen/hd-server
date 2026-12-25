@@ -12,7 +12,7 @@ pub(super) const RAW: &[(u16, u32, u32)] = &[
     // the client then resets the connection. Also queued at login state 5 (catalogue.rs).
     (10099, 0xb24e18, 0x146940),
     // 10101: Login: client->server encrypted login envelope (public key plus sealed
-    // challenge/nonce/body). Empty decoder, send-only (messages.rs ids::LOGIN).
+    // challenge/nonce/body). Empty decoder, send-only (messages/mod.rs ids::LOGIN).
     (10101, 0xb27d04, 0x615010),
     (10102, 0xb258cc, 0x53ab0a),
     // 10108: PurchaseTransactionStarted: An empty notification emitted when purchase or
@@ -244,7 +244,7 @@ pub(super) const RAW: &[(u16, u32, u32)] = &[
     // bytes).
     (18322, 0xb47c10, 0x615010),
     // 18485: VisitPlayer: client->server visit request for mode 2. VInt selector, then BE64 target
-    // account id (messages.rs).
+    // account id (messages/handshake.rs).
     (18485, 0xb33a04, 0x339b3a),
     // 18569: purpose not established. Body: byte array A (BE32 len + bytes, -1 null) then byte
     // array B (same).

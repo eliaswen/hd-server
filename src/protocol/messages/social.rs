@@ -1,0 +1,191 @@
+//! Farm names, friend lists and visits.
+use anyhow::{Context, Result, bail, ensure};
+
+use super::Message;
+use crate::protocol::stream::{Reader, Writer};
+
+/// 11489: requested farm name. The client enforces neither emptiness nor
+/// `MaxFarmNameLength`, so [`ChangeHomeName::validate`] does that.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ChangeHomeName(pub String);
+
+/// `MaxFarmNameLength` in game_config.csv.
+pub const MAX_FARM_NAME_CHARS: usize = 25;
+
+impl ChangeHomeName {
+    /// The name to store, trimmed, or `None` when it must be rejected.
+    pub fn validate(&self) -> Option<String> {
+        let name = self.0.trim();
+        (!name.is_empty()
+            && name.chars().count() <= MAX_FARM_NAME_CHARS
+            && !name.chars().any(char::is_control))
+        .then(|| name.to_owned())
+    }
+}
+
+impl Message for ChangeHomeName {
+    const TYPE: u16 = 11489;
+    fn encode(&self, w: &mut Writer) {
+        w.string(&self.0);
+    }
+    fn decode(r: &mut Reader) -> Result<Self> {
+        Ok(Self(r.string()?.context("missing farm name")?))
+    }
+}
+
+/// 21608: ChangeHomeNameResponseMessage, one VInt result code (decoder 0x1D7F26).
+/// On success the client commits its pending name to avatar +0x10.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ChangeHomeNameResponse {
+    Failed = 0,
+    Ok = 1,
+    BadWord = 2,
+}
+
+impl Message for ChangeHomeNameResponse {
+    const TYPE: u16 = 21608;
+    fn encode(&self, w: &mut Writer) {
+        w.vint(*self as u32);
+    }
+    fn decode(r: &mut Reader) -> Result<Self> {
+        Ok(match r.vint()? {
+            0 => Self::Failed,
+            1 => Self::Ok,
+            2 => Self::BadWord,
+            code => bail!("unknown ChangeHomeNameResponse code {code}"),
+        })
+    }
+}
+
+/// The captured friend-ID list shared by 14690 and 17887.
+#[derive(Debug, PartialEq, Eq)]
+pub enum FriendIdReport {
+    WithLanguage {
+        ids: Vec<u64>,
+        language: Option<String>,
+    },
+    WithFlag {
+        ids: Vec<u64>,
+        flag: bool,
+        trailing_id: u64,
+    },
+}
+
+impl FriendIdReport {
+    pub fn decode(kind: u16, body: &[u8]) -> Result<Self> {
+        let mut r = Reader::new(body);
+        let count = usize::try_from(r.vint()?)?;
+        let size = count
+            .checked_mul(8)
+            .context("friend ID list size overflow")?;
+        let ids = r
+            .raw(size)?
+            .as_chunks::<8>()
+            .0
+            .iter()
+            .map(|&id| u64::from_be_bytes(id))
+            .collect();
+        let report = match kind {
+            14690 => Self::WithLanguage {
+                ids,
+                language: r.string()?,
+            },
+            17887 => Self::WithFlag {
+                ids,
+                flag: r.bool()?,
+                trailing_id: r.long()?,
+            },
+            _ => anyhow::bail!("unsupported friend ID report {kind}"),
+        };
+        r.finish()?;
+        Ok(report)
+    }
+}
+
+/// Observed mode 2 visit: selector, then BE32 high/low account ID.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct VisitPlayer {
+    pub selector: u32,
+    pub target_account_id: u64,
+}
+
+impl Message for VisitPlayer {
+    const TYPE: u16 = 18485;
+    fn encode(&self, w: &mut Writer) {
+        w.vint(self.selector).long(self.target_account_id);
+    }
+    fn decode(r: &mut Reader) -> Result<Self> {
+        Ok(Self {
+            selector: r.vint()?,
+            target_account_id: r.long()?,
+        })
+    }
+}
+
+/// FriendEntry decoder at 0xce10c. Numeric field meanings remain unknown.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct FriendEntry {
+    pub id: u64,
+    pub name: String,
+    #[serde(default)]
+    pub facebook_id: Option<String>,
+    #[serde(default)]
+    pub gamecenter_id: Option<String>,
+    pub values: [u32; 4],
+}
+
+/// Non-null friend list, including the default empty form.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct FriendList(pub Vec<FriendEntry>);
+
+impl Message for FriendList {
+    const TYPE: u16 = 26656;
+    fn encode(&self, w: &mut Writer) {
+        w.vint(self.0.len() as u32);
+        for entry in &self.0 {
+            w.long(entry.id).string(&entry.name);
+            for value in [&entry.facebook_id, &entry.gamecenter_id] {
+                if let Some(value) = value {
+                    w.string(value);
+                } else {
+                    w.int(u32::MAX);
+                }
+            }
+            for value in entry.values {
+                w.vint(value);
+            }
+        }
+    }
+    fn decode(r: &mut Reader) -> Result<Self> {
+        let count = r.vint()?;
+        ensure!(count <= 10000, "friend list too large");
+        let mut entries = Vec::new();
+        for _ in 0..count {
+            entries.push(FriendEntry {
+                id: r.long()?,
+                name: r.string()?.context("friend name is null")?,
+                facebook_id: r.string()?,
+                gamecenter_id: r.string()?,
+                values: [r.vint()?, r.vint()?, r.vint()?, r.vint()?],
+            });
+        }
+        Ok(Self(entries))
+    }
+}
+
+/// Decoder at 0x186306: VInt count followed by FriendEntry records. Only the
+/// confirmed empty list is modeled; whether it leaves Greg in the UI is untested.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct EmptyFriendList;
+
+impl Message for EmptyFriendList {
+    const TYPE: u16 = 26656;
+    fn encode(&self, w: &mut Writer) {
+        w.vint(0);
+    }
+    fn decode(r: &mut Reader) -> Result<Self> {
+        ensure!(r.vint()? == 0, "only an empty friend list is supported");
+        Ok(Self)
+    }
+}

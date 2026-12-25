@@ -1,0 +1,195 @@
+use super::*;
+use crate::{
+    game::home::HomeData,
+    net::session::Outgoing,
+    protocol::{neighborhood::Request, stream::Writer},
+};
+
+fn player(store: &Store, id: u64, level: u32, cash: u32) {
+    let mut w = Writer::new();
+    w.long(id).string("test-token");
+    store.login(&w.into_bytes()).unwrap();
+    let mut home = store.home(id).unwrap();
+    home.farm_name = Some(format!("Farmer {id}"));
+    home.avatar_stats
+        .extend([(1900000, cash), (1900002, level)]);
+    store.replace_home(id, home).unwrap();
+}
+
+fn settings(kind: u32) -> Settings {
+    Settings {
+        name: "Farm Club".into(),
+        motto: "Welcome".into(),
+        description: "Friendly".into(),
+        badge: [1, 2, 3],
+        kind,
+        min_level: 10,
+        flag: false,
+        language: "EN".into(),
+    }
+}
+
+fn drain(s: &mut Subscription) -> Vec<Outgoing> {
+    let mut out = Vec::new();
+    while let Ok(message) = s.receiver.try_recv() {
+        out.push(message);
+    }
+    out
+}
+
+#[test]
+fn membership_creation_chat_roles_kick_and_persistence() {
+    let (store, dir) = crate::storage::test_store("neighborhood");
+    store.set_account_recovery(true);
+    player(&store, 1, 10, 600);
+    player(&store, 2, 10, 100);
+    player(&store, 3, 9, 100);
+    let mut first = store.subscribe_neighborhood(1, None).unwrap();
+    let mut second = store.subscribe_neighborhood(2, None).unwrap();
+    store
+        .neighborhood_request(1, Request::Create(settings(0)))
+        .unwrap();
+    let id = store.neighborhood_avatar(1).unwrap().unwrap().id;
+    assert_eq!(store.home(1).unwrap().avatar_stats[&1900000], 100);
+    assert!(
+        store
+            .neighborhood_request(1, Request::Create(settings(0)))
+            .is_err()
+    );
+    assert_eq!(
+        drain(&mut first)
+            .iter()
+            .map(|o| o.msg_type)
+            .collect::<Vec<_>>(),
+        [28430, 26968, 27171, 26973]
+    );
+    let fail = store.neighborhood_request(3, Request::Join(id)).unwrap();
+    assert_eq!(fail[0].body, [0, 4, 0]);
+    let ok = store.neighborhood_request(2, Request::Join(id)).unwrap();
+    assert_eq!(ok[0].msg_type, 28057);
+    assert_eq!(ok[0].body[0], 1);
+    assert_eq!(store.neighborhood_avatar(2).unwrap().unwrap().role, MEMBER);
+    assert!(drain(&mut second).iter().any(|o| o.msg_type == 28430));
+    drain(&mut first);
+    store
+        .neighborhood_request(2, Request::Chat("hello".into()))
+        .unwrap();
+    assert_eq!(drain(&mut first)[0].msg_type, 27171);
+    assert_eq!(drain(&mut second)[0].msg_type, 27171);
+    let state = store.lock().unwrap().load_neighborhoods().unwrap();
+    let chat = state.groups[&id].stream.last().unwrap().id;
+    store
+        .neighborhood_request(1, Request::Seen(vec![chat]))
+        .unwrap();
+    assert!(
+        store.lock().unwrap().load_neighborhoods().unwrap().groups[&id]
+            .stream
+            .last()
+            .unwrap()
+            .seen
+            .contains(&1)
+    );
+    assert!(store.neighborhood_request(2, Request::Kick(1)).is_err());
+    store
+        .neighborhood_request(1, Request::Role(LEADER, 2))
+        .unwrap();
+    assert_eq!(store.neighborhood_avatar(2).unwrap().unwrap().role, LEADER);
+    assert_eq!(
+        store.neighborhood_avatar(1).unwrap().unwrap().role,
+        COLEADER
+    );
+    drain(&mut first);
+    drain(&mut second);
+    store.neighborhood_request(2, Request::Kick(1)).unwrap();
+    assert!(store.neighborhood_avatar(1).unwrap().is_none());
+    let messages = drain(&mut first);
+    assert!(messages.iter().any(|o| o.msg_type == 28430));
+    assert!(messages.iter().any(|o| o.msg_type == 23698));
+    assert!(
+        store
+            .neighborhood_request(1, Request::Chat("unauthorized".into()))
+            .is_err()
+    );
+    drop(first);
+    drop(second);
+    drop(store);
+    let store =
+        crate::storage::open_file(dir.join("accounts.json"), HomeData::default()).unwrap();
+    assert_eq!(store.neighborhood_avatar(2).unwrap().unwrap().id, id);
+    assert_eq!(store.home(1).unwrap().avatar_stats[&1900000], 100);
+    let state = store.lock().unwrap().load_neighborhoods().unwrap();
+    assert!(
+        state.groups[&id]
+            .stream
+            .iter()
+            .any(|e| e.id == chat && e.seen.contains(&1))
+    );
+    assert_eq!(state.inbox[&1].last().unwrap().kind, InboxKind::Kick);
+    drop(store);
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn requests_invites_and_board_are_permission_checked() {
+    let (store, dir) = crate::storage::test_store("neighborhood-requests");
+    store.set_account_recovery(true);
+    for id in 1..=4 {
+        player(&store, id, 12, 1000);
+    }
+    store
+        .neighborhood_request(1, Request::Create(settings(1)))
+        .unwrap();
+    let id = store.neighborhood_avatar(1).unwrap().unwrap().id;
+    assert_eq!(
+        store.neighborhood_request(2, Request::Join(id)).unwrap()[0].body,
+        [0, 2, 0]
+    );
+    assert_eq!(
+        store
+            .neighborhood_request(2, Request::RequestJoin(id, "please".into()))
+            .unwrap()[0]
+            .msg_type,
+        24315
+    );
+    assert!(
+        store
+            .neighborhood_request(3, Request::Respond(2, true))
+            .is_err()
+    );
+    store
+        .neighborhood_request(1, Request::Respond(2, true))
+        .unwrap();
+    assert!(store.neighborhood_avatar(2).unwrap().is_some());
+    assert!(store.neighborhood_request(2, Request::Invite(3)).is_err());
+    store
+        .neighborhood_request(1, Request::Role(ELDER, 2))
+        .unwrap();
+    assert_eq!(
+        store.neighborhood_request(2, Request::Invite(3)).unwrap()[0].msg_type,
+        28630
+    );
+    let invitation = store.lock().unwrap().load_neighborhoods().unwrap().inbox[&3][0].id;
+    assert!(
+        store
+            .neighborhood_request(4, Request::Accept(invitation))
+            .is_err()
+    );
+    store
+        .neighborhood_request(3, Request::Accept(invitation))
+        .unwrap();
+    assert_eq!(store.neighborhood_avatar(3).unwrap().unwrap().id, id);
+    let before = store.home(3).unwrap();
+    assert_eq!(
+        store.neighborhood_request(3, Request::Board).unwrap()[0].body,
+        [0]
+    );
+    assert_eq!(
+        store.neighborhood_request(3, Request::Donate).unwrap()[0].msg_type,
+        29318
+    );
+    assert_eq!(store.home(3).unwrap(), before);
+    store.neighborhood_request(1, Request::Leave).unwrap();
+    assert_eq!(store.neighborhood_avatar(2).unwrap().unwrap().role, LEADER);
+    drop(store);
+    std::fs::remove_dir_all(dir).unwrap();
+}
