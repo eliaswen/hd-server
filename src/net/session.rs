@@ -305,7 +305,7 @@ pub struct Step {
     /// Messages to send after `Config::after_ready_delay`. They are sealed
     /// only when sent ([`Session::seal_deferred`]), keeping nonce order.
     pub deferred: Vec<Outgoing>,
-    /// Close after writing the immediate replies; discard queued input/deferred output.
+    /// Close shortly after writing the immediate replies; discard queued input/deferred output.
     pub close: bool,
     /// A replacement home invalidates snapshots queued before the reset.
     pub clear_deferred: bool,

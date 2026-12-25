@@ -8,7 +8,7 @@ use std::{
     collections::VecDeque,
     path::Path,
     sync::{Arc, Mutex},
-    time::SystemTime,
+    time::{Duration, SystemTime},
 };
 
 use anyhow::Result;
@@ -27,6 +27,11 @@ use crate::{
 };
 
 pub const MAX_PAYLOAD: usize = 1024 * 1024;
+
+/// How long the socket stays open after the final message of a session the
+/// server ends. Closing at once makes the client show its connection-lost
+/// dialog before the notice.
+const CLOSE_DELAY: Duration = Duration::from_secs(3);
 
 /// A point-in-time snapshot of activity on the game TCP listener.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -255,6 +260,21 @@ pub async fn serve(
                             }
                             if step.close {
                                 reason = "server ended the session";
+                                // Capture but ignore input until the delay ends or the client leaves.
+                                let close_at = Instant::now() + CLOSE_DELAY;
+                                loop {
+                                    let n = tokio::select! {
+                                        biased;
+                                        _ = sleep_until(close_at) => break,
+                                        read = stream.read(&mut chunk) => match read {
+                                            Ok(0) | Err(_) => return anyhow::Ok(()),
+                                            Ok(n) => n,
+                                        },
+                                    };
+                                    connection.record_read();
+                                    dumps.capture_c2s(&chunk[..n]).await?;
+                                    total += n;
+                                }
                                 stream.shutdown().await?;
                                 return anyhow::Ok(());
                             }
@@ -311,7 +331,6 @@ pub fn hex(bytes: &[u8]) -> String {
 mod tests {
     use super::*;
     use crate::net::session::tests::{config, TestClient};
-    use std::time::Duration;
     use tokio::net::TcpListener;
 
     fn stem(tag: &str) -> std::path::PathBuf {
@@ -648,6 +667,46 @@ mod tests {
             .filter_map(|l| serde_json::from_str::<serde_json::Value>(l).unwrap()["type"].as_u64())
             .collect();
         assert_eq!(types, [10100, 20100, 10101, 29501, 10366, 29997, 10099]);
+    }
+
+    #[tokio::test]
+    async fn checksum_eject_delays_close_after_notice() {
+        let (store, dir) = crate::storage::test_store("eject-delay");
+        let cfg = Config {
+            accounts: Some(store),
+            account_home: true,
+            replay_commands: true,
+            eject_on_checksum_mismatch: true,
+            after_ready: Config::default_after_ready(),
+            ..config()
+        };
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let mut client = TcpStream::connect(listener.local_addr().unwrap()).await.unwrap();
+        let test = TestClient::new(&cfg.secret);
+        let server = tokio::spawn(async move {
+            let (stream, _) = listener.accept().await.unwrap();
+            let connection = Arc::new(ConnectionActivity::default()).open();
+            serve(stream, Dumps::disabled(), &cfg, &connection).await.unwrap();
+        });
+        client.write_all(&TestClient::hello().to_wire()).await.unwrap();
+        let hello = read(&mut client).await;
+        client.write_all(&test.login(&hello).to_wire()).await.unwrap();
+        let (_, mut ciphers) = test.login_ok(&read(&mut client).await);
+        client.write_all(&ciphers.send(10366, &[]).to_wire()).await.unwrap();
+        ciphers.receive(&read(&mut client).await);
+        // The test turn carries checksum 0, which no farm state produces.
+        let turn = crate::replay::tests::turn(304, &[]);
+        client.write_all(&ciphers.send(11292, &turn).to_wire()).await.unwrap();
+        assert_eq!(read(&mut client).await.msg_type, 20103);
+        let noticed = Instant::now();
+        // Input during the delay is ignored and does not end it early.
+        client.write_all(&ciphers.send(11292, &turn).to_wire()).await.unwrap();
+        let mut rest = Vec::new();
+        tokio::time::timeout(CLOSE_DELAY * 3, client.read_to_end(&mut rest)).await.unwrap().unwrap();
+        assert!(rest.is_empty());
+        assert!(noticed.elapsed() >= CLOSE_DELAY - Duration::from_millis(500));
+        server.await.unwrap();
+        tokio::fs::remove_dir_all(dir).await.unwrap();
     }
 
     #[tokio::test]
