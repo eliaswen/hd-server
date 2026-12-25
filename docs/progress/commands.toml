@@ -16,7 +16,7 @@
 4 = { name = "buy/place building or decoration", progress = 100, note = "Temporary shop flag rejected (client error 0xb); stored decorations consume stock before any purchase charges. Neighborhood and mine repairs debit their repair prices and start construction. Mine replacement fields inferred." }
 5 = { name = "buy animal into habitat", progress = 100 }
 6 = { name = "Tap animal enclosure", progress = 100, note = "No persistent effect; animal movement is followed in the RNG prediction" }
-7 = { name = "use booster on field", progress = 10, note = "Booster consumed; its timer effect is not traced" }
+7 = { name = "Consume a legacy field booster item", progress = 35, note = "Consumes the legacy field booster item from ordinary inventory. The client does not change the field timer." }
 8 = { name = "Buy extra field or crop seed", progress = 100, note = "Sugarcane and carrot seed purchases live-confirmed across reconnect" }
 9 = { name = "Feed animal", progress = 100 }
 10 = { name = "Start production", progress = 95, note = "Recipe, purchased active queue capacity and finished surplus limit are enforced before automatic collection and ingredient consumption. Maximum rank remains inferred." }
@@ -45,9 +45,9 @@
 33 = { name = "level-up unlock acknowledgement", progress = 70 }
 34 = { name = "Complete tutorial row", progress = 100, note = "Valid tutorial data IDs set their completion bit in the persisted six-word avatar bitmap." }
 35 = { name = "Start tutorial row", progress = 35, note = "Tutorial visitors only" }
-36 = { name = "advertise stand in newspaper", progress = 40 }
+36 = { name = "advertise stand in newspaper", progress = 85, note = "Consumes an ad token or starts the free-ad cooldown. Rejects an active cooldown without a token (client code 6)." }
 37 = { name = "discard roadside stand contents", progress = 55 }
-38 = { name = "speed up / skip timers (client avatar)", progress = 0 }
+38 = { name = "Advance avatar timers", progress = 20, note = "The client advances avatar timers by the requested seconds using a server command. The server does not issue it." }
 39 = { name = "Buy goods with diamonds", progress = 85, note = "Corn and production ingredient purchases persist; upgrade \"buy missing\" (context -24) sets storage upgrade bits; other special delivery contexts not modeled" }
 40 = { name = "complete visitor (people) deal", progress = 90, note = "Settles the predicted offer; approximates only after a misprediction" }
 41 = { name = "Collect pending truck reward", progress = 90, note = "Ordinary payout is collected exactly once without resetting travel; arrival does not pay automatically. Special payout modifiers remain unmodelled" }
@@ -61,7 +61,7 @@
 49 = { name = "set app-rating prompt state", progress = 80, note = "Saved as an avatar stat" }
 50 = { name = "spawn ambient animal (butterfly/bird)", progress = 95, note = "Row draw, goal and movement are followed in the RNG prediction; frog effect flag ignored" }
 51 = { name = "claim achievement reward", progress = 85, note = "Map-0 completion and claimed cells persist; claims require state 1, grant XP/diamonds once and retain score through FBScore. Decoration/custom rewards remain unresolved. Claims from a real client replayed in clean turns" }
-52 = { name = "buy ad tokens with diamonds", progress = 70 }
+52 = { name = "buy ad tokens with diamonds", progress = 85, note = "Charges one diamond, grants one ad token and increments AdvertisementDiamondPurchases." }
 53 = { name = "Flip (mirror) object", progress = 100 }
 54 = { name = "remove object (generic object action)", progress = 25, note = "Ambient animals only" }
 55 = { name = "Complete boat order", progress = 85, note = "Requires a full docked boat. Pays time-scaled XP, voucher and any recorded reward, updates score and streak, then starts departure." }
@@ -100,13 +100,13 @@
 88 = { name = "Tap pet", progress = 10, note = "No persistent effect; world RNG not reproduced" }
 89 = { name = "Collect pet habitat", progress = 0 }
 90 = { name = "Unlock land expansion", progress = 40, note = "Expansion bits and pricing from runtime tables" }
-91 = { name = "Ask for boat crate help", progress = 65, note = "Checks docked state, eligibility, duplicate and separate scope limits. Saves the request and increments BoatOrderSharedCrateCount. Helper fulfillment remains open." }
+91 = { name = "Ask for boat crate help", progress = 80, note = "Stores the shared-crate record and broadcasts it to visitors. Scope and request limits are validated." }
 92 = { name = "Ignore Facebook requirement", progress = 80, note = "Saved as an avatar stat" }
 93 = { name = "Store decoration", progress = 95, note = "Stores classes 3, 48 and 170 in avatar stats; command 4 restores stock. Live-tested (user confirmation, 2026-12-19); client validator error 3 remains unresolved." }
 94 = { name = "Offer manager action", progress = 0 }
 95 = { name = "Mark Facebook ad clicked", progress = 80, note = "Saved as an avatar stat" }
 96 = { name = "Instant-complete mastery", progress = 0 }
-97 = { name = "Buy tool offer", progress = 70, note = "Uses the active timed offer in stats 1900069–1900071. Spends DiscountPrice, grants the listed tool quantity and marks it bought. Rotation uses inferred low-stock tool selection and spender status." }
+97 = { name = "Buy tool offer", progress = 85, note = "Odd-tick rotation, table-ordered tools, farm demand weights and offer selection are replayed. Spender timing uses the saved purchase date." }
 98 = { name = "Balloon reward action", progress = 0 }
 99 = { name = "Balloon reward action", progress = 0 }
 100 = { name = "Buy coin pack", progress = 5, note = "Recognized; amount unresolved" }
@@ -213,19 +213,19 @@
 201 = { name = "Neighborhood donation-related action (likely)", progress = 0 }
 202 = { name = "—", progress = 0 }
 203 = { name = "Lumberjack action", progress = 0 }
-204 = { name = "Hire farm helper", progress = 65, note = "Caretaker 0 or Miller 1. Trial −1 or paid option 0–2. Checks eligibility, charges the applicable price and starts the hire timer. Helper work and expiry transitions remain open." }
-205 = { name = "—", progress = 0 }
-206 = { name = "—", progress = 0 }
+204 = { name = "Hire farm helper", progress = 80, note = "Trial and paid hires start a working timer. Work, post-hire offers and free-hire cooldowns persist." }
+205 = { name = "Set farm helper orders", progress = 85, note = "Sets target quantities for the selected helper, bounded by its storage capacity." }
+206 = { name = "Take a helper collection item", progress = 85, note = "Collects the last item from the helper collection area into the player's inventory." }
 207 = { name = "apply fruit-tree revival", progress = 0, note = "Help key, owner and helper identified; validator and server-only use unresolved." }
-208 = { name = "—", progress = 0 }
-209 = { name = "—", progress = 0 }
+208 = { name = "Set Caretaker mode", progress = 85, note = "Sets the Caretaker's work mode." }
+209 = { name = "Decline a farm helper offer", progress = 85, note = "Marks the current helper offer declined." }
 210 = { name = "Grant resource (addResource) (likely) (generic helper only)", progress = 0 }
 211 = { name = "Neighborhood derby opt-in bit", progress = 10, note = "Saved in replay metadata only" }
-212 = { name = "Booster activation check (likely) (generic helper only)", progress = 0 }
-213 = { name = "Set fishing spot cooldown seconds remaining", progress = 0 }
-214 = { name = "—", progress = 0 }
-215 = { name = "—", progress = 0 }
-216 = { name = "Spend resource (spendResource) (likely) (generic helper only)", progress = 0 }
+212 = { name = "Activate booster", progress = 65, note = "Validates storage, cost and competing boosts, then activates and applies the modeled effects." }
+213 = { name = "Discard stored or active booster", progress = 70, note = "Discards an active or stored entry and reverts modeled active effects." }
+214 = { name = "Swap a pending booster into storage", progress = 85, note = "Exchanges a stored entry for a pending entry." }
+215 = { name = "Discard pending booster", progress = 85, note = "Discards a pending entry." }
+216 = { name = "Keep pending booster", progress = 85, note = "Charges the storage price when required and stores a pending entry." }
 217 = { name = "Pet collected", progress = 0 }
 218 = { name = "Grant resource (addResource) (likely) (generic helper only)", progress = 0 }
 219 = { name = "Collect pet", progress = 0 }
@@ -251,8 +251,8 @@
 239 = { name = "Derby event command (likely)", progress = 0 }
 240 = { name = "—", progress = 0 }
 241 = { name = "—", progress = 0 }
-242 = { name = "Roadside stand action (likely)", progress = 0 }
-243 = { name = "Grant resource (addResource) (likely) (generic helper only)", progress = 0 }
+242 = { name = "Request a roadside purchase", progress = 80, note = "Validates and reserves the current stack during a visit. Sends 243 and the purchase result." }
+243 = { name = "Apply a roadside purchase", progress = 80, note = "Matches the injected command and atomically transfers the coins, goods and sold mark on its echo." }
 244 = { name = "Roadside stand action (likely)", progress = 0 }
 245 = { name = "—", progress = 0 }
 246 = { name = "—", progress = 0 }
@@ -268,11 +268,11 @@
 256 = { name = "Town object replacement action (likely)", progress = 0 }
 257 = { name = "—", progress = 0 }
 258 = { name = "—", progress = 0 }
-259 = { name = "Ask for truck order help", progress = 70, note = "Checks the slot, scope, open and daily limits. Saves HID, HRD, board counters and avatar requests. Cross-account fulfillment and one goods eligibility check remain open." }
-260 = { name = "—", progress = 0 }
-261 = { name = "—", progress = 0 }
-262 = { name = "—", progress = 0 }
-263 = { name = "—", progress = 0 }
+259 = { name = "Ask for truck order help", progress = 80, note = "Stores HID, scope and board counters, and publishes shared orders to current visitors." }
+260 = { name = "Request to fill a truck order", progress = 75, note = "Checks the visited order and stock before reserving help and injecting 262." }
+261 = { name = "Notify the owner of truck help", progress = 75, note = "Notifies the owner of the persisted helper and order ID." }
+262 = { name = "Apply truck order help", progress = 75, note = "Matches the injected command and settles the goods, rewards and order helper once." }
+263 = { name = "Publish truck help requests", progress = 65, note = "Publishes order and request records to visitors and refreshes stale help requests." }
 264 = { name = "—", progress = 0 }
 265 = { name = "Event-related action (likely)", progress = 0 }
 266 = { name = "—", progress = 0 }
@@ -290,10 +290,10 @@
 278 = { name = "Chicken social task action (likely)", progress = 0 }
 279 = { name = "Chicken-found social task action", progress = 0 }
 280 = { name = "Map social task action (likely)", progress = 0 }
-281 = { name = "Truck help task action (likely)", progress = 0 }
-282 = { name = "Truck help request action", progress = 0 }
-283 = { name = "Truck help request action", progress = 0 }
-284 = { name = "Truck help request action", progress = 0 }
+281 = { name = "Valley task action", progress = 0 }
+282 = { name = "Valley task action", progress = 0 }
+283 = { name = "Valley task action", progress = 0 }
+284 = { name = "Valley task action", progress = 0 }
 285 = { name = "Social task mystery-box voucher action", progress = 0 }
 286 = { name = "Social task reward action (likely)", progress = 0 }
 287 = { name = "Social task reward action (likely)", progress = 0 }
@@ -313,4 +313,4 @@
 301 = { name = "Social task reward action (likely)", progress = 0 }
 302 = { name = "—", progress = 0 }
 303 = { name = "—", progress = 0 }
-304 = { name = "Boat help action", progress = 0 }
+304 = { name = "Apply boat crate help", progress = 75, note = "Matches a reserved shared-crate fill and settles the helper's goods, diamond shortfall and rewards on echo." }

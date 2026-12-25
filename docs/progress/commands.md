@@ -7,15 +7,15 @@ Replay status of every command type the client sends in
 
 Percentages estimate replay implementation; ➖ means never sent (excluded). Research certainty is separate from implementation progress.
 
-🟩🟩🟨🟨🟨⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ **27%** of 292 command types (✅ 30 · 🟡 67 · ❌ 195 · ➖ 12)
+🟩🟩🟨🟨🟨🟨⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ **32%** of 292 command types (✅ 30 · 🟡 84 · ❌ 178 · ➖ 12)
 
 ## By research certainty
 
 | Certainty | Progress | | ✅ | 🟡 | ❌ |
 | --- | --- | ---: | :---: | :---: | :---: |
-| High (86) | 🟩🟩🟩🟩🟨🟨🟨🟨🟨⬜ | **86%** | 27 | 47 | 1 |
-| Medium (73) | 🟨🟨⬜⬜⬜⬜⬜⬜⬜⬜ | **20%** | 3 | 19 | 50 |
-| Low (145) | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **0%** | 0 | 1 | 144 |
+| High (104) | 🟩🟩🟩🟨🟨🟨🟨🟨🟨⬜ | **85%** | 27 | 65 | 1 |
+| Medium (73) | 🟨🟨⬜⬜⬜⬜⬜⬜⬜⬜ | **19%** | 3 | 18 | 51 |
+| Low (127) | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **0%** | 0 | 1 | 126 |
 
 ## All commands
 
@@ -27,7 +27,7 @@ Percentages estimate replay implementation; ➖ means never sent (excluded). Res
 | 4 | buy/place building or decoration | ![100%](percent/100.svg) | High | Temporary shop flag rejected (client error 0xb); stored decorations consume stock before any purchase charges. Neighborhood and mine repairs debit their repair prices and start construction. Mine replacement fields inferred. |
 | 5 | buy animal into habitat | ![100%](percent/100.svg) | High | |
 | 6 | Tap animal enclosure | ![100%](percent/100.svg) | High | No persistent effect; animal movement is followed in the RNG prediction |
-| 7 | use booster on field | ![10%](percent/10.svg) | Medium | Booster consumed; its timer effect is not traced |
+| 7 | Consume a legacy field booster item | ![35%](percent/35.svg) | High | Consumes the legacy field booster item from ordinary inventory. The client does not change the field timer. |
 | 8 | Buy extra field or crop seed | ![100%](percent/100.svg) | High | Sugarcane and carrot seed purchases live-confirmed across reconnect |
 | 9 | Feed animal | ![100%](percent/100.svg) | High | |
 | 10 | Start production | ![95%](percent/95.svg) | High | Recipe, purchased active queue capacity and finished surplus limit are enforced before automatic collection and ingredient consumption. Maximum rank remains inferred. |
@@ -56,9 +56,9 @@ Percentages estimate replay implementation; ➖ means never sent (excluded). Res
 | 33 | level-up unlock acknowledgement | ![70%](percent/70.svg) | High | |
 | 34 | Complete tutorial row | ![100%](percent/100.svg) | High | Valid tutorial data IDs set their completion bit in the persisted six-word avatar bitmap. |
 | 35 | Start tutorial row | ![35%](percent/35.svg) | High | Tutorial visitors only |
-| 36 | advertise stand in newspaper | ![40%](percent/40.svg) | Medium | |
+| 36 | advertise stand in newspaper | ![85%](percent/85.svg) | High | Consumes an ad token or starts the free-ad cooldown. Rejects an active cooldown without a token (client code 6). |
 | 37 | discard roadside stand contents | ![55%](percent/55.svg) | Medium | |
-| 38 | speed up / skip timers (client avatar) | ![0%](percent/0.svg) | Low | |
+| 38 | Advance avatar timers | ![20%](percent/20.svg) | Medium | The client advances avatar timers by the requested seconds using a server command. The server does not issue it. |
 | 39 | Buy goods with diamonds | ![85%](percent/85.svg) | High | Corn and production ingredient purchases persist; upgrade "buy missing" (context -24) sets storage upgrade bits; other special delivery contexts not modeled |
 | 40 | complete visitor (people) deal | ![90%](percent/90.svg) | High | Settles the predicted offer; approximates only after a misprediction |
 | 41 | Collect pending truck reward | ![90%](percent/90.svg) | High | Ordinary payout is collected exactly once without resetting travel; arrival does not pay automatically. Special payout modifiers remain unmodelled |
@@ -72,7 +72,7 @@ Percentages estimate replay implementation; ➖ means never sent (excluded). Res
 | 49 | set app-rating prompt state | ![80%](percent/80.svg) | Medium | Saved as an avatar stat |
 | 50 | spawn ambient animal (butterfly/bird) | ![95%](percent/95.svg) | High | Row draw, goal and movement are followed in the RNG prediction; frog effect flag ignored |
 | 51 | claim achievement reward | ![85%](percent/85.svg) | High | Map-0 completion and claimed cells persist; claims require state 1, grant XP/diamonds once and retain score through FBScore. Decoration/custom rewards remain unresolved. Claims from a real client replayed in clean turns |
-| 52 | buy ad tokens with diamonds | ![70%](percent/70.svg) | Medium | |
+| 52 | buy ad tokens with diamonds | ![85%](percent/85.svg) | High | Charges one diamond, grants one ad token and increments AdvertisementDiamondPurchases. |
 | 53 | Flip (mirror) object | ![100%](percent/100.svg) | Medium | |
 | 54 | remove object (generic object action) | ![25%](percent/25.svg) | Low | Ambient animals only |
 | 55 | Complete boat order | ![85%](percent/85.svg) | High | Requires a full docked boat. Pays time-scaled XP, voucher and any recorded reward, updates score and streak, then starts departure. |
@@ -111,13 +111,13 @@ Percentages estimate replay implementation; ➖ means never sent (excluded). Res
 | 88 | Tap pet | ![10%](percent/10.svg) | High | No persistent effect; world RNG not reproduced |
 | 89 | Collect pet habitat | ![0%](percent/0.svg) | Medium | |
 | 90 | Unlock land expansion | ![40%](percent/40.svg) | Medium | Expansion bits and pricing from runtime tables |
-| 91 | Ask for boat crate help | ![65%](percent/65.svg) | High | Checks docked state, eligibility, duplicate and separate scope limits. Saves the request and increments BoatOrderSharedCrateCount. Helper fulfillment remains open. |
+| 91 | Ask for boat crate help | ![80%](percent/80.svg) | High | Stores the shared-crate record and broadcasts it to visitors. Scope and request limits are validated. |
 | 92 | Ignore Facebook requirement | ![80%](percent/80.svg) | Medium | Saved as an avatar stat |
 | 93 | Store decoration | ![95%](percent/95.svg) | High | Stores classes 3, 48 and 170 in avatar stats; command 4 restores stock. Live-tested (user confirmation, 2026-12-19); client validator error 3 remains unresolved. |
 | 94 | Offer manager action | ![0%](percent/0.svg) | Low | |
 | 95 | Mark Facebook ad clicked | ![80%](percent/80.svg) | Medium | Saved as an avatar stat |
 | 96 | Instant-complete mastery | ![0%](percent/0.svg) | Medium | |
-| 97 | Buy tool offer | ![70%](percent/70.svg) | High | Uses the active timed offer in stats 1900069–1900071. Spends DiscountPrice, grants the listed tool quantity and marks it bought. Rotation uses inferred low-stock tool selection and spender status. |
+| 97 | Buy tool offer | ![85%](percent/85.svg) | High | Odd-tick rotation, table-ordered tools, farm demand weights and offer selection are replayed. Spender timing uses the saved purchase date. |
 | 98 | Balloon reward action | ![0%](percent/0.svg) | Low | |
 | 99 | Balloon reward action | ![0%](percent/0.svg) | Low | |
 | 100 | Buy coin pack | ![5%](percent/5.svg) | Medium | Recognized; amount unresolved |
@@ -224,19 +224,19 @@ Percentages estimate replay implementation; ➖ means never sent (excluded). Res
 | 201 | Neighborhood donation-related action (likely) | ![0%](percent/0.svg) | Low | |
 | 202 | — | ![0%](percent/0.svg) | Low | |
 | 203 | Lumberjack action | ![0%](percent/0.svg) | Medium | |
-| 204 | Hire farm helper | ![65%](percent/65.svg) | High | Caretaker 0 or Miller 1. Trial −1 or paid option 0–2. Checks eligibility, charges the applicable price and starts the hire timer. Helper work and expiry transitions remain open. |
-| 205 | — | ![0%](percent/0.svg) | Low | |
-| 206 | — | ![0%](percent/0.svg) | Low | |
+| 204 | Hire farm helper | ![80%](percent/80.svg) | High | Trial and paid hires start a working timer. Work, post-hire offers and free-hire cooldowns persist. |
+| 205 | Set farm helper orders | ![85%](percent/85.svg) | High | Sets target quantities for the selected helper, bounded by its storage capacity. |
+| 206 | Take a helper collection item | ![85%](percent/85.svg) | High | Collects the last item from the helper collection area into the player's inventory. |
 | 207 | apply fruit-tree revival | ![0%](percent/0.svg) | Medium | Help key, owner and helper identified; validator and server-only use unresolved. |
-| 208 | — | ![0%](percent/0.svg) | Low | |
-| 209 | — | ![0%](percent/0.svg) | Low | |
+| 208 | Set Caretaker mode | ![85%](percent/85.svg) | High | Sets the Caretaker's work mode. |
+| 209 | Decline a farm helper offer | ![85%](percent/85.svg) | High | Marks the current helper offer declined. |
 | 210 | Grant resource (addResource) (likely) (generic helper only) | ![0%](percent/0.svg) | Low | |
 | 211 | Neighborhood derby opt-in bit | ![10%](percent/10.svg) | Medium | Saved in replay metadata only |
-| 212 | Booster activation check (likely) (generic helper only) | ![0%](percent/0.svg) | Low | |
-| 213 | Set fishing spot cooldown seconds remaining | ![0%](percent/0.svg) | Medium | |
-| 214 | — | ![0%](percent/0.svg) | Low | |
-| 215 | — | ![0%](percent/0.svg) | Low | |
-| 216 | Spend resource (spendResource) (likely) (generic helper only) | ![0%](percent/0.svg) | Low | |
+| 212 | Activate booster | ![65%](percent/65.svg) | High | Validates storage, cost and competing boosts, then activates and applies the modeled effects. |
+| 213 | Discard stored or active booster | ![70%](percent/70.svg) | High | Discards an active or stored entry and reverts modeled active effects. |
+| 214 | Swap a pending booster into storage | ![85%](percent/85.svg) | High | Exchanges a stored entry for a pending entry. |
+| 215 | Discard pending booster | ![85%](percent/85.svg) | High | Discards a pending entry. |
+| 216 | Keep pending booster | ![85%](percent/85.svg) | High | Charges the storage price when required and stores a pending entry. |
 | 217 | Pet collected | ![0%](percent/0.svg) | Medium | |
 | 218 | Grant resource (addResource) (likely) (generic helper only) | ![0%](percent/0.svg) | Low | |
 | 219 | Collect pet | ![0%](percent/0.svg) | Medium | |
@@ -262,8 +262,8 @@ Percentages estimate replay implementation; ➖ means never sent (excluded). Res
 | 239 | Derby event command (likely) | ![0%](percent/0.svg) | Medium | |
 | 240 | — | ![0%](percent/0.svg) | Low | |
 | 241 | — | ![0%](percent/0.svg) | Low | |
-| 242 | Roadside stand action (likely) | ![0%](percent/0.svg) | Medium | |
-| 243 | Grant resource (addResource) (likely) (generic helper only) | ![0%](percent/0.svg) | Low | |
+| 242 | Request a roadside purchase | ![80%](percent/80.svg) | High | Validates and reserves the current stack during a visit. Sends 243 and the purchase result. |
+| 243 | Apply a roadside purchase | ![80%](percent/80.svg) | High | Matches the injected command and atomically transfers the coins, goods and sold mark on its echo. |
 | 244 | Roadside stand action (likely) | ![0%](percent/0.svg) | Medium | |
 | 245 | — | ![0%](percent/0.svg) | Low | |
 | 246 | — | ![0%](percent/0.svg) | Low | |
@@ -279,11 +279,11 @@ Percentages estimate replay implementation; ➖ means never sent (excluded). Res
 | 256 | Town object replacement action (likely) | ![0%](percent/0.svg) | Low | |
 | 257 | — | ![0%](percent/0.svg) | Low | |
 | 258 | — | ![0%](percent/0.svg) | Low | |
-| 259 | Ask for truck order help | ![70%](percent/70.svg) | High | Checks the slot, scope, open and daily limits. Saves HID, HRD, board counters and avatar requests. Cross-account fulfillment and one goods eligibility check remain open. |
-| 260 | — | ![0%](percent/0.svg) | Low | |
-| 261 | — | ![0%](percent/0.svg) | Low | |
-| 262 | — | ![0%](percent/0.svg) | Low | |
-| 263 | — | ![0%](percent/0.svg) | Low | |
+| 259 | Ask for truck order help | ![80%](percent/80.svg) | High | Stores HID, scope and board counters, and publishes shared orders to current visitors. |
+| 260 | Request to fill a truck order | ![75%](percent/75.svg) | High | Checks the visited order and stock before reserving help and injecting 262. |
+| 261 | Notify the owner of truck help | ![75%](percent/75.svg) | High | Notifies the owner of the persisted helper and order ID. |
+| 262 | Apply truck order help | ![75%](percent/75.svg) | High | Matches the injected command and settles the goods, rewards and order helper once. |
+| 263 | Publish truck help requests | ![65%](percent/65.svg) | Medium | Publishes order and request records to visitors and refreshes stale help requests. |
 | 264 | — | ![0%](percent/0.svg) | Low | |
 | 265 | Event-related action (likely) | ![0%](percent/0.svg) | Low | |
 | 266 | — | ![0%](percent/0.svg) | Low | |
@@ -301,10 +301,10 @@ Percentages estimate replay implementation; ➖ means never sent (excluded). Res
 | 278 | Chicken social task action (likely) | ![0%](percent/0.svg) | Low | |
 | 279 | Chicken-found social task action | ![0%](percent/0.svg) | Low | |
 | 280 | Map social task action (likely) | ![0%](percent/0.svg) | Low | |
-| 281 | Truck help task action (likely) | ![0%](percent/0.svg) | Low | |
-| 282 | Truck help request action | ![0%](percent/0.svg) | Low | |
-| 283 | Truck help request action | ![0%](percent/0.svg) | Low | |
-| 284 | Truck help request action | ![0%](percent/0.svg) | Low | |
+| 281 | Valley task action | ![0%](percent/0.svg) | Medium | |
+| 282 | Valley task action | ![0%](percent/0.svg) | Medium | |
+| 283 | Valley task action | ![0%](percent/0.svg) | Medium | |
+| 284 | Valley task action | ![0%](percent/0.svg) | Medium | |
 | 285 | Social task mystery-box voucher action | ![0%](percent/0.svg) | Medium | |
 | 286 | Social task reward action (likely) | ![0%](percent/0.svg) | Low | |
 | 287 | Social task reward action (likely) | ![0%](percent/0.svg) | Low | |
@@ -324,4 +324,4 @@ Percentages estimate replay implementation; ➖ means never sent (excluded). Res
 | 301 | Social task reward action (likely) | ![0%](percent/0.svg) | Low | |
 | 302 | — | ![0%](percent/0.svg) | Low | |
 | 303 | — | ![0%](percent/0.svg) | Low | |
-| 304 | Boat help action | ![0%](percent/0.svg) | Medium | |
+| 304 | Apply boat crate help | ![75%](percent/75.svg) | High | Matches a reserved shared-crate fill and settles the helper's goods, diamond shortfall and rewards on echo. |

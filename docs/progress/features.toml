@@ -104,8 +104,8 @@ note = "Harvest, animal, product, obstacle and dead-tree drops use the client's 
 
 [[section.feature]]
 name = "Vouchers, boosters and puzzle rewards"
-progress = 20
-note = "Ordinary voucher rewards can be granted; booster/puzzle rewards are retained only in metadata because their client storage format is unresolved."
+progress = 55
+note = "Ordinary vouchers and wheel or mystery-box boosters can be granted. Puzzle-piece inventory remains open."
 
 [[section.feature]]
 name = "Threshold rewards and reward limits"
@@ -115,7 +115,7 @@ note = "Level-up threshold reward sets and per-source eligibility/claim limits n
 [[section.feature]]
 name = "In-game offers and resource packages"
 progress = 5
-note = "Coin package actions are recognized but not applied. Tool offers, timed offers and resource package entitlement/pricing are incomplete; external payment processing is excluded."
+note = "Tool offers rotate against an odd-tick timer using item stock and farm demand. Coin packages, other timed offers and resource package entitlements remain open."
 
 [[section]]
 title = "Crops and animals"
@@ -137,8 +137,8 @@ note = "Extra fields and planting-palette seed purchases persist."
 
 [[section.feature]]
 name = "Boosters and duration modifiers"
-progress = 10
-note = "Field boosters can be consumed, but their timer effects and a complete booster activation/storage flow are not implemented."
+progress = 65
+note = "Storage, pending slots, activation, discard, timer ageing and the modeled crop, production, tree, boat, helper and mining effects are implemented. Area-specific effects and live checks remain open."
 
 [[section.feature]]
 name = "Fruit trees and bushes"
@@ -214,7 +214,7 @@ title = "Mining and gathering"
 [[section.feature]]
 name = "Mining tools and ore yields"
 progress = 85
-note = "Mine repair and claim, private persisted RNG, base tool yields, level-weighted ores, diamond rewards, surplus limit and collection implemented. Active mining boosters and live parity remain unresolved."
+note = "Mine repair and claim, private persisted RNG, base tool yields, level-weighted ores, diamond rewards, surplus limit and collection implemented. Mining boosters use the mine’s private stream for extra ores. Live parity remains unresolved."
 
 [[section.feature]]
 name = "Smelting and jewelry economy"
@@ -279,8 +279,8 @@ title = "Helpers and building customization"
 
 [[section.feature]]
 name = "Farm helpers"
-progress = 35
-note = "Trial and paid hires persist state, version and timers. Automated care, production and hire-end transitions remain open."
+progress = 65
+note = "Trial and paid hires, order editing, collection, work and expiry transitions persist. Walking character draws and live parity remain open."
 
 [[section.feature]]
 name = "Lumberjack service"
@@ -303,7 +303,7 @@ note = "Ordinary orders, trash waits and diamond replacement work; generation ma
 [[section.feature]]
 name = "Truck delivery and payout"
 progress = 90
-note = "Ordinary delivery and single collection persist; special payouts and modifiers remain incomplete."
+note = "Ordinary delivery and single collection persist. Helped orders ship without consuming the owner's goods or paying the owner."
 
 [[section.feature]]
 name = "Truck travel and offline return"
@@ -332,13 +332,13 @@ note = "Deterministic stock and DumbValue prices drive transactional command-47 
 
 [[section.feature]]
 name = "Player-to-player shop purchases and discovery"
-progress = 0
-note = "No complete newspaper generation/refresh, remote shop visibility or atomic cross-account purchase. Own-shop Greg sales and seller collection are implemented; visit purchase/refill messages have codecs only."
+progress = 80
+note = "Player snapshots, newspaper requests and atomic purchase settlement on command echo are implemented. The live client echo path remains unverified."
 
 [[section.feature]]
 name = "Boat orders and rewards"
-progress = 75
-note = "Own-farm generation, crate payments, departure, speed-up, offline expiry, streaks, vouchers and request limits are modeled. Calendar events, sanctuary inventory, help fulfillment and live timing remain open."
+progress = 80
+note = "Own-farm generation, crate payments, departure, speed-up, offline expiry, streaks, vouchers and shared-crate fills are modeled. Calendar events, sanctuary inventory and live timing remain open."
 
 [[section.feature]]
 name = "Tom hiring, search and goods delivery"
@@ -393,13 +393,13 @@ note = "Farm loads with the current player's avatar and persisted visit-day/mask
 
 [[section.feature]]
 name = "Visiting other players"
-progress = 10
-note = "Visit requests are decoded without returning the player farm."
+progress = 80
+note = "Player visits send both account avatars and the target farm. Visit replay uses a transient world; returning reloads the account farm. The live client visit and refusal paths remain unverified."
 
 [[section.feature]]
 name = "Farm help and revives"
-progress = 5
-note = "No complete cross-account help, tree revive or boat-help flow."
+progress = 65
+note = "Boat and truck help use reserved server commands and atomic settlement on matching echoes. Helped truck orders ship without the owner’s goods or payout. Cross-account tree revival remains open."
 
 [[section.feature]]
 name = "Neighborhood membership and roles"
