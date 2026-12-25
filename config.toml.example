@@ -32,7 +32,11 @@ game_host = "198.18.0.1"
 asset_url = "http://game-assets.haydaygame.com/"
 
 # Delay in milliseconds between PostLoginReady (10366) and the home (26017).
-after_ready_delay_ms = 7000
+# This is a conservative default, the client will accept shorter delays, but
+# some slow phones can crash if the home arrives too quickly. On fast enough
+# phones, this can be reduced to just 100 ms or so. If your client crashes
+# after login, increasing this value could help.
+after_ready_delay_ms = 3000
 
 # Idle timeout for a game connection, in seconds.
 idle_secs = 900
