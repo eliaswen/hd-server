@@ -60,14 +60,7 @@ impl Replay {
                 let coins = jackpot_coins(number(level_row(level)?, "DiamondsToCoinsRate")?, jackpots);
                 add(&mut home.avatar_stats, crate::game::home::FREE_CASH, coins)?;
             }
-            Prize::Item(id) if id / 100000 == 17 => {
-                // The client keeps boosters in a storage of unknown format.
-                if !self.extra["PendingWheelRewards"].is_array() { self.extra["PendingWheelRewards"] = json!([]); }
-                if let Some(rewards) = self.extra["PendingWheelRewards"].as_array_mut() {
-                    rewards.push(json!({"ID": id, "Amount": 1}));
-                }
-                self.unknown("wheel booster retained in server metadata; client booster storage format unresolved");
-            }
+            Prize::Item(id) if id / 100000 == 17 => boosters::credit(home, id, 1)?,
             // The client adds the item even if the barn or silo is full.
             Prize::Item(id) => add(&mut home.avatar_stats, id, 1)?,
         }

@@ -190,7 +190,9 @@ impl Replay {
                         .remove("PendingMysteryOpenings");
                 }
             }
-            if [17, 185].contains(&(good / 100000)) {
+            if good / 100000 == 17 {
+                boosters::credit(home, good, amount)?;
+            } else if good / 100000 == 185 {
                 // The client uses dedicated storage whose format is unresolved.
                 // Preserve the entitlement outside wire JSON rather than lose it.
                 if !self.extra["PendingMysteryRewards"].is_array() {
@@ -200,7 +202,7 @@ impl Replay {
                     .as_array_mut()
                     .unwrap()
                     .push(json!({"ID":good,"Amount":amount}));
-                self.unknown("mystery-box booster/puzzle reward retained in server metadata; client special storage format unresolved");
+                self.unknown("mystery-box puzzle reward retained in server metadata; client special storage format unresolved");
             } else {
                 grant(&mut home.avatar_stats, good, amount)?;
             }
@@ -498,7 +500,7 @@ mod tests {
             let mut replay = Replay::new(&home).unwrap();
             assert!(turn(&mut replay, &mut home, 1, &[vec![46, 5300000, 1]]).is_empty());
             let mut expected = replay.clone();
-            expected.advance_to(2);
+            expected.advance_farm(&mut home.clone(), 2, &mut Vec::new());
             assert!(turn(&mut replay, &mut home, 2, &[vec![command, 5300000, 2]]).is_empty());
             for (world, expected) in replay.worlds.iter().zip(&mut expected.worlds) {
                 expected.rng.draw(bound);
@@ -589,11 +591,9 @@ mod tests {
                 vec![48, 5300000, 1],
             ],
         );
-        assert!(notes.iter().any(|n| n.contains("special storage")));
-        assert_eq!(
-            home.replay_state["PendingMysteryRewards"],
-            json!([{"ID":special,"Amount":1}])
-        );
+        assert!(notes.is_empty(), "{notes:?}");
+        assert_eq!(home.a.pointer("/AvatarDataObjects/Common/BoosterManager/BoosterStorage/BoosterSlots"),
+            Some(&json!([{"LogicBoosterDataGlobalID":special}])));
         assert!(!home.avatar_stats.contains_key(&special));
     }
 }

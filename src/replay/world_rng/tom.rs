@@ -343,6 +343,29 @@ impl Tom {
         self.set_state(State::Idle);
     }
 
+    pub(in crate::replay) fn apply_booster(&mut self, kind: &str, seconds: u32, remaining: u32, pct: u32, remove: bool) {
+        use super::super::boosters;
+        let timer = if kind == "FreeTom" { &mut self.hire } else { &mut self.cooldown };
+        let left = (timer.left.saturating_mul(66) / 1000).max(u64::from(timer.running())) as u32;
+        if kind == "FreeTom" {
+            if remove { self.run_hire(u64::from(remaining) * 1000 / 66); }
+            else if self.hired() {
+                self.hire = Timer::new(left.saturating_add(seconds));
+                if self.state == State::Resting {
+                    self.cooldown.left = 0;
+                    self.set_state(State::Idle);
+                }
+            } else {
+                self.hire = Timer::new(seconds);
+                self.cooldown.left = 0;
+                self.interval = interval();
+                self.set_state(State::Idle);
+            }
+        } else if !remove {
+            self.cooldown = Timer::new(boosters::reduced(left, pct));
+        }
+    }
+
     /// Draws a quantity and a price variation for every row (0x5c92bc).
     pub fn search(&mut self, item: u32, rng: &mut LogicRandom) {
         let value = definition(item).map_or(0, |row| integer(row, "DumbValue"));
