@@ -153,7 +153,8 @@ impl HomeData {
         } else {
             merge_free_diamonds(&mut self.avatar_stats);
         }
-        crate::replay::market::migrate(self)
+        crate::replay::market::migrate(self)?;
+        crate::replay::boosters::migrate(self)
     }
     pub fn validate(&self) -> Result<()> {
         crate::game::progression::validate_stats(&self.avatar_stats)?;
@@ -204,6 +205,8 @@ impl HomeData {
         crate::replay::achievements::refresh(&mut delivery);
         let mut message = OwnHomeData {
             clock: self.clock,
+            account_id: 0,
+            second_id: 0,
             unlocked: if self.table_unlocks {
                 crate::game::starter::unlocks(level)
             } else {
@@ -217,10 +220,17 @@ impl HomeData {
             tutorial_words: self.tutorial_words,
             farm_name: self.farm_name.clone(),
             boat_help: self.replay_state["BoatHelp"].as_array().into_iter().flatten()
-                .filter_map(|r| Some((0, r[1].as_u64()? as u32, r[0].as_u64()? as u32, None))).collect(),
+                .filter_map(|r| {
+                    let boat = crate::replay::help::object(self, 5800000)?;
+                    let remaining = boat["StayTime"].as_u64().unwrap_or(0)
+                        .saturating_sub(boat["StateTimer"].as_u64().unwrap_or(0)) / 30;
+                    let expiry = if boat["State"] == 4 { self.clock.saturating_add(remaining as u32) as i32 } else { -1 };
+                    Some((expiry, r[1].as_u64()? as u32, r[0].as_u64()? as u32,
+                        r.get(2).and_then(crate::replay::help::account_id)))
+                }).collect(),
             truck_help: self.c["Objects"].as_array().into_iter().flatten().filter(|o| o["ID"] == 3200000)
                 .flat_map(|o| o["Orders"].as_array().into_iter().flatten())
-                .filter_map(|o| Some((None, o["HID"].as_i64()? as i32, o["HRD"].as_u64().filter(|s| matches!(s,1|2))? as u32, false))).collect(),
+                .filter_map(|o| Some((crate::replay::help::account_id(&o["ReviverAvatarId"]), o["HID"].as_i64()? as i32, o["HRD"].as_u64().filter(|s| matches!(s,1|2))? as u32, false))).collect(),
             blobs: self.blobs(),
         };
         if self.predefined_orders != 0 {

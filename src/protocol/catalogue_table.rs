@@ -24,8 +24,7 @@ pub(super) const RAW: &[(u16, u32, u32)] = &[
     // 10213: RequestHelpers: Requests helper-bar data when the relevant tab is selected, subject
     // to client state and manager gates.
     (10213, 0xb1baa8, 0x404a68),
-    // 10219: ClientInfo: phase-4 request sent in screen state 0x5d. Fields: int +0x34 (default
-    // -1), +0x38, +0x3c, +0x40. No reply observed.
+    // 10219: NewspaperDataRequest: packed bool, VInt level, VInt slots and String language.
     (10219, 0xb441c4, 0x448990),
     // 10256: never sent (constructed only by the message factory or not at all). Body: VInt
     // field_34; VInt field_38; VInt field_3c; VInt field_40; bit-packed bool field_44.
@@ -539,8 +538,7 @@ pub(super) const RAW: &[(u16, u32, u32)] = &[
     // absent), then notifies listeners.
     (27996, 0xb1e4a4, 0x5615d4),
     (28004, 0xb189a4, 0x6d10d8),
-    // 28054: DynamicAds: Server pushes dynamic advertising entries (image/link URLs and pre/post-
-    // tap text) plus a second list of six-field entries, to the client's ad/promo manager.
+    // 28054: NewspaperData: dynamic ads followed by the six-field classified listings.
     (28054, 0xb35908, 0x5fc984),
     // 28057: JoinNeighborhoodResponse: Reply to a neighbourhood join request: result 1-6 shows a
     // 'JOIN_FAILED' floater (full, not open, already member, level too low, avatar banned, join
@@ -600,8 +598,7 @@ pub(super) const RAW: &[(u16, u32, u32)] = &[
     // bound: the handler ignores the body and calls WVSCIDManager slot +0x50, which relays to Java
     // SupercellId.accountAlreadyBound().
     (29748, 0xb17950, 0xfd930),
-    // 29950: OtherHomeData: visited home (another player's farm) payload, rendered from ai.json.
-    // Decoder 0x171336 has no reader calls, so this catalogue entry may be wrong.
+    // 29950: OtherHomeData: owner avatar, farm clock, visitor avatar and farm JSON documents.
     (29950, 0xb17ebc, 0x171336),
     // 29997: SessionReady: tiny ack. Game-switch arm 0x5522c8 sets the game singleton's ready
     // flag; queued at login state 5. Decoder 0x6efdd0 reads nothing.

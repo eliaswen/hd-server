@@ -191,6 +191,8 @@ impl AreaSnapshot {
         // the scene and the corresponding own/other avatar decoder.
         let body = match self {
             Self::OtherFishing | Self::OtherTown => crate::protocol::messages::OtherHomeData {
+                owner: OwnHomeData { clock: home.clock, ..Default::default() },
+                visitor: OwnHomeData::default(),
                 blobs: home.blobs(),
             }
             .to_bytes(),
@@ -384,6 +386,10 @@ pub struct Session<'a> {
     // returning must resume these serials, not invent a fresh loaded world.
     away_replay: Option<crate::replay::Replay>,
     greg_replay: Option<crate::replay::Replay>,
+    pending_help: Vec<std::sync::Arc<crate::storage::help::FarmHelp>>,
+    pending_purchases: Vec<std::sync::Arc<crate::storage::market::Purchase>>,
+    own_world_replaced: bool,
+    player_visit: Option<(u64, crate::game::home::HomeData, crate::replay::Replay)>,
     mode: Option<u8>,
     social: Option<crate::storage::Subscription>,
     delivered_neighborhood: Option<crate::protocol::neighborhood::AvatarNeighborhood>,
@@ -400,6 +406,10 @@ impl<'a> Session<'a> {
             replay: None,
             away_replay: None,
             greg_replay: None,
+            player_visit: None,
+            own_world_replaced: false,
+            pending_purchases: Vec::new(),
+            pending_help: Vec::new(),
             mode: None,
             social: None,
             delivered_neighborhood: None,
@@ -421,6 +431,7 @@ impl<'a> Session<'a> {
             if replay.is_none() {
                 *replay = away.take();
             }
+            if let Some(replay) = replay { replay.away_mode = 1; }
         } else if replay.is_some() {
             *away = replay.take();
         }
@@ -450,6 +461,8 @@ impl<'a> Session<'a> {
             {
                 let home = store.home_for_delivery(account.id)?;
                 let mut message = self.config.progress.apply(home.message())?;
+                message.account_id = account.id;
+                message.second_id = account.id;
                 message.neighborhood = store.neighborhood_avatar(account.id)?;
                 self.delivered_neighborhood = message.neighborhood.clone();
                 self.membership_echoed = false;
@@ -488,6 +501,11 @@ impl<'a> Session<'a> {
                 account.id,
                 self.delivered_neighborhood.as_ref().map(|n| n.id),
             )?);
+            if matches!(self.mode, Some(1 | 4 | 6))
+                && let Some(social) = &self.social
+            {
+                social.watch_farm(Some(account.id));
+            }
             self.neighborhood_kicks.clear();
         }
         Ok(())
@@ -501,6 +519,9 @@ impl<'a> Session<'a> {
     }
 
     pub(crate) fn seal_social(&mut self, out: &Outgoing) -> Result<(Record, Frame)> {
+        if let Some((_, home, _)) = &mut self.player_visit {
+            update_visit_stand(home, out);
+        }
         match &mut self.state {
             State::Established { tx, sent, .. } => {
                 *sent += 1;
@@ -552,6 +573,14 @@ impl<'a> Session<'a> {
         }
         if step.account_home_delivered {
             self.register_social()?;
+        }
+        if let Some(social) = &self.social {
+            let farm = match self.mode {
+                Some(1 | 4 | 6) => self.account.as_ref().map(|account| account.id),
+                Some(2) => self.player_visit.as_ref().map(|visit| visit.0),
+                _ => None,
+            };
+            social.watch_farm(farm);
         }
         while let Some(out) = self.social.as_mut().and_then(|s| s.receiver.try_recv().ok()) {
             let (record, reply) = self.seal_social(&out)?;
@@ -640,7 +669,80 @@ impl<'a> Session<'a> {
                         let mismatch = if self.config.account_home {
                             if self.mode == Some(3) {
                                 store.capture_greg_turn(account.id, &body, self.greg_replay.as_mut())?
+                            } else if self.mode == Some(2) {
+                                if let Some((seller, home, replay)) = &mut self.player_visit
+                                    && let Some(turn) = &turn
+                                {
+                                    for command in &turn.decoded {
+                                        replay.advance_visit(command.tick().unwrap_or(turn.a));
+                                        let mut replies = Vec::new();
+                                        match command {
+                                            crate::protocol::messages::TurnCommand::Schema { command_type: 242, fields, .. } => {
+                                                if let (Some(item), Some(index)) = (
+                                                    fields.first().and_then(serde_json::Value::as_u64),
+                                                    fields.get(1).and_then(serde_json::Value::as_u64),
+                                                ) {
+                                                    let (purchase, response) = store.request_purchase(
+                                                        account.id, *seller, index as usize, item as u32,
+                                                        home.roadside_stands.get(index as usize),
+                                                    )?;
+                                                    if let Some(purchase) = purchase {
+                                                        replies.push(purchase.command.clone());
+                                                        self.pending_purchases.push(purchase);
+                                                    }
+                                                    replies.extend(response);
+                                                }
+                                            }
+                                            crate::protocol::messages::TurnCommand::Schema { command_type: 243, raw, .. } => {
+                                                if let Some(index) = self.pending_purchases.iter()
+                                                    .position(|purchase| purchase.command.body == *raw)
+                                                {
+                                                    let purchase = self.pending_purchases.remove(index);
+                                                    replies.extend(store.complete_purchase(&purchase)?);
+                                                }
+                                            }
+                                            crate::protocol::messages::TurnCommand::Schema { command_type: 260, fields, .. } => {
+                                                if let (Some(slot), Some(hid)) = (
+                                                    fields.first().and_then(serde_json::Value::as_u64),
+                                                    fields.get(1).and_then(serde_json::Value::as_i64),
+                                                ) {
+                                                    let (pending, response) = store.request_truck_help(account.id, *seller, slot as usize, hid as i32)?;
+                                                    if let Some(pending) = pending {
+                                                        replies.push(pending.command.clone());
+                                                        self.pending_help.push(pending);
+                                                    }
+                                                    replies.extend(response);
+                                                }
+                                            }
+                                            crate::protocol::messages::TurnCommand::Schema { command_type: 262 | 304, raw, .. } => {
+                                                if let Some(index) = self.pending_help.iter()
+                                                    .position(|pending| pending.command.body == *raw)
+                                                {
+                                                    let pending = self.pending_help.remove(index);
+                                                    store.complete_help(&pending)?;
+                                                    home.avatar_stats = store.home(account.id)?.avatar_stats;
+                                                }
+                                            }
+                                            _ => {}
+                                        }
+                                        for out in replies {
+                                            update_visit_stand(home, &out);
+                                            let (record, reply) = seal(tx, &out);
+                                            step.records.push(record);
+                                            step.replies.push(reply);
+                                            *sent += 1;
+                                        }
+                                    }
+                                    replay.advance_visit(turn.a);
+                                    match replay.visit_checksum(home, turn.a, turn.b) {
+                                        Ok(checksum) => tracing::debug!(owner = seller, tick = turn.a, ?checksum,
+                                            client_checksum = turn.b, "player visit turn checksum"),
+                                        Err(error) => tracing::debug!(%error, "could not calculate player visit checksum"),
+                                    }
+                                }
+                                store.capture_turn_log_only(account.id, &body)?
                             } else if matches!(self.mode, Some(4 | 6)) {
+                                if let Some(replay) = &mut self.away_replay { replay.away_mode = u32::from(self.mode.unwrap()); }
                                 store.capture_market_turn(account.id, &body, self.away_replay.as_mut())?
                             } else {
                                 store.capture_turn_with_replay(
@@ -795,12 +897,47 @@ impl<'a> Session<'a> {
                     step.records.push(record);
                     step.replies.push(reply);
                 }
+                if frame.msg_type == 12281
+                    && !self.config.replies.iter().any(|(trigger, _)| *trigger == 12281)
+                    && let Some((owner, _, _)) = &self.player_visit
+                    && let Some((store, account)) = self.config.accounts.as_ref().zip(self.account.as_ref())
+                {
+                    let request = crate::storage::help::BoatRequest::decode(&body)?;
+                    let (pending, response) = store.request_boat_help(account.id, *owner, request)?;
+                    let command = pending.as_ref().map(|pending| pending.command.clone());
+                    self.pending_help.extend(pending);
+                    for out in command.into_iter().chain(response) {
+                        let (record, reply) = seal(tx, &out);
+                        step.records.push(record);
+                        step.replies.push(reply);
+                        *sent += 1;
+                    }
+                    return Ok(step);
+                }
+                if frame.msg_type == crate::protocol::messages::NewspaperRequest::TYPE
+                    && self.config.account_home
+                    && !self.config.replies.iter().any(|(trigger, _)| *trigger == frame.msg_type)
+                    && let Some((store, account)) = self.config.accounts.as_ref().zip(self.account.as_ref())
+                {
+                    match crate::protocol::messages::NewspaperRequest::from_bytes(&body) {
+                        Ok(request) => {
+                            let paper = store.newspaper(account.id, request.capacity as usize)?;
+                            let (record, reply) = seal(tx, &Outgoing::new(&paper));
+                            step.records.push(record);
+                            step.replies.push(reply);
+                            *sent += 1;
+                        }
+                        Err(error) => tracing::debug!(%error, "invalid newspaper request"),
+                    }
+                    return Ok(step);
+                }
+                let mut return_home = frame.msg_type == 10366 && self.own_world_replaced;
                 if frame.msg_type == 18485 {
                     let visit = crate::protocol::messages::VisitPlayer::from_bytes(&body)?;
                     tracing::info!(
                         selector = visit.selector,
                         target_account_id = visit.target_account_id,
-                        "client entered player-farm visit mode; no 29950 response implemented"
+                        "client requested a player-farm visit"
                     );
                     if self.config.dev_friends {
                         if let Some(action) =
@@ -819,6 +956,8 @@ impl<'a> Session<'a> {
                             // Development actions refresh the authoritative
                             // home immediately using this connection's cipher.
                             let mut message = home.message();
+                            message.account_id = account.id;
+                            message.second_id = account.id;
                             message.neighborhood = store.neighborhood_avatar(account.id)?;
                             self.delivered_neighborhood = message.neighborhood.clone();
                             self.membership_echoed = false;
@@ -829,6 +968,10 @@ impl<'a> Session<'a> {
                             };
                             self.away_replay = None;
                             self.greg_replay = None;
+                            self.player_visit = None;
+                            self.own_world_replaced = false;
+                            self.pending_purchases.clear();
+                    self.pending_help.clear();
                             self.mode = Some(1);
                             *ready_handled = true;
                             step.clear_deferred = true;
@@ -847,8 +990,68 @@ impl<'a> Session<'a> {
                             return Ok(step);
                         }
                     }
+                    if self.config.account_home
+                        && !self.config.replies.iter().any(|(trigger, _)| *trigger == 18485)
+                        && let Some((store, account)) = self.config.accounts.as_ref().zip(self.account.as_ref())
+                    {
+                        let target = visit.target_account_id;
+                        if target != account.id && store.contains(target)? {
+                            let mut home = store.home_for_delivery(target)?;
+                            if home.c.as_object().is_some_and(|farm| !farm.is_empty()) {
+                                let player_home = store.home_for_delivery(account.id)?;
+                                let mut owner = home.message();
+                                owner.account_id = target;
+                                owner.second_id = target;
+                                owner.neighborhood = store.neighborhood_avatar(target)?;
+                                let mut visitor = self.config.progress.apply(player_home.message())?;
+                                visitor.account_id = account.id;
+                                visitor.second_id = account.id;
+                                visitor.neighborhood = store.neighborhood_avatar(account.id)?;
+                                let mut a = home.a.clone();
+                                let mut b = serde_json::Value::Null;
+                                if let Some(common) = home.a.pointer("/AvatarDataObjects/Common") {
+                                    b = serde_json::json!({"AvatarDataObjects":{"Common":common}});
+                                }
+                                if let Some(common) = player_home.a.pointer("/AvatarDataObjects/Common") {
+                                    if !a["AvatarDataObjects"].is_object() {
+                                        a["AvatarDataObjects"] = serde_json::json!({});
+                                    }
+                                    a["AvatarDataObjects"]["Common"] = common.clone();
+                                } else if let Some(data) = a["AvatarDataObjects"].as_object_mut() {
+                                    data.remove("Common");
+                                }
+                                if a.as_object().is_some_and(|object| object.is_empty()) {
+                                    a = serde_json::Value::Null;
+                                }
+                                home.avatar_stats = visitor.avatar_stats.clone();
+                                let replay = crate::replay::Replay::with_visitor_policy(&home, true)?.for_account(account.id);
+                                let message = crate::protocol::messages::OtherHomeData {
+                                    blobs: [a, b, home.c.clone()],
+                                    owner,
+                                    visitor,
+                                };
+                                self.pending_purchases.clear();
+                                self.pending_help.clear();
+                                self.player_visit = Some((target, home, replay));
+                                self.own_world_replaced = true;
+                                self.replay = None;
+                                self.away_replay = None;
+                                self.greg_replay = None;
+                                self.mode = Some(2);
+                                if let Some(social) = &self.social { social.watch_farm(Some(target)); }
+                                step.clear_deferred = true;
+                                let (record, reply) = seal(tx, &Outgoing::new(&message));
+                                step.records.push(record);
+                                step.replies.push(reply);
+                                *sent += 1;
+                                return Ok(step);
+                            }
+                        }
+                        return_home = true;
+                    }
                 }
-                if let Some(mode) = match frame.msg_type {
+                let kind = if return_home { 10366 } else { frame.msg_type };
+                if let Some(mode) = match kind {
                     10366 => Some(1),
                     18485 => Some(2),
                     13198 => Some(3),
@@ -860,6 +1063,9 @@ impl<'a> Session<'a> {
                     _ => None,
                 } {
                     self.greg_replay = None;
+                    self.player_visit = None;
+                    self.pending_purchases.clear();
+                    self.pending_help.clear();
                     Self::enter_mode(
                         &mut self.mode,
                         &mut self.replay,
@@ -867,9 +1073,15 @@ impl<'a> Session<'a> {
                         mode,
                     );
                 }
-                match frame.msg_type {
+                match kind {
                     PostLoginReady::TYPE => {
-                        PostLoginReady::from_bytes(&body)?;
+                        if frame.msg_type == PostLoginReady::TYPE {
+                            PostLoginReady::from_bytes(&body)?;
+                        }
+                        if return_home {
+                            self.own_world_replaced = false;
+                            step.clear_deferred = true;
+                        }
                         tracing::debug!(
                             delay_ms = self.config.after_ready_delay.as_millis(),
                             account_home = self.config.account_home,
@@ -880,7 +1092,7 @@ impl<'a> Session<'a> {
                         // Retain the existing configurable resend policy. The
                         // mode switch does not require this reply;
                         // official-server resend behavior remains unknown.
-                        if !*ready_handled || self.config.after_ready_every {
+                        if return_home || !*ready_handled || self.config.after_ready_every {
                             self.replay = None;
                             self.away_replay = None;
                             *ready_handled = true;
@@ -898,10 +1110,12 @@ impl<'a> Session<'a> {
                                             .home_for_delivery(account.id)
                                             .and_then(|home| {
                                                 let mut message = self.config.progress.apply(home.message())?;
+                                                message.account_id = account.id;
+                                                message.second_id = account.id;
                                                 message.neighborhood = store.neighborhood_avatar(account.id)?;
                                                 self.delivered_neighborhood = message.neighborhood.clone();
                                                 self.membership_echoed = false;
-                                                if self.config.after_ready_delay.is_zero() {
+                                                if return_home || self.config.after_ready_delay.is_zero() {
                                                     self.replay = if (home.command_replay
                                                         || self.config.replay_commands)
                                                         && message.avatar_stats == home.avatar_stats
@@ -927,9 +1141,9 @@ impl<'a> Session<'a> {
                             } else {
                                 None
                             };
-                            step.account_home_delivered = account_home.is_some() && self.config.after_ready_delay.is_zero();
+                            step.account_home_delivered = account_home.is_some() && (return_home || self.config.after_ready_delay.is_zero());
                             for out in account_home.as_ref().unwrap_or(&self.config.after_ready) {
-                                if self.config.after_ready_delay.is_zero() {
+                                if return_home || self.config.after_ready_delay.is_zero() {
                                     let (record, frame) = seal(tx, out);
                                     step.records.push(record);
                                     step.replies.push(frame);
@@ -978,6 +1192,8 @@ impl<'a> Session<'a> {
                                                     )?)?;
                                                     let original = home.message();
                                                     let mut player = self.config.progress.apply(original.clone())?;
+                                                    player.account_id = account.id;
+                                                    player.second_id = account.id;
                                                     player.neighborhood = store.neighborhood_avatar(account.id)?;
                                                     if (home.command_replay || self.config.replay_commands)
                                                         && player.avatar_stats == original.avatar_stats
@@ -1198,6 +1414,26 @@ impl<'a> Session<'a> {
             seen: Default::default(),
         };
         Ok(())
+    }
+}
+
+fn update_visit_stand(home: &mut crate::game::home::HomeData, out: &Outgoing) {
+    if out.msg_type == RoadsideStandRefill::TYPE
+        && let Ok(update) = RoadsideStandRefill::from_bytes(&out.body)
+        && let Ok(index) = usize::try_from(update.stand)
+        && index < 500
+    {
+        if index >= home.roadside_stands.len() {
+            home.roadside_stands.resize(index + 1, Default::default());
+        }
+        home.roadside_stands[index] = crate::protocol::messages::RoadsideStand {
+            item: update.item, quantity: update.quantity, price: update.price, ..Default::default()
+        };
+    } else if out.msg_type == RoadsideStandSold::TYPE
+        && let Ok(update) = RoadsideStandSold::from_bytes(&out.body)
+        && let Some(stand) = home.roadside_stands.get_mut(update.stand as usize)
+    {
+        stand.buyer = Some(update.buyer);
     }
 }
 
@@ -1458,6 +1694,11 @@ pub(crate) mod tests {
     fn at_clock_of(sent: &OwnHomeData, mut expected: OwnHomeData) -> OwnHomeData {
         assert!(crate::replay::now_ms() / 1000 - u64::from(sent.clock) < 60);
         expected.clock = sent.clock;
+        expected.account_id = sent.account_id;
+        expected.second_id = sent.second_id;
+        if let (Some(expected_left), Some(&sent_left)) = (expected.avatar_stats.get_mut(&1900070), sent.avatar_stats.get(&1900070)) {
+            *expected_left = sent_left;
+        }
         expected
     }
 
@@ -1726,7 +1967,7 @@ pub(crate) mod tests {
         assert_eq!(board["Seed"], seed);
         assert!(board["Orders"][0]["Timer"]["TicksLeft"].as_u64().unwrap() > 0);
         assert!(waiting.order_board_unlocked);
-        assert_eq!(waiting.avatar_stats, home.avatar_stats);
+        assert_eq!(crate::replay::tests::without_offer_stats(&waiting.avatar_stats), home.avatar_stats);
         let skip = crate::replay::tests::turn(20, &[vec![40, 4900000, 11], vec![29, 0, 12]]);
         session.handle(&ciphers.send(11292, &skip)).unwrap();
         let updated = store.home(account.account_id).unwrap();
@@ -1744,7 +1985,8 @@ pub(crate) mod tests {
         );
         let ready = session.handle(&ciphers.send(10366, &[])).unwrap();
         let snapshot = OwnHomeData::from_bytes(&ciphers.receive(&ready.replies[0])).unwrap();
-        assert_eq!(snapshot.avatar_stats, updated.avatar_stats);
+        assert_eq!(crate::replay::tests::without_offer_stats(&snapshot.avatar_stats),
+            crate::replay::tests::without_offer_stats(&updated.avatar_stats));
         assert_eq!(snapshot.unlocked[&33], [3]);
         assert!(store.home(account.account_id).unwrap().order_board_unlocked);
         std::fs::remove_dir_all(dir).unwrap();
@@ -1980,7 +2222,9 @@ pub(crate) mod tests {
                 session.seal_deferred(&step.deferred[0]).unwrap().1
             };
             let packet = OwnHomeData::from_bytes(&ciphers.receive(&frame)).unwrap();
-            assert_eq!(packet.avatar_stats, saved.avatar_stats);
+            assert!(packet.avatar_stats[&1900070] <= saved.avatar_stats[&1900070]);
+            assert_eq!(crate::replay::tests::without_offer_stats(&packet.avatar_stats),
+                crate::replay::tests::without_offer_stats(&saved.avatar_stats));
             assert_eq!(packet.fields_unlocked, 7);
             let bytes = crate::replay::tests::turn(304, &[vec![1, 400000, 400001, 1]]);
             session.handle(&ciphers.send(11292, &bytes)).unwrap();
@@ -2408,12 +2652,8 @@ pub(crate) mod tests {
             store.home(account.account_id).unwrap().avatar_stats[&400001],
             1
         );
-        for message in [18485, 17534, 16986, 19214, 14581, 11833] {
-            let body = if message == 18485 {
-                vec![0; 9]
-            } else {
-                vec![0]
-            };
+        for message in [17534, 16986, 19214, 14581, 11833] {
+            let body = vec![0];
             let unknown = session.handle(&ciphers.send(message, &body)).unwrap();
             assert!(unknown.replies.is_empty());
             assert!(session.replay.is_none());
@@ -2426,6 +2666,93 @@ pub(crate) mod tests {
             );
             assert!(session.replay.is_some());
         }
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn player_visit_newspaper_and_roadside_echo() {
+        use crate::protocol::messages::{Newspaper, NewspaperRequest, OtherHomeData, VisitPlayer};
+        use crate::protocol::stream::Writer;
+        let (store, dir) = crate::storage::test_store("player-roadside");
+        let cfg = Config {
+            accounts: Some(store.clone()), account_home: true, after_ready_every: false,
+            after_ready: Config::default_after_ready(), ..config()
+        };
+        let client = TestClient::new(&cfg.secret);
+        let connect = |name: &str| {
+            let mut session = Session::new(&cfg);
+            let hello = session.handle(&TestClient::hello()).unwrap();
+            let login = session.handle(&client.login(&hello.replies[0])).unwrap();
+            let (login, mut cipher) = client.login_ok(&login.replies[0]);
+            let id = login.account_id;
+            let mut home = crate::game::starter::new_home().unwrap();
+            home.farm_name = Some(name.into());
+            home.avatar_stats.extend([(1900002, 9), (400001, 10)]);
+            store.replace_home(id, home).unwrap();
+            let ready = session.handle(&cipher.send(10366, &[])).unwrap();
+            let home = OwnHomeData::from_bytes(&cipher.receive(&ready.replies[0])).unwrap();
+            assert_eq!((home.account_id, home.second_id), (id, id));
+            (id, session, cipher)
+        };
+        let (owner, mut seller, mut seller_cipher) = connect("Seller");
+        let (buyer, mut visitor, mut visitor_cipher) = connect("Buyer");
+
+        let mut listing = Writer::new();
+        listing.vint(1).vint(0).vint(1).vint(32).raw(&0u16.to_be_bytes())
+            .vint(400001).raw(&3u16.to_be_bytes()).vint(10).u8(3).vint(1);
+        seller.handle(&seller_cipher.send(11292, &listing.into_bytes())).unwrap();
+
+        let request = NewspaperRequest { phone_layout: true, level: 9, capacity: 36, language: "EN".into() };
+        let paper = visitor.handle(&visitor_cipher.send(10219, &request.to_bytes())).unwrap();
+        assert_eq!(paper.replies[0].msg_type, 28054);
+        let paper = Newspaper::from_bytes(&visitor_cipher.receive(&paper.replies[0])).unwrap();
+        assert_eq!(paper.0.len(), 1);
+        assert_eq!((paper.0[0].seller, paper.0[0].item, paper.0[0].quantity), (owner, 400001, 3));
+
+        let visit = VisitPlayer { selector: 0, target_account_id: owner };
+        let loaded = visitor.handle(&visitor_cipher.send(18485, &visit.to_bytes())).unwrap();
+        assert_eq!(loaded.replies[0].msg_type, 29950);
+        let loaded = OtherHomeData::from_bytes(&visitor_cipher.receive(&loaded.replies[0])).unwrap();
+        assert_eq!((loaded.owner.account_id, loaded.owner.second_id), (owner, owner));
+        assert_eq!((loaded.visitor.account_id, loaded.visitor.second_id), (buyer, buyer));
+        assert_eq!(loaded.owner.farm_name.as_deref(), Some("Seller"));
+
+        let before = store.home(buyer).unwrap();
+        let sabotage = crate::replay::tests::turn(9, &[vec![2, 400000, 1]]);
+        visitor.handle(&visitor_cipher.send(11292, &sabotage)).unwrap();
+        assert_eq!(store.home(buyer).unwrap(), before);
+
+        let mut buy = Writer::new();
+        buy.vint(10).vint(0).vint(1).vint(242).int(400001).int(0).vint(9);
+        let responses = visitor.handle(&visitor_cipher.send(11292, &buy.into_bytes())).unwrap();
+        assert_eq!(responses.replies.iter().map(|reply| reply.msg_type).collect::<Vec<_>>(), [28430, 23066]);
+        let command = visitor_cipher.receive(&responses.replies[0]);
+        let reservation = RoadsidePurchaseResult::from_bytes(&visitor_cipher.receive(&responses.replies[1])).unwrap();
+        assert_eq!(reservation.kind, 0);
+        assert_eq!(store.home(buyer).unwrap(), before);
+        assert_eq!(store.home(owner).unwrap().roadside_stands[0].buyer, None);
+
+        let mut bad_command = command.clone();
+        let price_byte = bad_command.len() - 3;
+        bad_command[price_byte] ^= 1;
+        let echo = |bytes: &[u8]| Writer::new().vint(12).vint(0).vint(1).raw(bytes).clone().into_bytes();
+        visitor.handle(&visitor_cipher.send(11292, &echo(&bad_command))).unwrap();
+        assert_eq!(store.home(buyer).unwrap(), before);
+        for _ in 0..2 {
+            visitor.handle(&visitor_cipher.send(11292, &echo(&command))).unwrap();
+        }
+        let purchased = store.home(buyer).unwrap();
+        assert_eq!(purchased.avatar_stats[&400001], before.avatar_stats[&400001] + 3);
+        assert_eq!(purchased.avatar_stats[&1900000], before.avatar_stats[&1900000] - 10);
+        let sold = store.home(owner).unwrap();
+        assert_eq!(sold.roadside_stands[0].buyer, Some(buyer));
+        assert_eq!(sold.avatar_stats[&1900000], 350);
+        let returned = visitor.handle(&visitor_cipher.send(10366, &[])).unwrap();
+        assert_eq!(OwnHomeData::from_bytes(&visitor_cipher.receive(&returned.replies[0])).unwrap().account_id, buyer);
+        let missing = VisitPlayer { target_account_id: 999, ..visit };
+        let refused = visitor.handle(&visitor_cipher.send(18485, &missing.to_bytes())).unwrap();
+        assert_eq!(refused.replies[0].msg_type, 26017);
+        assert_eq!(OwnHomeData::from_bytes(&visitor_cipher.receive(&refused.replies[0])).unwrap().account_id, buyer);
         std::fs::remove_dir_all(dir).unwrap();
     }
 
@@ -2461,7 +2788,8 @@ pub(crate) mod tests {
         let mismatch = GregPurchaseRequest { price: 9, ..request };
         assert!(session.handle(&ciphers.send(12215, &mismatch.to_bytes())).unwrap().replies.is_empty());
         assert_eq!(store.home(account.account_id).unwrap(), listed);
-        session.handle(&ciphers.send(18485, &[0; 9])).unwrap();
+        let away = session.handle(&ciphers.send(14581, &[0])).unwrap();
+        assert!(away.replies.is_empty());
         assert!(session.handle(&ciphers.send(12215, &request.to_bytes())).unwrap().replies.is_empty());
         let ready = session.handle(&ciphers.send(10366, &[])).unwrap();
         let snapshot = OwnHomeData::from_bytes(&ciphers.receive(&ready.replies[0])).unwrap();

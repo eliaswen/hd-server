@@ -48,6 +48,10 @@ enum Pending {
         offset: u64,
         row: TurnRecord,
     },
+    FarmPair {
+        first: (u64, Box<DiskFarm>),
+        second: (u64, Box<DiskFarm>),
+    },
     CreateNeighborhood {
         id: u64,
         farm: Box<DiskFarm>,
@@ -221,6 +225,10 @@ impl FileBackend {
             } => {
                 self.write_farm(id, &farm)?;
                 self.write_turn(id, offset, &row)?;
+            }
+            Pending::FarmPair { first, second } => {
+                self.write_farm(first.0, &first.1)?;
+                self.write_farm(second.0, &second.1)?;
             }
             Pending::CreateNeighborhood { id, farm, state } => {
                 self.write_farm(id, &farm)?;
@@ -431,6 +439,13 @@ impl Backend for FileBackend {
     fn save_farm(&mut self, id: u64, farm: &Farm) -> Result<()> {
         self.recover()?;
         self.write_farm(id, &DiskFarm::from_farm(farm))
+    }
+
+    fn save_farm_pair(&mut self, first: (u64, &Farm), second: (u64, &Farm)) -> Result<()> {
+        self.transaction(Pending::FarmPair {
+            first: (first.0, Box::new(DiskFarm::from_farm(first.1))),
+            second: (second.0, Box::new(DiskFarm::from_farm(second.1))),
+        })
     }
 
     fn progress(&self, id: u64) -> Result<PlayerProgress> {

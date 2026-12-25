@@ -33,6 +33,7 @@ pub struct Store {
     // Hold the lock across read/modify/write operations, including replay and login.
     backend: Mutex<Box<dyn Backend>>,
     pub(super) neighborhood_hub: Mutex<super::neighborhoods::Hub>,
+    pub(super) reservations: Mutex<super::market::Reservations>,
     recover_accounts: AtomicBool,
 }
 
@@ -48,6 +49,7 @@ impl Store {
             initial: Farm::from_home(initial)?,
             backend: Mutex::new(backend),
             neighborhood_hub: Mutex::new(Default::default()),
+            reservations: Mutex::new(Default::default()),
             recover_accounts: AtomicBool::new(false),
         })
     }
@@ -152,7 +154,7 @@ impl Store {
         let mut home = backend.load_home(id)?;
         let previous = home.clone();
         let now = crate::replay::now_ms();
-        crate::replay::market::catch_up(&mut home, now);
+        crate::replay::market::catch_up_reserved(&mut home, now, &self.reserved_stands(id));
         if home != previous {
             home.validate()?;
             backend.save_home(id, &home)?;
@@ -168,6 +170,35 @@ impl Store {
         Ok(prepared)
     }
 
+    pub(crate) fn newspaper(&self, requester: u64, capacity: usize) -> Result<crate::protocol::messages::Newspaper> {
+        use crate::protocol::messages::{Newspaper, NewspaperListing};
+
+        let backend = self.lock()?;
+        let now = crate::replay::now_ms();
+        let mut listings = Vec::new();
+        for account in backend.accounts()? {
+            if account.id == requester {
+                continue;
+            }
+            let mut home = backend.load_home(account.id)?;
+            let reserved = self.reserved_stands(account.id);
+            crate::replay::market::catch_up_reserved(&mut home, now, &reserved);
+            let level = home.avatar_stats.get(&1900002).copied().unwrap_or(1);
+            for (index, stand) in home.roadside_stands.into_iter().enumerate() {
+                if !reserved.contains(&index) && stand.advertised && stand.item != 0 && stand.buyer.is_none() {
+                    listings.push(NewspaperListing {
+                        level, seller: account.id, price: stand.price,
+                        quantity: stand.quantity, item: stand.item,
+                    });
+                    if listings.len() == capacity {
+                        return Ok(Newspaper(listings));
+                    }
+                }
+            }
+        }
+        Ok(Newspaper(listings))
+    }
+
     /// Serialize sale requests with turn replay and account writes. An already
     /// sold stand is a no-op, even across reconnects or concurrent requests.
     pub(crate) fn greg_purchase(&self, id: u64, request: &crate::protocol::messages::GregPurchaseRequest) -> Result<bool> {
@@ -175,6 +206,9 @@ impl Store {
         let mut backend = self.lock()?;
         ensure!(backend.account(id)?.is_some(), "account {id} not found");
         let mut home = backend.load_home(id)?;
+        if self.reserved_stands(id).contains(&(request.stand as usize)) {
+            return Ok(false);
+        }
         let sold = crate::replay::market::purchase(&mut home, request)?;
         if sold {
             home.validate()?;
@@ -350,6 +384,7 @@ impl Store {
         let mut server_checksum = None;
         let mut rng_recovery = Value::Null;
         let mut saved_farm = None;
+        let mut help_changes = None;
         let mut candidate = None;
         if !completed.is_empty() || (replay.is_some() && turn.is_some()) {
             let mut home = backend.load_home(id)?;
@@ -359,6 +394,7 @@ impl Store {
                 if turn.decoded.iter().any(|c| matches!(c.command_type(), 91 | 259)) {
                     state.in_neighborhood = super::neighborhoods::avatar(&backend.load_neighborhoods()?, id).is_some();
                 }
+                state.reserved_stands = self.reserved_stands(id);
                 replay_notes = if market_only {
                     state.apply_market_turn(&mut home, turn, body)
                 } else {
@@ -414,6 +450,9 @@ impl Store {
                 }
             }
             if home != previous {
+                if persist_tutorials {
+                    help_changes = Some((previous, home.clone()));
+                }
                 saved_farm = Some(Farm::from_home(home)?);
             } else {
                 tracing::debug!(account_id=id,turn_tick=?turn.as_ref().map(|t|t.a),"turn produced no saved-state change; home snapshot left untouched");
@@ -430,6 +469,9 @@ impl Store {
             persist_tutorials,notes=?replay_notes,"recording client turn and replay outcome in account corpus");
         let row = json!({"time":chrono::Utc::now().to_rfc3339(),"a":turn.as_ref().map(|t|t.a),"b":turn.as_ref().map(|t|t.b),"server_checksum":server_checksum,"rng_recovery":rng_recovery,"n":turn.as_ref().map(|t|t.n),"first_command_type":turn.as_ref().and_then(|t|t.first_command_type),"commands":turn.as_ref().map(|t|crate::net::connection::hex(&t.commands)),"decoded_commands":turn.as_ref().map(|t| &t.decoded),"raw_remainder":turn.as_ref().map(|t|crate::net::connection::hex(&t.raw_remainder)),"decoded_count":turn.as_ref().map(|t|t.decoded.len()),"body":crate::net::connection::hex(body),"parsed":turn.is_some(),"replay_notes":replay_notes,"replay_active":replay.is_some()});
         backend.commit_turn(id, saved_farm.as_ref(), &TurnRecord(row))?;
+        if let Some((before, after)) = help_changes {
+            self.publish_help_changes(id, &before, &after);
+        }
         if let Some((state, next)) = replay.as_mut().zip(candidate) {
             **state = next;
         }

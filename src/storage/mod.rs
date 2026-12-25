@@ -5,6 +5,8 @@ mod file;
 mod json_save;
 mod migration;
 mod model;
+pub(crate) mod market;
+pub(crate) mod help;
 mod neighborhoods;
 mod postgres;
 mod sqlite;
@@ -67,6 +69,7 @@ trait Backend: Send {
     fn save_account(&mut self, account: &Account, initial: &Farm) -> Result<()>;
     fn load_farm(&self, id: u64) -> Result<Farm>;
     fn save_farm(&mut self, id: u64, farm: &Farm) -> Result<()>;
+    fn save_farm_pair(&mut self, first: (u64, &Farm), second: (u64, &Farm)) -> Result<()>;
     fn progress(&self, id: u64) -> Result<PlayerProgress>;
     fn player_identity(&self, id: u64) -> Result<(Option<String>, u32)>;
     fn inventory_quantity(&self, id: u64, item: u32) -> Result<u32>;

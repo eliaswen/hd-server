@@ -330,6 +330,14 @@ impl Backend for SqliteBackend {
         Ok(())
     }
 
+    fn save_farm_pair(&mut self, first: (u64, &Farm), second: (u64, &Farm)) -> Result<()> {
+        let tx = self.db.transaction()?;
+        farms::save(&tx, db_id(first.0), first.1)?;
+        farms::save(&tx, db_id(second.0), second.1)?;
+        tx.commit()?;
+        Ok(())
+    }
+
     fn progress(&self, id: u64) -> Result<PlayerProgress> {
         let stats = rows(
             &self.db,

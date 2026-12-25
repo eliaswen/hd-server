@@ -252,7 +252,7 @@ pub fn name(id: u16) -> Option<&'static str> {
         27508 => "PickUpPassengerResponseMessage",
         27554 => "AvatarStreamEntries",
         27996 => "HomeEntityUpdate",
-        28054 => "DynamicAds",
+        28054 => "NewspaperData",
         28057 => "JoinNeighborhoodResponse",
         28328 => "MailListUpdate",
         28439 => "ReturnToHomeMode",

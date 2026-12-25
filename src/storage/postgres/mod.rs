@@ -348,6 +348,18 @@ impl Backend for PostgresBackend {
         })
     }
 
+    fn save_farm_pair(&mut self, first: (u64, &Farm), second: (u64, &Farm)) -> Result<()> {
+        let first = (first.0, first.1.clone());
+        let second = (second.0, second.1.clone());
+        self.run(move |client| {
+            let mut tx = client.transaction()?;
+            farms::save(&mut tx, db_id(first.0), &first.1)?;
+            farms::save(&mut tx, db_id(second.0), &second.1)?;
+            tx.commit()?;
+            Ok(())
+        })
+    }
+
     fn progress(&self, id: u64) -> Result<PlayerProgress> {
         self.run(move |client| {
             let stats = client

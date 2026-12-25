@@ -520,6 +520,8 @@ mod tests {
         let sent = OwnHomeData::from_bytes(&ciphers.receive(&reply)).unwrap();
         let mut expected = crate::replay::orders::prepare(initial.clone()).unwrap().message();
         expected.clock = sent.clock;
+        expected.account_id = account.account_id;
+        expected.second_id = account.account_id;
         assert_eq!(sent, expected);
         assert_eq!(store.home(account.account_id).unwrap(), initial);
         // Same cipher and socket: tick 1/field 400000 belong to the fresh world.
@@ -542,8 +544,13 @@ mod tests {
         // The ages of timed achievement events follow the wall clock.
         let mut sent = OwnHomeData::from_bytes(&ciphers.receive(&retry)).unwrap();
         let mut expected = current.message();
-        for home in [&mut sent, &mut expected] { home.blobs[2]["TimeLists"].take(); }
+        for home in [&mut sent, &mut expected] {
+            home.blobs[2]["TimeLists"].take();
+            home.avatar_stats.remove(&1900070);
+        }
         expected.clock = sent.clock;
+        expected.account_id = account.account_id;
+        expected.second_id = account.account_id;
         assert_eq!(sent, expected);
         let grant = VisitPlayer {
             selector: 0,
@@ -566,8 +573,13 @@ mod tests {
             assert_eq!(home.c, current.c);
             let mut sent = OwnHomeData::from_bytes(&ciphers.receive(&reply)).unwrap();
             let mut expected = home.message();
-            for home in [&mut sent, &mut expected] { home.blobs[2]["TimeLists"].take(); }
+            for home in [&mut sent, &mut expected] {
+                home.blobs[2]["TimeLists"].take();
+                home.avatar_stats.remove(&1900070);
+            }
             expected.clock = sent.clock;
+            expected.account_id = account.account_id;
+            expected.second_id = account.account_id;
             assert_eq!(sent, expected);
         }
         client.shutdown().await.unwrap();

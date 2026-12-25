@@ -212,6 +212,69 @@ impl Message for VisitPlayer {
     }
 }
 
+/// 10219: request the current newspaper for the client's layout.
+pub(crate) struct NewspaperRequest {
+    pub phone_layout: bool,
+    pub level: u32,
+    pub capacity: u32,
+    pub language: String,
+}
+
+impl Message for NewspaperRequest {
+    const TYPE: u16 = 10219;
+    fn encode(&self, w: &mut Writer) {
+        w.bool(self.phone_layout).vint(self.level).vint(self.capacity).string(&self.language);
+    }
+    fn decode(r: &mut Reader) -> Result<Self> {
+        let request = Self {
+            phone_layout: r.bool()?,
+            level: r.vint()?,
+            capacity: r.vint()?,
+            language: r.string()?.unwrap_or_default(),
+        };
+        ensure!(matches!(request.capacity, 36 | 60), "invalid newspaper capacity");
+        ensure!(request.language.len() <= 16, "invalid newspaper language");
+        Ok(request)
+    }
+}
+
+pub(crate) struct NewspaperListing {
+    pub level: u32,
+    pub seller: u64,
+    pub price: u32,
+    pub quantity: u32,
+    pub item: u32,
+}
+
+pub(crate) struct Newspaper(pub Vec<NewspaperListing>);
+
+impl Message for Newspaper {
+    const TYPE: u16 = 28054;
+    fn encode(&self, w: &mut Writer) {
+        w.vint(0).vint(self.0.len() as u32);
+        for listing in &self.0 {
+            w.vint(listing.level).long(listing.seller).vint(listing.price)
+                .vint(0).vint(listing.quantity).vint(listing.item);
+        }
+    }
+    fn decode(r: &mut Reader) -> Result<Self> {
+        ensure!(r.vint()? == 0, "dynamic ads unsupported");
+        let count = r.vint()?;
+        ensure!(count <= 60, "too many newspaper listings");
+        let mut listings = Vec::new();
+        for _ in 0..count {
+            let level = r.vint()?;
+            let seller = r.long()?;
+            let price = r.vint()?;
+            r.vint()?;
+            listings.push(NewspaperListing {
+                level, seller, price, quantity: r.vint()?, item: r.vint()?,
+            });
+        }
+        Ok(Self(listings))
+    }
+}
+
 /// FriendEntry decoder at 0xce10c. Numeric field meanings remain unknown.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -608,7 +671,6 @@ const OWN_HOME_AVATAR_START: usize = 24;
 /// real name is spliced in on the wire. Null (`ffffffff`) keeps the NameFarm
 /// tutorial step (3600017) pending; any non-null string completes it.
 const OWN_HOME_NAME_OFFSET: usize = 4;
-const OWN_HOME_NAME_END: usize = OWN_HOME_NAME_OFFSET + 4;
 fn own_home_bitset_offset(kind: u32) -> usize {
     let mut offset = OWN_HOME_AVATAR_START;
     for (t, _, _, _, count) in crate::game::starter::layout() {
@@ -626,29 +688,6 @@ const OWN_HOME_PREFIX: [u8; 411] = {
     prefix[OWN_HOME_PRESENCE_OFFSET] = 1;
     prefix
 };
-const OTHER_HOME_PREFIX: [u8; 819] = {
-    let mut prefix = [0; 819];
-    prefix[803] = 1;
-    prefix
-};
-
-fn write_home(w: &mut Writer, prefix: &[u8], blobs: &[Value; 3]) {
-    w.raw(prefix);
-    for blob in blobs {
-        write_json_blob(w, blob);
-    }
-}
-
-fn read_home(r: &mut Reader, prefix: &[u8], name: &str) -> Result<[Value; 3]> {
-    ensure!(
-        r.raw(prefix.len())? == prefix,
-        "{name} prefix differs from the verified {}-byte prefix",
-        prefix.len()
-    );
-    let blobs = [read_json_blob(r)?, read_json_blob(r)?, read_json_blob(r)?];
-    r.finish()?;
-    Ok(blobs)
-}
 // Match the ByteStream's field bound, including the inflated representation.
 const MAX_JSON_BLOB: u64 = 1 << 20;
 
@@ -666,6 +705,10 @@ fn write_json_blob(w: &mut Writer, v: &Value) {
 /// Reads the shared JSON blob container, validating both lengths and the zlib stream.
 fn read_json_blob(r: &mut Reader) -> Result<Value> {
     let bytes = r.bytes()?.context("JSON blob must not be null")?;
+    decode_json_blob(bytes)
+}
+
+fn decode_json_blob(bytes: &[u8]) -> Result<Value> {
     let mut blob = Reader::new(bytes);
     let expected = u32::from_le_bytes(blob.array()?) as u64;
     ensure!(
@@ -909,6 +952,8 @@ pub struct OwnHomeData {
     /// Farm clock in seconds (0x54f5b0 to 0x1317de). The client derives days
     /// and hours from it and seeds its world RNG with it.
     pub clock: u32,
+    pub account_id: u64,
+    pub second_id: u64,
     pub unlocked: BTreeMap<u32, Vec<u32>>,
     /// First sparse map in avatar+0x1c: count followed by VInt ID/value pairs.
     /// Sorted IDs make output deterministic; unrelated entries are retained.
@@ -934,6 +979,8 @@ impl Default for OwnHomeData {
     fn default() -> Self {
         Self {
             clock: 0,
+            account_id: 0,
+            second_id: 0,
             unlocked: BTreeMap::new(),
             avatar_stats: BTreeMap::new(),
             helper_inventory: Default::default(),
@@ -956,9 +1003,8 @@ impl Default for OwnHomeData {
     }
 }
 
-impl Message for OwnHomeData {
-    const TYPE: u16 = 26017;
-    fn encode(&self, w: &mut Writer) {
+impl OwnHomeData {
+    fn encode_avatar(&self, w: &mut Writer, player: bool) {
         let mut prefix = OWN_HOME_PREFIX;
         let mut offset = OWN_HOME_AVATAR_START;
         for (kind, _, _, _, count) in crate::game::starter::layout() {
@@ -976,12 +1022,13 @@ impl Message for OwnHomeData {
             let start = own_home_bitset_offset(36) + index * 4;
             prefix[start..start + 4].copy_from_slice(&word.to_be_bytes());
         }
-        w.vint(self.clock).raw(&prefix[1..OWN_HOME_NAME_OFFSET]);
+        w.raw(&prefix[1..OWN_HOME_NAME_OFFSET]);
         match &self.farm_name {
             Some(name) => w.string(name),
             None => w.int(u32::MAX),
         };
-        w.raw(&prefix[OWN_HOME_NAME_END..OWN_HOME_STATS_OFFSET]);
+        w.long(self.account_id).long(self.second_id);
+        w.raw(&prefix[OWN_HOME_AVATAR_START..OWN_HOME_STATS_OFFSET]);
         write_avatar_stats(w, &self.avatar_stats);
         for inventory in &self.helper_inventory {
             write_avatar_stats(w, inventory);
@@ -1006,17 +1053,22 @@ impl Message for OwnHomeData {
             if let Some(id) = helper { w.long(id); }
             w.signed_vint(hid).vint(scope).bool(flag);
         }
-        write_home(w, &prefix[OWN_HOME_TRUCK_HELP+1..], &self.blobs);
+        if player {
+            w.raw(&prefix[OWN_HOME_TRUCK_HELP+1..]);
+        } else {
+            w.raw(&[0; OWN_HOME_PREFIX.len() - OWN_HOME_TRUCK_HELP - 3]);
+        }
     }
-    fn decode(r: &mut Reader) -> Result<Self> {
+    fn decode_avatar(r: &mut Reader, player: bool) -> Result<Self> {
         // One zero stands for the clock, so the offsets match the prefix.
-        let clock = r.vint()?;
         let mut prefix = vec![0];
         prefix.extend_from_slice(r.raw(OWN_HOME_NAME_OFFSET - 1)?);
         // Empty strings (all-zero fixtures) decode as None as well.
         let farm_name = r.string()?.filter(|name| !name.is_empty());
-        prefix.extend_from_slice(&[0; 4]);
-        prefix.extend_from_slice(r.raw(OWN_HOME_STATS_OFFSET - OWN_HOME_NAME_END)?);
+        let account_id = r.long()?;
+        let second_id = r.long()?;
+        prefix.resize(OWN_HOME_AVATAR_START, 0);
+        prefix.extend_from_slice(r.raw(OWN_HOME_STATS_OFFSET - OWN_HOME_AVATAR_START)?);
         ensure!(
             prefix[..OWN_HOME_AVATAR_START] == OWN_HOME_PREFIX[..OWN_HOME_AVATAR_START]
                 && prefix[364] == 0,
@@ -1073,8 +1125,16 @@ impl Message for OwnHomeData {
             let helper = if r.bool()? { Some(r.long()?) } else { None };
             truck_help.push((helper, r.signed_vint()?, r.vint()?, r.bool()?));
         }
+        let tail = &OWN_HOME_PREFIX[OWN_HOME_TRUCK_HELP+1..];
+        if player {
+            ensure!(r.raw(tail.len())? == tail, "unexpected player avatar prefix trailer");
+        } else {
+            ensure!(r.raw(tail.len() - 2)?.iter().all(|&b| b == 0), "unexpected owner avatar trailer");
+        }
         Ok(Self {
-            clock,
+            clock: 0,
+            account_id,
+            second_id,
             unlocked,
             avatar_stats,
             helper_inventory,
@@ -1085,12 +1145,28 @@ impl Message for OwnHomeData {
             farm_name,
             boat_help,
             truck_help,
-            blobs: read_home(
-                r,
-                &OWN_HOME_PREFIX[OWN_HOME_TRUCK_HELP+1..],
-                "OwnHomeData",
-            )?,
+            blobs: Self::default().blobs,
         })
+    }
+}
+
+impl Message for OwnHomeData {
+    const TYPE: u16 = 26017;
+    fn encode(&self, w: &mut Writer) {
+        w.vint(self.clock);
+        self.encode_avatar(w, true);
+        for blob in &self.blobs {
+            write_json_blob(w, blob);
+        }
+    }
+
+    fn decode(r: &mut Reader) -> Result<Self> {
+        let clock = r.vint()?;
+        let mut home = Self::decode_avatar(r, true)?;
+        home.clock = clock;
+        home.blobs = [read_json_blob(r)?, read_json_blob(r)?, read_json_blob(r)?];
+        r.finish()?;
+        Ok(home)
     }
 }
 
@@ -1115,22 +1191,38 @@ impl Message for AiHomeData {
     }
 }
 
-/// 29950: visiting another player. Live-verified opaque 819-byte prefix,
-/// with the required presence flag at byte 803, followed by the same blobs.
+/// 29950: owner avatar, farm clock, visitor avatar and farm documents.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct OtherHomeData {
+    pub owner: OwnHomeData,
+    pub visitor: OwnHomeData,
     pub blobs: [Value; 3],
 }
 
 impl Message for OtherHomeData {
     const TYPE: u16 = 29950;
     fn encode(&self, w: &mut Writer) {
-        write_home(w, &OTHER_HOME_PREFIX, &self.blobs);
+        self.owner.encode_avatar(w, false);
+        w.vint(self.owner.clock);
+        self.visitor.encode_avatar(w, true);
+        for blob in &self.blobs {
+            if blob.is_null() {
+                w.int(u32::MAX);
+            } else {
+                write_json_blob(w, blob);
+            }
+        }
     }
     fn decode(r: &mut Reader) -> Result<Self> {
-        Ok(Self {
-            blobs: read_home(r, &OTHER_HOME_PREFIX, "OtherHomeData")?,
-        })
+        let mut owner = OwnHomeData::decode_avatar(r, false)?;
+        owner.clock = r.vint()?;
+        let visitor = OwnHomeData::decode_avatar(r, true)?;
+        let optional = |r: &mut Reader| -> Result<Value> {
+            r.bytes()?.map(decode_json_blob).transpose().map(|value| value.unwrap_or(Value::Null))
+        };
+        let blobs = [optional(r)?, optional(r)?, read_json_blob(r)?];
+        r.finish()?;
+        Ok(Self { owner, visitor, blobs })
     }
 }
 
@@ -1752,31 +1844,17 @@ mod tests {
         encoded[presence] = 0;
         assert!(AiHomeData::from_bytes(&encoded).is_err());
         let other = OtherHomeData {
+            owner: OwnHomeData { farm_name: Some("Owner".into()), account_id: 4294967298,
+                second_id: 4294967298, clock: 12345, ..Default::default() },
+            visitor: OwnHomeData { farm_name: Some("Visitor".into()), account_id: 9,
+                second_id: 9, ..Default::default() },
             blobs: blobs.clone(),
         };
         let mut encoded = other.to_bytes();
-        let mut prefix = [0; 819];
-        prefix[803] = 1;
-        assert_eq!(&encoded[..819], prefix);
-        assert_eq!(
-            &encoded[819..],
-            &OwnHomeData {
-                blobs: blobs.clone(),
-                ..OwnHomeData::default()
-            }
-            .to_bytes()[411..]
-        );
+        assert_eq!(&encoded[12..28], &[0,0,0,1,0,0,0,2,0,0,0,1,0,0,0,2]);
         assert_eq!(OtherHomeData::from_bytes(&encoded).unwrap(), other);
         assert!(OwnHomeData::from_bytes(&encoded).is_err());
-        encoded[803] = 0;
-        assert!(
-            OtherHomeData::from_bytes(&encoded)
-                .unwrap_err()
-                .to_string()
-                .contains("OtherHomeData prefix")
-        );
-        encoded[803] = 1;
-        encoded[0] = 1;
+        encoded.pop();
         assert!(OtherHomeData::from_bytes(&encoded).is_err());
     }
 
