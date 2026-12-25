@@ -30,10 +30,13 @@ pub(super) fn advance_state(state: &mut Value, elapsed: u64) {
     }
 }
 pub(super) fn advance_object(value: &mut Value, elapsed: u64) {
+    advance_object_with_odd(value, elapsed, elapsed);
+}
+
+pub(super) fn advance_object_with_odd(value: &mut Value, elapsed: u64, odd_units: u64) {
+    super::boosters::age_object(value, odd_units);
     if value["ID"] == 17800000 {
-        for helper in ["Caretaker", "Miller"] {
-            if let Some(timer) = value.get_mut(helper).and_then(|h| h.get_mut("Timer")) { decrement(timer, elapsed); }
-        }
+        super::helpers::advance_house(value, odd_units);
     }
     let kind = value["ID"].as_u64().unwrap_or(0) / 100000;
     if kind == 62 {
@@ -113,7 +116,12 @@ pub(super) fn advance_object(value: &mut Value, elapsed: u64) {
 }
 /// Tom always counts: his walks take time as well.
 pub(super) fn has_running(value: &Value) -> bool {
-    value["ID"] == 5800000 || remaining(&value["GrowTimer"]) > 0
+    value["ID"] == 5800000
+        || (value["ID"] == 17800000 && ["Caretaker", "Miller"].iter().any(|name| {
+            let helper = &value[*name];
+            remaining(&helper["Timer"]) > 0 || remaining(&helper["FreeTimer"]) > 0
+        }))
+        || remaining(&value["GrowTimer"]) > 0
         || remaining(&value["GiftTimer"]) > 0
         || remaining(&value["OpenedBoxTimer"]) > 0
         || remaining(&value["OpenedBoxTimerFriend"]) > 0

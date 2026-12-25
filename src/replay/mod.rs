@@ -12,12 +12,15 @@ use std::{
 };
 pub(crate) mod achievements;
 mod boat;
+pub(crate) mod boosters;
 mod checksum;
 mod extended;
 mod fruit_trees;
 pub(crate) use extended::market;
 pub(crate) mod greg_shop;
 mod mystery;
+mod helpers;
+pub(crate) mod help;
 mod offers;
 pub(crate) mod orders;
 mod production;
@@ -38,9 +41,9 @@ pub(crate) fn preload() {
 }
 
 /// Startup draws of the board-game stand to try. The client's count depends on
-/// how many weighted rewards it picks: 12 to 14 are observed, and the rest allow
-/// for unseen counts. The first entry is the fallback, so keep the common 13 there.
-const BOARD_DRAWS: [u32; 13] = [13, 14, 12, 8, 9, 10, 11, 15, 16, 17, 18, 19, 20];
+/// how many weighted rewards it picks. Try 11 and 12 first, including its
+/// final draw, with a wider range for other startup schedules.
+const BOARD_DRAWS: [u32; 11] = [11, 12, 10, 13, 9, 14, 8, 15, 16, 17, 18];
 
 fn tables() -> &'static BTreeMap<String, Vec<Row>> {
     static DATA: OnceLock<BTreeMap<String, Vec<Row>>> = OnceLock::new();
@@ -72,7 +75,7 @@ fn replay_config() -> &'static BTreeMap<String, u32> {
         serde_json::from_str(&crate::data::resource_data::load("replay-config.json")).unwrap()
     })
 }
-fn feature_enabled(name: &str, home: &HomeData) -> Result<bool> {
+pub(crate) fn feature_enabled(name: &str, home: &HomeData) -> Result<bool> {
     feature_unlocked(name, &home.avatar_stats)
 }
 fn feature_unlocked(name: &str, stats: &BTreeMap<u32, u32>) -> Result<bool> {
@@ -330,6 +333,8 @@ pub fn elapsed_home(mut home: HomeData, now: u64) -> HomeData {
         }
         if let Err(error) = boat::offline(&mut home, ticks) { tracing::warn!(%error, "boat catch-up failed"); }
         achievements::age_timed(&mut home, ticks);
+        boosters::age_manager(&mut home, ticks);
+        offers::age_offline(&mut home, ticks);
         home.timer_saved_at_ms = Some(saved.saturating_add(ticks * 66));
     }
     home
@@ -359,6 +364,11 @@ pub fn finish_timers(home: &mut HomeData) {
 
 /// Base XP rollover and level rewards. Threshold bonuses remain unmodeled
 /// but must not prevent the documented base XP or its ordinary rewards.
+fn award_home_xp(home: &mut HomeData, amount: u32) -> Result<()> {
+    let extra = boosters::bonus(amount, boosters::percentage(home, "MoreXP", None)?);
+    award_xp(&mut home.avatar_stats, amount.checked_add(extra).context("boosted XP overflow")?)
+}
+
 pub fn award_xp(stats: &mut BTreeMap<u32, u32>, amount: u32) -> Result<()> {
     let mut next = stats.clone();
     let mut level = next.get(&1900002).copied().unwrap_or(1);
@@ -458,6 +468,8 @@ pub(crate) enum ChecksumCheck {
 #[derive(Clone, Debug)]
 pub struct Replay {
     pub(crate) in_neighborhood: bool,
+    pub(crate) reserved_stands: BTreeSet<usize>,
+    pub(crate) away_mode: u32,
     greg_visit: Option<greg_shop::Visit>,
     mystery: mystery::Mystery,
     extra: Value,
@@ -472,7 +484,7 @@ pub struct Replay {
     // Several startup schedules remain possible until a checksum selects one.
     worlds: Vec<world_rng::World>,
     // Low word of the avatar ID, which selects the bonus-drop weights.
-    avatar_id: u32,
+    avatar_id: u64,
     // Bonus drops predicted this turn, until its checksum confirms them.
     turn_drops: Vec<u32>,
     rng_synchronized: bool,
@@ -482,6 +494,7 @@ pub struct Replay {
     rng_tick: u32,
     clock_tick: u32,
     clock_fraction: u64,
+    helper_work: [u32; 2],
     // Farm clock at tick 0, as sent to the client.
     clock: u32,
 }
@@ -497,6 +510,8 @@ impl Replay {
             .context("home has no Objects array")?;
         let mut replay = Self {
             in_neighborhood: false,
+            reserved_stands: BTreeSet::new(),
+            away_mode: 1,
             greg_visit: None,
             mystery: mystery::Mystery::load(home),
             extra: home.replay_state.clone(),
@@ -516,6 +531,7 @@ impl Replay {
             rng_tick: 0,
             clock_tick: 0,
             clock_fraction: 0,
+            helper_work: [0; 2],
             clock: home.clock,
         };
         // Older saves kept Tom's commands here; he is a farm object now.
@@ -538,7 +554,7 @@ impl Replay {
         Ok(replay)
     }
     pub(crate) fn for_account(mut self, id: u64) -> Self {
-        self.avatar_id = id as u32;
+        self.avatar_id = id;
         self
     }
     /// Compare the prediction before attempting recovery. The corrected word
@@ -550,7 +566,7 @@ impl Replay {
         self.advance_world_to(tick);
         let predicted = self.worlds[0].rng.state;
         let visitors = self.worlds[0].checksum(&self.objects);
-        let estimate = checksum::estimate(home, self.clock, tick, predicted, &visitors)?;
+        let estimate = checksum::estimate_for(home, self.clock, tick, predicted, &visitors, self.avatar_id)?;
         if tick < self.clock_tick || tick < self.rng_tick {
             self.rng_synchronized = false;
             return Ok(Some(ChecksumCheck::Unsolved { estimate, predicted, reason: "stale turn tick" }));
@@ -558,7 +574,7 @@ impl Replay {
         let elapsed = tick.saturating_sub(self.rng_tick);
         let mut matches = Vec::new();
         for (i, world) in self.worlds.iter().enumerate() {
-            if checksum::estimate(home, self.clock, tick, world.rng.state, &world.checksum(&self.objects))? == client {
+            if checksum::estimate_for(home, self.clock, tick, world.rng.state, &world.checksum(&self.objects), self.avatar_id)? == client {
                 matches.push(i);
             }
         }
@@ -586,7 +602,7 @@ impl Replay {
             }));
         }
         self.rng_synchronized = false;
-        let Some((rng, draws)) = checksum::recover(home, self.clock, tick, client, self.confirmed_rng, elapsed, &visitors)? else {
+        let Some((rng, draws)) = checksum::recover_for(home, self.clock, tick, client, self.confirmed_rng, elapsed, &visitors, self.avatar_id)? else {
             return Ok(Some(ChecksumCheck::Unsolved { estimate, predicted, reason: "no reachable RNG state" }));
         };
         // If startup could not be calibrated, continue with the first
@@ -596,7 +612,7 @@ impl Replay {
         self.confirmed_rng = rng;
         self.rng_tick = tick;
         Ok(Some(ChecksumCheck::Recovered {
-            checksum: checksum::estimate(home, self.clock, tick, rng.state, &visitors)?,
+            checksum: checksum::estimate_for(home, self.clock, tick, rng.state, &visitors, self.avatar_id)?,
             estimate, predicted, state: rng.state, draws, total_draws: rng.draws,
         }))
     }
@@ -613,14 +629,15 @@ impl Replay {
         }
         self.advance_world_to(tick);
         orders::advance_travel(&mut self.extra, u64::from(tick - self.clock_tick) * 1000);
-        // ticks * 1000/(30*66); carry the fractional 66-ms unit between calls.
+        let odd_units = u64::from(tick / 2 - self.clock_tick / 2);
+        // Keep the established fractional clock for the older farm objects.
         let numerator = u64::from(tick - self.clock_tick) * 1000 + self.clock_fraction;
         let elapsed = numerator / (30 * 66);
         self.clock_fraction = numerator % (30 * 66);
         self.clock_tick = tick;
         for object in &mut self.objects {
             orders::apply_travel(&mut object.value, self.extra["TruckTravel"].as_u64().unwrap_or(0));
-            timers::advance_object(&mut object.value, elapsed);
+            timers::advance_object_with_odd(&mut object.value, elapsed, odd_units);
             timers::advance_state(&mut object.state, elapsed);
         }
         elapsed
@@ -724,6 +741,32 @@ impl Replay {
     }
     /// Work on candidates; the account store commits this session state only
     /// after its matching home replacement is durable.
+    pub(crate) fn advance_visit(&mut self, tick: u32) {
+        self.advance_to(tick);
+    }
+
+    pub(crate) fn visit_checksum(&mut self, home: &HomeData, tick: u32, client: u32) -> Result<Option<u32>> {
+        let objects = world_rng::visit_checksum(&self.objects);
+        let mut predicted = None;
+        let mut matching = Vec::new();
+        for (index, world) in self.worlds.iter().enumerate() {
+            let checksum = checksum::estimate_visit(home, self.clock, tick, world.rng.state, &objects, self.avatar_id)?;
+            predicted.get_or_insert(checksum);
+            if checksum == client { matching.push(index); }
+        }
+        if !matching.is_empty() {
+            let mut index = 0;
+            self.worlds.retain(|_| {
+                let keep = matching.contains(&index);
+                index += 1;
+                keep
+            });
+            Ok(Some(client))
+        } else {
+            Ok(predicted)
+        }
+    }
+
     pub fn apply(&mut self, home: &mut HomeData, turn: &EndClientTurn, body: &[u8]) -> Vec<String> {
         self.apply_own(home, turn, body, false)
     }
@@ -741,6 +784,7 @@ impl Replay {
             );
             return vec!["duplicate turn ignored".into()];
         }
+        self.sync_help(home);
         achievements::refresh(home);
         for world in &mut self.worlds {
             world.update_home(&home.avatar_stats, &self.extra["Bits"]);
@@ -759,7 +803,7 @@ impl Replay {
                     market::advance(home, elapsed, false);
                 }
             }
-            if market_only && !matches!(command.command_type(), 30..=32 | 36 | 37 | 52) {
+            if market_only && !matches!(command.command_type(), 30..=32 | 36 | 37 | 52 | 212..=216) {
                 notes.push(format!("command_index={command_index} type={}: unsupported in own away area", command.command_type()));
                 continue;
             }
@@ -776,6 +820,9 @@ impl Replay {
             let mut next_home = home.clone();
             let result = if market_only {
                 match command {
+                    TurnCommand::Schema { command_type: kind @ 212..=216, fields, .. } => {
+                        candidate.booster_command(&mut next_home, *kind, fields, candidate.away_mode)
+                    }
                     TurnCommand::Schema { command_type, fields, .. } => candidate.extended_command(&mut next_home, *command_type, fields).map(|_| ()),
                     _ => Err(anyhow::anyhow!("market command fields unavailable")),
                 }
@@ -844,6 +891,8 @@ impl Replay {
         }
         if self.extra["TruckTravel"].as_u64().unwrap_or(0) > 0
             || home.timer_saved_at_ms.is_some()
+            || home.avatar_stats.contains_key(&1900070)
+            || boosters::has_active(home)
             || achievements::has_timed_events(home)
             || self
                 .objects
@@ -880,7 +929,7 @@ impl Replay {
                 }
                 let row = definition(id)?;
                 add(&mut home.avatar_stats, id, number(row, "Harvest")?)?;
-                award_xp(&mut home.avatar_stats, number(row, "ExpCollect")?)?;
+                award_home_xp(home, number(row, "ExpCollect")?)?;
                 self.objects[i].harvested = true;
                 achievements::count_timed(home, achievements::Timed::Harvest);
             }
@@ -923,8 +972,9 @@ impl Replay {
                 // 66 ms ticks. The client loads TicksLeft verbatim (0x44bfe4), so
                 // the timer advances here and in elapsed_home. The optional
                 // duration modifier the client applies is not modeled.
-                let timer = timers::new(duration(row)?);
                 let field = self.objects.last_mut().context("planted field missing")?;
+                let seconds = boosters::start_timer(&mut field.value, home, "FasterCrops", &row["Name"], duration(row)?)?;
+                let timer = timers::new(seconds);
                 if timer.is_object() {
                     field.value["Timer"] = timer;
                 }
@@ -961,6 +1011,9 @@ impl Replay {
                     40 => self.complete_visitor(home, int(0)?)?,
                     // : pay and clear the persisted truck reward stash once.
                     41 => self.collect_order_reward(home)?,
+                    205 | 206 | 208 | 209 => self.helper_command(home, *command_type, fields)?,
+                    212..=216 => self.booster_command(home, *command_type, fields, 1)?,
+                    261 | 263 => {}, // The server already persisted the notified help state.
                     53 => {
                         let i = self.position(int(0)?)?;
                         let object = self.objects[i]
@@ -1042,7 +1095,7 @@ impl Replay {
                         }
                         ensure!(value == &json!(true), "invalid broken part state");
                         *value = json!(false);
-                        award_xp(&mut home.avatar_stats, xp)?;
+                        award_home_xp(home, xp)?;
                     }
                     17 => {
                         let i = self.position(int(0)?)?;
@@ -1066,7 +1119,7 @@ impl Replay {
                             134 => extended::bump(home, "ServiceBuildingCount", 1)?,
                             _ => {}
                         }
-                        award_xp(&mut home.avatar_stats, xp)?;
+                        award_home_xp(home, xp)?;
                     }
                     4 if matches!(int(0)?, 6300001 | 12400001) => {
                         ensure!(fields.get(5) == Some(&json!(false)), "TempShopObject feature disabled (client error 0xb)");
@@ -1233,11 +1286,12 @@ impl Replay {
                         if id / 100000 == 62 {
                             let i = self.position(i32::try_from(instance)?)?;
                             fruit_trees::plant(&mut self.objects[i].value)?;
+                            boosters::start_tree_timer(&mut self.objects[i].value, home)?;
                         }
                         // : only decorations grant BuyExp on purchase;
                         // processing buildings grant ExpToBuild at claim instead.
                         if *command_type == 4 && decoration && !from_storage && level < 700 {
-                            award_xp(&mut home.avatar_stats, number(row, "BuyExp")?)?;
+                            award_home_xp(home, number(row, "BuyExp")?)?;
                         }
                     }
                     _ => {
@@ -1263,6 +1317,18 @@ impl Replay {
 pub(crate) mod tests {
     use super::*;
     use crate::protocol::{messages::OwnHomeData, stream::Writer, Message};
+    pub(crate) fn without_offer_stats(stats: &BTreeMap<u32, u32>) -> BTreeMap<u32, u32> {
+        stats.iter().filter(|(id, _)| !(1900069..=1900071).contains(*id)).map(|(&id, &value)| (id, value)).collect()
+    }
+
+    fn assert_same_except_offer_age(mut home: HomeData, mut expected: HomeData) {
+        home.avatar_stats = without_offer_stats(&home.avatar_stats);
+        expected.avatar_stats = without_offer_stats(&expected.avatar_stats);
+        home.timer_saved_at_ms = None;
+        expected.timer_saved_at_ms = None;
+        assert_eq!(home, expected);
+    }
+
     pub(crate) fn turn(a: u32, commands: &[Vec<u32>]) -> Vec<u8> {
         let mut w = Writer::new();
         w.vint(a).vint(0).vint(commands.len() as u32);
@@ -1588,7 +1654,7 @@ pub(crate) mod tests {
             assert_eq!(home.avatar_stats[&1900029], 1);
             let after = home.clone();
             assert!(!apply(&mut state, &mut home, 3, &[vec![17, 2100000, 3]]).is_empty());
-            assert_eq!(home, after);
+            assert_same_except_offer_age(home.clone(), after);
             let message = home.message();
             assert_eq!(
                 OwnHomeData::from_bytes(&message.to_bytes()).unwrap(),
@@ -1652,7 +1718,7 @@ pub(crate) mod tests {
         assert_eq!(home.c["Objects"][0], original);
         let before = home.clone();
         assert!(!apply(&mut state, &mut home, 910, &[vec![53, 99999999, 3]]).is_empty());
-        assert_eq!(home, before);
+        assert_same_except_offer_age(home, before);
     }
     #[test]
     fn construction_selector_and_bakery_purchase_finish_claim() {
@@ -1739,7 +1805,7 @@ pub(crate) mod tests {
             json!({"ID":400002,"X":21,"Y":22,"Mirrored":true})
         );
         assert_eq!(state.next, next);
-        assert_eq!(home.avatar_stats, stats);
+        assert_eq!(without_offer_stats(&home.avatar_stats), stats);
         let saved = serde_json::to_vec(&home).unwrap();
         let restored: HomeData = serde_json::from_slice(&saved).unwrap();
         assert_eq!(
@@ -1894,7 +1960,7 @@ pub(crate) mod tests {
         assert_eq!(&reloaded.objects.last().unwrap().value, placed);
         let before = home.clone();
         assert!(!apply(&mut state, &mut home, 607, &[vec![1, 999999, 400001, 2]]).is_empty());
-        assert_eq!(home, before);
+        assert_same_except_offer_age(home, before);
     }
     #[test]
     fn decoration_storage_round_trip_uses_stock_for_all_three_classes() {

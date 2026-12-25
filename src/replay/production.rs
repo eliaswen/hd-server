@@ -2,7 +2,7 @@
 //! timer start are deliberately documented hypotheses, not runtime evidence.
 use super::*;
 
-fn recipe(id: u32) -> Result<Vec<(u32, u32)>> {
+pub(super) fn recipe(id: u32) -> Result<Vec<(u32, u32)>> {
     let table = type_tables()
         .get(&(id / 100000))
         .context("recipe table missing")?;
@@ -47,7 +47,7 @@ fn queue(building: &mut Value) -> Result<&mut serde_json::Map<String, Value>> {
     }
     Ok(list)
 }
-fn units(row: &Row) -> Result<u32> {
+pub(super) fn units(row: &Row) -> Result<u32> {
     if row.get("Units").is_some_and(|v| !v.is_empty()) {
         number(row, "Units")
     } else {
@@ -153,6 +153,10 @@ impl Replay {
     /// False means no space; callers such as instant-complete keep the finished
     /// item in FinishedProductions and still commit the completed timer/cost.
     fn collect_finished(&mut self, home: &mut HomeData, i: usize, slot: usize) -> Result<bool> {
+        self.collect_finished_to(home, i, slot, None)
+    }
+
+    pub(super) fn collect_finished_to(&mut self, home: &mut HomeData, i: usize, slot: usize, helper: Option<usize>) -> Result<bool> {
         let entry = queue(&mut self.objects[i].value)?["FinishedProductions"]
             .as_array()
             .unwrap()
@@ -168,11 +172,13 @@ impl Replay {
         let level = home.avatar_stats.get(&1900002).copied().unwrap_or(1);
         ensure!(number(row, "UnlockLevel")? <= level, "product is locked");
         let amount = units(row)?;
-        if !storage_room(home, id, amount)? {
-            return Ok(false);
+        if let Some(helper) = helper {
+            add(&mut home.helper_inventory[helper], id, amount)?;
+        } else {
+            if !storage_room(home, id, amount)? { return Ok(false); }
+            add(&mut home.avatar_stats, id, amount)?;
         }
-        add(&mut home.avatar_stats, id, amount)?;
-        award_xp(&mut home.avatar_stats, number(row, "ExpCollect")?)?;
+        award_home_xp(home, number(row, "ExpCollect")?)?;
         achievements::count_product(home, id); // ores and bars, one per collection (0x628175)
         queue(&mut self.objects[i].value)?["FinishedProductions"]
             .as_array_mut()
@@ -180,7 +186,7 @@ impl Replay {
             .remove(slot);
         // Every collection path (commands 10, 12 and 13) checks for a drop,
         // but none of them raises the counter (0x6280ff passes 0).
-        self.drop_counter(home, "CounterProcessingBuildingCollect", 0)?;
+        self.drop_counter_to(home, "CounterProcessingBuildingCollect", 0, helper.is_some())?;
         Ok(true)
     }
     pub(super) fn start_production(
@@ -188,6 +194,12 @@ impl Replay {
         home: &mut HomeData,
         product: i32,
         building: i32,
+    ) -> Result<()> {
+        self.start_production_for(home, product, building, None)
+    }
+
+    pub(super) fn start_production_for(
+        &mut self, home: &mut HomeData, product: i32, building: i32, helper: Option<usize>,
     ) -> Result<()> {
         let i = self.building(building, false)?;
         let product = u32::try_from(product)?;
@@ -219,15 +231,18 @@ impl Replay {
             finished < surplus_limit,
             "finished production surplus full ({finished}/{surplus_limit})"
         );
-        if finished != 0 {
+        if finished != 0 && helper.is_none() {
             self.collect_finished(home, i, 0)?;
         }
         for (id, amount) in recipe(product)? {
-            remove(&mut home.avatar_stats, id, amount)?;
+            helpers::spend_stock(home, id, amount)?;
         }
         let seconds = duration(row)?;
-        let entry = json!({"ID":product,"Timer":timers::new(seconds),
-            "ProductionTime":seconds,"ReducedProductionTime":seconds});
+        let value = &mut self.objects[i].value;
+        let reduced = boosters::start_timer(value, home, "FasterProcessingBuilding", producer, seconds)?;
+        let mut entry = json!({"ID":product,"Timer":timers::new(reduced),
+            "ProductionTime":seconds,"ReducedProductionTime":reduced});
+        if let Some(helper) = helper { entry["HelperType"] = json!(helper); }
         queue(&mut self.objects[i].value)?["Productions"]
             .as_array_mut()
             .unwrap()
@@ -282,12 +297,16 @@ impl Replay {
         let row = definition(self.objects[i].value["ID"].as_u64().unwrap() as u32)?;
         let (feed, _) = crate::game::starter::resolve(row.get("Feed").context("animal feed missing")?)?;
         let (good, _) = crate::game::starter::resolve(row.get("Good").context("animal good missing")?)?;
-        remove(&mut home.avatar_stats, feed, 1)?;
+        helpers::spend_stock(home, feed, 1)?;
         self.objects[i].value["Fed"] = json!(true);
         self.objects[i].value["Timer"] = timers::new(duration(definition(good)?)?);
         Ok(())
     }
     pub(super) fn collect_animal(&mut self, home: &mut HomeData, animal: i32) -> Result<()> {
+        self.collect_animal_to(home, animal, false)
+    }
+
+    pub(super) fn collect_animal_to(&mut self, home: &mut HomeData, animal: i32, helper: bool) -> Result<()> {
         let i = self.position(animal)?;
         ensure!(
             self.objects[i].instance / 100000 == 13,
@@ -306,14 +325,18 @@ impl Replay {
                 <= home.avatar_stats.get(&1900002).copied().unwrap_or(1),
             "animal product is locked"
         );
-        ensure!(storage_room(home, good, 1)?, "storage is full");
-        add(&mut home.avatar_stats, good, 1)?;
-        award_xp(&mut home.avatar_stats, number(product, "ExpCollect")?)?;
+        if helper {
+            add(&mut home.helper_inventory[0], good, 1)?;
+        } else {
+            ensure!(storage_room(home, good, 1)?, "storage is full");
+            add(&mut home.avatar_stats, good, 1)?;
+        }
+        award_home_xp(home, number(product, "ExpCollect")?)?;
         achievements::count_product(home, good);
         achievements::count_timed(home, achievements::Timed::AnimalGoods);
         self.objects[i].value["Fed"] = json!(false);
         self.objects[i].value["Timer"] = Value::Null;
-        self.drop_counter(home, "CounterAnimalCollect", 1)
+        self.drop_counter_to(home, "CounterAnimalCollect", 1, helper)
     }
     pub(super) fn instant_animal(&mut self, home: &mut HomeData, animal: i32) -> Result<()> {
         let i = self.position(animal)?;
@@ -438,7 +461,8 @@ impl Replay {
         if rng.draw(100) < i32::try_from(chance)? {
             rewards.push(1900015);
         }
-        for _ in 0..base {
+        let extra = boosters::bonus(1, boosters::percentage(home, "MiningMoreOres", None)?);
+        for _ in 0..base.saturating_add(extra) {
             let roll = rng.draw(weight);
             let &(ore, _) = pool.iter().find(|(_, cumulative)| roll < *cumulative)
                 .context("mine ore roll out of range")?;

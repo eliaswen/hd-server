@@ -35,7 +35,7 @@ impl Replay {
             }
             _ => {
                 ensure!(started, "obstacle clearing not started");
-                award_xp(&mut home.avatar_stats, number(row, "ExpClear")?)?;
+                award_home_xp(home, number(row, "ExpClear")?)?;
                 self.drop_counter(home, "CounterForestCollect", 1)?;
                 self.objects.remove(i);
             }
@@ -83,7 +83,7 @@ impl Replay {
             }
             61 => {
                 ensure!(self.objects[i].value["DestructionStarted"] == true, "tree removal not started");
-                award_xp(&mut home.avatar_stats, number(row, "ExpClear")?)?;
+                award_home_xp(home, number(row, "ExpClear")?)?;
                 self.drop_counter(home, "CounterForestCollect", 1)?;
                 self.objects.remove(i);
             }
@@ -100,7 +100,7 @@ impl Replay {
                 ensure!(production::storage_room(home, fruit, 1)?, "silo full");
                 *slot = json!(true);
                 add(&mut home.avatar_stats, fruit, 1)?;
-                award_xp(&mut home.avatar_stats, number(fruit_row, "ExpCollect")?)?;
+                award_home_xp(home, number(fruit_row, "ExpCollect")?)?;
                 let counter = if row.get("IsFruit").is_some_and(|v| v.eq_ignore_ascii_case("true")) {
                     "FruitsPicked"
                 } else {
@@ -108,6 +108,7 @@ impl Replay {
                 };
                 bump(home, counter, 1)?;
                 fruit_trees::advance_harvest(tree)?;
+                if timers::remaining(&tree["GrowTimer"]) > 0 { boosters::start_tree_timer(tree, home)?; }
             }
             65 => {
                 ensure!(feature_enabled("FruitTreeReviving", home)?, "tree revival disabled");
@@ -124,6 +125,7 @@ impl Replay {
                 tree["RState"] = json!(3);
                 tree["HID"] = json!(0);
                 fruit_trees::start_growth(tree)?;
+                boosters::start_tree_timer(tree, home)?;
                 if feature_enabled("Gifting", home)? {
                     tree["GiftTimer"] = timers::new(replay_config()["GiftTimeSeconds"]);
                 } else {

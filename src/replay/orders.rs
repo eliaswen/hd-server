@@ -279,12 +279,22 @@ fn set_truck_reward(objects: &mut Vec<Value>, reward: Option<&Value>) {
         let Some(truck) = truck.as_object_mut() else { continue };
         match reward {
             Some(r) => {
+                if let Some(helper) = r.get("HelperAvatarID") {
+                    truck.insert("HelperAvatarID".into(), helper.clone());
+                    for key in ["BonusCash", "BonusExp", "ItemGlobalID", "VoucherCount", "BonusCount"] {
+                        truck.insert(key.into(), json!(0));
+                    }
+                    truck.remove("BonusGlobalID");
+                } else {
+                    truck.remove("HelperAvatarID");
+                }
                 truck.insert("Cash".into(), r["Cash"].clone());
                 truck.insert("Exp".into(), r["Exp"].clone());
             }
             None => {
                 truck.remove("Cash");
                 truck.remove("Exp");
+                truck.remove("HelperAvatarID");
             }
         }
     }
@@ -531,42 +541,24 @@ impl Replay {
         // Native 28 obtains the selected order before collecting the previous
         // stash. A payout can level up; refill only after this order is cleared.
         self.collect_order_reward(home)?;
-        // : no server events => zero event/voucher terms. Mastery bonuses
-        // are zero for new farms; star/hour persistence remains unmodeled.
-        // Don't invent nonzero event/voucher/help payouts on imported orders.
-        for key in [
-            "Voucher",
-            "BonusRewardEnabled",
-            "BonusCount",
-            "HID",
-            "HRD",
-            "HC",
-            "HG",
-        ] {
-            if !(order[key].is_null() || order[key] == false || order[key] == 0) {
-                self.unknown(format!(
-                    "order {key} bonus/help effect unknown; applying base completion"
-                ));
+        let reward = if help::account_id(&order["ReviverAvatarId"]).is_some() {
+            json!({"Cash":0,"Exp":0,"HelperAvatarID":order["ReviverAvatarId"]})
+        } else {
+            for key in ["Voucher", "BonusRewardEnabled", "BonusCount"] {
+                if !(order[key].is_null() || order[key] == false || order[key] == 0) {
+                    self.unknown(format!("order {key} bonus effect unknown; applying base completion"));
+                }
             }
-        }
-        let ids = order["Datas"].as_array().context("order Datas missing")?;
-        let amounts = order["Amounts"]
-            .as_array()
-            .context("order Amounts missing")?;
-        ensure!(
-            ids.len() == amounts.len(),
-            "order goods/amounts length mismatch"
-        );
-        for (id, amount) in ids.iter().zip(amounts) {
-            remove(
-                &mut home.avatar_stats,
-                u32::try_from(id.as_u64().context("invalid order item")?)?,
-                u32::try_from(amount.as_u64().context("invalid order amount")?)?,
-            )?;
-        }
-        super::extended::bump(home, "CarOrderCompleteCount", 1)?;
-        achievements::count_timed(home, achievements::Timed::CarOrders);
-        self.extra["OrderReward"] = json!({"Cash":order["Cash"],"Exp":order["Exp"]});
+            for (id, amount) in help::order_goods(&order)? {
+                remove(&mut home.avatar_stats, id, amount)?;
+            }
+            super::extended::bump(home, "CarOrderCompleteCount", 1)?;
+            achievements::count_timed(home, achievements::Timed::CarOrders);
+            let base = order["Cash"].as_u64().unwrap_or(0) as u32;
+            let coins = base.saturating_add(boosters::bonus(base, boosters::percentage(home, "MoreCash", None)?));
+            json!({"Cash":coins,"Exp":order["Exp"]})
+        };
+        self.extra["OrderReward"] = reward;
         self.extra["TruckTravel"] = json!(FULL_TRAVEL);
         self.sync_truck()?;
         self.objects[index].value["Orders"][slot] =
@@ -588,8 +580,8 @@ impl Replay {
                 1900000,
                 reward["Cash"].as_u64().unwrap_or(0).try_into()?,
             )?;
-            award_xp(
-                &mut home.avatar_stats,
+            award_home_xp(
+                home,
                 reward["Exp"].as_u64().unwrap_or(0).try_into()?,
             )?;
             self.extra.as_object_mut().unwrap().remove("OrderReward");
@@ -758,7 +750,7 @@ mod tests {
         let mut replay = Replay::new(&home).unwrap();
         assert!(apply(&mut replay, &mut home, 1, &[vec![26, 3200000, 1]]).is_empty());
         assert_eq!(board(&home), &expected);
-        stats.insert(1900070, 18000 - 1);
+        stats.insert(1900070, 18000);
         assert_eq!(home.avatar_stats, stats);
     }
     #[test]
@@ -809,7 +801,7 @@ mod tests {
         assert!(active(&board(&home)["Orders"][0]));
         assert_eq!(board(&home)["Orders"][0]["Lvl"], 11);
         assert_ne!(board(&home)["Seed"], seed);
-        stats.insert(1900070, 18000 - 12600);
+        stats.insert(1900070, 18000 - 12600 / 2);
         assert_eq!(home.avatar_stats, stats);
     }
     #[test]
@@ -849,14 +841,14 @@ mod tests {
             .iter()
             .any(|n| n.contains("known effects applied")));
         assert!(home.order_board_unlocked);
-        assert_eq!(home.avatar_stats, stats);
+        assert_eq!(crate::replay::tests::without_offer_stats(&home.avatar_stats), stats);
         assert_eq!(prepare(home.clone()).unwrap(), home);
         assert!(!apply(&mut replay, &mut home, 2, &[vec![33, 0, 5, 2]]).is_empty());
         let notes = apply(&mut replay, &mut home, 3, &[vec![40, 4900000, 3]]);
         assert!(!notes.is_empty());
         assert!(notes[0].contains("complete visitor deal"));
         assert!(notes[0].contains("4900000"));
-        assert_eq!(home.avatar_stats, stats);
+        assert_eq!(crate::replay::tests::without_offer_stats(&home.avatar_stats), stats);
         assert!(apply(&mut replay, &mut home, 4, &[vec![2, 400000, 4]]).is_empty());
         assert_eq!(home.avatar_stats[&400001], 2);
     }

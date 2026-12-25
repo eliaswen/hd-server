@@ -11,7 +11,7 @@ pub(crate) fn initial_count() -> u32 {
     replay_config()["InitialRoadsideShopStandCount"]
 }
 
-fn total(home: &HomeData) -> usize {
+pub(crate) fn total(home: &HomeData) -> usize {
     (u64::from(balance(home, COUNT)) + u64::from(balance(home, FRIEND_COUNT)))
         .min(usize::MAX as u64) as usize
 }
@@ -105,7 +105,7 @@ pub(super) fn item_value(item: u32) -> Result<u32> {
     ensure!(value > 0, "item has no sellable value");
     Ok(value)
 }
-pub(super) fn item_unlocked(home: &HomeData, item: u32) -> Result<()> {
+pub(crate) fn item_unlocked(home: &HomeData, item: u32) -> Result<()> {
     let row = definition(item)?;
     let level = balance(home, 1900002).max(1);
     ensure!(level >= number(row, "UnlockLevel")?, "roadside item locked");
@@ -254,13 +254,54 @@ pub(crate) fn advance(home: &mut HomeData, elapsed: u64, offline: bool) {
 }
 
 pub(crate) fn catch_up(home: &mut HomeData, now: u64) {
+    catch_up_reserved(home, now, &BTreeSet::new());
+}
+
+pub(crate) fn catch_up_reserved(home: &mut HomeData, now: u64, reserved: &BTreeSet<usize>) {
     if shop(home).is_none() || !home.roadside_stands.iter().any(eligible) && home.roadside_saved_at_ms.is_none() {
         return;
     }
     let saved = home.roadside_saved_at_ms.or(home.timer_saved_at_ms).unwrap_or(now);
     let elapsed = now.saturating_sub(saved) / 66;
+    let temporarily_sold: Vec<_> = reserved.iter().copied().filter(|&index| {
+        home.roadside_stands.get_mut(index).is_some_and(|stand| {
+            if eligible(stand) {
+                stand.buyer = Some(GREG_ID);
+                true
+            } else {
+                false
+            }
+        })
+    }).collect();
+    let (previous_ai, _) = timer_arrays(home);
     advance(home, elapsed, true);
+    let (mut ai, ads) = timer_arrays(home);
+    for index in temporarily_sold {
+        home.roadside_stands[index].buyer = None;
+        ai[index] = previous_ai[index];
+    }
+    write_arrays(home, &ai, &ads);
     home.roadside_saved_at_ms = Some(saved.saturating_add(elapsed * 66));
+}
+
+pub(crate) fn can_buy(home: &HomeData, stand: &RoadsideStand) -> Result<()> {
+    ensure!(feature_enabled("RoadsideShop", home)?, "roadside shop unavailable");
+    item_unlocked(home, stand.item)?;
+    ensure!(super::super::production::storage_room(home, stand.item, stand.quantity)?, "storage is full");
+    Ok(())
+}
+
+pub(crate) fn buy(home: &mut HomeData, stand: &RoadsideStand) -> Result<()> {
+    ensure!(super::super::production::storage_room(home, stand.item, stand.quantity)?, "storage is full");
+    spend(&mut home.avatar_stats, stand.price)?;
+    add(&mut home.avatar_stats, stand.item, stand.quantity)
+}
+
+pub(crate) fn sale(home: &mut HomeData, index: usize, buyer: u64) {
+    home.roadside_stands[index].buyer = Some(buyer);
+    let (mut ai, ads) = timer_arrays(home);
+    ai[index] = -1;
+    write_arrays(home, &ai, &ads);
 }
 
 pub(crate) fn purchase(home: &mut HomeData, request: &GregPurchaseRequest) -> Result<bool> {
@@ -288,7 +329,7 @@ fn advertise(home: &mut HomeData, index: usize) -> Result<()> {
         remove(&mut home.avatar_stats, token, 1)?;
     } else {
         let object = shop_mut(home).context("roadside shop missing")?;
-        ensure!(timers::remaining(&object["FreeAdTimer"]) == 0, "free advertisement cooldown active");
+        ensure!(timers::remaining(&object["FreeAdTimer"]) == 0, "free advertisement cooldown active (code 6)");
         object["FreeAdTimer"] = timers::new(replay_config()["RoadSideShopStandAdvertisementCooldownMinutes"] * 60);
     }
     home.roadside_stands[index].advertised = true;
@@ -348,6 +389,7 @@ impl Replay {
         }
         let index = usize::try_from(int(f, 0)?)?;
         ensure!(index < count, "roadside stand out of range");
+        ensure!(!self.reserved_stands.contains(&index), "roadside stand reserved");
         let empty = RoadsideStand::default();
         let stand = home.roadside_stands.get(index).unwrap_or(&empty);
         if kind != 32 {
@@ -379,7 +421,7 @@ impl Replay {
                 ensure!(stock >= u64::from(quantity), "insufficient roadside stock");
                 if advertised {
                     ensure!(balance(home, 1900030) > 0 || timers::remaining(&object["FreeAdTimer"]) == 0,
-                        "free advertisement cooldown active");
+                        "free advertisement cooldown active (code 6)");
                 }
                 ensure!(feature_enabled("RoadsideShop", home)?, "roadside shop feature locked");
                 item_unlocked(home, item)?;

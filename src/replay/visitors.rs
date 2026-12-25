@@ -63,7 +63,7 @@ impl Replay {
                 remove(&mut home.avatar_stats, offer.item, offer.count)?;
             }
             add(&mut home.avatar_stats, 1900000, offer.price)?;
-            award_xp(&mut home.avatar_stats, visitor_experience())?;
+            award_home_xp(home, visitor_experience())?;
             bump(home, "PeopleOrderCompleteCount", 1)?;
         } else {
             self.unknown("completed visitor had no eligible server stock; no item/currency invented");

@@ -2,7 +2,7 @@
 use serde::Deserialize;
 use serde_json::{Value, json};
 use std::{collections::BTreeMap, sync::OnceLock};
-#[derive(Deserialize)]
+#[derive(Clone, Deserialize)]
 struct Field {
     t: String,
     #[serde(default)]
@@ -22,7 +22,32 @@ pub(crate) fn preload() {
 fn schema() -> &'static BTreeMap<String, Vec<Field>> {
     static DATA: OnceLock<BTreeMap<String, Vec<Field>>> = OnceLock::new();
     DATA.get_or_init(|| {
-        serde_json::from_str(&crate::data::resource_data::load("command-schema.json")).unwrap()
+        let mut fields: BTreeMap<String, Vec<Field>> =
+            serde_json::from_str(&crate::data::resource_data::load("command-schema.json")).unwrap();
+        // Truck-help lists carry quantities following each item, and use the
+        // standard server-command trailer.
+        let fill: Vec<Field> = serde_json::from_str(r#"[
+            {"t":"pair"}, {"t":"pair"}, {"t":"vint"},
+            {"t":"list","count":"vint","elem":[{"t":"vint"},{"t":"vint"}]},
+            {"t":"list","count":"vint","elem":[{"t":"vint"},{"t":"vint"}]},
+            {"t":"vint","role":"id"}, {"t":"vint","role":"tick"}
+        ]"#).expect("truck fill schema");
+        fields.insert("261".into(), fill.clone());
+        fields.insert("262".into(), fill);
+        fields.insert("263".into(), serde_json::from_str(r#"[
+            {"t":"pair"},
+            {"t":"list","count":"vint","elem":[
+                {"t":"list","count":"vint","elem":[{"t":"vint"}]},
+                {"t":"list","count":"vint","elem":[{"t":"vint"}]},
+                {"t":"vint"}, {"t":"vint"}, {"t":"vint"}, {"t":"vint"},
+                {"t":"bool"}, {"t":"vint"}, {"t":"vint"}, {"t":"bool"},
+                {"t":"vint"}, {"t":"vint"}, {"t":"vint"}, {"t":"vint"},
+                {"t":"vint"}, {"t":"vint"}, {"t":"opt_pair"},
+                {"t":"vint"}, {"t":"vint"}, {"t":"bool"}, {"t":"bool"}
+            ]},
+            {"t":"vint","role":"id"}, {"t":"vint","role":"tick"}
+        ]"#).expect("truck order publication schema"));
+        fields
     })
 }
 // These membership layouts supersede the extracted generic schema, which
@@ -86,6 +111,10 @@ impl Reader<'_> {
                     let value = byte & (1 << self.bit) != 0;
                     self.bit = (self.bit + 1) % 8;
                     json!(value)
+                }
+                "opt_pair" => {
+                    let present = self.raw(1)?[0] & 1 != 0;
+                    if present { json!([self.number("u32")?, self.number("u32")?]) } else { Value::Null }
                 }
                 "pair" => json!([self.number("u32")?, self.number("u32")?]),
                 "string" | "blob" => {

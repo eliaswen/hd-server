@@ -93,6 +93,19 @@ pub(super) fn clock_at(clock: u32, tick: u32) -> u32 {
     clock.saturating_add((u64::from(tick) * 33 / 1000) as u32)
 }
 
+pub(super) fn visit_checksum(objects: &[Object]) -> Vec<Step> {
+    let mut steps = Vec::new();
+    for kind in [18, 14, 10, 6] {
+        let mut any = false;
+        for object in objects.iter().filter(|object| class(object) == kind) {
+            hash_object(object, &mut steps);
+            any = true;
+        }
+        if !any { break; }
+    }
+    steps
+}
+
 fn hash_object(object: &Object, steps: &mut Vec<Step>) {
     let Some(landmark) = Landmark::load(object) else { return };
     let id = object.value["ID"].as_u64().unwrap_or(0) as u32;
@@ -133,6 +146,7 @@ fn boat_blocks_fish(objects: &[Object]) -> bool {
 pub(super) struct World {
     pub rng: LogicRandom,
     pub board_draws: u32,
+    defer_board: bool,
     /// Farm clock at tick 0, which is also the seed of the world RNG.
     clock: u32,
     tick: u32,
@@ -185,7 +199,7 @@ impl World {
         let truck = objects.iter().find(|o| class(o) == 2);
         // The load draws initialize animation state. The stream is then reset.
         let mut world = Self {
-            rng: LogicRandom::new(clock as i32), clock, board_draws, tick: 0,
+            rng: LogicRandom::new(clock as i32), clock, board_draws, defer_board: false, tick: 0,
             habitats, farm, ambient, next_ambient: 4500000, landmarks: landmarks(objects),
             spawner: spawner::Spawner::default(), has_box_spawner, mystery,
             boat_blocks_fish: boat_blocks_fish(objects),
@@ -442,6 +456,18 @@ impl World {
         super::feature_unlocked("SpinWheelCar", &BTreeMap::from([(1900002, self.wheel_player.level)])).unwrap_or(false)
     }
 
+    pub(super) fn defer_board(&mut self) {
+        self.defer_board = self.tick < 2;
+    }
+
+    pub(super) fn finish_board(&mut self) {
+        if std::mem::take(&mut self.defer_board) {
+            for _ in 0..self.board_draws {
+                self.rng.step();
+            }
+        }
+    }
+
     fn step(&mut self) {
         if self.tick == 0 {
             self.spawner.roll = self.rng.draw(100);
@@ -478,7 +504,7 @@ impl World {
                 }
             }
             if let Some(tom) = &mut self.tom { tom.tick(&mut self.rng); }
-            if self.tick == 1 {
+            if self.tick == 1 && !self.defer_board {
                 // All board-game bounds are positive. Their results are unused.
                 for _ in 0..self.board_draws { self.rng.step(); }
             }

@@ -247,7 +247,7 @@ impl Replay {
         // the server may have missed would lose its XP, and with it later levels.
         let unchecked = state == 0 && may_lag(row.get("Action").map_or("", String::as_str));
         ensure!(state == 1 || unchecked, "achievement must be completed and claimable");
-        award_xp(&mut home.avatar_stats, number(row, "Exp")?)?;
+        award_home_xp(home, number(row, "Exp")?)?;
         add(
             &mut home.avatar_stats,
             1900001,
@@ -303,7 +303,7 @@ mod tests {
         let before = saved.avatar_stats.clone();
         let mut replay = Replay::new(&saved).unwrap();
         assert!(!apply(&mut replay, &mut saved, 3, &[vec![51, 5900000, 3]]).is_empty());
-        assert_eq!(saved.avatar_stats, before);
+        assert_eq!(crate::replay::tests::without_offer_stats(&saved.avatar_stats), crate::replay::tests::without_offer_stats(&before));
         let wire = OwnHomeData::from_bytes(&saved.message().to_bytes()).unwrap();
         assert_eq!(wire.avatar_stats[&5900000], 2);
         assert_eq!(wire.avatar_stats[&FB_SCORE], 30);
@@ -394,7 +394,7 @@ mod tests {
         assert_eq!((home.avatar_stats[&5900012], home.avatar_stats[&FB_SCORE]), (2, 60));
         let stats = home.avatar_stats.clone();
         assert!(apply(&mut replay, &mut home, 2, &[vec![51, 5900012, 2]])[0].contains("claimable"));
-        assert_eq!(home.avatar_stats, stats);
+        assert_eq!(crate::replay::tests::without_offer_stats(&home.avatar_stats), crate::replay::tests::without_offer_stats(&stats));
     }
 
     #[test]

@@ -90,11 +90,11 @@ fn finish(home: &mut HomeData, b: &mut Value) -> Result<()> {
         }
         bump(home,"BoatOrderCompleteCount",1)?;
         bump(home,"ConsecutiveBoatOrdersCompleted",1)?;
-        home.avatar_stats.insert(stat("BoatOrderSharedCrateCount")?,0);
-        award_xp(&mut home.avatar_stats,xp)?;
+        award_home_xp(home,xp)?;
     } else {
         home.avatar_stats.insert(stat("ConsecutiveBoatOrdersCompleted")?,0);
     }
+    home.avatar_stats.insert(stat("BoatOrderSharedCrateCount")?,0);
     change(b,2,0);
     Ok(())
 }
@@ -111,6 +111,7 @@ pub(super) fn offline(home: &mut HomeData, units: u64) -> Result<()> {
             b["StateTimer"] = json!(stay);
             let mut candidate = home.clone();
             finish(&mut candidate,&mut b)?;
+            candidate.replay_state.as_object_mut().unwrap().remove("BoatHelp");
             *home = candidate;
             change(&mut b,1,elapsed-stay);
             b["create_order_next_tick"] = json!(true);
@@ -122,7 +123,6 @@ pub(super) fn offline(home: &mut HomeData, units: u64) -> Result<()> {
     Ok(())
 }
 
-// Active effects can be supplied independently of the unmodeled booster inventory.
 fn booster(extra: &Value, kind: &str, now: u32) -> Result<u32> {
     for active in extra["ActiveBoosters"].as_array().into_iter().flatten() {
         let id = field(active,"ID");
@@ -135,25 +135,51 @@ fn booster(extra: &Value, kind: &str, now: u32) -> Result<u32> {
 }
 
 impl Replay {
-    fn arrival(&mut self, b: &mut Value, now: u32) -> Result<()> {
-        let mut n = booster(&self.extra,"EasierBoat",now)?/100;
+    fn arrival(&mut self, home: &HomeData, b: &mut Value, now: u32) -> Result<()> {
+        let n = boosters::percentage(home, "EasierBoat", None)?.max(booster(&self.extra, "EasierBoat", now)?) / 100;
+        self.boost_crates(b, n, false)
+    }
+
+    pub(super) fn change_boat_booster(&mut self, count: u32, remove: bool) -> Result<()> {
+        if let Some(i) = self.objects.iter().position(|o| o.value["ID"] == 5800000) {
+            let mut boat = self.objects[i].value.clone();
+            if matches!(field(&boat, "State"), 3 | 4) {
+                self.boost_crates(&mut boat, count, remove)?;
+                self.objects[i].value = boat;
+            }
+        }
+        Ok(())
+    }
+
+    fn boost_crates(&mut self, b: &mut Value, n: u32, restore: bool) -> Result<()> {
+        let mut n = n;
+        if restore {
+            if let Some(crates) = b["boat_order"]["crate_array"].as_array_mut() {
+                let restored = crates.iter_mut().filter(|c| c["boosted"] == true).count();
+                for _ in 0..restored { self.shared_draw(crates.len() as i32)?; }
+                for crate_ in crates.iter_mut().filter(|c| c["boosted"] == true) {
+                    crate_["completed"] = json!(false);
+                    crate_["boosted"] = json!(false);
+                }
+            }
+            return Ok(());
+        }
         if n == 0 { return Ok(()) }
         let crates = b["boat_order"]["crate_array"].as_array_mut().context("missing crates")?;
         ensure!(!crates.is_empty(),"empty boat");
-        for pass in 0..3 {
+        let available = crates.iter().filter(|crate_| crate_["completed"] != true).count() as u32;
+        n = n.min(available);
+        for _ in 0..n {
             let start = self.shared_draw(crates.len() as i32)? as usize;
-            let mut last = None;
-            for step in 1..=crates.len() {
-                if n == 0 { break }
-                let index = (start+step)%crates.len();
-                let c = &mut crates[index];
-                let id = field(c,"data_global_id");
-                let helped = self.extra["BoatHelp"].as_array().into_iter().flatten().any(|r| r[0] == index);
-                if c["completed"] == true || (pass < 2 && helped) || (pass == 0 && last == Some(id)) { continue }
-                c["completed"] = json!(true);
-                c["boosted"] = json!(true);
-                last = Some(id);
-                n -= 1;
+            let order = (1..=crates.len()).map(|step| (start + step) % crates.len());
+            let can_fill = |index: usize| crates[index]["completed"] != true;
+            let unshared = order.clone().find(|&index| {
+                can_fill(index) && !self.extra["BoatHelp"].as_array().into_iter()
+                    .flatten().any(|row| row[0] == index)
+            });
+            if let Some(index) = unshared.or_else(|| order.clone().find(|&index| can_fill(index))) {
+                crates[index]["completed"] = json!(true);
+                crates[index]["boosted"] = json!(true);
             }
         }
         Ok(())
@@ -167,14 +193,19 @@ impl Replay {
     }
 
     pub(super) fn prepare_boat(&mut self, home: &mut HomeData) -> Result<()> {
-        if feature_enabled("FarmHelpers",home)? && !self.objects.iter().any(|o| o.value["ID"] == 17800000) {
-            self.create(json!({"ID":17800000,"Caretaker":{"State":0},"Miller":{"State":0}}))?;
+        if feature_enabled("FarmHelpers",home)? {
+            if !self.objects.iter().any(|o| o.value["ID"] == 17800000) {
+                self.create(json!({"ID":17800000,"Caretaker":{"State":0},"Miller":{"State":0}}))?;
+            }
+            if !self.objects.iter().any(|o| o.value["ID"] == 18200000) {
+                self.create(json!({"ID":18200000}))?;
+            }
         }
         if !feature_enabled("Boat",home)? { return Ok(()) }
         let i = self.objects.iter().position(|o| o.value["ID"] == 5800000);
         if i.is_some_and(|i| self.objects[i].value["boat_order"].is_object()) { return Ok(()) }
         let mut b = self.new_boat(home, self.clock as i32, self.clock)?;
-        self.arrival(&mut b,self.clock)?;
+        self.arrival(home,&mut b,self.clock)?;
         if let Some(i) = i { self.objects[i].value = b; } else { self.create(b)?; }
         Ok(())
     }
@@ -187,7 +218,7 @@ impl Replay {
         let max = number(row,"MaxBoatStayTimeMinutes")?*1800;
         let stay = min + LogicRandom::new(score(&order)? as i32).draw(((max-min)|1) as i32).unsigned_abs() + self.shared_draw(9001)?;
         let eta = number(row,"BoatETAMinutes")?*1800;
-        let faster = booster(&self.extra,"FasterBoat",now)?;
+        let faster = boosters::percentage(home, "FasterBoat", None)?.max(booster(&self.extra,"FasterBoat",now)?);
         let mut b = json!({"ID":5800000,"X":-10,"Y":-10,"State":3,"StateTimer":0,"StayTime":stay,
             "Eta":eta.saturating_sub(eta*faster/100),"SpeededUp":false,"create_order_next_tick":false,
             "RewardPuzzlePiece":false,"boat_order":order});
@@ -269,13 +300,14 @@ impl Replay {
                 b["StateTimer"] = json!(deadline);
                 let mut candidate = home.clone();
                 finish(&mut candidate,&mut b)?;
+                self.extra.as_object_mut().unwrap().remove("BoatHelp");
                 *home = candidate;
                 if b["RewardPuzzlePiece"] == true { self.extra["PendingBoatPieces"] = home.replay_state["PendingBoatPieces"].clone(); }
             } else {
                 change(&mut b,match state { 3 => 4, 5 if !fast => 1, _ => 3 },0);
                 b["SpeededUp"] = json!(false);
             }
-            if b["State"] == 3 { self.arrival(&mut b,world_rng::clock_at(self.clock,at))?; }
+            if b["State"] == 3 { self.arrival(home,&mut b,world_rng::clock_at(self.clock,at))?; }
             for world in &mut self.worlds { world.boat_blocks_fish = matches!(field(&b,"State"),3|5); }
         }
         self.objects[i].value = b;
@@ -297,7 +329,7 @@ impl Replay {
             if state == 5 { b["SpeededUp"] = json!(true); } else {
                 change(b,3,0);
                 let mut arriving = b.take();
-                self.arrival(&mut arriving,self.now())?;
+                self.arrival(home,&mut arriving,self.now())?;
                 self.objects[i].value = arriving;
             }
             return Ok(())
@@ -306,6 +338,7 @@ impl Replay {
         if matches!(kind,55|57) {
             ensure!(full(b) == (kind == 55),"wrong boat completion state");
             finish(home,b)?;
+            self.extra.as_object_mut().unwrap().remove("BoatHelp");
             if b["RewardPuzzlePiece"] == true { self.extra["PendingBoatPieces"] = home.replay_state["PendingBoatPieces"].clone(); }
             return Ok(())
         }
@@ -323,13 +356,24 @@ impl Replay {
         let id = field(c,"data_global_id");
         let amount = field(c,"amount");
         let row = definition(id)?;
-        let coins = number(row,"OrderPrice")? * amount;
+        let base = number(row,"OrderPrice")? * amount;
+        let coins = base.saturating_add(boosters::bonus(base, boosters::percentage(home, "MoreCash", None)?));
         remove(&mut home.avatar_stats,id,amount)?;
         add(&mut home.avatar_stats,1900000,coins)?;
         bump(home,"CoinsEarnedFromBoatOrders",coins)?;
         bump(home,"BoatCrateCompleteCount",1)?;
-        award_xp(&mut home.avatar_stats,number(row,"OrderExp")? * amount)?;
+        award_home_xp(home,number(row,"OrderExp")? * amount)?;
         c["completed"] = json!(true);
+        if self.avatar_id != 0
+            && let Some(record) = self.extra["BoatHelp"].as_array_mut()
+                .and_then(|records| records.iter_mut().find(|r| r[0] == index))
+                .and_then(Value::as_array_mut)
+        {
+            record.resize(3, Value::Null);
+            record[2] = help::account_json(self.avatar_id);
+            let id = stat("BoatOrderSharedCrateCount")?;
+            if let Some(count) = home.avatar_stats.get_mut(&id) { *count = count.saturating_sub(1); }
+        }
         Ok(())
     }
 }

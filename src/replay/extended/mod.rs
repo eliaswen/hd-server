@@ -2,7 +2,7 @@
 use super::*;
 mod forest;
 pub(crate) mod market;
-mod purchases;
+pub(super) mod purchases;
 mod tom;
 mod upgrades;
 mod wheel;
@@ -94,6 +94,10 @@ impl Replay {
     /// from its shared world RNG. A full barn or the daily `MaxEvents` limit
     /// stops the award and keeps the counter, but only after the draw.
     pub(super) fn drop_counter(&mut self, home: &mut HomeData, counter: &str, increment: u32) -> Result<()> {
+        self.drop_counter_to(home, counter, increment, false)
+    }
+
+    pub(super) fn drop_counter_to(&mut self, home: &mut HomeData, counter: &str, increment: u32, helper: bool) -> Result<()> {
         for world in &mut self.worlds { world.level_up(&home.avatar_stats); }
         let level = home.avatar_stats.get(&1900002).copied().unwrap_or(1);
         let row = level_row(level)?;
@@ -105,7 +109,7 @@ impl Replay {
         if home.avatar_stats.get(&id).copied().unwrap_or(0) < number(row, "EventCounterClicks")? {
             return if increment > 0 { add(&mut home.avatar_stats, id, increment) } else { Ok(()) };
         }
-        let items = drop_weights(self.avatar_id, level)?;
+        let items = drop_weights(self.avatar_id as u32, level)?;
         let total: u32 = items.iter().map(|(_, _, weight)| weight).sum();
         if total == 0 {
             return Ok(());
@@ -122,18 +126,22 @@ impl Replay {
         }
         let (item, amount) = *picks.first().context("no world RNG prediction for bonus drop")?;
         let today = home.avatar_stats.get(&stat("DailyEventCountToday")?).copied().unwrap_or(0);
-        if (feature_enabled("EventCheck", home)? && today >= number(row, "MaxEvents")?)
-            || !production::storage_room(home, item, amount)?
-        {
+        if feature_enabled("EventCheck", home)? && today >= number(row, "MaxEvents")? {
+            return Ok(());
+        }
+        let certain = picks.iter().all(|pick| *pick == (item, amount));
+        let routed = if helper { self.helper_drop(item, amount, certain) } else { None };
+        if routed == Some(false) || (routed.is_none() && !production::storage_room(home, item, amount)?) {
             return Ok(());
         }
         home.avatar_stats.insert(id, 0);
         market::day_counter(home, stat("DailyEventCountLastDayIndex")?, stat("DailyEventCountToday")?,
             stat("DailyEventMostEventsInDay")?, 1)?;
+        if routed.is_some() { return Ok(()); }
         let pending = self.extra["PendingDrops"].as_u64().unwrap_or(0);
         self.extra["PendingDrops"] = json!(pending + u64::from(amount));
         // Startup schedules that disagree leave the item unknown.
-        if picks.iter().all(|pick| *pick == (item, amount)) {
+        if certain {
             self.turn_drops.extend(std::iter::repeat_n(item, amount as usize));
         }
         Ok(())
@@ -236,7 +244,7 @@ impl Replay {
                 let target = self.position(arg(1)?)?;
                 ensure!(self.objects[target].instance / 100000 == 4, "field target required");
                 remove(&mut home.avatar_stats, id, 1)?;
-                self.unknown("field booster consumed; booster-specific timer effect not traced");
+
             }
             8 => self.buy_field_item(home, f)?,
             11 => self.upgrade(home, f)?,
@@ -282,6 +290,7 @@ impl Replay {
             }
             52 => {
                 spend_diamonds(&mut home.avatar_stats, replay_config()["RoadsideShopStandAdvertisementDiamondPrice"])?;
+                add(&mut home.avatar_stats, 1900030, 1)?;
                 bump(home, "AdvertisementDiamondPurchases", 1)?;
             }
             55..=58 | 91 => {
@@ -503,11 +512,17 @@ impl Replay {
             if price > 0 { spend_diamonds(&mut home.avatar_stats,price)?; }
             number(row,"HireDays")?
         };
-        if state == 3 { saved["Offer"] = json!((saved["Offer"].as_u64().unwrap_or(0)+1).min(2)); }
+        if state == 3 {
+            saved["Offer"] = json!((saved["Offer"].as_u64().unwrap_or(0)+1).min(2));
+        } else {
+            saved["Orders"] = json!([]);
+        }
+        saved["BoosterPendingState"] = json!(-1);
+        saved["OfferDeclined"] = json!(false);
         saved["State"] = json!(2);
         saved["Timer"] = timers::new(days*86400);
         saved["Version"] = json!(number(first,"Version")?);
-        self.unknown("helper hired; automated work and post-hire state unresolved");
+
         Ok(())
     }
 

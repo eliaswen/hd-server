@@ -55,7 +55,7 @@ impl Replay {
 /// constructor 0x323846 and pricer 0x4cfe2c (static, R40): `OrderValue` when
 /// positive, otherwise `DiamondPrice`, otherwise 0; then at least 1. No level
 /// discount and no context-dependent price; each item costs `amount * unit`.
-fn buy_goods_unit_price(row: &Row) -> Result<u32> {
+pub(in crate::replay) fn buy_goods_unit_price(row: &Row) -> Result<u32> {
     let order_value = number(row, "OrderValue")?;
     let unit = if order_value > 0 {
         order_value
