@@ -213,6 +213,18 @@ player queued (live-observed). The server's `start_production`
 booster. The client saves `BoosterID` only when a booster is present
 (`0x2eb436`). Existing saved queue entries are not rewritten.
 
+## Dock
+
+The dock is class 56 (`docks.csv`), fixed at (-4, 13). Command 4 with data ID
+5600001 (`Pier`) and the broken dock 5600000 as the replaced instance starts
+the repair once the `Boat` feature unlocks at level 17. It costs 14000 coins
+and places construction site 2100005 for 32 hours. Commands 16 (68 diamonds for
+the full duration) and 17 (27 XP) finish it like any other construction. As
+with the mine, the client creates the broken dock on load when the save has none.
+
+A recorded level-17 session that repairs, speeds up and claims the dock matches
+the client's turn checksums.
+
 ## Ore mine
 
 The mine is class 63 (`mines.csv`), with rewards in class 64
