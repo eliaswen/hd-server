@@ -8,16 +8,31 @@ use std::{
     path::{Path, PathBuf},
 };
 
+mod loading_tip;
+
 /// Optional client content updates based on an externally supplied APK asset tree.
-#[derive(Clone, Debug, Default, Deserialize)]
+#[derive(Clone, Debug, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct ContentUpdateOptions {
     /// Directory containing the original fingerprint.json and game files.
     pub assets_dir: PathBuf,
     /// Suppress generated farm visitors while retaining tutorial visitors.
     pub disable_visitors: bool,
+    /// Add the server version to the loading tip pool at every level (default: true).
+    pub show_server_version_tip: bool,
     /// Manifest-relative file name to local replacement file.
     pub files: BTreeMap<String, PathBuf>,
+}
+
+impl Default for ContentUpdateOptions {
+    fn default() -> Self {
+        Self {
+            assets_dir: PathBuf::new(),
+            disable_visitors: false,
+            show_server_version_tip: true,
+            files: BTreeMap::new(),
+        }
+    }
 }
 
 pub(crate) struct ContentUpdate {
@@ -82,12 +97,18 @@ impl ContentUpdate {
                         .with_context(|| format!("reading replacement {}", path.display()))
                 })
                 .transpose()?;
-            if options.disable_visitors && name == PEOPLE {
+            let patch: Option<fn(&[u8]) -> Result<Vec<u8>>> = match name.as_str() {
+                PEOPLE if options.disable_visitors => Some(disable_visitors),
+                loading_tip::LEVELS if options.show_server_version_tip => Some(loading_tip::add_to_levels),
+                loading_tip::TEXTS if options.show_server_version_tip => Some(loading_tip::add_text),
+                _ => None,
+            };
+            if let Some(patch) = patch {
                 let bytes = match replacement {
                     Some(bytes) => bytes,
                     None => original(&root, &name, &original_hash)?,
                 };
-                replacement = Some(disable_visitors(&bytes)?);
+                replacement = Some(patch(&bytes).with_context(|| format!("patching {name}"))?);
             }
             if let Some(bytes) = replacement {
                 entry["sha"] = Value::String(sha(&bytes));
@@ -107,6 +128,11 @@ impl ContentUpdate {
             ensure!(hashes.contains_key(name), "replacement is absent from original manifest: {name}");
         }
         ensure!(!options.disable_visitors || replacements.contains_key(PEOPLE), "manifest lacks {PEOPLE}");
+        if options.show_server_version_tip {
+            for name in [loading_tip::LEVELS, loading_tip::TEXTS] {
+                ensure!(replacements.contains_key(name), "manifest lacks {name}");
+            }
+        }
         let master = crate::net::connection::hex(&master.finalize());
         manifest["sha"] = Value::String(master.clone());
         let manifest = serde_json::to_string(&manifest)?;
@@ -193,6 +219,7 @@ pub(crate) mod tests {
         ContentUpdateOptions {
             assets_dir: root.clone(),
             disable_visitors: true,
+            show_server_version_tip: false,
             files: BTreeMap::from([("data/other.csv".to_owned(), root.join("custom.csv"))]),
         }
     }
@@ -219,5 +246,36 @@ pub(crate) mod tests {
         assert_ne!(stock.master, update.master);
         assert_eq!(stock.file(&format!("/content/{}/data/other.csv", stock.master)).unwrap().unwrap(), b"stock");
         std::fs::remove_dir_all(options.assets_dir).unwrap();
+    }
+
+    #[test]
+    fn version_tip_is_added_to_each_level_in_custom_assets() {
+        let mut options = fixture("version-tip");
+        let root = &options.assets_dir;
+        let levels = "Level,Reward,LoadingHintTIDs\r\nint,String,String\r\n1,\"a,b\",First\r\n,,Second\r\n2,,Third";
+        let texts = "Name,EN,Comments\r\nString,String,String\r\nTID_HINT_HD_SERVER_VERSION,Old version,\"keep\r\nthis\"\r\nFirst,First hint,";
+        let mut manifest: Value = serde_json::from_slice(&std::fs::read(root.join("fingerprint.json")).unwrap()).unwrap();
+        let files = manifest["files"].as_array_mut().unwrap();
+        for (name, bytes) in [(loading_tip::LEVELS, levels), (loading_tip::TEXTS, texts)] {
+            let path = root.join(name.rsplit_once('/').unwrap().1);
+            std::fs::write(&path, bytes).unwrap();
+            options.files.insert(name.to_owned(), path);
+            files.push(json!({"file": name, "sha": sha(b"stock"), "defer": true}));
+        }
+        manifest["sha"] = json!(sha(files.iter().map(|file| file["sha"].as_str().unwrap()).collect::<String>().as_bytes()));
+        std::fs::write(root.join("fingerprint.json"), manifest.to_string()).unwrap();
+
+        options.show_server_version_tip = true;
+        let update = ContentUpdate::load(&options).unwrap();
+        let served_levels = update.file(&format!("/content/{}/{}", update.master, loading_tip::LEVELS)).unwrap().unwrap();
+        let served_texts = update.file(&format!("/content/{}/{}", update.master, loading_tip::TEXTS)).unwrap().unwrap();
+        assert_eq!(served_levels, b"Level,Reward,LoadingHintTIDs\r\nint,String,String\r\n1,\"a,b\",First\r\n,,Second\r\n,,TID_HINT_HD_SERVER_VERSION\r\n2,,Third\r\n,,TID_HINT_HD_SERVER_VERSION\r\n");
+        assert_eq!(served_texts, concat!(
+            "Name,EN,Comments\r\nString,String,String\r\nTID_HINT_HD_SERVER_VERSION,Running on hd-server ",
+            env!("CARGO_PKG_VERSION"), "!,\"keep\r\nthis\"\r\nFirst,First hint,"
+        ).as_bytes());
+        assert_eq!(loading_tip::add_to_levels(&served_levels).unwrap(), served_levels);
+        assert_eq!(loading_tip::add_text(&served_texts).unwrap(), served_texts);
+        std::fs::remove_dir_all(root).unwrap();
     }
 }

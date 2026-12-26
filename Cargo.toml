@@ -12,6 +12,7 @@ tokio = { version = "1.54.1", features = ["rt-multi-thread", "macros", "net", "i
 tracing = "0.1.45"
 tracing-subscriber = { version = "0.3.24", features = ["env-filter"] }
 chrono = { version = "0.4.45", default-features = false, features = ["clock", "std"] }
+csv = "1.4"
 # Retain the verified minimal home's JSON ordering and level-9 zlib bytes.
 serde_json = { version = "1.0.154", features = ["preserve_order"] }
 serde = { version = "1.0.229", features = ["derive"] }
