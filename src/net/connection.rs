@@ -22,8 +22,8 @@ use tokio::{
 
 use crate::protocol::scframe::Frame;
 use crate::{
-    protocol::catalogue,
-    net::session::{Config, Direction, Record, Session},
+    protocol::{catalogue, messages::OtherDeviceConnected},
+    net::session::{Config, Direction, Outgoing, Push, Record, Session},
 };
 
 pub const MAX_PAYLOAD: usize = 1024 * 1024;
@@ -181,6 +181,33 @@ impl Dumps {
     }
 }
 
+/// Closes a session the server ended, after [`CLOSE_DELAY`]. Input is captured
+/// but ignored until then. Returns the number of bytes read.
+async fn finish(
+    stream: &mut TcpStream,
+    dumps: &mut Dumps,
+    connection: &OpenConnection,
+) -> Result<usize> {
+    let close_at = Instant::now() + CLOSE_DELAY;
+    let mut chunk = [0; 8192];
+    let mut total = 0;
+    loop {
+        let n = tokio::select! {
+            biased;
+            _ = sleep_until(close_at) => break,
+            read = stream.read(&mut chunk) => match read {
+                Ok(0) | Err(_) => return Ok(total),
+                Ok(n) => n,
+            },
+        };
+        connection.record_read();
+        dumps.capture_c2s(&chunk[..n]).await?;
+        total += n;
+    }
+    stream.shutdown().await?;
+    Ok(total)
+}
+
 pub async fn serve(
     mut stream: TcpStream,
     mut dumps: Dumps,
@@ -192,7 +219,7 @@ pub async fn serve(
     let mut pending = Vec::new();
     let mut framing = true;
     let mut total = 0;
-    let mut scheduled: VecDeque<(Instant, crate::net::session::Outgoing)> = VecDeque::new();
+    let mut scheduled: VecDeque<(Instant, Outgoing)> = VecDeque::new();
     let mut reason = "client closed";
     let mut idle_deadline = Instant::now() + config.idle;
     let result = async {
@@ -207,15 +234,26 @@ pub async fn serve(
                         break;
                     }
                 },
-                social = session.next_social() => {
-                    let Some(out) = social else {
+                push = session.next_push() => match push {
+                    Push::Displaced => {
+                        reason = "another game signed in";
+                        tracing::info!("another game signed in; ending this session");
+                        let out = Outgoing::new(&OtherDeviceConnected { reason: 1 });
+                        let (record, frame) = session.seal_deferred(&out)?;
+                        dumps.send(&mut stream, &record, &frame).await?;
+                        total += finish(&mut stream, &mut dumps, connection).await?;
+                        break;
+                    }
+                    Push::Social(None) => {
                         reason = "neighborhood notification queue closed";
                         break;
-                    };
-                    let (record, frame) = session.seal_social(&out)?;
-                    dumps.send(&mut stream, &record, &frame).await?;
-                    continue;
-                }
+                    }
+                    Push::Social(Some(out)) => {
+                        let (record, frame) = session.seal_social(&out)?;
+                        dumps.send(&mut stream, &record, &frame).await?;
+                        continue;
+                    }
+                },
                 _ = sleep_until(next.unwrap_or_else(Instant::now)), if next.is_some() => {
                     let (_, out) = scheduled.pop_front().unwrap();
                     let (record, frame) = session.seal_deferred(&out)?;
@@ -260,22 +298,7 @@ pub async fn serve(
                             }
                             if step.close {
                                 reason = "server ended the session";
-                                // Capture but ignore input until the delay ends or the client leaves.
-                                let close_at = Instant::now() + CLOSE_DELAY;
-                                loop {
-                                    let n = tokio::select! {
-                                        biased;
-                                        _ = sleep_until(close_at) => break,
-                                        read = stream.read(&mut chunk) => match read {
-                                            Ok(0) | Err(_) => return anyhow::Ok(()),
-                                            Ok(n) => n,
-                                        },
-                                    };
-                                    connection.record_read();
-                                    dumps.capture_c2s(&chunk[..n]).await?;
-                                    total += n;
-                                }
-                                stream.shutdown().await?;
+                                total += finish(&mut stream, &mut dumps, connection).await?;
                                 return anyhow::Ok(());
                             }
                             let at = Instant::now() + config.after_ready_delay;
@@ -667,6 +690,54 @@ mod tests {
             .filter_map(|l| serde_json::from_str::<serde_json::Value>(l).unwrap()["type"].as_u64())
             .collect();
         assert_eq!(types, [10100, 20100, 10101, 29501, 10366, 29997, 10099]);
+    }
+
+    #[tokio::test]
+    async fn hd_mobile_login_displaces_the_previous_game() {
+        let (store, dir) = crate::storage::test_store("hd-mobile-takeover");
+        store.set_hd_mobile(true);
+        let cfg = Arc::new(Config { accounts: Some(store), ..config() });
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        let server = tokio::spawn(async move {
+            let mut tasks = Vec::new();
+            for _ in 0..2 {
+                let (stream, _) = listener.accept().await.unwrap();
+                let cfg = cfg.clone();
+                tasks.push(tokio::spawn(async move {
+                    let activity = Arc::new(ConnectionActivity::default()).open();
+                    serve(stream, Dumps::disabled(), &cfg, &activity).await
+                }));
+            }
+            for task in tasks {
+                task.await.unwrap().unwrap();
+            }
+        });
+        let test = TestClient::new(&config().secret);
+        let mut games = Vec::new();
+        for _ in 0..2 {
+            let mut socket = TcpStream::connect(addr).await.unwrap();
+            socket.write_all(&TestClient::hello().to_wire()).await.unwrap();
+            let hello = read(&mut socket).await;
+            socket.write_all(&test.login(&hello).to_wire()).await.unwrap();
+            let (account, ciphers) = test.login_ok(&read(&mut socket).await);
+            assert_eq!(account.account_id, 1);
+            games.push((socket, ciphers));
+        }
+        let (mut second, mut second_ciphers) = games.pop().unwrap();
+        let (mut first, mut first_ciphers) = games.pop().unwrap();
+        let notice = read(&mut first).await;
+        assert_eq!(notice.msg_type, 25892);
+        assert_eq!(first_ciphers.receive(&notice), [0, 0, 0, 1]);
+        // The server then closes the first game; the second keeps working.
+        let mut rest = [0; 16];
+        let n = tokio::time::timeout(CLOSE_DELAY * 2, first.read(&mut rest)).await.unwrap().unwrap();
+        assert_eq!(n, 0);
+        second.write_all(&second_ciphers.send(10366, &[]).to_wire()).await.unwrap();
+        assert_eq!(read(&mut second).await.msg_type, 29997);
+        drop((first, second));
+        server.await.unwrap();
+        std::fs::remove_dir_all(dir).unwrap();
     }
 
     #[tokio::test]

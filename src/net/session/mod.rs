@@ -92,6 +92,14 @@ enum State {
 /// A visited player: account ID, delivered home and simulated farm.
 type PlayerVisit = (u64, crate::game::home::HomeData, Replay);
 
+/// What [`Session::next_push`] waited for.
+pub(crate) enum Push {
+    /// Another game took over the shared hd-mobile account.
+    Displaced,
+    /// A neighborhood update, or `None` once the queue has closed.
+    Social(Option<Outgoing>),
+}
+
 pub struct Session<'a> {
     config: &'a Config,
     state: State,
@@ -112,6 +120,8 @@ pub struct Session<'a> {
     /// The ID and token the client keeps while playing the shared account;
     /// hd-mobile mode only.
     client_identity: Option<(u64, String)>,
+    /// Resolves when another game signs in; hd-mobile mode only.
+    displaced: Option<tokio::sync::oneshot::Receiver<()>>,
 }
 
 impl<'a> Session<'a> {
@@ -132,6 +142,7 @@ impl<'a> Session<'a> {
             delivered_neighborhood: None,
             neighborhood_kicks: Default::default(),
             client_identity: None,
+            displaced: None,
         }
     }
 
@@ -169,6 +180,19 @@ impl<'a> Session<'a> {
             },
             "client entered mode"
         );
+    }
+
+    /// Waits for something other than client input or a deferred message.
+    pub(crate) async fn next_push(&mut self) -> Push {
+        let (displaced, social) = (&mut self.displaced, &mut self.social);
+        tokio::select! {
+            biased;
+            _ = async { displaced.as_mut().unwrap().await }, if displaced.is_some() => Push::Displaced,
+            out = async { social.as_mut().unwrap().receiver.recv().await }, if social.is_some() => {
+                Push::Social(out)
+            }
+            else => std::future::pending().await,
+        }
     }
 
     /// Per-type count of client messages received after login.

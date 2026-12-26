@@ -57,6 +57,7 @@ impl Session<'_> {
             match store.login(&plain[48..]) {
                 Ok(account) => {
                     self.account = Some(account);
+                    self.displaced = store.claim_hd_mobile_session();
                     self.client_identity = store.hd_mobile_identity(&plain[48..]);
                 }
                 Err(error) if error.is::<BadCredentials>() => {

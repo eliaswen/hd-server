@@ -9,6 +9,8 @@ use std::sync::{
     atomic::{AtomicBool, Ordering},
 };
 
+use tokio::sync::oneshot;
+
 /// The account every client uses in hd-mobile mode.
 const HD_MOBILE_ACCOUNT_ID: u64 = 1;
 
@@ -43,6 +45,8 @@ pub struct Store {
     pub(super) reservations: Mutex<super::market::Reservations>,
     recover_accounts: AtomicBool,
     hd_mobile: AtomicBool,
+    /// Dropped, waking the game that holds the receiver, when another signs in.
+    hd_mobile_session: Mutex<Option<oneshot::Sender<()>>>,
 }
 
 impl Store {
@@ -60,6 +64,7 @@ impl Store {
             reservations: Mutex::new(Default::default()),
             recover_accounts: AtomicBool::new(false),
             hd_mobile: AtomicBool::new(false),
+            hd_mobile_session: Mutex::new(None),
         })
     }
 
@@ -80,6 +85,17 @@ impl Store {
     /// token it presents. Off by default.
     pub fn set_hd_mobile(&self, enabled: bool) {
         self.hd_mobile.store(enabled, Ordering::Relaxed);
+    }
+
+    /// Make the caller the only signed-in game in hd-mobile mode, displacing the
+    /// previous one. The receiver resolves when another game signs in.
+    pub(crate) fn claim_hd_mobile_session(&self) -> Option<oneshot::Receiver<()>> {
+        if !self.hd_mobile.load(Ordering::Relaxed) {
+            return None;
+        }
+        let (sender, receiver) = oneshot::channel();
+        *self.hd_mobile_session.lock().unwrap() = Some(sender);
+        Some(receiver)
     }
 
     /// The ID and token a client presented, to be sent back to it in hd-mobile

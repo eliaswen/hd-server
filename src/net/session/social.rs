@@ -19,13 +19,6 @@ impl Session<'_> {
         Ok(())
     }
 
-    pub(crate) async fn next_social(&mut self) -> Option<Outgoing> {
-        match self.social.as_mut() {
-            Some(social) => social.receiver.recv().await,
-            None => std::future::pending().await,
-        }
-    }
-
     pub(crate) fn seal_social(&mut self, out: &Outgoing) -> Result<(Record, Frame)> {
         if let Some((_, home, _)) = &mut self.player_visit {
             update_visit_stand(home, out);
