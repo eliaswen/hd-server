@@ -14,6 +14,7 @@ impl Replay {
         mirrored: bool,
     ) -> Result<()> {
         let (broken_id, feature, label) = match repaired_id {
+            5600001 => (5600000, "Boat", "dock"),
             6300001 => (6300000, "Mine", "mine"),
             12400001 => (12400000, "Neighborhood", "neighborhood building"),
             _ => anyhow::bail!("unsupported fixed building repair"),

@@ -39,6 +39,31 @@ fn neighborhood_repair_charges_once_and_survives_reconnect() {
     assert_eq!(OwnHomeData::from_bytes(&message.to_bytes()).unwrap(), message);
 }
 
+#[test]
+fn dock_repair_speeds_up_and_claims_in_one_session() {
+    use crate::game::home::{CASH, DIAMONDS, FREE_CASH};
+    let mut home = farm(16);
+    home.avatar_stats.extend([(CASH, 14000), (FREE_CASH, 0), (DIAMONDS, 68), (1900003, 0)]);
+    let mut state = Replay::with_visitor_policy(&home, true).unwrap();
+    // The dock lies at (-4, 13), outside the area open to ordinary purchases.
+    let repair = |tick| vec![4, 5600001, 5600000, (-4i32 * 512) as u32, 13 * 512, 0, tick];
+    assert!(!apply(&mut state, &mut home, 1, &[repair(1)]).is_empty());
+    home.avatar_stats.insert(1900002, 17);
+    let notes = apply(&mut state, &mut home, 2, &[repair(2)]);
+    assert!(notes.is_empty(), "{notes:?}");
+    assert_eq!(home.avatar_stats[&CASH], 0);
+    let site = object(&home, 2100005);
+    assert_eq!(site["TargetData"], 5600001);
+    assert_eq!((site["X"].as_i64(), site["Y"].as_i64()), (Some(-4), Some(13)));
+    assert_eq!(site["ConstructionTimer"], timers::new(1920 * 60));
+    let notes = apply(&mut state, &mut home, 3, &[vec![16, 2100000, 3], vec![17, 2100000, 3]]);
+    assert!(notes.is_empty(), "{notes:?}");
+    assert_eq!(home.avatar_stats[&DIAMONDS], 0);
+    assert_eq!(home.avatar_stats[&1900003], 27);
+    assert_eq!(object(&home, 5600001)["X"], -4);
+    assert!(!apply(&mut state, &mut home, 4, &[repair(4)]).is_empty());
+}
+
 fn construction_home(name: &str, level: u32, seconds: u32) -> HomeData {
     let mut home = crate::game::starter::new_home().unwrap();
     let (target, _) = crate::game::starter::resolve(name).unwrap();
