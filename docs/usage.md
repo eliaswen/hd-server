@@ -46,30 +46,39 @@ disable_visitors = true
 [updates.recommended_patches]
 enabled = true
 disable_supercell_id = true
+show_server_version_tip = true
+remove_default_community_links = true
+disable_social_integrations = true
 
 [updates.files]
 "localization/texts.csv" = "custom/texts.csv"
 ```
 
 Supply the original APK asset directory, including its `fingerprint.json`.
-Any file in the manifest can be replaced using its relative path as the
-key. The visitor toggle disables generated farm visitors on the client
-and in server replay. Managed updates add “Running on hd-server x.y.z!” to
-the loading tip pool at every level using the running binary's version. Set
-`show_server_version_tip = false` under `[updates]` to turn it off.
+Any file in the manifest can be replaced using its relative path as the key.
+The visitor toggle disables generated farm visitors on the client and in
+server replay. Managed updates add “Running on hd-server x.y.z!” to the
+loading tip pool at every level using the running binary's version. Set
+`show_server_version_tip = false` under `[updates.recommended_patches]` to
+turn it off.
 
-Set `remove_default_community_links = true` under `[updates]` to hide the
-stock Community buttons on the About screen. When you supply a custom About
-layout, give your links their own text IDs so the server keeps them.
+Set `remove_default_community_links = true` under
+`[updates.recommended_patches]` to hide the stock Community buttons on the
+About screen. When you supply a custom About layout, give your links their
+own text IDs so the server keeps them.
 
-Set `disable_social_integrations = true` under `[updates]` to disable the
-client asset flags for external social integrations, video ads, promotions,
-and tracking events. It also disables Supercell ID and hides stock About
-community links. Android SDKs that start with the app can still initialize.
+Set `disable_social_integrations = true` under
+`[updates.recommended_patches]` to disable the client asset flags for
+external social integrations, video ads, promotions, and tracking events. It
+also disables Supercell ID and hides stock About community links. Android
+SDKs that start with the app can still initialize.
 
-Recommended patches are enabled by default and currently disable Supercell
-ID in the client. Set `enabled = false` under `[updates.recommended_patches]`
-to turn off the group, or set `disable_supercell_id = false` to skip this patch.
+The recommended patches group is enabled by default. Without further
+settings, it disables Supercell ID in the client and adds the version tip;
+the community link and social integration patches are opt-in. Set
+`enabled = false` under `[updates.recommended_patches]` to turn off the whole group,
+including the opt-in patches, or set `disable_supercell_id = false` to skip
+only the Supercell ID patch.
 
 Clients download changes during login and reconnect
 automatically. Restart the server to apply configuration changes. Keep

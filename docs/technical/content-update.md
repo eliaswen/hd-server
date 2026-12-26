@@ -113,23 +113,23 @@ tutorial visitors remain available.
 The client-side CSV change was live-tested on December 19, 2026.
 
 Managed updates add “Running on hd-server x.y.z!” to the loading tip pool at
-every level by default. Set `show_server_version_tip = false` in `[updates]`
-to turn it off. When enabled, the server writes the running binary's version
-into `localization/texts.csv` at startup and adds its text ID to each level's
-`LoadingHintTIDs` in `data/exp_levels.csv`.
-The existing tips stay in the pool and the client chooses which tip to show.
-If you supply custom replacements for those files, the server applies the
-tip to those copies before serving them.
+every level by default. Set `show_server_version_tip = false` in
+`[updates.recommended_patches]` to turn it off. When enabled, the server
+writes the running binary's version into `localization/texts.csv` at startup
+and adds its text ID to each level's `LoadingHintTIDs` in
+`data/exp_levels.csv`. The existing tips stay in the pool and the client
+chooses which tip to show. If you supply custom replacements for those
+files, the server applies the tip to those copies before serving them.
 
-Set `remove_default_community_links = true` under `[updates]` to remove the
-stock Community buttons from `data/about_layout.csv`. The server identifies
-stock buttons by their text IDs in the original asset, including regional
-layouts. A custom layout can supply new Community buttons with distinct
-text IDs. The More section, including Credits and the legal links, keeps
-its existing entries.
+Set `remove_default_community_links = true` under
+`[updates.recommended_patches]` to remove the stock Community buttons from
+`data/about_layout.csv`. The server identifies stock buttons by their text
+IDs in the original asset, including regional layouts. A custom layout can
+supply new Community buttons with distinct text IDs. The More section,
+including Credits and the legal links, keeps its existing entries.
 
-`disable_social_integrations = true` in `[updates]` applies the following
-client-file changes. The default is off.
+`disable_social_integrations = true` in `[updates.recommended_patches]`
+applies the following client-file changes. The default is off.
 
 - Set external login, social platform, support, promotional offer, and video
   ad flags to false in `data/features.csv`.
@@ -148,14 +148,14 @@ known consumer in this build. Android SDK providers can start before
 content updates arrive, so these patches do not block SDK initialization
 or all network traffic. The Facebook button may still appear.
 
-Recommended patches are enabled by default with managed updates. The
-`disable_supercell_id` patch sets `Enabled` to false in
+The recommended patches group is enabled by default with managed updates.
+The `disable_supercell_id` patch sets `Enabled` to false in
 `supercell_id_config.json`. Set `enabled = false` in
-`[updates.recommended_patches]` to turn off the group, or set
-`disable_supercell_id = false` in that section to skip this patch. If you
-map a custom Supercell ID config in `[updates.files]`, the server applies
-the patch to that file too. The broader integration switch also disables
-Supercell ID independently of the recommended-patches group.
+`[updates.recommended_patches]` to turn off every patch in the section, or set
+`disable_supercell_id = false` in that section to skip only this patch. If
+you map a custom Supercell ID config in `[updates.files]`, the server
+applies the patch to that file too. The broader integration switch also
+disables Supercell ID, even when `disable_supercell_id = false`.
 
 Restart the server after changing the settings or replacement files. The
 explicit research option `--after-login` takes precedence over managed
