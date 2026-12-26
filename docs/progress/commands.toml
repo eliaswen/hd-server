@@ -40,7 +40,7 @@
 28 = { name = "Complete truck order", progress = 90, note = "Standard-farm travel implemented at 30 Hz with offline catch-up and native return-leg restart on reconnect. Other path lengths and special payout modifiers remain unmodelled" }
 29 = { name = "skip order trash wait (diamonds)", progress = 100 }
 30 = { name = "expand roadside shop (new stand)", progress = 85, note = "Starter count, missing-stat zero, friend-gate cap, level/feature gates and diamond price progression implemented; client crate display unverified. Sent by a real client; no checksum-confirmed turn yet." }
-31 = { name = "collect roadside sale", progress = 90, note = "Requires persisted buyer; credits FreeCash and sale/profit counters once, tested through encrypted session and reconnect. Sent by a real client with one clean turn; client payout display unverified." }
+31 = { name = "collect roadside sale", progress = 90, note = "Requires a saved buyer and credits the spendable coin balance and sale counters once. Local encrypted-session coverage includes reconnect." }
 32 = { name = "put item in roadside stand", progress = 85, note = "Regular/helper inventory, sellability, price and unlock gates, advert tokens/cooldown and counters; listings persist in binary home avatar. Unknown client sellability flag and live parity remain. Sent by a real client; no clean turn yet." }
 33 = { name = "level-up unlock acknowledgement", progress = 70 }
 34 = { name = "Complete tutorial row", progress = 100, note = "Valid tutorial data IDs set their completion bit in the persisted six-word avatar bitmap." }
@@ -61,7 +61,7 @@
 49 = { name = "set app-rating prompt state", progress = 80, note = "Saved as an avatar stat" }
 50 = { name = "spawn ambient animal (butterfly/bird)", progress = 95, note = "Row draw, goal and movement are followed in the RNG prediction; frog effect flag ignored" }
 51 = { name = "claim achievement reward", progress = 85, note = "Map-0 completion and claimed cells persist; claims require state 1, grant XP/diamonds once and retain score through FBScore. Decoration/custom rewards remain unresolved. Claims from a real client replayed in clean turns" }
-52 = { name = "buy ad tokens with diamonds", progress = 85, note = "Charges one diamond, grants one ad token and increments AdvertisementDiamondPurchases." }
+52 = { name = "buy ad tokens with diamonds", progress = 85, note = "Charges one diamond and increments AdvertisementDiamondPurchases once. That statistic also supplies the advert token." }
 53 = { name = "Flip (mirror) object", progress = 100 }
 54 = { name = "remove object (generic object action)", progress = 25, note = "Ambient animals only" }
 55 = { name = "Complete boat order", progress = 85, note = "Requires a full docked boat. Pays time-scaled XP, voucher and any recorded reward, updates score and streak, then starts departure." }
@@ -108,12 +108,12 @@
 96 = { name = "Instant-complete mastery", progress = 0 }
 97 = { name = "Buy tool offer", progress = 85, note = "Odd-tick rotation, table-ordered tools, farm demand weights and offer selection are replayed. Spender timing uses the saved purchase date." }
 98 = { name = "Balloon reward action", progress = 0 }
-99 = { name = "Balloon reward action", progress = 0 }
+99 = { name = "Spawn Tom’s farewell balloon", progress = 80, note = "Replays one world RNG draw when Tom spawns a balloon. Live checksum parity remains unverified." }
 100 = { name = "Buy coin pack", progress = 5, note = "Recognized; amount unresolved" }
 101 = { name = "Save leaderboard hash", progress = 15, note = "Signed hashes kept in replay metadata only" }
 102 = { name = "Send gift", progress = 0 }
 103 = { name = "Gift card action", progress = 0 }
-104 = { name = "Buy gift", progress = 0 }
+104 = { name = "Buy gift", progress = 0, note = "SmallPresent costs 10 gift cards. Gift object persistence and reward generation remain unresolved." }
 105 = { name = "—", progress = 0 }
 106 = { name = "Set postman route", progress = 0 }
 107 = { name = "—", progress = 0 }
@@ -143,12 +143,12 @@
 131 = { name = "Toggle settings/notification bit", progress = 50, note = "Sent by a real client" }
 132 = { name = "Pause Tom's promotion", progress = 90, note = "Stops the promotion timer in the RNG prediction" }
 133 = { name = "Add resource (likely) (generic helper only)", progress = 0 }
-134 = { name = "Join neighborhood (server command)", progress = 85, note = "Membership persists before injection; the echo triggers updated avatar delivery. Client refresh behavior remains unverified." }
+134 = { name = "Join neighborhood (server command)", progress = 85, note = "Sends ID, name, badge and creation flag. The echo preserves the current farm replay." }
 135 = { name = "Clear neighborhood membership (server command)", progress = 85, note = "Removal persists, server sends the matching membership ID, and accepts the echo." }
-136 = { name = "—", progress = 0 }
-137 = { name = "—", progress = 0 }
+136 = { name = "Update neighborhood avatar badge (server command)", progress = 80, note = "Pushes the changed badge to connected members. Client UI remains unverified." }
+137 = { name = "Update neighborhood avatar role (server command)", progress = 80, note = "Pushes the current role on role changes and leadership succession. Client UI remains unverified." }
 138 = { name = "Kick out neighborhood member", progress = 90, note = "Decoded LogicLong and tick, validates actor rights, persists removal and sends clear/inbox/member notifications." }
-139 = { name = "Add resource (likely) (generic helper only)", progress = 0 }
+139 = { name = "Neighborhood chat read marker", progress = 0, note = "The client sends a read stamp. The server currently sends a zero stamp." }
 140 = { name = "Town visitor: send away (variant A)", progress = 0 }
 141 = { name = "—", progress = 0 }
 142 = { name = "Town visitor: serve", progress = 0 }

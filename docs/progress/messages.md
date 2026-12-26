@@ -7,7 +7,7 @@ and research notes are in [messages](../technical/messages.md).
 
 Percentages estimate server support; ➖ means not needed (excluded). A builder alone has lower progress than a complete request/reply flow.
 
-🟩🟩🟨🟨🟨🟨⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ **29%** of 206 message types (✅ 17 · 🟡 68 · ❌ 121 · ➖ 30)
+🟩🟩🟨🟨🟨🟨⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ **30%** of 206 message types (✅ 17 · 🟡 69 · ❌ 120 · ➖ 30)
 
 ## By direction
 
@@ -15,7 +15,7 @@ Percentages estimate server support; ➖ means not needed (excluded). A builder 
 | --- | --- | ---: | :---: | :---: | :---: |
 | Connection layer | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **0%** | 0 | 0 | 1 |
 | C→S | 🟩🟨🟨⬜⬜⬜⬜⬜⬜⬜ | **29%** | 9 | 32 | 56 |
-| S→C | 🟩🟨🟨⬜⬜⬜⬜⬜⬜⬜ | **30%** | 8 | 36 | 64 |
+| S→C | 🟩🟨🟨⬜⬜⬜⬜⬜⬜⬜ | **30%** | 8 | 37 | 63 |
 
 ## All messages
 
@@ -42,12 +42,12 @@ Percentages estimate server support; ➖ means not needed (excluded). A builder 
 | 10901 | — | C→S | ➖ | Never sent: no code outside the message factory constructs it |
 | 10987 | ChangeLayoutNamesMessage | C→S | ![0%](percent/0.svg) | |
 | 10993 | GetFarmLikeStatus | C→S | ![0%](percent/0.svg) | Queries farm-like status for two IDs before enabling the farm-like flow; exact ID roles remain unknown; not handled |
-| 11023 | ChatToNeighborhoodStreamMessage | C→S | ![90%](percent/90.svg) | Persistent chat and encrypted 27171 broadcast to all online members. |
+| 11023 | ChatToNeighborhoodStreamMessage | C→S | ![90%](percent/90.svg) | Persists chat and broadcasts it via 27554 to all online members. |
 | 11124 | — | C→S | ➖ | Never sent: no code outside the message factory constructs it |
 | 11282 | BindAmazonAccountMessage | C→S | ![0%](percent/0.svg) | |
 | 11292 | EndClientTurn | C→S | ![100%](percent/100.svg) | |
 | 11316 | DerbyBuyTask | C→S | ![0%](percent/0.svg) | Derby task-screen purchase action sends a payload-free request; not handled |
-| 11362 | ChangeNeighborhoodSettingsMessage | C→S | ![75%](percent/75.svg) | Settings decoded and persisted; editor acknowledgement and trailing field semantics unverified. |
+| 11362 | ChangeNeighborhoodSettingsMessage | C→S | ![75%](percent/75.svg) | Persists tags and editor settings. Changed badges are sent as command 136. Editor acknowledgement remains provisional. |
 | 11415 | — | C→S | ![25%](percent/25.svg) | Returns current group; pending flag clearer unresolved. |
 | 11489 | ChangeHomeNameMessage | C→S | ![100%](percent/100.svg) | |
 | 11747 | AcceptFriendRequest | C→S | ![0%](percent/0.svg) | Accepts a pending friend request associated with the selected item ID; not handled |
@@ -57,13 +57,13 @@ Percentages estimate server support; ➖ means not needed (excluded). A builder 
 | 12215 | GregPurchaseRequest | C→S | ![85%](percent/85.svg) | Decoded, listing matched and sold state saved atomically; duplicate request ignored. One real-client request was recorded and answered with 26837. |
 | 12281 | FillBoatCrate | C→S | ![75%](percent/75.svg) | Validates the shared crate, calculates the diamond shortfall and sends a reserved fill command. |
 | 12328 | SpeedUpDerbyTask | C→S | ![0%](percent/0.svg) | Requests a Derby task speed-up after pressing BtnSpeedUp; not handled |
-| 12392 | SearchNeighborhoodMessage | C→S | ![75%](percent/75.svg) | Name search returns header list; advanced filters unresolved. |
+| 12392 | SearchNeighborhoodMessage | C→S | ![75%](percent/75.svg) | Filters names, join type, language and all selected tags. Groups have no modeled derby league. |
 | 12453 | HideFriend | C→S | ![0%](percent/0.svg) | Requests hiding the selected friend from the friend-book UI; not handled |
 | 12575 | RequestLetters | C→S | ![0%](percent/0.svg) | Requests or refreshes data associated with the letters screen; flag distinguishes an additional context whose meaning remains unknown; not handled |
 | 12651 | InvitePlayerToNeighborhood | C→S | ![80%](percent/80.svg) | Permission-checked invitation, persisted inbox and success/failure messages. |
 | 12688 | RequestNeighborhoodTradingStats | C→S | ![10%](percent/10.svg) | Decoded and logged; statistics reply unresolved. |
 | 12771 | DiscardNeighborhoodTask | C→S | ![0%](percent/0.svg) | Confirming the discard of a neighbourhood task (discard popup 0x65d44c, handler 0x625ea2) sends task fields, two context ids and a flag; type-1 tasks send 18167 instead; not handled |
-| 12793 | CreateNeighborhoodMessage | C→S | ![85%](percent/85.svg) | Persistent neighborhood creation and recoverable 500-coin debit; client create flow unverified. |
+| 12793 | CreateNeighborhoodMessage | C→S | ![85%](percent/85.svg) | Persists the selected tags and charges 500 coins. The creation command sets the client membership and applies the client charge. |
 | 12857 | PostNeighborhoodNotificationStreamMessage | C→S | ![75%](percent/75.svg) | Permission-checked public notices and five-entry limit; subtype UI unverified. |
 | 12867 | RequestFollowerBar | C→S | ![0%](percent/0.svg) | A one-shot empty request is sent in follower-bar initialization; the exact requested dataset remains unknown; not handled |
 | 12886 | DonateNeighborhoodOrder | C→S | ![10%](percent/10.svg) | Decoded, returns empty board; donation settlement unresolved. |
@@ -221,16 +221,16 @@ Percentages estimate server support; ➖ means not needed (excluded). A builder 
 | 26742 | NotifyOnBoatHelpRequestedMessage | S→C | ![75%](percent/75.svg) | Publishes a new shared crate to current visitors. |
 | 26837 | RoadsideStandSold | S→C | ![85%](percent/85.svg) | Sends Greg sales and committed player sales to relevant sessions. |
 | 26950 | AvatarStreamEntryUpdate | S→C | ![0%](percent/0.svg) | Single-entry upsert: the arm builds one stream-entry object from the subtype and inserts/replaces it in the list manager at global 0x39b80c via 0x4ce57e(manager, obj, 1, 1); no scene switch. Entries of type 4 with flags trigger 0x2b8c16/0x6b88a2 side effects; not sent |
-| 26968 | NeighborhoodFullUpdate | S→C | ![85%](percent/85.svg) | Full header and member list sent on login and changes; ambiguous fields remain. |
+| 26968 | NeighborhoodFullUpdate | S→C | ![85%](percent/85.svg) | Sends description, extra info, language, tags, member roles and levels. Client UI remains unverified. |
 | 26973 | NeighborhoodOnlineCount | S→C | ![90%](percent/90.svg) | Counts unique registered member accounts and broadcasts online changes. |
 | 27066 | AmazonAccountAlreadyBoundMessage | S→C | ![0%](percent/0.svg) | |
 | 27105 | ReceiptVerificationMessage | S→C | ![0%](percent/0.svg) | |
-| 27171 | NeighborhoodStreamEntries | S→C | ![90%](percent/90.svg) | Server-owned chat history and membership events with seen flags. |
+| 27171 | NeighborhoodStreamEntries | S→C | ![85%](percent/85.svg) | Delivers public notices to the Notifications tab, including stored history. |
 | 27458 | SCIDLogoutAllDevicesResultMessage | S→C | ![0%](percent/0.svg) | |
 | 27466 | — | S→C | ![0%](percent/0.svg) | Purpose not established; body: VInt resultOrKind; VInt value |
 | 27491 | NotifyVisitorsOnBoatHelpReceivedMessage | S→C | ![75%](percent/75.svg) | Updates the shared crate when a helper or the owner fills it. |
 | 27508 | PickUpPassengerResponseMessage | S→C | ![0%](percent/0.svg) | Reports a passenger-pickup outcome; code 1 displays an already-picked warning; not sent |
-| 27554 | AvatarStreamEntries | S→C | ![0%](percent/0.svg) | Server pushes a batch of neighbourhood/news stream entries (AvatarStreamMessage family: join/kick/promote/derby/help events) that the client merges into GameLogManager's stream list; not sent |
+| 27554 | AvatarStreamEntries | S→C | ![85%](percent/85.svg) | Delivers chat, join requests and membership events, including stored history. Local TCP coverage includes unsolicited chat. |
 | 27626 | FacebookAccountAlreadyBoundMessage | S→C | ![0%](percent/0.svg) | |
 | 27996 | HomeEntityUpdate | S→C | ![0%](percent/0.svg) | Server sends one home/farm entity update: the client finds the existing entity in the home entity list by identity and replaces it (or removes it when absent), then notifies listeners; not sent |
 | 28004 | HelpWithBoatOrderResponseMessage | S→C | ![75%](percent/75.svg) | Sends the status of the shared-crate request and computed amounts. |
@@ -239,7 +239,7 @@ Percentages estimate server support; ➖ means not needed (excluded). A builder 
 | 28185 | OtherFishingHomeDataMessage | S→C | ![0%](percent/0.svg) | |
 | 28328 | MailListUpdate | S→C | ![0%](percent/0.svg) | Delivers mail entries into the client's mail manager and refreshes an open popup; not sent |
 | 28383 | AiHomeData | S→C | ![100%](percent/100.svg) | |
-| 28430 | ServerCommand | S→C | ![85%](percent/85.svg) | Sends neighborhood, roadside purchase and boat or truck help commands. |
+| 28430 | ServerCommand | S→C | ![85%](percent/85.svg) | Sends neighborhood join, leave, badge and role commands, roadside purchase and boat or truck help commands. |
 | 28439 | ReturnToHomeMode | S→C | ![0%](percent/0.svg) | Triggers a mode-manager transition, selecting mode 3 for selector 1 and mode 1 otherwise; not sent |
 | 28557 | AITownDataMessage | S→C | ![0%](percent/0.svg) | |
 | 28630 | NeighborhoodInvitationSent | S→C | ![90%](percent/90.svg) | Empty acknowledgment for stored invitation. |

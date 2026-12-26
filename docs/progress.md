@@ -8,7 +8,7 @@ Circular indicators show each item's estimated implementation percentage, colore
 
 ## Overview
 
-[![Overall progress: 40% (features 49%, turn commands 32%, messages 29%)](progress/overall.svg)](progress.md)
+[![Overall progress: 40% (features 49%, turn commands 33%, messages 30%)](progress/overall.svg)](progress.md)
 
 | Area | Progress | | ✅ | 🟡 | ❌ |
 | --- | --- | ---: | :---: | :---: | :---: |
@@ -28,8 +28,8 @@ Circular indicators show each item's estimated implementation percentage, colore
 | [Persistence and reliability](progress.md#persistence-and-reliability) | 🟩🟩🟩🟩🟨🟨🟨⬜⬜⬜ | **66%** | 4 | 7 | 0 |
 | [Deployment and operations](progress.md#deployment-and-operations) | 🟩🟩🟩🟨🟨⬜⬜⬜⬜⬜ | **50%** | 4 | 9 | 3 |
 | **[All features](progress.md)** | 🟩🟩🟨🟨🟨⬜⬜⬜⬜⬜ | **49%** | 24 | 69 | 33 |
-| **[Turn commands](progress/commands.md)** (292 types) | 🟩🟨🟨⬜⬜⬜⬜⬜⬜⬜ | **32%** | 30 | 84 | 178 |
-| **[Messages](progress/messages.md)** (206 types) | 🟩🟨🟨⬜⬜⬜⬜⬜⬜⬜ | **29%** | 17 | 68 | 121 |
+| **[Turn commands](progress/commands.md)** (292 types) | 🟩🟨🟨⬜⬜⬜⬜⬜⬜⬜ | **33%** | 30 | 87 | 175 |
+| **[Messages](progress/messages.md)** (206 types) | 🟩🟨🟨⬜⬜⬜⬜⬜⬜⬜ | **30%** | 17 | 69 | 120 |
 
 ✅ 100% · 🟡 1–99% · ❌ 0% · ➖ not applicable (excluded). Every item has an editable percentage. Bars show credited completion: 🟩 completed items · 🟨 work on partial items · ⬜ remaining work.
 
@@ -38,7 +38,7 @@ Overall weighting: features 50, turn commands 30, messages 20. Each part uses th
 
 Statuses describe implementation, not a live-test pass rate or release certification. Percentages are approximate implementation estimates: small values can represent scaffolding, while high values indicate mostly implemented behavior with remaining gaps. Notes identify verification limits. Changing checklist scope can change the percentage without changing the server.
 
-Research: the effect of **104** command types is known with high certainty and **73** with medium certainty; **187** of 236 message types are named.
+Research: the effect of **107** command types is known with high certainty and **75** with medium certainty; **187** of 236 message types are named.
 
 ## Connection and accounts
 
@@ -135,8 +135,8 @@ Research: the effect of **104** command types is known with high certainty and *
 | Truck delivery and payout | ![90%](progress/percent/90.svg) | Ordinary delivery and single collection persist. Helped orders ship without consuming the owner's goods or paying the owner. |
 | Truck travel and offline return | ![85%](progress/percent/85.svg) | Standard-farm travel and catch-up are implemented; live verification and other layout path lengths remain open. |
 | Farm visitor offers | ![85%](progress/percent/85.svg) | Generated visitors, their goods and payouts are predicted with the client's RNG and confirmed by turn checksums. Tutorial offers are supported. Offline catch-up and event visitors are not. Managed content updates can disable generated visitors on both client and server. |
-| Roadside listings and sales | ![85%](progress/percent/85.svg) | Own stands, normal/helper stock, validation, daily counters, binary avatar snapshots, Greg request sales and offline catch-up are implemented and covered by local replay and encrypted-session tests. Client rendering and unknown sellability/advertisement gates remain unverified. |
-| Roadside shop expansion and advertising | ![75%](progress/percent/75.svg) | Starter count, friend-gate cap, diamond price progression, listing advertisement tokens, free cooldown and advert expiry are modeled. Running free-ad timer format, modifier and standalone advertising/discard behavior still need live confirmation. |
+| Roadside listings and sales | ![85%](progress/percent/85.svg) | Own stands, normal/helper stock, validation, daily counters, binary avatar snapshots, Greg request sales, spendable sale proceeds and offline catch-up are implemented and covered by local replay and encrypted-session tests. Client rendering and unknown sellability/advertisement gates remain unverified. |
+| Roadside shop expansion and advertising | ![75%](progress/percent/75.svg) | Starter count, friend-gate cap, diamond price progression, single-token diamond purchases, listing advertisements, free cooldown and advert expiry are modeled. Running free-ad timer format, modifier and standalone advertising/discard behavior still need live confirmation. |
 | Buying from Greg's shop | ![85%](progress/percent/85.svg) | Deterministic stock and DumbValue prices drive transactional command-47 purchases with cash, item and mask persistence. UTC Unix-day refresh on visits is a local policy, not verified official timing. Repeat visits and return-home isolation tested through encrypted sessions; live-client stock and purchase behavior remain unverified. |
 | Player-to-player shop purchases and discovery | ![80%](progress/percent/80.svg) | Player snapshots, newspaper requests and atomic purchase settlement on command echo are implemented. The live client echo path remains unverified. |
 | Boat orders and rewards | ![80%](progress/percent/80.svg) | Own-farm generation, crate payments, departure, speed-up, offline expiry, streaks, vouchers and shared-crate fills are modeled. Calendar events, sanctuary inventory and live timing remain open. |
@@ -161,8 +161,8 @@ Research: the effect of **104** command types is known with high certainty and *
 | Visiting Greg's farm | ![65%](progress/percent/65.svg) | Farm loads with the current player's avatar and persisted visit-day/mask. Greg purchases use a separate replay context; returning resumes home object identities. Encrypted session tests pass; live HUD/shop parity awaits client validation. |
 | Visiting other players | ![80%](progress/percent/80.svg) | Player visits send both account avatars and the target farm. Visit replay uses a transient world; returning reloads the account farm. The live client visit and refusal paths remain unverified. |
 | Farm help and revives | ![65%](progress/percent/65.svg) | Boat and truck help use reserved server commands and atomic settlement on matching echoes. Helped truck orders ship without the owner’s goods or payout. Cross-account tree revival remains open. |
-| Neighborhood membership and roles | ![80%](progress/percent/80.svg) | 200-coin neighborhood building repair with construction and claim; persistent creation, name search and recommendations, membership, invitations, roles, leadership, settings and local join-delay policy. Avatar delivery and command echoes covered by local encrypted tests; client UI and some header fields remain unverified. |
-| Neighborhood chat and requests | ![65%](progress/percent/65.svg) | Persistent chat/history, seen flags, membership and inbox events, public notices and unsolicited TCP broadcasts. Request board refresh returns an empty list; item posting, donation and collection settlement remain unresolved. |
+| Neighborhood membership and roles | ![80%](progress/percent/80.svg) | 200-coin neighborhood building repair with construction and claim; persistent creation with tags, filtered search and recommendations, membership, invitations, roles, leadership, settings and local join-delay policy. Membership, role and badge changes update the client avatar during the current farm replay. Updated client UI behavior remains unverified. |
+| Neighborhood chat and requests | ![65%](progress/percent/65.svg) | Chat, join requests and membership events use the chat feed. Public notices use the Notifications feed. Both persist and are pushed as history. Request board refresh returns an empty list; item posting, donation and collection settlement remain unresolved. |
 | Derby | ![5%](progress/percent/5.svg) | An opt-in flag is recorded; task assignment/trash/expiry, task logs, scoring, league/promotion, bingo/variant rules, thresholds and rewards are absent. |
 | Gifts and gift cards | ![0%](progress/percent/0.svg) | Sending, receiving and redeeming gifts is not implemented. |
 | Leaderboards and player statistics | ![5%](progress/percent/5.svg) | A leaderboard hash is retained in metadata; rankings, boat scores, statistics and friend score comparisons are not served. |

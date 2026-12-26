@@ -318,12 +318,12 @@ note = "Generated visitors, their goods and payouts are predicted with the clien
 [[section.feature]]
 name = "Roadside listings and sales"
 progress = 85
-note = "Own stands, normal/helper stock, validation, daily counters, binary avatar snapshots, Greg request sales and offline catch-up are implemented and covered by local replay and encrypted-session tests. Client rendering and unknown sellability/advertisement gates remain unverified."
+note = "Own stands, normal/helper stock, validation, daily counters, binary avatar snapshots, Greg request sales, spendable sale proceeds and offline catch-up are implemented and covered by local replay and encrypted-session tests. Client rendering and unknown sellability/advertisement gates remain unverified."
 
 [[section.feature]]
 name = "Roadside shop expansion and advertising"
 progress = 75
-note = "Starter count, friend-gate cap, diamond price progression, listing advertisement tokens, free cooldown and advert expiry are modeled. Running free-ad timer format, modifier and standalone advertising/discard behavior still need live confirmation."
+note = "Starter count, friend-gate cap, diamond price progression, single-token diamond purchases, listing advertisements, free cooldown and advert expiry are modeled. Running free-ad timer format, modifier and standalone advertising/discard behavior still need live confirmation."
 
 [[section.feature]]
 name = "Buying from Greg's shop"
@@ -404,12 +404,12 @@ note = "Boat and truck help use reserved server commands and atomic settlement o
 [[section.feature]]
 name = "Neighborhood membership and roles"
 progress = 80
-note = "200-coin neighborhood building repair with construction and claim; persistent creation, name search and recommendations, membership, invitations, roles, leadership, settings and local join-delay policy. Avatar delivery and command echoes covered by local encrypted tests; client UI and some header fields remain unverified."
+note = "200-coin neighborhood building repair with construction and claim; persistent creation with tags, filtered search and recommendations, membership, invitations, roles, leadership, settings and local join-delay policy. Membership, role and badge changes update the client avatar during the current farm replay. Updated client UI behavior remains unverified."
 
 [[section.feature]]
 name = "Neighborhood chat and requests"
 progress = 65
-note = "Persistent chat/history, seen flags, membership and inbox events, public notices and unsolicited TCP broadcasts. Request board refresh returns an empty list; item posting, donation and collection settlement remain unresolved."
+note = "Chat, join requests and membership events use the chat feed. Public notices use the Notifications feed. Both persist and are pushed as history. Request board refresh returns an empty list; item posting, donation and collection settlement remain unresolved."
 
 [[section.feature]]
 name = "Derby"

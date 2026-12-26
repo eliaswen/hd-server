@@ -7,15 +7,15 @@ Replay status of every command type the client sends in
 
 Percentages estimate replay implementation; ➖ means never sent (excluded). Research certainty is separate from implementation progress.
 
-🟩🟩🟨🟨🟨🟨⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ **32%** of 292 command types (✅ 30 · 🟡 84 · ❌ 178 · ➖ 12)
+🟩🟩🟨🟨🟨🟨⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ **33%** of 292 command types (✅ 30 · 🟡 87 · ❌ 175 · ➖ 12)
 
 ## By research certainty
 
 | Certainty | Progress | | ✅ | 🟡 | ❌ |
 | --- | --- | ---: | :---: | :---: | :---: |
-| High (104) | 🟩🟩🟩🟨🟨🟨🟨🟨🟨⬜ | **85%** | 27 | 65 | 1 |
-| Medium (73) | 🟨🟨⬜⬜⬜⬜⬜⬜⬜⬜ | **19%** | 3 | 18 | 51 |
-| Low (127) | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **0%** | 0 | 1 | 126 |
+| High (107) | 🟩🟩🟩🟨🟨🟨🟨🟨🟨⬜ | **84%** | 27 | 68 | 1 |
+| Medium (75) | 🟨🟨⬜⬜⬜⬜⬜⬜⬜⬜ | **19%** | 3 | 18 | 53 |
+| Low (122) | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **0%** | 0 | 1 | 121 |
 
 ## All commands
 
@@ -51,7 +51,7 @@ Percentages estimate replay implementation; ➖ means never sent (excluded). Res
 | 28 | Complete truck order | ![90%](percent/90.svg) | High | Standard-farm travel implemented at 30 Hz with offline catch-up and native return-leg restart on reconnect. Other path lengths and special payout modifiers remain unmodelled |
 | 29 | skip order trash wait (diamonds) | ![100%](percent/100.svg) | High | |
 | 30 | expand roadside shop (new stand) | ![85%](percent/85.svg) | High | Starter count, missing-stat zero, friend-gate cap, level/feature gates and diamond price progression implemented; client crate display unverified. Sent by a real client; no checksum-confirmed turn yet. |
-| 31 | collect roadside sale | ![90%](percent/90.svg) | High | Requires persisted buyer; credits FreeCash and sale/profit counters once, tested through encrypted session and reconnect. Sent by a real client with one clean turn; client payout display unverified. |
+| 31 | collect roadside sale | ![90%](percent/90.svg) | High | Requires a saved buyer and credits the spendable coin balance and sale counters once. Local encrypted-session coverage includes reconnect. |
 | 32 | put item in roadside stand | ![85%](percent/85.svg) | High | Regular/helper inventory, sellability, price and unlock gates, advert tokens/cooldown and counters; listings persist in binary home avatar. Unknown client sellability flag and live parity remain. Sent by a real client; no clean turn yet. |
 | 33 | level-up unlock acknowledgement | ![70%](percent/70.svg) | High | |
 | 34 | Complete tutorial row | ![100%](percent/100.svg) | High | Valid tutorial data IDs set their completion bit in the persisted six-word avatar bitmap. |
@@ -72,7 +72,7 @@ Percentages estimate replay implementation; ➖ means never sent (excluded). Res
 | 49 | set app-rating prompt state | ![80%](percent/80.svg) | Medium | Saved as an avatar stat |
 | 50 | spawn ambient animal (butterfly/bird) | ![95%](percent/95.svg) | High | Row draw, goal and movement are followed in the RNG prediction; frog effect flag ignored |
 | 51 | claim achievement reward | ![85%](percent/85.svg) | High | Map-0 completion and claimed cells persist; claims require state 1, grant XP/diamonds once and retain score through FBScore. Decoration/custom rewards remain unresolved. Claims from a real client replayed in clean turns |
-| 52 | buy ad tokens with diamonds | ![85%](percent/85.svg) | High | Charges one diamond, grants one ad token and increments AdvertisementDiamondPurchases. |
+| 52 | buy ad tokens with diamonds | ![85%](percent/85.svg) | High | Charges one diamond and increments AdvertisementDiamondPurchases once. That statistic also supplies the advert token. |
 | 53 | Flip (mirror) object | ![100%](percent/100.svg) | Medium | |
 | 54 | remove object (generic object action) | ![25%](percent/25.svg) | Low | Ambient animals only |
 | 55 | Complete boat order | ![85%](percent/85.svg) | High | Requires a full docked boat. Pays time-scaled XP, voucher and any recorded reward, updates score and streak, then starts departure. |
@@ -118,13 +118,13 @@ Percentages estimate replay implementation; ➖ means never sent (excluded). Res
 | 95 | Mark Facebook ad clicked | ![80%](percent/80.svg) | Medium | Saved as an avatar stat |
 | 96 | Instant-complete mastery | ![0%](percent/0.svg) | Medium | |
 | 97 | Buy tool offer | ![85%](percent/85.svg) | High | Odd-tick rotation, table-ordered tools, farm demand weights and offer selection are replayed. Spender timing uses the saved purchase date. |
-| 98 | Balloon reward action | ![0%](percent/0.svg) | Low | |
-| 99 | Balloon reward action | ![0%](percent/0.svg) | Low | |
+| 98 | Balloon reward action | ![0%](percent/0.svg) | Medium | |
+| 99 | Spawn Tom’s farewell balloon | ![80%](percent/80.svg) | High | Replays one world RNG draw when Tom spawns a balloon. Live checksum parity remains unverified. |
 | 100 | Buy coin pack | ![5%](percent/5.svg) | Medium | Recognized; amount unresolved |
 | 101 | Save leaderboard hash | ![15%](percent/15.svg) | Medium | Signed hashes kept in replay metadata only |
 | 102 | Send gift | ![0%](percent/0.svg) | Medium | |
 | 103 | Gift card action | ![0%](percent/0.svg) | Low | |
-| 104 | Buy gift | ![0%](percent/0.svg) | Medium | |
+| 104 | Buy gift | ![0%](percent/0.svg) | Medium | SmallPresent costs 10 gift cards. Gift object persistence and reward generation remain unresolved. |
 | 105 | — | ![0%](percent/0.svg) | Low | |
 | 106 | Set postman route | ![0%](percent/0.svg) | Medium | |
 | 107 | — | ![0%](percent/0.svg) | Low | |
@@ -154,12 +154,12 @@ Percentages estimate replay implementation; ➖ means never sent (excluded). Res
 | 131 | Toggle settings/notification bit | ![50%](percent/50.svg) | High | Sent by a real client |
 | 132 | Pause Tom's promotion | ![90%](percent/90.svg) | Medium | Stops the promotion timer in the RNG prediction |
 | 133 | Add resource (likely) (generic helper only) | ![0%](percent/0.svg) | Low | |
-| 134 | Join neighborhood (server command) | ![85%](percent/85.svg) | High | Membership persists before injection; the echo triggers updated avatar delivery. Client refresh behavior remains unverified. |
+| 134 | Join neighborhood (server command) | ![85%](percent/85.svg) | High | Sends ID, name, badge and creation flag. The echo preserves the current farm replay. |
 | 135 | Clear neighborhood membership (server command) | ![85%](percent/85.svg) | Medium | Removal persists, server sends the matching membership ID, and accepts the echo. |
-| 136 | — | ![0%](percent/0.svg) | Low | |
-| 137 | — | ![0%](percent/0.svg) | Low | |
+| 136 | Update neighborhood avatar badge (server command) | ![80%](percent/80.svg) | High | Pushes the changed badge to connected members. Client UI remains unverified. |
+| 137 | Update neighborhood avatar role (server command) | ![80%](percent/80.svg) | High | Pushes the current role on role changes and leadership succession. Client UI remains unverified. |
 | 138 | Kick out neighborhood member | ![90%](percent/90.svg) | Medium | Decoded LogicLong and tick, validates actor rights, persists removal and sends clear/inbox/member notifications. |
-| 139 | Add resource (likely) (generic helper only) | ![0%](percent/0.svg) | Low | |
+| 139 | Neighborhood chat read marker | ![0%](percent/0.svg) | Medium | The client sends a read stamp. The server currently sends a zero stamp. |
 | 140 | Town visitor: send away (variant A) | ![0%](percent/0.svg) | Medium | |
 | 141 | — | ![0%](percent/0.svg) | Low | |
 | 142 | Town visitor: serve | ![0%](percent/0.svg) | Medium | |

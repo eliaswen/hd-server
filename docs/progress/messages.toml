@@ -31,12 +31,12 @@
 10901 = { name = "—", status = "na", note = "Never sent: no code outside the message factory constructs it" }
 10987 = { name = "ChangeLayoutNamesMessage", progress = 0 }
 10993 = { name = "GetFarmLikeStatus", progress = 0, note = "Queries farm-like status for two IDs before enabling the farm-like flow; exact ID roles remain unknown; not handled" }
-11023 = { name = "ChatToNeighborhoodStreamMessage", progress = 90, note = "Persistent chat and encrypted 27171 broadcast to all online members." }
+11023 = { name = "ChatToNeighborhoodStreamMessage", progress = 90, note = "Persists chat and broadcasts it via 27554 to all online members." }
 11124 = { name = "—", status = "na", note = "Never sent: no code outside the message factory constructs it" }
 11282 = { name = "BindAmazonAccountMessage", progress = 0 }
 11292 = { name = "EndClientTurn", progress = 100 }
 11316 = { name = "DerbyBuyTask", progress = 0, note = "Derby task-screen purchase action sends a payload-free request; not handled" }
-11362 = { name = "ChangeNeighborhoodSettingsMessage", progress = 75, note = "Settings decoded and persisted; editor acknowledgement and trailing field semantics unverified." }
+11362 = { name = "ChangeNeighborhoodSettingsMessage", progress = 75, note = "Persists tags and editor settings. Changed badges are sent as command 136. Editor acknowledgement remains provisional." }
 11415 = { name = "—", progress = 25, note = "Returns current group; pending flag clearer unresolved." }
 11489 = { name = "ChangeHomeNameMessage", progress = 100 }
 11747 = { name = "AcceptFriendRequest", progress = 0, note = "Accepts a pending friend request associated with the selected item ID; not handled" }
@@ -46,13 +46,13 @@
 12215 = { name = "GregPurchaseRequest", progress = 85, note = "Decoded, listing matched and sold state saved atomically; duplicate request ignored. One real-client request was recorded and answered with 26837." }
 12281 = { name = "FillBoatCrate", progress = 75, note = "Validates the shared crate, calculates the diamond shortfall and sends a reserved fill command." }
 12328 = { name = "SpeedUpDerbyTask", progress = 0, note = "Requests a Derby task speed-up after pressing BtnSpeedUp; not handled" }
-12392 = { name = "SearchNeighborhoodMessage", progress = 75, note = "Name search returns header list; advanced filters unresolved." }
+12392 = { name = "SearchNeighborhoodMessage", progress = 75, note = "Filters names, join type, language and all selected tags. Groups have no modeled derby league." }
 12453 = { name = "HideFriend", progress = 0, note = "Requests hiding the selected friend from the friend-book UI; not handled" }
 12575 = { name = "RequestLetters", progress = 0, note = "Requests or refreshes data associated with the letters screen; flag distinguishes an additional context whose meaning remains unknown; not handled" }
 12651 = { name = "InvitePlayerToNeighborhood", progress = 80, note = "Permission-checked invitation, persisted inbox and success/failure messages." }
 12688 = { name = "RequestNeighborhoodTradingStats", progress = 10, note = "Decoded and logged; statistics reply unresolved." }
 12771 = { name = "DiscardNeighborhoodTask", progress = 0, note = "Confirming the discard of a neighbourhood task (discard popup 0x65d44c, handler 0x625ea2) sends task fields, two context ids and a flag; type-1 tasks send 18167 instead; not handled" }
-12793 = { name = "CreateNeighborhoodMessage", progress = 85, note = "Persistent neighborhood creation and recoverable 500-coin debit; client create flow unverified." }
+12793 = { name = "CreateNeighborhoodMessage", progress = 85, note = "Persists the selected tags and charges 500 coins. The creation command sets the client membership and applies the client charge." }
 12857 = { name = "PostNeighborhoodNotificationStreamMessage", progress = 75, note = "Permission-checked public notices and five-entry limit; subtype UI unverified." }
 12867 = { name = "RequestFollowerBar", progress = 0, note = "A one-shot empty request is sent in follower-bar initialization; the exact requested dataset remains unknown; not handled" }
 12886 = { name = "DonateNeighborhoodOrder", progress = 10, note = "Decoded, returns empty board; donation settlement unresolved." }
@@ -210,16 +210,16 @@
 26742 = { name = "NotifyOnBoatHelpRequestedMessage", progress = 75, note = "Publishes a new shared crate to current visitors." }
 26837 = { name = "RoadsideStandSold", progress = 85, note = "Sends Greg sales and committed player sales to relevant sessions." }
 26950 = { name = "AvatarStreamEntryUpdate", progress = 0, note = "Single-entry upsert: the arm builds one stream-entry object from the subtype and inserts/replaces it in the list manager at global 0x39b80c via 0x4ce57e(manager, obj, 1, 1); no scene switch. Entries of type 4 with flags trigger 0x2b8c16/0x6b88a2 side effects; not sent" }
-26968 = { name = "NeighborhoodFullUpdate", progress = 85, note = "Full header and member list sent on login and changes; ambiguous fields remain." }
+26968 = { name = "NeighborhoodFullUpdate", progress = 85, note = "Sends description, extra info, language, tags, member roles and levels. Client UI remains unverified." }
 26973 = { name = "NeighborhoodOnlineCount", progress = 90, note = "Counts unique registered member accounts and broadcasts online changes." }
 27066 = { name = "AmazonAccountAlreadyBoundMessage", progress = 0 }
 27105 = { name = "ReceiptVerificationMessage", progress = 0 }
-27171 = { name = "NeighborhoodStreamEntries", progress = 90, note = "Server-owned chat history and membership events with seen flags." }
+27171 = { name = "NeighborhoodStreamEntries", progress = 85, note = "Delivers public notices to the Notifications tab, including stored history." }
 27458 = { name = "SCIDLogoutAllDevicesResultMessage", progress = 0 }
 27466 = { name = "—", progress = 0, note = "Purpose not established; body: VInt resultOrKind; VInt value" }
 27491 = { name = "NotifyVisitorsOnBoatHelpReceivedMessage", progress = 75, note = "Updates the shared crate when a helper or the owner fills it." }
 27508 = { name = "PickUpPassengerResponseMessage", progress = 0, note = "Reports a passenger-pickup outcome; code 1 displays an already-picked warning; not sent" }
-27554 = { name = "AvatarStreamEntries", progress = 0, note = "Server pushes a batch of neighbourhood/news stream entries (AvatarStreamMessage family: join/kick/promote/derby/help events) that the client merges into GameLogManager's stream list; not sent" }
+27554 = { name = "AvatarStreamEntries", progress = 85, note = "Delivers chat, join requests and membership events, including stored history. Local TCP coverage includes unsolicited chat." }
 27626 = { name = "FacebookAccountAlreadyBoundMessage", progress = 0 }
 27996 = { name = "HomeEntityUpdate", progress = 0, note = "Server sends one home/farm entity update: the client finds the existing entity in the home entity list by identity and replaces it (or removes it when absent), then notifies listeners; not sent" }
 28004 = { name = "HelpWithBoatOrderResponseMessage", progress = 75, note = "Sends the status of the shared-crate request and computed amounts." }
@@ -228,7 +228,7 @@
 28185 = { name = "OtherFishingHomeDataMessage", progress = 0 }
 28328 = { name = "MailListUpdate", progress = 0, note = "Delivers mail entries into the client's mail manager and refreshes an open popup; not sent" }
 28383 = { name = "AiHomeData", progress = 100 }
-28430 = { name = "ServerCommand", progress = 85, note = "Sends neighborhood, roadside purchase and boat or truck help commands." }
+28430 = { name = "ServerCommand", progress = 85, note = "Sends neighborhood join, leave, badge and role commands, roadside purchase and boat or truck help commands." }
 28439 = { name = "ReturnToHomeMode", progress = 0, note = "Triggers a mode-manager transition, selecting mode 3 for selector 1 and mode 1 otherwise; not sent" }
 28557 = { name = "AITownDataMessage", progress = 0 }
 28630 = { name = "NeighborhoodInvitationSent", progress = 90, note = "Empty acknowledgment for stored invitation." }
