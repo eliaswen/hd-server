@@ -72,6 +72,10 @@ impl Server {
         progress.apply(initial_home.message())?;
         let store = Arc::new(tokio::task::spawn_blocking(move || storage.open(initial_home)).await??);
         store.set_account_recovery(args.recover_accounts);
+        store.set_hd_mobile(args.hd_mobile);
+        if args.hd_mobile {
+            tracing::warn!("hd-mobile mode: every client shares one account and credentials are not checked");
+        }
         store.validate_progress(progress)?;
         let admin_listener = if args.admin && !args.no_admin {
             Some(TcpListener::bind(net::admin::address(&args.admin_listen, args.admin_insecure)?).await?)

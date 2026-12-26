@@ -670,6 +670,50 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn hd_mobile_keeps_the_id_and_token_a_client_arrived_with() {
+        use crate::protocol::{messages::OwnHomeData, stream::Writer, Message};
+        let (store, dir) = crate::storage::test_store("hd-mobile-identity");
+        store.set_hd_mobile(true);
+        let shared = store.login(&[0; 12]).unwrap();
+        let known = (3u64 << 32) | 38;
+        for (id, token, expected) in [
+            (known, "client-token", (known, "client-token")),
+            (0, "", (shared.id, shared.pass_token.as_str())),
+        ] {
+            let cfg = Config {
+                accounts: Some(store.clone()),
+                account_home: true,
+                after_ready: Config::default_after_ready(),
+                ..config()
+            };
+            let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+            let mut client = TcpStream::connect(listener.local_addr().unwrap()).await.unwrap();
+            let test = TestClient::new(&cfg.secret);
+            let server = tokio::spawn(async move {
+                let (stream, _) = listener.accept().await.unwrap();
+                let connection = Arc::new(ConnectionActivity::default()).open();
+                serve(stream, Dumps::disabled(), &cfg, &connection).await.unwrap();
+            });
+            client.write_all(&TestClient::hello().to_wire()).await.unwrap();
+            let hello = read(&mut client).await;
+            let mut body = Writer::new();
+            body.long(id).string(token);
+            client.write_all(&test.login_body(&hello, &body.into_bytes()).to_wire()).await.unwrap();
+            let (ok, mut ciphers) = test.login_ok(&read(&mut client).await);
+            assert_eq!((ok.account_id, ok.pass_token.as_str()), expected);
+            client.write_all(&ciphers.send(10366, &[]).to_wire()).await.unwrap();
+            let home = OwnHomeData::from_bytes(&ciphers.receive(&read(&mut client).await)).unwrap();
+            assert_eq!((home.account_id, home.second_id), (expected.0, expected.0));
+            drop(client);
+            server.await.unwrap();
+        }
+        // The client's ID is only for show; nothing is stored under it.
+        assert!(!store.contains(known).unwrap());
+        drop(store);
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[tokio::test]
     async fn checksum_eject_delays_close_after_notice() {
         let (store, dir) = crate::storage::test_store("eject-delay");
         let cfg = Config {

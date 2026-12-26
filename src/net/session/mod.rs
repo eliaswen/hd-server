@@ -109,6 +109,9 @@ pub struct Session<'a> {
     social: Option<crate::storage::Subscription>,
     delivered_neighborhood: Option<crate::protocol::neighborhood::AvatarNeighborhood>,
     neighborhood_kicks: std::collections::VecDeque<[u8; 24]>,
+    /// The ID and token the client keeps while playing the shared account;
+    /// hd-mobile mode only.
+    client_identity: Option<(u64, String)>,
 }
 
 impl<'a> Session<'a> {
@@ -128,6 +131,7 @@ impl<'a> Session<'a> {
             social: None,
             delivered_neighborhood: None,
             neighborhood_kicks: Default::default(),
+            client_identity: None,
         }
     }
 
@@ -218,6 +222,12 @@ impl<'a> Session<'a> {
             .accounts
             .as_ref()
             .zip(self.account.as_ref().map(|account| account.id))
+    }
+
+    /// The ID the client knows its own account by. Differs from the stored
+    /// account's ID only in hd-mobile mode.
+    fn client_account_id(&self, account_id: u64) -> u64 {
+        self.client_identity.as_ref().map_or(account_id, |(id, _)| *id)
     }
 
     /// Seals a message into the step and counts it as sent.

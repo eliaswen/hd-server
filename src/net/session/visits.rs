@@ -98,12 +98,12 @@ impl Session<'_> {
         owner.second_id = target;
         owner.neighborhood = store.neighborhood_avatar(target)?;
         let mut visitor = self.config.progress.apply(player_home.message())?;
-        visitor.account_id = account_id;
-        visitor.second_id = account_id;
+        visitor.account_id = self.client_account_id(account_id);
+        visitor.second_id = visitor.account_id;
         visitor.neighborhood = store.neighborhood_avatar(account_id)?;
         let (a, b) = visit_avatar_blobs(&home, &player_home);
         home.avatar_stats = visitor.avatar_stats.clone();
-        let replay = Replay::with_visitor_policy(&home, true)?.for_account(account_id);
+        let replay = Replay::with_visitor_policy(&home, true)?.for_account(self.client_account_id(account_id));
         let message = OtherHomeData {
             blobs: [a, b, home.c.clone()],
             owner,

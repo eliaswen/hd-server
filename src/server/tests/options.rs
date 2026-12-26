@@ -53,6 +53,26 @@ fn log_level_precedence_and_validation() {
 }
 
 #[test]
+fn hd_mobile_is_hidden_and_off_by_default() {
+    let parse = |path: &std::path::Path, extra: &[&str]| {
+        let mut argv = vec!["hd-server", "--config", path.to_str().unwrap()];
+        argv.extend(extra);
+        let matches = Options::command().try_get_matches_from(argv).unwrap();
+        let mut args = Options::from_arg_matches(&matches).unwrap();
+        args.apply_config(&matches).unwrap();
+        args.hd_mobile
+    };
+    let path = std::env::temp_dir().join(format!("hd-mobile-config-{}.toml", std::process::id()));
+    std::fs::write(&path, "").unwrap();
+    assert!(!parse(&path, &[]));
+    assert!(parse(&path, &["--hd-mobile"]));
+    std::fs::write(&path, "hd_mobile = true\n").unwrap();
+    assert!(parse(&path, &[]));
+    std::fs::remove_file(path).unwrap();
+    assert!(!Options::command().render_long_help().to_string().contains("hd-mobile"));
+}
+
+#[test]
 fn new_account_defaults_overrides_and_config_precedence() {
     let path =
         std::env::temp_dir().join(format!("hd-starter-config-{}.toml", std::process::id()));

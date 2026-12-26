@@ -55,7 +55,10 @@ impl Session<'_> {
         let mut rejected = false;
         if !needs_update && let Some(store) = &self.config.accounts {
             match store.login(&plain[48..]) {
-                Ok(account) => self.account = Some(account),
+                Ok(account) => {
+                    self.account = Some(account);
+                    self.client_identity = store.hd_mobile_identity(&plain[48..]);
+                }
                 Err(error) if error.is::<BadCredentials>() => {
                     tracing::warn!(%error, "login rejected");
                     rejected = true;
@@ -64,9 +67,14 @@ impl Session<'_> {
             }
         }
         let (account_id, pass_token) = self
-            .account
+            .client_identity
             .as_ref()
-            .map(|account| (account.id, account.pass_token.as_str()))
+            .map(|(id, token)| (*id, token.as_str()))
+            .or_else(|| {
+                self.account
+                    .as_ref()
+                    .map(|account| (account.id, account.pass_token.as_str()))
+            })
             .unwrap_or((self.config.account_id, self.config.pass_token.as_str()));
 
         tracing::debug!(

@@ -58,8 +58,8 @@ impl Session<'_> {
         let home = prepare_own_home(store.greg_visit_home(account_id, crate::replay::now_ms())?)?;
         let original = home.message();
         let mut player = self.config.progress.apply(original.clone())?;
-        player.account_id = account_id;
-        player.second_id = account_id;
+        player.account_id = self.client_account_id(account_id);
+        player.second_id = player.account_id;
         player.neighborhood = store.neighborhood_avatar(account_id)?;
         if (home.command_replay || self.config.replay_commands)
             && player.avatar_stats == original.avatar_stats

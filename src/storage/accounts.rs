@@ -9,6 +9,9 @@ use std::sync::{
     atomic::{AtomicBool, Ordering},
 };
 
+/// The account every client uses in hd-mobile mode.
+const HD_MOBILE_ACCOUNT_ID: u64 = 1;
+
 /// Login presented an account ID and token that the store does not accept.
 #[derive(Debug)]
 pub struct BadCredentials;
@@ -28,6 +31,10 @@ pub struct Account {
     pub created_at: String,
 }
 
+fn new_pass_token() -> Result<String> {
+    Ok(crate::net::connection::hex(&crate::protocol::crypto::random::<32>()?))
+}
+
 pub struct Store {
     initial: Farm,
     // Hold the lock across read/modify/write operations, including replay and login.
@@ -35,6 +42,7 @@ pub struct Store {
     pub(super) neighborhood_hub: Mutex<super::neighborhoods::Hub>,
     pub(super) reservations: Mutex<super::market::Reservations>,
     recover_accounts: AtomicBool,
+    hd_mobile: AtomicBool,
 }
 
 impl Store {
@@ -51,6 +59,7 @@ impl Store {
             neighborhood_hub: Mutex::new(Default::default()),
             reservations: Mutex::new(Default::default()),
             recover_accounts: AtomicBool::new(false),
+            hd_mobile: AtomicBool::new(false),
         })
     }
 
@@ -65,6 +74,23 @@ impl Store {
     /// a stored account is rejected either way.
     pub fn set_account_recovery(&self, enabled: bool) {
         self.recover_accounts.store(enabled, Ordering::Relaxed);
+    }
+
+    /// Sign every client in to one shared account without checking the ID or
+    /// token it presents. Off by default.
+    pub fn set_hd_mobile(&self, enabled: bool) {
+        self.hd_mobile.store(enabled, Ordering::Relaxed);
+    }
+
+    /// The ID and token a client presented, to be sent back to it in hd-mobile
+    /// mode. `None` when the mode is off or the client has no ID yet.
+    pub(crate) fn hd_mobile_identity(&self, body: &[u8]) -> Option<(u64, String)> {
+        if !self.hd_mobile.load(Ordering::Relaxed) {
+            return None;
+        }
+        let mut reader = crate::protocol::stream::Reader::new(body);
+        let id = reader.long().ok().filter(|id| *id != 0)?;
+        Some((id, reader.string().ok()?.unwrap_or_default()))
     }
 
     /// Read-only preflight of session overrides against every stored home.
@@ -82,6 +108,9 @@ impl Store {
     /// Parse only the established Login prefix. The remaining application body
     /// is unrelated to credentials and must never be searched for tokens.
     pub fn login(&self, body: &[u8]) -> Result<Account> {
+        if self.hd_mobile.load(Ordering::Relaxed) {
+            return self.hd_mobile_login();
+        }
         let mut reader = crate::protocol::stream::Reader::new(body);
         let high = reader.int().context("Login ID high")?;
         let low = reader.int().context("Login ID low")?;
@@ -116,10 +145,26 @@ impl Store {
         let account = Account {
             id: if id == 0 { backend.next_account_id()? } else { id },
             pass_token: if id == 0 {
-                crate::net::connection::hex(&crate::protocol::crypto::random::<32>()?)
+                new_pass_token()?
             } else {
                 token
             },
+            created_at: chrono::Utc::now().to_rfc3339(),
+        };
+        backend.save_account(&account, &self.initial)?;
+        Ok(account)
+    }
+
+    /// The shared account, created on first use. An existing account 1 keeps
+    /// its farm and token.
+    fn hd_mobile_login(&self) -> Result<Account> {
+        let mut backend = self.lock()?;
+        if let Some(account) = backend.account(HD_MOBILE_ACCOUNT_ID)? {
+            return Ok(account);
+        }
+        let account = Account {
+            id: HD_MOBILE_ACCOUNT_ID,
+            pass_token: new_pass_token()?,
             created_at: chrono::Utc::now().to_rfc3339(),
         };
         backend.save_account(&account, &self.initial)?;
@@ -629,6 +674,35 @@ mod tests {
             517
         );
         assert_eq!(store.list().unwrap().as_array().unwrap().len(), 1);
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn hd_mobile_signs_every_client_in_to_one_account() {
+        fn body(id: u64, token: &str) -> Vec<u8> {
+            let mut w = crate::protocol::stream::Writer::new();
+            w.long(id).string(token);
+            w.into_bytes()
+        }
+        let (store, dir) = test_store("hd-mobile");
+        store.set_hd_mobile(true);
+        let shared = store.login(&[0; 12]).unwrap();
+        assert_eq!(shared.id, HD_MOBILE_ACCOUNT_ID);
+        for login in [
+            body(0, ""),
+            body(0, "token"),
+            body(shared.id, "wrong-token"),
+            body((3 << 32) | 38, "unknown-token"),
+            body(38, ""),
+        ] {
+            assert_eq!(store.login(&login).unwrap(), shared);
+        }
+        assert_eq!(store.list().unwrap().as_array().unwrap().len(), 1);
+        // Turning it off restores the checks and keeps the shared account.
+        store.set_hd_mobile(false);
+        assert!(store.login(&body(shared.id, "wrong-token")).unwrap_err().is::<BadCredentials>());
+        assert_eq!(store.login(&body(shared.id, &shared.pass_token)).unwrap(), shared);
+        assert_ne!(store.login(&[0; 12]).unwrap().id, shared.id);
         fs::remove_dir_all(dir).unwrap();
     }
 

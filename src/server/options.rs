@@ -101,6 +101,10 @@ pub struct Options {
     /// data is lost. A wrong token for a stored account is still rejected.
     #[arg(long)]
     pub recover_accounts: bool,
+    /// hd-mobile mode: sign every client in to one shared account, whatever ID
+    /// and token it presents. Left out of --help and config.toml.example.
+    #[arg(long, hide = true)]
+    pub hd_mobile: bool,
     /// Disconnect the client with a notice when its turn checksum differs from
     /// the server's. Only farms with command replay are checked.
     #[arg(long)]
@@ -290,6 +294,9 @@ impl Options {
         }
         if !explicit("recover_accounts") {
             self.recover_accounts = file.recover_accounts.unwrap_or(false);
+        }
+        if !explicit("hd_mobile") {
+            self.hd_mobile = file.hd_mobile.unwrap_or(false);
         }
         if !explicit("eject_on_checksum_mismatch") {
             self.eject_on_checksum_mismatch = file.eject_on_checksum_mismatch.unwrap_or(false);

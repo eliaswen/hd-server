@@ -11,15 +11,15 @@ impl Session<'_> {
         account_id: u64,
         mut message: OwnHomeData,
     ) -> Result<OwnHomeData> {
-        message.account_id = account_id;
-        message.second_id = account_id;
+        message.account_id = self.client_account_id(account_id);
+        message.second_id = message.account_id;
         message.neighborhood = store.neighborhood_avatar(account_id)?;
         self.delivered_neighborhood = message.neighborhood.clone();
         Ok(message)
     }
 
     pub(super) fn own_replay(&self, home: &HomeData, account_id: u64) -> Result<Replay> {
-        Ok(Replay::with_visitor_policy(home, self.config.generated_visitors_disabled())?.for_account(account_id))
+        Ok(Replay::with_visitor_policy(home, self.config.generated_visitors_disabled())?.for_account(self.client_account_id(account_id)))
     }
 
     /// The replay for a delivered home, or `None` when it is not enabled or
