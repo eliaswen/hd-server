@@ -13,7 +13,7 @@
 1 = { name = "Plant crop", progress = 100 }
 2 = { name = "Harvest crop", progress = 100 }
 3 = { name = "move placed object", progress = 100 }
-4 = { name = "buy/place building or decoration", progress = 100, note = "Temporary shop flag rejected (client error 0xb); stored decorations consume stock before any purchase charges. Neighborhood and mine repairs debit their repair prices and start construction. Mine replacement fields inferred." }
+4 = { name = "buy/place building or decoration", progress = 100, note = "Temporary shop flag rejected (client error 0xb); stored decorations consume stock before any purchase charges. Neighborhood, dock and mine repairs debit their repair prices and start construction. Mine replacement fields inferred." }
 5 = { name = "buy animal into habitat", progress = 100 }
 6 = { name = "Tap animal enclosure", progress = 100, note = "No persistent effect; animal movement is followed in the RNG prediction" }
 7 = { name = "Consume a legacy field booster item", progress = 35, note = "Consumes the legacy field booster item from ordinary inventory. The client does not change the field timer." }
