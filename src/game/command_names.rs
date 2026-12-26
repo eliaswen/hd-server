@@ -100,7 +100,7 @@ pub fn name(kind: u32) -> &'static str {
         96 => "Instant-complete mastery",
         97 => "Buy tool offer",
         98 => "Balloon reward action",
-        99 => "Balloon reward action",
+        99 => "Spawn Tom’s farewell balloon",
         100 => "Buy coin pack",
         101 => "Save leaderboard hash",
         102 => "Send gift",

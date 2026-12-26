@@ -81,6 +81,7 @@ impl Replay {
                 ensure!(tom.state == State::Collected, "Tom has not delivered");
                 self.each_tom(|tom, _| tom.collected());
             }
+            99 => self.each_tom(Tom::spawn_balloon),
             132 => {
                 let paused = f.first().and_then(Value::as_bool).context("expected pause flag")?;
                 self.each_tom(|tom, _| tom.paused = paused);

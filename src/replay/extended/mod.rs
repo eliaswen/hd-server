@@ -311,7 +311,7 @@ impl Replay {
             }
             204 => self.hire_helper(home,arg(0)?,arg(1)?)?,
             259 => self.truck_help(usize::try_from(arg(0)?)?,arg(1)?)?,
-            68..=75 | 132 => self.tom(home, kind, f)?,
+            68..=75 | 99 | 132 => self.tom(home, kind, f)?,
             79..=83 => self.wheel(home, kind)?,
             86 => {
                 let i = self.position(arg(0)?)?;

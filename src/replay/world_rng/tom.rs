@@ -271,14 +271,20 @@ impl Tom {
         if rested && self.state == State::Resting { self.set_state(State::Idle); }
     }
 
+    pub fn spawn_balloon(&mut self, rng: &mut LogicRandom) {
+        if !self.balloon {
+            rng.draw(BALLOON);
+            self.balloon = true;
+        }
+    }
+
     /// Every second world tick (0x5f20fe).
     pub fn tick(&mut self, rng: &mut LogicRandom) {
         self.run_hire(1);
         if self.state == State::Promoting {
             if self.promotion.running() && !self.paused && self.promotion.advance(1) {
                 self.interval = interval();
-                if !self.balloon { rng.draw(BALLOON); }
-                self.balloon = true;
+                self.spawn_balloon(rng);
                 self.set_state(State::Idle);
             }
         } else if !self.hire.running() && self.found.is_none() && self.interval.advance(1)
@@ -457,6 +463,16 @@ mod tests {
     }
 
     // All expected values below come from the client's own code.
+    #[test]
+    fn farewell_balloon_is_spawned_once() {
+        let (mut tom, mut rng) = (hired(), LogicRandom::new(7));
+        tom.spawn_balloon(&mut rng);
+        assert!(tom.balloon);
+        assert_eq!(rng.draws, 1);
+        tom.spawn_balloon(&mut rng);
+        assert_eq!(rng.draws, 1);
+    }
+
     #[test]
     fn full_errand_matches_client() {
         let (mut tom, mut tick, mut rng) = (Tom::new(false), 0, LogicRandom::new(1));
