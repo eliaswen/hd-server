@@ -290,7 +290,6 @@ impl Replay {
             }
             52 => {
                 spend_diamonds(&mut home.avatar_stats, replay_config()["RoadsideShopStandAdvertisementDiamondPrice"])?;
-                add(&mut home.avatar_stats, 1900030, 1)?;
                 bump(home, "AdvertisementDiamondPurchases", 1)?;
             }
             55..=58 | 91 => {

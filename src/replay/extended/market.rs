@@ -509,6 +509,19 @@ mod tests {
     }
 
     #[test]
+    fn buying_an_advert_grants_one_token() {
+        let mut home = home();
+        let diamonds = balance(&home, 1900001);
+        let tokens = balance(&home, 1900030);
+        let mut replay = Replay::new(&home).unwrap();
+        let mut command = Writer::new();
+        command.vint(52).vint(1);
+        assert!(turn(&mut replay, &mut home, 1, &[command.into_bytes()]).is_empty());
+        assert_eq!(balance(&home, 1900001), diamonds - 1);
+        assert_eq!(balance(&home, 1900030), tokens + 1);
+    }
+
+    #[test]
     fn roadside_commands_validate_and_update_both_storage_types_and_counters() {
         let mut home = home();
         home.helper_inventory[0].insert(1500000, 5);
