@@ -20,7 +20,7 @@ here.
 | RoadsideShopStandCountFromFriendGate | 1900027 | `+0x48c` | stand list size |
 | RoadsideShopStandDiamondPriceCurrent | 1900145 | `+0x490` | 30 (price, then set) |
 | Diamonds | 1900001 | `+0x3f8` | 30 (spend) |
-| FreeCash | 1900131 | `+0x428` | 31 (credit) |
+| FreeCash | 1900131 | `+0x428` | 31 (credit also increases Cash) |
 | RoadsideShopSoldGoodsValue | 1900024 | `+0x524` | 31 (credit) |
 | AdvertisementDiamondPurchases (free ad tokens) | 1900030 | `+0x3c4` | 32 with advertise |
 | AdsPlacedToNewspaperCount | 1900028 | `+0x3c0` | 32 with advertise (+1) |
@@ -271,15 +271,15 @@ Effects, in order:
 
 1. Read the stand's total price.
 2. Clear the stand (item, quantity, price, flags and buyer all zeroed).
-3. FreeCash (1900131) += price (reason 0x6c). Cash is not touched, and nothing
+3. Adding FreeCash (1900131) also increases Cash by the price (reason 0x6c). Nothing
    is multiplied.
 4. RoadsideShopSoldGoodsValue (1900024) += price.
 5. Profit tracker: update LastProfitDayIndex, ProfitToday and BiggestProfit
    (1900047–1900049) for today.
 
-No goods and no XP are given. The server requires a nonzero buyer and credits FreeCash separately from Cash.
-It preserves the FreeCash balance across subsequent roadside snapshots and
-records the UTC day index using the same policy as Greg visit stock.
+The server requires a nonzero buyer and credits the price to Cash. It records
+the UTC day index using the same policy as Greg visit stock. Existing saves
+fold legacy roadside proceeds into Cash when upgraded.
 
 ## How a stand becomes sold
 

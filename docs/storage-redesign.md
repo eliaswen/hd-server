@@ -57,7 +57,7 @@ of a version 1 farm can look like this:
 - Progress, balances, and quantities use whole units. Absent or null level
   means level 1. Absent or null XP and balances mean zero. XP is within the
   current level and must be below its next-level threshold.
-- `roadside_coins` holds the separate roadside cash counter when present.
+- Legacy saves may contain `roadside_coins`. The loader merges it into `coins`.
   `progress.other_statistics` contains other counters such as `barn_rank`
   and `silo_rank`.
 - Inventory keys use `table/Name` as supplied by the installed resource tables.
