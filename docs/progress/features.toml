@@ -639,7 +639,7 @@ note = "Unix-specific storage and key handling prevent a supported Windows build
 [[section.feature]]
 name = "Game asset hosting"
 progress = 70
-note = "Optional managed client manifest generation and HTTP hosting support custom overrides and restoration of original assets. Automated client update integration is pending a real-device test."
+note = "Managed client manifests and HTTP hosting support custom overrides, loading tips, recommended patches, controls for asset-driven integrations, ads and tracking, and restoration of original assets."
 
 [[section.feature]]
 name = "macOS deployment"
