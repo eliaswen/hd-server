@@ -4,7 +4,7 @@ use serde::Deserialize;
 use serde_json::Value;
 use sha1::{Digest, Sha1};
 use std::{
-    collections::BTreeMap,
+    collections::{BTreeMap, BTreeSet},
     path::{Path, PathBuf},
 };
 
@@ -20,6 +20,8 @@ pub struct ContentUpdateOptions {
     pub disable_visitors: bool,
     /// Add the server version to the loading tip pool at every level (default: true).
     pub show_server_version_tip: bool,
+    /// Remove the stock community buttons from the About screen.
+    pub remove_default_community_links: bool,
     /// Built-in compatibility patches for managed client assets.
     pub recommended_patches: RecommendedPatches,
     /// Manifest-relative file name to local replacement file.
@@ -32,6 +34,7 @@ impl Default for ContentUpdateOptions {
             assets_dir: PathBuf::new(),
             disable_visitors: false,
             show_server_version_tip: true,
+            remove_default_community_links: false,
             recommended_patches: RecommendedPatches::default(),
             files: BTreeMap::new(),
         }
@@ -65,6 +68,7 @@ pub(crate) struct ContentUpdate {
 
 const PEOPLE: &str = "data/people_spawners.csv";
 const SUPERCELL_ID: &str = "supercell_id_config.json";
+const ABOUT_LAYOUT: &str = "data/about_layout.csv";
 
 fn sha(bytes: &[u8]) -> String {
     crate::net::connection::hex(&Sha1::digest(bytes))
@@ -133,6 +137,12 @@ impl ContentUpdate {
                 };
                 replacement = Some(patch(&bytes).with_context(|| format!("patching {name}"))?);
             }
+            if options.remove_default_community_links && name == ABOUT_LAYOUT {
+                let stock = original(&root, &name, &original_hash)?;
+                let base = replacement.as_deref().unwrap_or(&stock);
+                replacement = Some(remove_default_community_links(&stock, base)
+                    .with_context(|| format!("patching {name}"))?);
+            }
             if let Some(bytes) = replacement {
                 entry["sha"] = Value::String(sha(&bytes));
                 // Explicit replacements must be delivered during the login update.
@@ -152,6 +162,10 @@ impl ContentUpdate {
         }
         ensure!(!options.disable_visitors || replacements.contains_key(PEOPLE), "manifest lacks {PEOPLE}");
         ensure!(!patch_supercell_id || replacements.contains_key(SUPERCELL_ID), "manifest lacks {SUPERCELL_ID}");
+        ensure!(
+            !options.remove_default_community_links || replacements.contains_key(ABOUT_LAYOUT),
+            "manifest lacks {ABOUT_LAYOUT}"
+        );
         if options.show_server_version_tip {
             for name in [loading_tip::LEVELS, loading_tip::TEXTS] {
                 ensure!(replacements.contains_key(name), "manifest lacks {name}");
@@ -187,6 +201,45 @@ impl ContentUpdate {
         // Original files allow switching back to the stock content manifest.
         Ok(Some(original(&self.root, name, hash)?))
     }
+}
+
+fn remove_default_community_links(stock: &[u8], base: &[u8]) -> Result<Vec<u8>> {
+    let mut stock = csv::Reader::from_reader(stock);
+    let stock_tid = stock.headers()?.iter().position(|name| name == "CommunityButtonTID")
+        .context("missing stock CommunityButtonTID column")?;
+    let mut stock_ids = BTreeSet::new();
+    for row in stock.records().skip(1) {
+        let row = row?;
+        if !row[stock_tid].is_empty() {
+            stock_ids.insert(row[stock_tid].to_owned());
+        }
+    }
+
+    let mut input = csv::Reader::from_reader(base);
+    let headers = input.headers()?.clone();
+    let tid = headers.iter().position(|name| name == "CommunityButtonTID")
+        .context("missing CommunityButtonTID column")?;
+    let community_columns: Vec<_> = headers.iter().enumerate()
+        .filter_map(|(index, name)| name.starts_with("CommunityButton").then_some(index))
+        .collect();
+    let mut output = csv::WriterBuilder::new().terminator(csv::Terminator::CRLF).from_writer(Vec::new());
+    output.write_record(&headers)?;
+    let mut rows = input.records();
+    output.write_record(&rows.next().context("missing About layout column types")??)?;
+    for row in rows {
+        let row = row?;
+        if stock_ids.contains(&row[tid]) {
+            let remaining: csv::StringRecord = row.iter().enumerate()
+                .map(|(index, value)| if community_columns.contains(&index) { "" } else { value })
+                .collect();
+            if remaining.iter().any(|value| !value.is_empty()) {
+                output.write_record(&remaining)?;
+            }
+        } else {
+            output.write_record(&row)?;
+        }
+    }
+    Ok(output.into_inner()?)
 }
 
 fn disable_supercell_id(bytes: &[u8]) -> Result<Vec<u8>> {
@@ -255,6 +308,7 @@ pub(crate) mod tests {
             assets_dir: root.clone(),
             disable_visitors: true,
             show_server_version_tip: false,
+            remove_default_community_links: false,
             recommended_patches: RecommendedPatches { enabled: false, ..Default::default() },
             files: BTreeMap::from([("data/other.csv".to_owned(), root.join("custom.csv"))]),
         }
