@@ -24,7 +24,7 @@ Percentages estimate replay implementation; ➖ means never sent (excluded). Res
 | 1 | Plant crop | ![100%](percent/100.svg) | High | |
 | 2 | Harvest crop | ![100%](percent/100.svg) | High | |
 | 3 | move placed object | ![100%](percent/100.svg) | Medium | |
-| 4 | buy/place building or decoration | ![100%](percent/100.svg) | High | Temporary shop flag rejected (client error 0xb); stored decorations consume stock before any purchase charges. Neighborhood and mine repairs debit their repair prices and start construction. Mine replacement fields inferred. |
+| 4 | buy/place building or decoration | ![100%](percent/100.svg) | High | Temporary shop flag rejected (client error 0xb); stored decorations consume stock before any purchase charges. Neighborhood, dock and mine repairs debit their repair prices and start construction. Mine replacement fields inferred. |
 | 5 | buy animal into habitat | ![100%](percent/100.svg) | High | |
 | 6 | Tap animal enclosure | ![100%](percent/100.svg) | High | No persistent effect; animal movement is followed in the RNG prediction |
 | 7 | Consume a legacy field booster item | ![35%](percent/35.svg) | High | Consumes the legacy field booster item from ordinary inventory. The client does not change the field timer. |
