@@ -20,6 +20,8 @@ pub struct ContentUpdateOptions {
     pub disable_visitors: bool,
     /// Add the server version to the loading tip pool at every level (default: true).
     pub show_server_version_tip: bool,
+    /// Built-in compatibility patches for managed client assets.
+    pub recommended_patches: RecommendedPatches,
     /// Manifest-relative file name to local replacement file.
     pub files: BTreeMap<String, PathBuf>,
 }
@@ -30,8 +32,25 @@ impl Default for ContentUpdateOptions {
             assets_dir: PathBuf::new(),
             disable_visitors: false,
             show_server_version_tip: true,
+            recommended_patches: RecommendedPatches::default(),
             files: BTreeMap::new(),
         }
+    }
+}
+
+/// Recommended client compatibility patches. Each patch can be turned off individually.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct RecommendedPatches {
+    /// Apply the enabled patches in this section (default: true).
+    pub enabled: bool,
+    /// Set Enabled=false in the client Supercell ID config (default: true).
+    pub disable_supercell_id: bool,
+}
+
+impl Default for RecommendedPatches {
+    fn default() -> Self {
+        Self { enabled: true, disable_supercell_id: true }
     }
 }
 
@@ -45,6 +64,7 @@ pub(crate) struct ContentUpdate {
 }
 
 const PEOPLE: &str = "data/people_spawners.csv";
+const SUPERCELL_ID: &str = "supercell_id_config.json";
 
 fn sha(bytes: &[u8]) -> String {
     crate::net::connection::hex(&Sha1::digest(bytes))
@@ -81,6 +101,8 @@ impl ContentUpdate {
         let mut hashes = BTreeMap::new();
         let mut replacements = BTreeMap::new();
         let mut master = Sha1::new();
+        let patch_supercell_id = options.recommended_patches.enabled
+            && options.recommended_patches.disable_supercell_id;
         for entry in files {
             let name = entry["file"].as_str().context("missing asset name")?.to_owned();
             let original_hash = entry["sha"].as_str().context("missing asset hash")?.to_owned();
@@ -101,6 +123,7 @@ impl ContentUpdate {
                 PEOPLE if options.disable_visitors => Some(disable_visitors),
                 loading_tip::LEVELS if options.show_server_version_tip => Some(loading_tip::add_to_levels),
                 loading_tip::TEXTS if options.show_server_version_tip => Some(loading_tip::add_text),
+                SUPERCELL_ID if patch_supercell_id => Some(disable_supercell_id),
                 _ => None,
             };
             if let Some(patch) = patch {
@@ -128,6 +151,7 @@ impl ContentUpdate {
             ensure!(hashes.contains_key(name), "replacement is absent from original manifest: {name}");
         }
         ensure!(!options.disable_visitors || replacements.contains_key(PEOPLE), "manifest lacks {PEOPLE}");
+        ensure!(!patch_supercell_id || replacements.contains_key(SUPERCELL_ID), "manifest lacks {SUPERCELL_ID}");
         if options.show_server_version_tip {
             for name in [loading_tip::LEVELS, loading_tip::TEXTS] {
                 ensure!(replacements.contains_key(name), "manifest lacks {name}");
@@ -162,6 +186,17 @@ impl ContentUpdate {
         }
         // Original files allow switching back to the stock content manifest.
         Ok(Some(original(&self.root, name, hash)?))
+    }
+}
+
+fn disable_supercell_id(bytes: &[u8]) -> Result<Vec<u8>> {
+    let mut config: Value = serde_json::from_slice(bytes)?;
+    let enabled = config.get_mut("Enabled").context("missing Enabled field")?;
+    if enabled.as_bool().context("Enabled must be a boolean")? {
+        *enabled = Value::Bool(false);
+        Ok(serde_json::to_vec(&config)?)
+    } else {
+        Ok(bytes.to_vec())
     }
 }
 
@@ -220,6 +255,7 @@ pub(crate) mod tests {
             assets_dir: root.clone(),
             disable_visitors: true,
             show_server_version_tip: false,
+            recommended_patches: RecommendedPatches { enabled: false, ..Default::default() },
             files: BTreeMap::from([("data/other.csv".to_owned(), root.join("custom.csv"))]),
         }
     }
