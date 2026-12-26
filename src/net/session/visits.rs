@@ -91,6 +91,9 @@ impl Session<'_> {
     ) -> Result<()> {
         let player_home = store.home_for_delivery(account_id)?;
         let mut owner = home.message();
+        if owner.farm_name.as_deref().is_none_or(str::is_empty) {
+            owner.farm_name = Some("Farmer".into());
+        }
         owner.account_id = target;
         owner.second_id = target;
         owner.neighborhood = store.neighborhood_avatar(target)?;
