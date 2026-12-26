@@ -19,13 +19,7 @@ pub struct ContentUpdateOptions {
     pub assets_dir: PathBuf,
     /// Suppress generated farm visitors while retaining tutorial visitors.
     pub disable_visitors: bool,
-    /// Add the server version to the loading tip pool at every level (default: true).
-    pub show_server_version_tip: bool,
-    /// Remove the stock community buttons from the About screen.
-    pub remove_default_community_links: bool,
-    /// Disable third-party features, advertising and tracking controlled by client assets.
-    pub disable_social_integrations: bool,
-    /// Built-in compatibility patches for managed client assets.
+    /// Built-in recommended patches for managed client assets.
     pub recommended_patches: RecommendedPatches,
     /// Manifest-relative file name to local replacement file.
     pub files: BTreeMap<String, PathBuf>,
@@ -36,16 +30,13 @@ impl Default for ContentUpdateOptions {
         Self {
             assets_dir: PathBuf::new(),
             disable_visitors: false,
-            show_server_version_tip: true,
-            remove_default_community_links: false,
-            disable_social_integrations: false,
             recommended_patches: RecommendedPatches::default(),
             files: BTreeMap::new(),
         }
     }
 }
 
-/// Recommended client compatibility patches. Each patch can be turned off individually.
+/// Recommended client patches. Each patch can be turned off individually.
 #[derive(Clone, Debug, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct RecommendedPatches {
@@ -53,11 +44,23 @@ pub struct RecommendedPatches {
     pub enabled: bool,
     /// Set Enabled=false in the client Supercell ID config (default: true).
     pub disable_supercell_id: bool,
+    /// Add the server version to the loading tip pool at every level (default: true).
+    pub show_server_version_tip: bool,
+    /// Remove the stock community buttons from the About screen.
+    pub remove_default_community_links: bool,
+    /// Disable third-party features, advertising and tracking controlled by client assets.
+    pub disable_social_integrations: bool,
 }
 
 impl Default for RecommendedPatches {
     fn default() -> Self {
-        Self { enabled: true, disable_supercell_id: true }
+        Self {
+            enabled: true,
+            disable_supercell_id: true,
+            show_server_version_tip: true,
+            remove_default_community_links: false,
+            disable_social_integrations: false,
+        }
     }
 }
 
@@ -109,10 +112,12 @@ impl ContentUpdate {
         let mut hashes = BTreeMap::new();
         let mut replacements = BTreeMap::new();
         let mut master = Sha1::new();
-        let patch_supercell_id = options.disable_social_integrations
-            || (options.recommended_patches.enabled && options.recommended_patches.disable_supercell_id);
-        let remove_community_links = options.disable_social_integrations
-            || options.remove_default_community_links;
+        let patches = &options.recommended_patches;
+        let show_version_tip = patches.enabled && patches.show_server_version_tip;
+        let disable_social = patches.enabled && patches.disable_social_integrations;
+        let patch_supercell_id = disable_social || (patches.enabled && patches.disable_supercell_id);
+        let remove_community_links = disable_social
+            || (patches.enabled && patches.remove_default_community_links);
         for entry in files {
             let name = entry["file"].as_str().context("missing asset name")?.to_owned();
             let original_hash = entry["sha"].as_str().context("missing asset hash")?.to_owned();
@@ -131,12 +136,12 @@ impl ContentUpdate {
                 .transpose()?;
             let patch: Option<fn(&[u8]) -> Result<Vec<u8>>> = match name.as_str() {
                 PEOPLE if options.disable_visitors => Some(disable_visitors),
-                loading_tip::LEVELS if options.show_server_version_tip => Some(loading_tip::add_to_levels),
-                loading_tip::TEXTS if options.show_server_version_tip => Some(loading_tip::add_text),
+                loading_tip::LEVELS if show_version_tip => Some(loading_tip::add_to_levels),
+                loading_tip::TEXTS if show_version_tip => Some(loading_tip::add_text),
                 SUPERCELL_ID if patch_supercell_id => Some(disable_supercell_id),
-                social_integrations::FEATURES if options.disable_social_integrations => Some(social_integrations::disable_features),
-                social_integrations::TRACKING if options.disable_social_integrations => Some(social_integrations::disable_tracking),
-                social_integrations::SETTINGS if options.disable_social_integrations => Some(social_integrations::disable_personalised_offers),
+                social_integrations::FEATURES if disable_social => Some(social_integrations::disable_features),
+                social_integrations::TRACKING if disable_social => Some(social_integrations::disable_tracking),
+                social_integrations::SETTINGS if disable_social => Some(social_integrations::disable_personalised_offers),
                 _ => None,
             };
             if let Some(patch) = patch {
@@ -146,7 +151,7 @@ impl ContentUpdate {
                 };
                 replacement = Some(patch(&bytes).with_context(|| format!("patching {name}"))?);
             }
-            if options.disable_social_integrations && name == loading_tip::LEVELS {
+            if disable_social && name == loading_tip::LEVELS {
                 let bytes = match replacement {
                     Some(bytes) => bytes,
                     None => original(&root, &name, &original_hash)?,
@@ -183,12 +188,12 @@ impl ContentUpdate {
             !remove_community_links || replacements.contains_key(ABOUT_LAYOUT),
             "manifest lacks {ABOUT_LAYOUT}"
         );
-        if options.show_server_version_tip {
+        if show_version_tip {
             for name in [loading_tip::LEVELS, loading_tip::TEXTS] {
                 ensure!(replacements.contains_key(name), "manifest lacks {name}");
             }
         }
-        if options.disable_social_integrations {
+        if disable_social {
             for name in [
                 social_integrations::FEATURES,
                 social_integrations::TRACKING,
@@ -334,9 +339,6 @@ pub(crate) mod tests {
         ContentUpdateOptions {
             assets_dir: root.clone(),
             disable_visitors: true,
-            show_server_version_tip: false,
-            remove_default_community_links: false,
-            disable_social_integrations: false,
             recommended_patches: RecommendedPatches { enabled: false, ..Default::default() },
             files: BTreeMap::from([("data/other.csv".to_owned(), root.join("custom.csv"))]),
         }
@@ -383,7 +385,11 @@ pub(crate) mod tests {
         manifest["sha"] = json!(sha(files.iter().map(|file| file["sha"].as_str().unwrap()).collect::<String>().as_bytes()));
         std::fs::write(root.join("fingerprint.json"), manifest.to_string()).unwrap();
 
-        options.show_server_version_tip = true;
+        options.recommended_patches = RecommendedPatches {
+            enabled: true,
+            disable_supercell_id: false,
+            ..Default::default()
+        };
         let update = ContentUpdate::load(&options).unwrap();
         let served_levels = update.file(&format!("/content/{}/{}", update.master, loading_tip::LEVELS)).unwrap().unwrap();
         let served_texts = update.file(&format!("/content/{}/{}", update.master, loading_tip::TEXTS)).unwrap().unwrap();

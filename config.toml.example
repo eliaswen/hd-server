@@ -94,13 +94,13 @@ dev_friends = false
 # [updates]
 # assets_dir = "client-assets"
 # disable_visitors = true
-# show_server_version_tip = true  # Set false to turn off the version tip.
-# remove_default_community_links = true  # Hide stock About community links.
-# disable_social_integrations = true     # Disable asset-controlled integrations, ads, and tracking.
 #
 # [updates.recommended_patches]
 # enabled = true                  # Set false to turn off all recommended patches.
 # disable_supercell_id = true     # Set false to keep the original Supercell ID setting.
+# show_server_version_tip = true  # Set false to turn off the version tip.
+# remove_default_community_links = true  # Hide stock About community links.
+# disable_social_integrations = true     # Disable asset-controlled integrations, ads, and tracking.
 #
 # [updates.files]
 # "localization/texts.csv" = "custom/texts.csv"
