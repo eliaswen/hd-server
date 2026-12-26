@@ -9,6 +9,7 @@ use std::{
 };
 
 mod loading_tip;
+mod social_integrations;
 
 /// Optional client content updates based on an externally supplied APK asset tree.
 #[derive(Clone, Debug, Deserialize)]
@@ -22,6 +23,8 @@ pub struct ContentUpdateOptions {
     pub show_server_version_tip: bool,
     /// Remove the stock community buttons from the About screen.
     pub remove_default_community_links: bool,
+    /// Disable third-party features, advertising and tracking controlled by client assets.
+    pub disable_social_integrations: bool,
     /// Built-in compatibility patches for managed client assets.
     pub recommended_patches: RecommendedPatches,
     /// Manifest-relative file name to local replacement file.
@@ -35,6 +38,7 @@ impl Default for ContentUpdateOptions {
             disable_visitors: false,
             show_server_version_tip: true,
             remove_default_community_links: false,
+            disable_social_integrations: false,
             recommended_patches: RecommendedPatches::default(),
             files: BTreeMap::new(),
         }
@@ -105,8 +109,10 @@ impl ContentUpdate {
         let mut hashes = BTreeMap::new();
         let mut replacements = BTreeMap::new();
         let mut master = Sha1::new();
-        let patch_supercell_id = options.recommended_patches.enabled
-            && options.recommended_patches.disable_supercell_id;
+        let patch_supercell_id = options.disable_social_integrations
+            || (options.recommended_patches.enabled && options.recommended_patches.disable_supercell_id);
+        let remove_community_links = options.disable_social_integrations
+            || options.remove_default_community_links;
         for entry in files {
             let name = entry["file"].as_str().context("missing asset name")?.to_owned();
             let original_hash = entry["sha"].as_str().context("missing asset hash")?.to_owned();
@@ -128,6 +134,9 @@ impl ContentUpdate {
                 loading_tip::LEVELS if options.show_server_version_tip => Some(loading_tip::add_to_levels),
                 loading_tip::TEXTS if options.show_server_version_tip => Some(loading_tip::add_text),
                 SUPERCELL_ID if patch_supercell_id => Some(disable_supercell_id),
+                social_integrations::FEATURES if options.disable_social_integrations => Some(social_integrations::disable_features),
+                social_integrations::TRACKING if options.disable_social_integrations => Some(social_integrations::disable_tracking),
+                social_integrations::SETTINGS if options.disable_social_integrations => Some(social_integrations::disable_personalised_offers),
                 _ => None,
             };
             if let Some(patch) = patch {
@@ -137,7 +146,15 @@ impl ContentUpdate {
                 };
                 replacement = Some(patch(&bytes).with_context(|| format!("patching {name}"))?);
             }
-            if options.remove_default_community_links && name == ABOUT_LAYOUT {
+            if options.disable_social_integrations && name == loading_tip::LEVELS {
+                let bytes = match replacement {
+                    Some(bytes) => bytes,
+                    None => original(&root, &name, &original_hash)?,
+                };
+                replacement = Some(social_integrations::remove_hints(&bytes)
+                    .with_context(|| format!("patching {name}"))?);
+            }
+            if remove_community_links && name == ABOUT_LAYOUT {
                 let stock = original(&root, &name, &original_hash)?;
                 let base = replacement.as_deref().unwrap_or(&stock);
                 replacement = Some(remove_default_community_links(&stock, base)
@@ -163,11 +180,21 @@ impl ContentUpdate {
         ensure!(!options.disable_visitors || replacements.contains_key(PEOPLE), "manifest lacks {PEOPLE}");
         ensure!(!patch_supercell_id || replacements.contains_key(SUPERCELL_ID), "manifest lacks {SUPERCELL_ID}");
         ensure!(
-            !options.remove_default_community_links || replacements.contains_key(ABOUT_LAYOUT),
+            !remove_community_links || replacements.contains_key(ABOUT_LAYOUT),
             "manifest lacks {ABOUT_LAYOUT}"
         );
         if options.show_server_version_tip {
             for name in [loading_tip::LEVELS, loading_tip::TEXTS] {
+                ensure!(replacements.contains_key(name), "manifest lacks {name}");
+            }
+        }
+        if options.disable_social_integrations {
+            for name in [
+                social_integrations::FEATURES,
+                social_integrations::TRACKING,
+                social_integrations::SETTINGS,
+                loading_tip::LEVELS,
+            ] {
                 ensure!(replacements.contains_key(name), "manifest lacks {name}");
             }
         }
@@ -309,6 +336,7 @@ pub(crate) mod tests {
             disable_visitors: true,
             show_server_version_tip: false,
             remove_default_community_links: false,
+            disable_social_integrations: false,
             recommended_patches: RecommendedPatches { enabled: false, ..Default::default() },
             files: BTreeMap::from([("data/other.csv".to_owned(), root.join("custom.csv"))]),
         }
