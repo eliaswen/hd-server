@@ -112,10 +112,55 @@ Generated visitors are suppressed in server replay as well; scripted
 tutorial visitors remain available.
 The client-side CSV change was live-tested on December 19, 2026.
 
+Managed updates add “Running on hd-server x.y.z!” to the loading tip pool at
+every level by default. Set `show_server_version_tip = false` in `[updates]`
+to turn it off. When enabled, the server writes the running binary's version
+into `localization/texts.csv` at startup and adds its text ID to each level's
+`LoadingHintTIDs` in `data/exp_levels.csv`.
+The existing tips stay in the pool and the client chooses which tip to show.
+If you supply custom replacements for those files, the server applies the
+tip to those copies before serving them.
+
+Set `remove_default_community_links = true` under `[updates]` to remove the
+stock Community buttons from `data/about_layout.csv`. The server identifies
+stock buttons by their text IDs in the original asset, including regional
+layouts. A custom layout can supply new Community buttons with distinct
+text IDs. The More section, including Credits and the legal links, keeps
+its existing entries.
+
+`disable_social_integrations = true` in `[updates]` applies the following
+client-file changes. The default is off.
+
+- Set external login, social platform, support, promotional offer, and video
+  ad flags to false in `data/features.csv`.
+- Set every event's `Enabled` field to false in `data/tracking_events.csv`.
+- Set the personalised-offers default to false and mark the setting as
+  user-config disabled in `data/advance_settings.csv`.
+- Remove loading hints that promote the stock social or support services
+  from `data/exp_levels.csv`.
+- Disable Supercell ID and remove stock About community links, preserving
+  custom Community buttons.
+
+The switch applies to custom files in `[updates.files]` too. In-game
+friends, neighborhood gameplay, and purchase validation keep their
+existing feature flags. Some legacy entries in `features.csv` have no
+known consumer in this build. Android SDK providers can start before
+content updates arrive, so these patches do not block SDK initialization
+or all network traffic. The Facebook button may still appear.
+
+Recommended patches are enabled by default with managed updates. The
+`disable_supercell_id` patch sets `Enabled` to false in
+`supercell_id_config.json`. Set `enabled = false` in
+`[updates.recommended_patches]` to turn off the group, or set
+`disable_supercell_id = false` in that section to skip this patch. If you
+map a custom Supercell ID config in `[updates.files]`, the server applies
+the patch to that file too. The broader integration switch also disables
+Supercell ID independently of the recommended-patches group.
+
 Restart the server after changing the settings or replacement files. The
 explicit research option `--after-login` takes precedence over managed
 update negotiation. To undo
-an override, remove its mapping (or set `disable_visitors = false`) and keep
+an override, remove its mapping or turn off its option, and keep
 the `[updates]` section configured. Clients with the previous master will
 download the original file from the asset directory. Removing the whole
 section disables managed updates, so clients retain their installed files

@@ -43,6 +43,10 @@ The optional `[updates]` section enables manifest-based client file delivery:
 assets_dir = "client-assets"
 disable_visitors = true
 
+[updates.recommended_patches]
+enabled = true
+disable_supercell_id = true
+
 [updates.files]
 "localization/texts.csv" = "custom/texts.csv"
 ```
@@ -50,7 +54,24 @@ disable_visitors = true
 Supply the original APK asset directory, including its `fingerprint.json`.
 Any file in the manifest can be replaced using its relative path as the
 key. The visitor toggle disables generated farm visitors on the client
-and in server replay. Clients download changes during login and reconnect
+and in server replay. Managed updates add “Running on hd-server x.y.z!” to
+the loading tip pool at every level using the running binary's version. Set
+`show_server_version_tip = false` under `[updates]` to turn it off.
+
+Set `remove_default_community_links = true` under `[updates]` to hide the
+stock Community buttons on the About screen. When you supply a custom About
+layout, give your links their own text IDs so the server keeps them.
+
+Set `disable_social_integrations = true` under `[updates]` to disable the
+client asset flags for external social integrations, video ads, promotions,
+and tracking events. It also disables Supercell ID and hides stock About
+community links. Android SDKs that start with the app can still initialize.
+
+Recommended patches are enabled by default and currently disable Supercell
+ID in the client. Set `enabled = false` under `[updates.recommended_patches]`
+to turn off the group, or set `disable_supercell_id = false` to skip this patch.
+
+Clients download changes during login and reconnect
 automatically. Restart the server to apply configuration changes. Keep
 the section configured when restoring original files. See
 [Content updates](technical/content-update.md) for network requirements
