@@ -1,7 +1,7 @@
 //! Reservations tie a roadside purchase to the session that received its command.
 use super::{Store, model::Farm};
 use crate::{
-    game::home::{CASH, FREE_CASH},
+    game::home::CASH,
     net::session::Outgoing,
     protocol::messages::{RoadsidePurchaseResult, RoadsideStand, RoadsideStandRefill, RoadsideStandSold},
     protocol::stream::Writer,
@@ -73,7 +73,7 @@ impl Store {
             return Ok((None, Some(response(2, Some(buyer), 0))));
         }
         let stat = |id| buyer_home.avatar_stats.get(&id).copied().unwrap_or(0);
-        let short = stand.price.saturating_sub(stat(CASH).saturating_add(stat(FREE_CASH)));
+        let short = stand.price.saturating_sub(stat(CASH));
         if short != 0 {
             return Ok((None, Some(response(4, Some(buyer), short))));
         }

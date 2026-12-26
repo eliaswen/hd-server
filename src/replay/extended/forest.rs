@@ -576,7 +576,7 @@ mod tests {
             stand: 0, item: 400001, quantity: 3, price: 10,
         }).unwrap());
         run(&mut state, &mut home, 31, vec![json!(0), json!(4)]);
-        assert_eq!(home.avatar_stats[&1900000], before);
-        assert_eq!(home.avatar_stats[&1900131], 10);
+        assert_eq!(home.avatar_stats[&1900000], before + 10);
+        assert!(!home.avatar_stats.contains_key(&1900131));
     }
 }

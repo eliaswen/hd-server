@@ -1,5 +1,5 @@
 use super::*;
-use crate::{game::home::{DIAMONDS, FREE_CASH}, protocol::stream::Writer};
+use crate::{game::home::DIAMONDS, protocol::stream::Writer};
 
 pub(crate) fn account_json(id: u64) -> Value {
     json!({"h":(id >> 32) as i32,"l":id as i32})
@@ -67,7 +67,7 @@ pub(crate) fn pay_boat(home: &mut HomeData, item: u32, amount: u32, rewards: Boa
     }
     remove(&mut home.avatar_stats, item, amount.min(held))?;
     let coins = rewards.coins.checked_add(rewards.coin_bonus).context("boat coin overflow")?;
-    free_cash(home, coins)?;
+    add(&mut home.avatar_stats, crate::game::home::CASH, coins)?;
     extended::bump(home, "CoinsEarnedFromBoatOrders", coins)?;
     award_xp(&mut home.avatar_stats, rewards.xp.checked_add(rewards.xp_bonus).context("boat XP overflow")?)?;
     extended::bump(home, "SocialBoatCount", 1)?;
@@ -105,19 +105,10 @@ pub(crate) fn pay_truck(home: &mut HomeData, goods: &[(u32, u32)], rewards: &[(u
     }
     for &(item, count) in rewards {
         match item {
-            FREE_CASH => free_cash(home, count)?,
             1900003 => award_home_xp(home, count)?,
             _ => grant(&mut home.avatar_stats, item, count)?,
         }
     }
-    Ok(())
-}
-
-fn free_cash(home: &mut HomeData, coins: u32) -> Result<()> {
-    let sum = home.avatar_stats.get(&FREE_CASH).copied().unwrap_or(0).checked_add(coins).context("coin overflow")?;
-    ensure!(sum <= i32::MAX as u32, "free cash overflow");
-    home.avatar_stats.insert(FREE_CASH, sum);
-    home.roadside_saved_at_ms.get_or_insert(now_ms());
     Ok(())
 }
 

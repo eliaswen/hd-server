@@ -20,12 +20,8 @@ impl Transaction<'_> {
             "neighborhood join cooldown"
         );
         let progress = self.backend.progress(self.player)?;
-        let (from_coins, from_roadside) =
-            crate::game::home::cash_debit(progress.coins, progress.roadside_coins, 500)?;
-        let mut changes = vec![(Counter::Balance(Balance::Coins), -i64::from(from_coins))];
-        if from_roadside > 0 {
-            changes.push((Counter::Balance(Balance::RoadsideCoins), -i64::from(from_roadside)));
-        }
+        crate::game::home::cash_debit(progress.coins, 500)?;
+        let changes = vec![(Counter::Balance(Balance::Coins), -500)];
         let group = self.state.allocate()?;
         let mut leader = self.actor.clone();
         leader.role = LEADER;

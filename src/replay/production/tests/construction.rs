@@ -11,16 +11,18 @@ fn neighborhood_repair_charges_once_and_survives_reconnect() {
     assert!(!apply(&mut state, &mut home, 1, &[repair(1)]).is_empty());
     assert_eq!(home.avatar_stats[&CASH], 199);
     home.avatar_stats.insert(FREE_CASH, 401);
-    let notes = apply(&mut state, &mut home, 2, &[repair(2)]);
+    assert!(!apply(&mut state, &mut home, 2, &[repair(2)]).is_empty());
+    home.avatar_stats.insert(CASH, 600);
+    let notes = apply(&mut state, &mut home, 3, &[repair(3)]);
     assert!(notes.is_empty(), "{notes:?}");
-    assert_eq!(home.avatar_stats[&CASH], 0);
-    assert_eq!(home.avatar_stats[&FREE_CASH], 400);
+    assert_eq!(home.avatar_stats[&CASH], 400);
+    assert_eq!(home.avatar_stats[&FREE_CASH], 401);
     let site = object(&home, 2100001);
     assert_eq!(site["TargetData"], 12400001);
     assert_eq!(site["ConstructionTimer"]["StartSeconds"], 7200);
     assert_eq!(home.avatar_stats[&1900003], 0);
-    assert!(!apply(&mut state, &mut home, 3, &[repair(3)]).is_empty());
-    assert!(!apply(&mut state, &mut home, 4, &[vec![17, 2100000, 4]]).is_empty());
+    assert!(!apply(&mut state, &mut home, 4, &[repair(4)]).is_empty());
+    assert!(!apply(&mut state, &mut home, 5, &[vec![17, 2100000, 5]]).is_empty());
     let mut state = Replay::with_visitor_policy(&home, true).unwrap();
     let notes = apply(&mut state, &mut home, 5, &[vec![16, 2100000, 5]]);
     assert!(notes.is_empty(), "{notes:?}");
@@ -32,7 +34,7 @@ fn neighborhood_repair_charges_once_and_survives_reconnect() {
     assert_eq!(object(&home, 12400001)["Y"], 37);
     assert_eq!(home.avatar_stats[&1900003], 8);
     assert!(!apply(&mut state, &mut home, 7, &[repair(7)]).is_empty());
-    assert_eq!(home.avatar_stats[&FREE_CASH], 400);
+    assert_eq!(home.avatar_stats[&FREE_CASH], 401);
     let message = home.message();
     assert_eq!(OwnHomeData::from_bytes(&message.to_bytes()).unwrap(), message);
 }

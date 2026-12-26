@@ -82,7 +82,7 @@ fn postgres_migration_granular_updates_rollback_and_restart() {
             .is_err()
     );
     assert_eq!(backend.load_neighborhoods().unwrap(), social);
-    assert_eq!(backend.progress(PLAYER).unwrap().coins, 730);
+    assert_eq!(backend.progress(PLAYER).unwrap().coins, 755);
     backend
         .run(|client| {
             client.batch_execute("DROP TRIGGER reject_test_neighborhood ON neighborhoods")?;
@@ -95,7 +95,7 @@ fn postgres_migration_granular_updates_rollback_and_restart() {
     backend
         .adjust_counters(PLAYER, &[(Counter::Inventory(400001), 4)])
         .unwrap();
-    assert_eq!(backend.progress(PLAYER).unwrap().coins, 230);
+    assert_eq!(backend.progress(PLAYER).unwrap().coins, 255);
     assert_eq!(backend.inventory_quantity(PLAYER, 400001).unwrap(), 26);
     assert_eq!(backend.load_neighborhoods().unwrap(), proposed);
     backend

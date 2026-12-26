@@ -39,7 +39,7 @@ pub(super) fn source() -> (PathBuf, HomeData, Neighborhoods) {
         serde_json::to_vec(&json!({"accounts":[account]})).unwrap(),
     )
     .unwrap();
-    let home = HomeData {
+    let mut home = HomeData {
         farm_name: Some("Test farm".into()),
         avatar_stats: BTreeMap::from([
             (1900000, 750),
@@ -74,6 +74,7 @@ pub(super) fn source() -> (PathBuf, HomeData, Neighborhoods) {
         serde_json::to_vec_pretty(&home).unwrap(),
     )
     .unwrap();
+    crate::game::home::merge_free_balances(&mut home.avatar_stats);
     let mut turns = (0..103)
         .map(|turn| format!("{{\"turn\":{turn}}}\n"))
         .collect::<Vec<_>>();
@@ -193,7 +194,7 @@ pub(super) fn verify_backend(store: &Store, home: &HomeData, social: &Neighborho
     assert_eq!(turns.as_array().unwrap().len(), 100);
     assert_eq!(turns[0]["turn"], 3);
     assert_eq!(turns[99]["turn"], 102);
-    assert_eq!(store.progress(PLAYER).unwrap().coins, 750);
+    assert_eq!(store.progress(PLAYER).unwrap().coins, 775);
     assert_eq!(store.inventory_quantity(PLAYER, ITEM).unwrap(), 17);
 
     let invalid = [
@@ -207,12 +208,12 @@ pub(super) fn verify_backend(store: &Store, home: &HomeData, social: &Neighborho
             .adjust_counters(PLAYER, &invalid)
             .is_err()
     );
-    assert_eq!(store.progress(PLAYER).unwrap().coins, 750);
+    assert_eq!(store.progress(PLAYER).unwrap().coins, 775);
     assert!(store.adjust_inventory(PLAYER, 1900000, 1).is_err());
     assert_eq!(store.adjust_inventory(PLAYER, ITEM, 5).unwrap(), 22);
     assert_eq!(
         store.adjust_balance(PLAYER, Balance::Coins, -20).unwrap(),
-        730
+        755
     );
     store.rename_home(PLAYER, "Updated farm".into()).unwrap();
     assert!(store.move_object(PLAYER, 2, 6, 9).is_err());
@@ -270,15 +271,20 @@ fn file_migration_reopens_with_identical_snapshot_and_accepts_hand_edits() {
         .join("home.json");
     let mut edited: Value = serde_json::from_slice(&fs::read(&home_path).unwrap()).unwrap();
     assert_eq!(edited["version"], 1);
-    assert_eq!(edited["balances"]["coins"], 730);
+    assert_eq!(edited["balances"]["coins"], 755);
     assert_eq!(edited["inventory"][super::json_save::data_name(ITEM)], 22);
     edited["balances"]["coins"] = json!(901);
+    edited["balances"]["roadside_coins"] = json!(17);
     edited["inventory"][super::json_save::data_name(ITEM)] = json!(5);
     fs::write(&home_path, serde_json::to_vec_pretty(&edited).unwrap()).unwrap();
     let store = super::open_file(path.clone(), initial()).unwrap();
-    assert_eq!(store.progress(PLAYER).unwrap().coins, 901);
+    assert_eq!(store.progress(PLAYER).unwrap().coins, 918);
     assert_eq!(store.inventory_quantity(PLAYER, ITEM).unwrap(), 5);
+    assert_eq!(store.adjust_balance(PLAYER, Balance::Coins, -8).unwrap(), 910);
     drop(store);
+    assert_eq!(super::open_file(path.clone(), initial()).unwrap().progress(PLAYER).unwrap().coins, 910);
+    let normalized: Value = serde_json::from_slice(&fs::read(&home_path).unwrap()).unwrap();
+    assert!(normalized["balances"]["roadside_coins"].is_null());
 
     edited["progress"]["level"] = json!(0);
     fs::write(&home_path, serde_json::to_vec_pretty(&edited).unwrap()).unwrap();

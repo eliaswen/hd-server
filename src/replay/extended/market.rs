@@ -444,9 +444,7 @@ impl Replay {
             31 => {
                 ensure!(stand.item != 0 && stand.buyer.is_some(), "stand has no sale to collect");
                 let price = stand.price;
-                let free_cash = balance(home, crate::game::home::FREE_CASH).checked_add(price).context("FreeCash overflow")?;
-                ensure!(free_cash <= i32::MAX as u32, "FreeCash overflow");
-                home.avatar_stats.insert(crate::game::home::FREE_CASH, free_cash);
+                add(&mut home.avatar_stats, crate::game::home::CASH, price)?;
                 bump(home, "RoadsideShopSoldGoodsValue", price)?;
                 day_counter(home, 1900047, 1900048, 1900049, price)?;
                 home.roadside_stands[index] = RoadsideStand::default();
@@ -555,14 +553,14 @@ mod tests {
         assert!(purchase(&mut home, &request).unwrap());
         assert!(!purchase(&mut home, &request).unwrap());
         assert!(turn(&mut replay, &mut home, 5, &[collect(0, 5)]).is_empty());
-        assert_eq!(balance(&home, 1900000), cash);
-        assert_eq!(balance(&home, 1900131), 10);
+        assert_eq!(balance(&home, 1900000), cash + 10);
+        assert_eq!(balance(&home, 1900131), 0);
         assert_eq!(balance(&home, 1900024), 10);
         assert_eq!(balance(&home, 1900048), 10);
         assert_eq!(balance(&home, 1900049), 100);
         assert_eq!(home.roadside_stands[0], RoadsideStand::default());
         assert!(!turn(&mut replay, &mut home, 6, &[collect(0, 6)]).is_empty());
-        assert_eq!(balance(&home, 1900131), 10);
+        assert_eq!(balance(&home, 1900000), cash + 10);
         home.validate().unwrap();
     }
 

@@ -356,8 +356,7 @@ fn roadside_sale_request_persists_and_pays_once_across_reconnect() {
     session.handle(&ciphers.send(11292, &body)).unwrap();
     session.handle(&ciphers.send(11292, &body)).unwrap();
     let collected = store.home(account.account_id).unwrap();
-    assert_eq!(collected.avatar_stats[&1900131], 10);
-    assert_eq!(collected.avatar_stats[&1900000], listed.avatar_stats[&1900000]);
+    assert_eq!(collected.avatar_stats[&1900000], listed.avatar_stats[&1900000] + 10);
     assert_eq!(collected.roadside_stands[0].item, 0);
     // A sale while disconnected must be saved before the next snapshot.
     let mut offline = collected;
@@ -377,7 +376,7 @@ fn roadside_sale_request_persists_and_pays_once_across_reconnect() {
     let snapshot = OwnHomeData::from_bytes(&ciphers.receive(&ready.replies[0])).unwrap();
     assert_eq!(snapshot.roadside_stands[0].buyer, Some(u64::MAX));
     assert_eq!(store.home(account.account_id).unwrap().roadside_stands[0].buyer, Some(u64::MAX));
-    assert_eq!(snapshot.avatar_stats[&1900131], 10);
+    assert_eq!(snapshot.avatar_stats[&1900000], listed.avatar_stats[&1900000] + 10);
     std::fs::remove_dir_all(dir).unwrap();
 }
 

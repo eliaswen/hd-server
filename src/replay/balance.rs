@@ -40,8 +40,6 @@ pub(super) fn instant_cost(home: &HomeData, data: u32, timer: &Value) -> Result<
 }
 
 pub(super) fn add(stats: &mut BTreeMap<u32, u32>, id: u32, amount: u32) -> Result<()> {
-    // Existing reward paths use the plain balance. Roadside collection credits
-    // its documented FreeCash stat directly.
     let id = crate::game::home::balance_id(id);
     let next = stats
         .get(&id)
@@ -60,14 +58,9 @@ pub(super) fn grant(stats: &mut BTreeMap<u32, u32>, id: u32, amount: u32) -> Res
 }
 
 pub(crate) fn spend(stats: &mut BTreeMap<u32, u32>, amount: u32) -> Result<()> {
-    use crate::game::home::{CASH, FREE_CASH, cash_debit};
+    use crate::game::home::{CASH, cash_debit};
     let cash = stats.get(&CASH).copied().unwrap_or(0);
-    let free = stats.get(&FREE_CASH).copied().unwrap_or(0);
-    let (from_cash, from_roadside) = cash_debit(cash, free, amount)?;
-    stats.insert(CASH, cash - from_cash);
-    if from_roadside > 0 {
-        stats.insert(FREE_CASH, free - from_roadside);
-    }
+    stats.insert(CASH, cash_debit(cash, amount)?);
     Ok(())
 }
 

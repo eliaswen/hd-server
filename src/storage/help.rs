@@ -307,7 +307,7 @@ mod tests {
         store.complete_help(&truck).unwrap();
         assert_eq!(store.home(helper).unwrap(), after_truck);
         assert_eq!(after_truck.avatar_stats[&400001], 5);
-        assert_eq!(after_truck.avatar_stats[&FREE_CASH], after_boat.avatar_stats[&FREE_CASH] + 12);
+        assert_eq!(after_truck.avatar_stats[&1900000], after_boat.avatar_stats[&1900000] + 12);
         let owner_after_truck = store.home(owner).unwrap();
         let publication = help::truck_publish(owner, &owner_after_truck, 17).into_bytes();
         let turn = Writer::new().vint(3).vint(0).vint(1).raw(&publication).clone().into_bytes();

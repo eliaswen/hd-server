@@ -278,6 +278,7 @@ impl DiskFarm {
             );
             stats.extend(value.map(|value| (id, value)));
         }
+        crate::game::home::merge_free_cash(&mut stats);
         let [first, second] = self.helper_inventories;
         let mut properties = self.map.properties;
         for (key, present) in [

@@ -1,6 +1,6 @@
 //! Persistent JSON representation; wire bytes stay in protocol::messages.
 use crate::protocol::{Message, messages::{OwnHomeData, RoadsideStand}};
-use anyhow::{Result, ensure};
+use anyhow::{Context, Result, ensure};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::{collections::BTreeMap, path::Path};
@@ -81,7 +81,7 @@ impl Default for HomeData {
 }
 /// Plain cash: the only gold balance the client HUD displays.
 pub const CASH: u32 = 1900000;
-/// FreeCash counter, credited separately by roadside sale collection.
+/// Client free-coin statistic. Legacy server saves used it for separate proceeds.
 pub const FREE_CASH: u32 = 1900131;
 /// Plain diamonds: the diamond balance the client HUD displays.
 pub const DIAMONDS: u32 = 1900001;
@@ -96,25 +96,23 @@ pub fn balance_id(id: u32) -> u32 {
         other => other,
     }
 }
-/// Split a cash payment in spending order.
-pub(crate) fn cash_debit(cash: u32, roadside_cash: u32, cost: u32) -> Result<(u32, u32)> {
-    let from_cash = cash.min(cost);
-    let from_roadside = cost - from_cash;
-    ensure!(roadside_cash >= from_roadside, "insufficient cash");
-    Ok((from_cash, from_roadside))
+pub(crate) fn cash_debit(cash: u32, cost: u32) -> Result<u32> {
+    cash.checked_sub(cost).context("insufficient cash")
 }
-/// Move FreeCash/FreeDiamonds into plain cash/diamonds (saturating at the VInt range).
+/// Move legacy FreeCash and FreeDiamonds into their spendable balances.
 pub fn merge_free_balances(stats: &mut BTreeMap<u32, u32>) {
-    for (free_id, plain_id) in [(FREE_CASH, CASH), (FREE_DIAMONDS, DIAMONDS)] {
-        if let Some(free) = stats.remove(&free_id) {
-            let plain = stats.entry(plain_id).or_insert(0);
-            *plain = (u64::from(*plain) + u64::from(free)).min(i32::MAX as u64) as u32;
-        }
-    }
+    merge_free_cash(stats);
+    merge_free_diamonds(stats);
+}
+pub(crate) fn merge_free_cash(stats: &mut BTreeMap<u32, u32>) {
+    merge_balance(stats, FREE_CASH, CASH);
 }
 pub fn merge_free_diamonds(stats: &mut BTreeMap<u32, u32>) {
-    if let Some(free) = stats.remove(&FREE_DIAMONDS) {
-        let plain = stats.entry(DIAMONDS).or_insert(0);
+    merge_balance(stats, FREE_DIAMONDS, DIAMONDS);
+}
+fn merge_balance(stats: &mut BTreeMap<u32, u32>, free_id: u32, plain_id: u32) {
+    if let Some(free) = stats.remove(&free_id) {
+        let plain = stats.entry(plain_id).or_insert(0);
         *plain = (u64::from(*plain) + u64::from(free)).min(i32::MAX as u64) as u32;
     }
 }
@@ -148,11 +146,7 @@ impl HomeData {
         crate::storage::load_home(path)
     }
     pub(crate) fn migrate_legacy(&mut self) -> Result<()> {
-        if self.roadside_saved_at_ms.is_none() {
-            merge_free_balances(&mut self.avatar_stats);
-        } else {
-            merge_free_diamonds(&mut self.avatar_stats);
-        }
+        merge_free_balances(&mut self.avatar_stats);
         crate::replay::market::migrate(self)?;
         crate::replay::boosters::migrate(self)
     }

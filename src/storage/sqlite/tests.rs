@@ -9,6 +9,33 @@ use crate::storage::{
 };
 
 #[test]
+fn legacy_coin_counter_is_migrated_once() {
+    let (root, _, _) = source();
+    let database_file = root.join("accounts.sqlite3");
+    let storage = StorageConfig::Sqlite { database_file: database_file.clone() };
+    storage.migrate_from_file(root.join("accounts.json")).unwrap();
+    let backend = SqliteBackend::open(&database_file).unwrap();
+    // Reproduce a v1 save with 25 coins in the old roadside balance.
+    backend.db.execute(
+        "UPDATE counters SET quantity = 750 WHERE account_id = ?1 AND holder = -1 AND kind = 1900000",
+        [db_id(PLAYER)],
+    ).unwrap();
+    backend.db.execute(
+        "INSERT INTO counters VALUES (?1, -1, 1900131, 25)",
+        [db_id(PLAYER)],
+    ).unwrap();
+    backend.db.pragma_update(None, "user_version", 1).unwrap();
+    drop(backend);
+    for _ in 0..2 {
+        let backend = SqliteBackend::open(&database_file).unwrap();
+        let stats = backend.load_farm(PLAYER).unwrap().player.stats;
+        assert_eq!(stats[&1900000], 775);
+        assert!(!stats.contains_key(&1900131));
+    }
+    fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
 fn sqlite_migration_granular_updates_rollback_and_restart() {
     let (root, home, social) = source();
     let database_file = root.join("sqlite").join("accounts.sqlite3");
@@ -112,7 +139,7 @@ fn sqlite_migration_granular_updates_rollback_and_restart() {
             .is_err()
     );
     assert_eq!(backend.load_neighborhoods().unwrap(), social);
-    assert_eq!(backend.progress(PLAYER).unwrap().coins, 730);
+    assert_eq!(backend.progress(PLAYER).unwrap().coins, 755);
     backend
         .db
         .execute_batch("DROP TRIGGER reject_test_neighborhood")
@@ -123,7 +150,7 @@ fn sqlite_migration_granular_updates_rollback_and_restart() {
     backend
         .adjust_counters(PLAYER, &[(Counter::Inventory(400001), 4)])
         .unwrap();
-    assert_eq!(backend.progress(PLAYER).unwrap().coins, 230);
+    assert_eq!(backend.progress(PLAYER).unwrap().coins, 255);
     assert_eq!(backend.inventory_quantity(PLAYER, 400001).unwrap(), 26);
     assert_eq!(backend.load_neighborhoods().unwrap(), proposed);
 

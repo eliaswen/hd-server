@@ -27,7 +27,7 @@ use super::{
 use crate::game::{neighborhood::Neighborhoods, progression::EXP_LEVEL};
 
 const APPLICATION_ID: i32 = 0x4844_5356; // HDSV
-const SCHEMA: &[&str] = &[include_str!("001_initial.sql")];
+const SCHEMA: &[&str] = &[include_str!("001_initial.sql"), include_str!("002_coin_balance.sql")];
 
 pub(super) struct SqliteBackend {
     db: Connection,

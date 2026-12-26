@@ -17,15 +17,15 @@ use crate::game::{
 pub enum Balance {
     Coins,
     Diamonds,
+    /// Legacy name for the coin balance used by roadside proceeds.
     RoadsideCoins,
 }
 
 impl Balance {
     pub(super) fn id(self) -> u32 {
         match self {
-            Self::Coins => CASH,
+            Self::Coins | Self::RoadsideCoins => CASH,
             Self::Diamonds => DIAMONDS,
-            Self::RoadsideCoins => FREE_CASH,
         }
     }
 }
@@ -240,7 +240,8 @@ fn words<const N: usize>(rows: &[u8], label: &str) -> Result<[u32; N]> {
 }
 
 impl Farm {
-    pub fn from_home(home: HomeData) -> Result<Self> {
+    pub fn from_home(mut home: HomeData) -> Result<Self> {
+        crate::game::home::merge_free_cash(&mut home.avatar_stats);
         let (inventory, stats) = home
             .avatar_stats
             .into_iter()
