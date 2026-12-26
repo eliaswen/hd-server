@@ -21,6 +21,8 @@ pub(crate) struct Settings {
     pub min_level: u32,
     pub flag: bool,
     pub language: String,
+    #[serde(default)]
+    pub tags: u64,
 }
 impl Settings {
     pub fn valid(&self) -> bool {
@@ -65,6 +67,10 @@ pub(crate) struct Entry {
     pub author: u64,
     pub name: String,
     pub role: u32,
+    #[serde(default)]
+    pub level: u32,
+    #[serde(default)]
+    pub created_at: u64,
     pub kind: StreamKind,
     #[serde(default)]
     pub seen: BTreeSet<u64>,
@@ -78,13 +84,6 @@ pub(crate) struct Neighborhood {
     pub requests: BTreeMap<u64, u64>, // requester -> stream entry ID
 }
 impl Neighborhood {
-    pub fn leader(&self) -> u64 {
-        self.members
-            .iter()
-            .find(|(_, m)| m.role == LEADER)
-            .map(|(&id, _)| id)
-            .unwrap_or(0)
-    }
     pub fn visible(&self, player: u64, entry: &Entry) -> bool {
         !matches!(entry.kind, StreamKind::Request(_))
             || (self.members.get(&player).is_some_and(Member::invite)

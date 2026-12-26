@@ -15,7 +15,7 @@ pub(super) fn account_member(backend: &dyn Backend, id: u64, role: u32, now: u64
     ensure!(backend.account(id)?.is_some(), "unknown neighborhood account");
     let (name, level) = backend.player_identity(id)?;
     Ok(Member {
-        name: name.unwrap_or_else(|| "Farmer".into()),
+        name: name.filter(|name| !name.is_empty()).unwrap_or_else(|| "Farmer".into()),
         role,
         level,
         joined_at: now,
@@ -38,9 +38,13 @@ pub(super) fn group_for(state: &Neighborhoods, player: u64) -> Result<u64> {
         .context("player is not a neighborhood member")
 }
 
-pub(super) fn visible_history(n: &Neighborhood, player: u64) -> Outgoing {
-    let rows: Vec<_> = n.stream.iter().filter(|e| n.visible(player, e)).collect();
-    wire::stream(&rows, player)
+pub(super) fn visible_history(n: &Neighborhood, player: u64) -> impl Iterator<Item = Outgoing> {
+    let (notices, chat): (Vec<_>, Vec<_>) = n.stream.iter()
+        .filter(|e| n.visible(player, e))
+        .partition(|e| matches!(e.kind, StreamKind::Notice(_)));
+    [(chat, false), (notices, true)].into_iter()
+        .filter(|(rows, _)| !rows.is_empty())
+        .map(move |(rows, notices)| wire::stream(&rows, player, notices))
 }
 
 pub(super) fn command_id(id: u64) -> u32 {
@@ -57,7 +61,7 @@ pub(super) fn notify_group(out: &mut Deliveries, n: &Neighborhood) {
 
 pub(super) fn notify_entry(out: &mut Deliveries, n: &Neighborhood, e: &Entry) {
     for &id in n.members.keys().filter(|&&id| n.visible(id, e)) {
-        out.push((id, wire::stream(&[e], id)));
+        out.push((id, wire::stream(&[e], id, matches!(e.kind, StreamKind::Notice(_)))));
     }
 }
 
@@ -74,6 +78,8 @@ pub(super) fn append_entry(
         author: player,
         name: actor.name.clone(),
         role: actor.role,
+        level: actor.level,
+        created_at: crate::replay::now_ms(),
         kind,
         seen: [player].into_iter().collect(),
     };
@@ -188,6 +194,7 @@ pub(super) fn add_member(
     player: u64,
     actor: Member,
     accepted: Option<(u64, Member)>,
+    created: bool,
     out: &mut Deliveries,
 ) -> Result<()> {
     for other in state.groups.values_mut() {
@@ -209,16 +216,18 @@ pub(super) fn add_member(
     } else {
         event(state, group, player, &actor, 3, 0, String::new())?
     };
+    let membership = avatar(state, player).context("new member has no avatar")?;
+    out.push((player, wire::join_command(&membership, created, command_id(e.id))));
+    let initial_role = if created { LEADER } else { MEMBER };
+    if membership.role != initial_role {
+        out.push((player, wire::role_command(&membership, command_id(state.allocate()?))));
+    }
     let n = &state.groups[&group];
-    out.push((
-        player,
-        wire::membership_command(group, true, command_id(e.id)),
-    ));
     notify_group(out, n);
     // Joining sessions receive the recent history as well as future messages.
-    out.push((player, visible_history(n, player)));
+    out.extend(visible_history(n, player).map(|message| (player, message)));
     for &id in n.members.keys().filter(|&&id| id != player) {
-        out.push((id, wire::stream(&[&e], id)));
+        out.push((id, wire::stream(&[&e], id, false)));
     }
     Ok(())
 }
@@ -271,7 +280,7 @@ pub(super) fn leave_member(
     }
     out.push((
         target,
-        wire::membership_command(group, false, command_id(e.id)),
+        wire::leave_command(group, command_id(e.id)),
     ));
     if n.members.is_empty() {
         state.groups.remove(&group);

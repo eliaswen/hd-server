@@ -15,7 +15,6 @@ impl Session<'_> {
         message.second_id = account_id;
         message.neighborhood = store.neighborhood_avatar(account_id)?;
         self.delivered_neighborhood = message.neighborhood.clone();
-        self.membership_echoed = false;
         Ok(message)
     }
 

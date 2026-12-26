@@ -35,7 +35,7 @@ impl Transaction<'_> {
                 requests: BTreeMap::new(),
             },
         );
-        add_member(&mut self.state, group, self.player, leader, None, &mut self.deliveries)?;
+        add_member(&mut self.state, group, self.player, leader, None, true, &mut self.deliveries)?;
         self.creation = Some(changes);
         Ok(())
     }
@@ -52,6 +52,7 @@ impl Transaction<'_> {
                 self.player,
                 self.actor.clone(),
                 None,
+                false,
                 &mut self.deliveries,
             )?;
             self.direct.push(wire::join(Some(&self.state.groups[&group]), 7, 0));
@@ -113,6 +114,7 @@ impl Transaction<'_> {
                 target,
                 target_member,
                 Some((self.player, manager.clone())),
+                false,
                 &mut self.deliveries,
             )?;
             inbox_entry(
@@ -192,6 +194,7 @@ impl Transaction<'_> {
                 self.player,
                 self.actor.clone(),
                 None,
+                false,
                 &mut self.deliveries,
             )?;
         } else {

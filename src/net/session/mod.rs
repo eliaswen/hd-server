@@ -108,7 +108,6 @@ pub struct Session<'a> {
     mode: Option<u8>,
     social: Option<crate::storage::Subscription>,
     delivered_neighborhood: Option<crate::protocol::neighborhood::AvatarNeighborhood>,
-    membership_echoed: bool,
     neighborhood_kicks: std::collections::VecDeque<[u8; 24]>,
 }
 
@@ -128,7 +127,6 @@ impl<'a> Session<'a> {
             mode: None,
             social: None,
             delivered_neighborhood: None,
-            membership_echoed: false,
             neighborhood_kicks: Default::default(),
         }
     }

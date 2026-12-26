@@ -1,6 +1,6 @@
 //! Wire encoders and request decoders for the neighborhood protocol.
 use super::stream::{Reader, Writer};
-use crate::game::neighborhood::{Entry, Inbox, InboxKind, Neighborhood, Settings, StreamKind};
+use crate::game::neighborhood::{Entry, Inbox, InboxKind, LEADER, MEMBER, Neighborhood, Settings, StreamKind};
 use crate::net::session::Outgoing;
 use anyhow::{Context, Result, ensure};
 
@@ -78,11 +78,13 @@ fn header(w: &mut Writer, n: &Neighborhood) {
         .string(&s.name)
         .long(n.id);
     badge(w, s.badge);
-    w.string(&s.description)
-        .vint(0)
-        .long(n.leader())
+    w.string(&s.motto)
+        .signed_vint(crate::replay::neighborhood_language(&s.language))
+        .long(s.tags)
         .bool(false);
-    zeroes(w, 3 + 18 + 3);
+    zeroes(w, 3 + 18);
+    w.signed_vint(-1); // No derby league is published.
+    zeroes(w, 2);
     w.bool(false)
         .vint(0)
         .bool(false)
@@ -93,13 +95,14 @@ fn header(w: &mut Writer, n: &Neighborhood) {
         .u8(0);
 }
 fn full(w: &mut Writer, n: &Neighborhood) {
-    w.string(&n.settings.name);
+    w.string(&n.settings.description);
     header(w, n);
     w.vint(n.members.len() as u32);
     for (&id, member) in &n.members {
         w.long(id).string(&member.name);
-        zeroes(w, 5);
-        w.u8(0).vint(member.role);
+        w.vint(member.role).vint(member.level);
+        zeroes(w, 3);
+        w.u8(0).vint(0);
     }
     w.vint(0);
 }
@@ -133,21 +136,22 @@ pub(crate) fn search(groups: &[&Neighborhood], default: bool) -> Outgoing {
     }
     outgoing(if default { 21895 } else { 23933 }, w)
 }
-fn entry(w: &mut Writer, e: &Entry, viewer: u64) {
+fn entry(w: &mut Writer, e: &Entry, viewer: u64, now: u64) {
     let subtype = match e.kind {
         StreamKind::Chat(_) => 2,
         StreamKind::Request(_) => 3,
         StreamKind::Event { .. } => 4,
         StreamKind::Notice(_) => 8,
     };
+    let age = if e.created_at == 0 { 0 } else { now.saturating_sub(e.created_at) / 1000 };
     w.vint(subtype)
         .vint(0)
-        .vint(0)
+        .vint(age.min(i32::MAX as u64) as u32)
         .u8(u8::from(e.author != viewer && !e.seen.contains(&viewer)))
         .long(e.id)
         .long(e.author)
         .string(&e.name)
-        .vint(0)
+        .vint(e.level)
         .vint(e.role)
         .vint(0);
     match &e.kind {
@@ -170,19 +174,20 @@ fn entry(w: &mut Writer, e: &Entry, viewer: u64) {
         }
     }
 }
-pub(crate) fn stream(entries: &[&Entry], viewer: u64) -> Outgoing {
+pub(crate) fn stream(entries: &[&Entry], viewer: u64, notices: bool) -> Outgoing {
+    let now = crate::replay::now_ms();
     let mut w = Writer::new();
     w.vint(entries.len() as u32);
     for e in entries {
-        entry(&mut w, e, viewer);
+        entry(&mut w, e, viewer, now);
     }
-    outgoing(27171, w)
+    outgoing(if notices { 27171 } else { 27554 }, w)
 }
 pub(crate) fn post_result(e: Option<&Entry>, viewer: u64) -> Outgoing {
     let mut w = Writer::new();
     w.vint(if e.is_some() { 0 } else { 1 }).bool(e.is_some());
     if let Some(e) = e {
-        entry(&mut w, e, viewer);
+        entry(&mut w, e, viewer, crate::replay::now_ms());
     }
     outgoing(25733, w)
 }
@@ -233,16 +238,68 @@ pub(crate) fn inbox_added(e: &Inbox) -> Outgoing {
     inbox_entry(&mut w, e);
     outgoing(23698, w)
 }
-pub(crate) fn membership_command(id: u64, join: bool, command_id: u32) -> Outgoing {
+pub(crate) fn join_command(n: &AvatarNeighborhood, created: bool, command_id: u32) -> Outgoing {
     let mut w = Writer::new();
-    w.vint(if join { 134 } else { 135 }).long(id);
-    if join {
-        w.string("").bool(false);
-        zeroes(&mut w, 5);
-        w.bool(false);
-    }
+    w.vint(134).long(n.id).string(&n.name).bool(created);
+    badge(&mut w, n.badge);
+    zeroes(&mut w, 2);
+    w.bool(false).vint(command_id).vint(0);
+    outgoing(28430, w)
+}
+
+pub(crate) fn leave_command(id: u64, command_id: u32) -> Outgoing {
+    let mut w = Writer::new();
+    w.vint(135).long(id).vint(command_id).vint(0);
+    outgoing(28430, w)
+}
+
+pub(crate) fn badge_command(n: &AvatarNeighborhood, command_id: u32) -> Outgoing {
+    let mut w = Writer::new();
+    w.vint(136).long(n.id);
+    badge(&mut w, n.badge);
     w.vint(command_id).vint(0);
     outgoing(28430, w)
+}
+
+pub(crate) fn role_command(n: &AvatarNeighborhood, command_id: u32) -> Outgoing {
+    let mut w = Writer::new();
+    w.vint(137).long(n.id).vint(n.role).vint(command_id).vint(0);
+    outgoing(28430, w)
+}
+
+/// Track the avatar fields the client has applied to its current world.
+pub(crate) fn apply_avatar_echo(avatar: &mut Option<AvatarNeighborhood>, raw: &[u8]) -> Result<()> {
+    let mut r = Reader::new(raw);
+    let kind = r.vint()?;
+    let id = r.long()?;
+    match kind {
+        134 => {
+            let name = text(&mut r)?;
+            let role = if r.bool()? { LEADER } else { MEMBER };
+            let badge = read_badge(&mut r)?;
+            *avatar = Some(AvatarNeighborhood { id, name, role, badge });
+        }
+        135..=137 => {
+            if let Some(n) = avatar.as_mut().filter(|n| n.id == id) {
+                match kind {
+                    135 => *avatar = None,
+                    136 => n.badge = read_badge(&mut r)?,
+                    137 => n.role = r.vint()?,
+                    _ => unreachable!(),
+                }
+            }
+        }
+        _ => {}
+    }
+    Ok(())
+}
+
+#[derive(Debug)]
+pub(crate) struct SearchFilters {
+    pub kind: i32,
+    pub league: i32,
+    pub language: i32,
+    pub tags: u64,
 }
 
 #[derive(Debug)]
@@ -258,7 +315,7 @@ pub(crate) enum Request {
     Role(u32, u64),
     Leave,
     Kick(u64),
-    Search(String),
+    Search(String, SearchFilters),
     DefaultSearch(Vec<u64>, String),
     Chat(String),
     Notice(String),
@@ -276,7 +333,6 @@ impl Request {
         let result = match kind {
             12793 | 11362 => {
                 let badge = read_badge(&mut r)?;
-                // The settings encoder writes kind/level/flag before the strings.
                 let (name, motto, description, kind_value, min_level, flag, language) =
                     if kind == 12793 {
                         let name = text(&mut r)?;
@@ -286,7 +342,6 @@ impl Request {
                         let min_level = r.vint()?;
                         let flag = r.bool()?;
                         let language = text(&mut r)?;
-                        ensure!(r.long()? == 0, "create contains existing neighborhood ID");
                         (
                             name,
                             motto,
@@ -303,9 +358,6 @@ impl Request {
                         let motto = text(&mut r)?;
                         let description = text(&mut r)?;
                         let language = text(&mut r)?;
-                        // 0x6539a0 is the constructor for the two-word object; 0x6bb7f0 reads two BE32 values.
-                        r.int()?;
-                        r.int()?;
                         (
                             String::new(),
                             motto,
@@ -325,6 +377,7 @@ impl Request {
                     min_level,
                     flag,
                     language,
+                    tags: r.long()?,
                 };
                 if kind == 12793 {
                     Self::Create(s)
@@ -351,13 +404,11 @@ impl Request {
             10520 => Self::Report(r.long()?, r.long()?, r.vint()?),
             12392 => {
                 let query = text(&mut r)?;
-                // 0x5f2da0 checks end-of-stream. The final LogicLong is optional.
-                // Advanced filter meanings are still provisional.
-                let _filters = [r.int()?, r.int()?, r.int()?];
-                if !r.is_empty() {
-                    r.long()?;
-                }
-                Self::Search(query)
+                let kind = r.int()? as i32;
+                let league = r.int()? as i32;
+                let language = r.int()? as i32;
+                let tags = if r.is_empty() { 0 } else { r.long()? };
+                Self::Search(query, SearchFilters { kind, league, language, tags })
             }
             14690 => {
                 let count = r.signed_vint()?;
@@ -453,6 +504,8 @@ mod tests {
             author: 42,
             name: String::new(),
             role: 0,
+            level: 12,
+            created_at: 0,
             kind: StreamKind::Chat("hi".into()),
             seen: BTreeSet::new(),
         };
@@ -466,29 +519,30 @@ mod tests {
             .long(1)
             .long(42)
             .string("")
-            .vint(0)
+            .vint(12)
             .vint(0)
             .vint(0)
             .string("hi");
-        assert_eq!(stream(&[&e], 1).body, expected.into_bytes());
-        let cmd = membership_command(1, true, 7);
+        assert_eq!(stream(&[&e], 1, false).body, expected.into_bytes());
+        let avatar = AvatarNeighborhood {
+            id: 1, name: "Farm Club".into(), role: LEADER, badge: [1, 2, 3],
+        };
+        let cmd = join_command(&avatar, true, 7);
         let mut expected = Writer::new();
-        expected.vint(134).long(1).string("").bool(false);
-        for _ in 0..5 {
-            expected.vint(0);
-        }
+        expected.vint(134).long(1).string("Farm Club").bool(true)
+            .vint(1).vint(2).vint(3).vint(0).vint(0);
         expected.bool(false).vint(7).vint(0);
         assert_eq!(cmd.body, expected.into_bytes());
         let mut turn = Writer::new();
         turn.vint(0)
             .vint(0)
-            .vint(2)
+            .vint(4)
             .raw(&cmd.body)
-            .raw(&membership_command(1, false, 8).body);
+            .raw(&badge_command(&avatar, 8).body)
+            .raw(&role_command(&avatar, 9).body)
+            .raw(&leave_command(1, 10).body);
         let turn = EndClientTurn::parse(&turn.into_bytes()).unwrap();
-        assert_eq!(turn.decoded.len(), 2);
-        assert_eq!(turn.decoded[0].command_type(), 134);
-        assert_eq!(turn.decoded[1].command_type(), 135);
+        assert_eq!(turn.decoded.iter().map(|c| c.command_type()).collect::<Vec<_>>(), [134, 136, 137, 135]);
         assert!(turn.raw_remainder.is_empty());
     }
     #[test]
@@ -511,6 +565,7 @@ mod tests {
         assert_eq!(s.motto, "Motto");
         assert_eq!(s.language, "EN");
         assert_eq!(s.min_level, 12);
+        assert_eq!(s.tags, 42);
         for target in [None, Some(42)] {
             let mut w = Writer::new();
             w.string("Club").int(0).int(0).int(0);
@@ -519,20 +574,21 @@ mod tests {
             }
             assert!(matches!(
                 Request::decode(12392, &w.into_bytes()).unwrap(),
-                Some(Request::Search(_))
+                Some(Request::Search(..))
             ));
         }
         let group = Neighborhood {
             id: 42,
             settings: Settings {
                 name: "Club".into(),
-                motto: "".into(),
-                description: "".into(),
+                motto: "Description".into(),
+                description: "Extra info".into(),
                 badge: [1, 2, 3],
                 kind: 0,
                 min_level: 10,
                 flag: false,
                 language: "EN".into(),
+                tags: 0x208,
             },
             members: BTreeMap::from([(
                 1,
@@ -549,6 +605,29 @@ mod tests {
         assert_eq!(search(&[], false).body, vec![0; 5]);
         assert_eq!(search(&[], true).body, vec![0]);
         let full = update(&group);
+        let mut header_bytes = Writer::new();
+        header(&mut header_bytes, &group);
+        let header_bytes = header_bytes.into_bytes();
+        let mut header_reader = Reader::new(&header_bytes);
+        for expected in [0, 1, 10] {
+            assert_eq!(header_reader.vint().unwrap(), expected);
+        }
+        assert!(!header_reader.bool().unwrap());
+        assert_eq!(text(&mut header_reader).unwrap(), "Club");
+        assert_eq!(header_reader.long().unwrap(), 42);
+        assert_eq!(read_badge(&mut header_reader).unwrap(), [1, 2, 3]);
+        assert_eq!(text(&mut header_reader).unwrap(), "Description");
+        assert_eq!(header_reader.signed_vint().unwrap(), 0);
+        assert_eq!(header_reader.long().unwrap(), 0x208);
+
+        let mut full_reader = Reader::new(&full.body);
+        assert_eq!(text(&mut full_reader).unwrap(), "Extra info");
+        assert_eq!(full_reader.raw(header_bytes.len()).unwrap(), header_bytes);
+        assert_eq!(full_reader.vint().unwrap(), 1);
+        assert_eq!(full_reader.long().unwrap(), 1);
+        assert_eq!(text(&mut full_reader).unwrap(), "Farmer");
+        assert_eq!(full_reader.vint().unwrap(), MEMBER);
+        assert_eq!(full_reader.vint().unwrap(), 10);
         let reply = join(Some(&group), 7, 0);
         assert_eq!(&reply.body[1..reply.body.len() - 2], &full.body);
     }

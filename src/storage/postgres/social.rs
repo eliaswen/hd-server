@@ -47,7 +47,7 @@ pub(super) fn load(client: &mut impl GenericClient) -> Result<Neighborhoods> {
         ..Default::default()
     };
     for row in client.query(
-        "SELECT id, name, motto, description, badge, kind, min_level, flag, language FROM neighborhoods", &[],
+        "SELECT id, name, motto, description, badge, kind, min_level, flag, language, tags FROM neighborhoods", &[],
     )? {
         let group_id = id(&row, 0);
         state.groups.insert(group_id, Neighborhood {
@@ -61,6 +61,7 @@ pub(super) fn load(client: &mut impl GenericClient) -> Result<Neighborhoods> {
                 min_level: row.get::<_, i32>(6) as u32,
                 flag: row.get(7),
                 language: text(&row, 8)?,
+                tags: id(&row, 9),
             },
             members: BTreeMap::new(),
             stream: Vec::new(),
@@ -82,7 +83,7 @@ pub(super) fn load(client: &mut impl GenericClient) -> Result<Neighborhoods> {
         );
     }
     for row in client.query(
-        "SELECT neighborhood_id, position, entry_id, author, name, role, kind, message, event_kind, other_player, other_name
+        "SELECT neighborhood_id, position, entry_id, author, name, role, kind, message, event_kind, other_player, other_name, author_level, created_at
          FROM neighborhood_stream ORDER BY neighborhood_id, position",
         &[],
     )? {
@@ -101,7 +102,8 @@ pub(super) fn load(client: &mut impl GenericClient) -> Result<Neighborhoods> {
         };
         stream.push(Entry {
             id: id(&row, 2), author: id(&row, 3), name: text(&row, 4)?,
-            role: row.get::<_, i64>(5) as u32, kind, seen: BTreeSet::new(),
+            role: row.get::<_, i64>(5) as u32, level: row.get::<_, i64>(11) as u32,
+            created_at: id(&row, 12), kind, seen: BTreeSet::new(),
         });
     }
     for row in client.query(
@@ -270,7 +272,7 @@ fn save_group(client: &mut impl GenericClient, group: &Neighborhood) -> Result<(
     let key = db_id(group.id);
     let s = &group.settings;
     client.execute(
-        "INSERT INTO neighborhoods VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)",
+        "INSERT INTO neighborhoods VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)",
         &[
             &key,
             &s.name.as_bytes(),
@@ -281,6 +283,7 @@ fn save_group(client: &mut impl GenericClient, group: &Neighborhood) -> Result<(
             &(s.min_level as i32),
             &s.flag,
             &s.language.as_bytes(),
+            &db_id(s.tags),
         ],
     )?;
     for (&player, m) in &group.members {
@@ -315,7 +318,7 @@ fn save_group(client: &mut impl GenericClient, group: &Neighborhood) -> Result<(
         };
         let position = i32::try_from(position)?;
         client.execute(
-            "INSERT INTO neighborhood_stream VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)",
+            "INSERT INTO neighborhood_stream VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)",
             &[
                 &key,
                 &position,
@@ -328,6 +331,8 @@ fn save_group(client: &mut impl GenericClient, group: &Neighborhood) -> Result<(
                 &event_kind,
                 &other_player,
                 &other_name,
+                &i64::from(entry.level),
+                &db_id(entry.created_at),
             ],
         )?;
         let seen: Vec<_> = entry.seen.iter().copied().map(db_id).collect();

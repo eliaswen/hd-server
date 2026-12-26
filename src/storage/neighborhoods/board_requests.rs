@@ -4,12 +4,19 @@ use crate::{game::neighborhood::*, protocol::neighborhood as wire};
 use anyhow::{Result, ensure};
 
 impl Transaction<'_> {
-    pub(super) fn search(&mut self, query: String) -> Result<()> {
+    pub(super) fn search(&mut self, query: String, filters: wire::SearchFilters) -> Result<()> {
         let query = query.to_lowercase();
         let groups: Vec<_> = self.state
             .groups
             .values()
-            .filter(|n| n.settings.name.to_lowercase().contains(&query))
+            .filter(|n| {
+                let s = &n.settings;
+                s.name.to_lowercase().contains(&query)
+                    && (filters.kind == -1 || filters.kind == s.kind as i32)
+                    && filters.league == -1 // Groups have no modeled derby league.
+                    && (filters.language == -1 || filters.language == crate::replay::neighborhood_language(&s.language))
+                    && s.tags & filters.tags == filters.tags
+            })
             .take(100)
             .collect();
         self.direct.push(wire::search(&groups, false));

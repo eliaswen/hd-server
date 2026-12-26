@@ -7,7 +7,7 @@ impl Session<'_> {
         if let Some((store, account)) = self.config.accounts.as_ref().zip(self.account.as_ref()) {
             self.social = Some(store.subscribe_neighborhood(
                 account.id,
-                self.delivered_neighborhood.as_ref().map(|n| n.id),
+                self.delivered_neighborhood.as_ref(),
             )?);
             if matches!(self.mode, Some(1 | 4 | 6))
                 && let Some(social) = &self.social
@@ -40,24 +40,12 @@ impl Session<'_> {
     }
     /// Follows membership changes a turn echoes, then delivers queued updates.
     pub(super) fn sync_social(&mut self, frame: &Frame, step: &mut Step) -> Result<()> {
-        if frame.msg_type == 11292 && self.social.is_some() {
-            if step.records.first().and_then(|r| EndClientTurn::parse(&r.body))
-                .is_some_and(|turn| turn.decoded.iter().any(|c| matches!(c.command_type(), 134 | 135)))
-            {
-                self.membership_echoed = true;
-            }
-            if self.mode == Some(1) && self.config.account_home
-                && let Some((store, account_id)) = self.signed_in()
-            {
-                let current = store.neighborhood_avatar(account_id)?;
-                let same_id = current.as_ref().map(|n| n.id) == self.delivered_neighborhood.as_ref().map(|n| n.id);
-                if current != self.delivered_neighborhood && (same_id || self.membership_echoed) {
-                    // A join command updates the client ID only. Deliver the updated
-                    // avatar once the client echoes it, using the authoritative home.
-                    let (record, reply) = self.seal_deferred(&Outgoing::new(&OwnHomeData::default()))?;
-                    step.records.push(record);
-                    step.replies.push(reply);
-                    self.count_sent();
+        if frame.msg_type == 11292 && self.social.is_some() && self.mode == Some(1)
+            && let Some(turn) = step.records.first().and_then(|r| EndClientTurn::parse(&r.body))
+        {
+            for command in turn.decoded {
+                if let TurnCommand::Schema { command_type: 134..=137, raw, .. } = command {
+                    neighborhood::apply_avatar_echo(&mut self.delivered_neighborhood, &raw)?;
                 }
             }
         }

@@ -17,6 +17,12 @@ pub(super) fn number(row: &Row, key: &str) -> Result<u32> {
     }
 }
 
+pub(crate) fn neighborhood_language(code: &str) -> i32 {
+    tables().get("languages")
+        .and_then(|rows| rows.iter().position(|row| row["Name"].eq_ignore_ascii_case(code)))
+        .map_or(-1, |index| index as i32)
+}
+
 pub(crate) fn neighborhood_join_delay(level: u32) -> Result<(u64, u64)> {
     let rows = tables().get("neighborhood_join_delays").context("neighborhood join delays missing")?;
     let row = rows.iter().find(|r| r.get("Level").and_then(|s| s.parse::<u32>().ok()) == Some(level))

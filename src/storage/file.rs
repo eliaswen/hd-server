@@ -659,6 +659,7 @@ mod neighborhood_recovery_tests {
                 min_level: 10,
                 flag: false,
                 language: "EN".into(),
+                tags: 0x208,
             },
             members: BTreeMap::from([(
                 1,

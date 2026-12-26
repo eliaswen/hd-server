@@ -205,7 +205,7 @@ fn migrate(client: &mut Client) -> Result<()> {
     let version: Option<i32> = tx
         .query_one("SELECT max(version) FROM schema_versions", &[])?
         .get(0);
-    let known = [include_str!("001_initial.sql"), include_str!("002_coin_balance.sql")];
+    let known = [include_str!("001_initial.sql"), include_str!("002_coin_balance.sql"), include_str!("003_neighborhood_fields.sql")];
     let latest = i32::try_from(known.len())?;
     ensure!(
         version.unwrap_or(0) <= latest,

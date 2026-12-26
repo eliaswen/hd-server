@@ -45,7 +45,7 @@ pub(crate) use balance::spend;
 pub use clock::{elapsed_home, finish_timers, now_ms};
 pub(crate) use extended::market;
 use tables::*;
-pub(crate) use tables::{feature_enabled, neighborhood_join_delay, saved_data_names, valid_neighborhood_badge};
+pub(crate) use tables::{feature_enabled, neighborhood_join_delay, neighborhood_language, saved_data_names, valid_neighborhood_badge};
 
 /// Parse every cached replay table now (see `Server::start`).
 pub(crate) fn preload() {

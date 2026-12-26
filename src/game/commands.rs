@@ -54,10 +54,12 @@ fn schema() -> &'static BTreeMap<String, Vec<Field>> {
 // omitted the length-prefixed name/blob in command 134.
 fn fields_for(kind: u32) -> Option<&'static [Field]> {
     static MEMBERSHIP: OnceLock<BTreeMap<String, Vec<Field>>> = OnceLock::new();
-    if matches!(kind, 134 | 135 | 138) {
+    if matches!(kind, 134..=138) {
         let map = MEMBERSHIP.get_or_init(|| serde_json::from_str(r#"{
             "134": [{"t":"pair"},{"t":"blob"},{"t":"bool"},{"t":"vint"},{"t":"vint"},{"t":"vint"},{"t":"vint"},{"t":"vint"},{"t":"bool"},{"t":"vint","role":"id"},{"t":"vint","role":"tick"}],
             "135": [{"t":"pair"},{"t":"vint","role":"id"},{"t":"vint","role":"tick"}],
+            "136": [{"t":"pair"},{"t":"vint"},{"t":"vint"},{"t":"vint"},{"t":"vint","role":"id"},{"t":"vint","role":"tick"}],
+            "137": [{"t":"pair"},{"t":"vint"},{"t":"vint","role":"id"},{"t":"vint","role":"tick"}],
             "138": [{"t":"pair"},{"t":"vint","role":"tick"}]
         }"#).expect("membership schema"));
         return map.get(&kind.to_string()).map(Vec::as_slice);

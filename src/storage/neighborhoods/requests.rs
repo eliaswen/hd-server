@@ -39,7 +39,7 @@ impl Transaction<'_> {
             Request::Role(role, target) => self.change_role(role, target),
             Request::Leave => self.leave(),
             Request::Kick(target) => self.kick(target),
-            Request::Search(query) => self.search(query),
+            Request::Search(query, filters) => self.search(query, filters),
             Request::DefaultSearch(friends, language) => self.recommend(friends, language),
             Request::Chat(text) => self.post(text, false),
             Request::Notice(text) => self.post(text, true),
@@ -89,7 +89,31 @@ impl Store {
             creation: None,
         };
         transaction.run(request)?;
-        let Transaction { state, direct, deliveries, creation, .. } = transaction;
+        let Transaction { mut state, direct, mut deliveries, creation, .. } = transaction;
+        let mut avatar_updates = Vec::new();
+        for n in state.groups.values() {
+            if let Some(old) = previous.groups.get(&n.id).filter(|old| {
+                old.settings.badge != n.settings.badge || old.members != n.members
+            }) {
+                let badge_changed = old.settings.badge != n.settings.badge;
+                for (&id, member) in &n.members {
+                    if let Some(prior) = old.members.get(&id) {
+                        let role_changed = prior.role != member.role;
+                        if badge_changed || role_changed {
+                            avatar_updates.push((id, avatar(&state, id).unwrap(), badge_changed, role_changed));
+                        }
+                    }
+                }
+            }
+        }
+        for (id, avatar, badge_changed, role_changed) in avatar_updates {
+            if badge_changed {
+                deliveries.push((id, wire::badge_command(&avatar, command_id(state.allocate()?))));
+            }
+            if role_changed {
+                deliveries.push((id, wire::role_command(&avatar, command_id(state.allocate()?))));
+            }
+        }
         if let Some(changes) = creation {
             backend.save_neighborhood_creation(&previous, &state, player, &changes)?;
         } else if state != previous {

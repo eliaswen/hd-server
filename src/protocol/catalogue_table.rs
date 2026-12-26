@@ -514,8 +514,7 @@ pub(super) const RAW: &[(u16, u32, u32)] = &[
     (27066, 0xb13b58, 0x4d7954),
     // 27105: Varint plus a named field with default 900000 ms. Minimal arm: one call (0x67aae6).
     (27105, 0xb33288, 0x19ae56),
-    // 27171: NeighborhoodStreamEntries: Adds deduplicated neighborhood stream entries to the game
-    // log.
+    // 27171: NeighborhoodStreamEntries: Delivers public notices to the Notifications tab.
     (27171, 0xb19368, 0x3cdcfc),
     (27458, 0xb28878, 0x5a0b56),
     // 27466: purpose not established. Body: VInt resultOrKind; VInt value.
@@ -527,9 +526,7 @@ pub(super) const RAW: &[(u16, u32, u32)] = &[
     // 27508: PickUpPassengerResponseMessage: Reports a passenger-pickup outcome; code 1 displays
     // an already-picked warning.
     (27508, 0xb3b0a4, 0x6e9cd4),
-    // 27554: AvatarStreamEntries: Server pushes a batch of neighbourhood/news stream entries
-    // (AvatarStreamMessage family: join/kick/promote/derby/help events) that the client merges
-    // into GameLogManager's stream list.
+    // 27554: AvatarStreamEntries: Delivers chat, join requests and membership events to the chat feed.
     (27554, 0xb47d54, 0x1a4258),
     // 27626: Game-switch arm 0x54f00d; no behaviour recorded.
     (27626, 0xb18274, 0x1eabf0),

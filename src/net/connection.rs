@@ -463,7 +463,7 @@ mod tests {
         let mut chat = Writer::new();
         chat.string("hello over TCP");
         guest.write_all(&guest_cipher.send(11023, &chat.into_bytes()).to_wire()).await.unwrap();
-        let body = until(&mut owner, &mut owner_pending, &mut owner_cipher, 27171).await;
+        let body = until(&mut owner, &mut owner_pending, &mut owner_cipher, 27554).await;
         assert!(body.ends_with(b"hello over TCP"));
         drop(guest);
         drop(owner);

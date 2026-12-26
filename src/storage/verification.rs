@@ -101,6 +101,7 @@ pub(super) fn source() -> (PathBuf, HomeData, Neighborhoods) {
             min_level: 10,
             flag: true,
             language: "EN".into(),
+            tags: 0x208,
         },
         members: BTreeMap::from([(
             PLAYER,
@@ -117,6 +118,8 @@ pub(super) fn source() -> (PathBuf, HomeData, Neighborhoods) {
                 author: PLAYER,
                 name: "Test farm".into(),
                 role: LEADER,
+                level: 10,
+                created_at: 20,
                 kind: StreamKind::Chat("hello\0world".into()),
                 seen: BTreeSet::from([PLAYER]),
             },
@@ -125,6 +128,8 @@ pub(super) fn source() -> (PathBuf, HomeData, Neighborhoods) {
                 author: PLAYER,
                 name: "Test farm".into(),
                 role: LEADER,
+                level: 10,
+                created_at: 20,
                 kind: StreamKind::Event {
                     kind: 4,
                     other_id: 0,

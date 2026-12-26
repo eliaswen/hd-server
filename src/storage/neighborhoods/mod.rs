@@ -52,36 +52,51 @@ impl Store {
     pub(crate) fn subscribe_neighborhood(
         self: &Arc<Self>,
         player: u64,
-        delivered: Option<u64>,
+        delivered: Option<&AvatarNeighborhood>,
     ) -> Result<Subscription> {
         // Refresh stored member names and level from the authoritative account.
         self.refresh_neighborhood_profile(player)?;
-        let backend = self.lock()?;
+        let mut backend = self.lock()?;
         let state = backend.load_neighborhoods()?;
         let mut hub = self.neighborhood_hub.lock().unwrap();
         hub.next += 1;
         let token = hub.next;
         let (sender, receiver) = mpsc::channel(256);
-        let current = state.membership_id(player);
-        if delivered != current {
+        let current = avatar(&state, player);
+        let same_group = delivered.map(|n| n.id) == current.as_ref().map(|n| n.id);
+        let mut sequence = state.next_id;
+        let mut next_command = || -> Result<u32> {
+            sequence = sequence.checked_add(1).ok_or_else(|| anyhow::anyhow!("neighborhood IDs exhausted"))?;
+            Ok(command_id(sequence))
+        };
+        if !same_group {
             if let Some(old) = delivered {
-                sender.try_send(wire::membership_command(
-                    old,
-                    false,
-                    command_id(state.next_id),
-                ))?;
+                sender.try_send(wire::leave_command(old.id, next_command()?))?;
             }
-            if let Some(new) = current {
-                sender.try_send(wire::membership_command(
-                    new,
-                    true,
-                    command_id(state.next_id),
-                ))?;
+            if let Some(new) = &current {
+                sender.try_send(wire::join_command(new, false, next_command()?))?;
+                if new.role != MEMBER {
+                    sender.try_send(wire::role_command(new, next_command()?))?;
+                }
             }
+        } else if let Some((old, new)) = delivered.zip(current.as_ref()) {
+            if old.badge != new.badge {
+                sender.try_send(wire::badge_command(new, next_command()?))?;
+            }
+            if old.role != new.role {
+                sender.try_send(wire::role_command(new, next_command()?))?;
+            }
+        }
+        if sequence != state.next_id {
+            let mut updated = state.clone();
+            updated.next_id = sequence;
+            backend.save_neighborhoods(&state, &updated)?;
         }
         if let Some(n) = state.membership(player) {
             sender.try_send(wire::update(n))?;
-            sender.try_send(visible_history(n, player))?;
+            for history in visible_history(n, player) {
+                sender.try_send(history)?;
+            }
         }
         if let Some(entries) = state.inbox.get(&player) {
             if !entries.is_empty() {

@@ -26,6 +26,7 @@ fn settings(kind: u32) -> Settings {
         min_level: 10,
         flag: false,
         language: "EN".into(),
+        tags: 0x208,
     }
 }
 
@@ -61,7 +62,7 @@ fn membership_creation_chat_roles_kick_and_persistence() {
             .iter()
             .map(|o| o.msg_type)
             .collect::<Vec<_>>(),
-        [28430, 26968, 27171, 26973]
+        [28430, 26968, 27554, 26973]
     );
     let fail = store.neighborhood_request(3, Request::Join(id)).unwrap();
     assert_eq!(fail[0].body, [0, 4, 0]);
@@ -74,8 +75,8 @@ fn membership_creation_chat_roles_kick_and_persistence() {
     store
         .neighborhood_request(2, Request::Chat("hello".into()))
         .unwrap();
-    assert_eq!(drain(&mut first)[0].msg_type, 27171);
-    assert_eq!(drain(&mut second)[0].msg_type, 27171);
+    assert_eq!(drain(&mut first)[0].msg_type, 27554);
+    assert_eq!(drain(&mut second)[0].msg_type, 27554);
     let state = store.lock().unwrap().load_neighborhoods().unwrap();
     let chat = state.groups[&id].stream.last().unwrap().id;
     store
@@ -89,6 +90,16 @@ fn membership_creation_chat_roles_kick_and_persistence() {
             .seen
             .contains(&1)
     );
+    store.neighborhood_request(1, Request::Notice("Welcome".into())).unwrap();
+    assert_eq!(drain(&mut first)[0].msg_type, 27171);
+    assert_eq!(drain(&mut second)[0].msg_type, 27171);
+    let current = store.neighborhood_avatar(1).unwrap();
+    let mut reconnect = store.subscribe_neighborhood(1, current.as_ref()).unwrap();
+    let history = drain(&mut reconnect);
+    assert!(history.iter().any(|out| out.msg_type == 27554));
+    assert!(history.iter().any(|out| out.msg_type == 27171));
+    drop(reconnect);
+
     assert!(store.neighborhood_request(2, Request::Kick(1)).is_err());
     store
         .neighborhood_request(1, Request::Role(LEADER, 2))
@@ -98,8 +109,12 @@ fn membership_creation_chat_roles_kick_and_persistence() {
         store.neighborhood_avatar(1).unwrap().unwrap().role,
         COLEADER
     );
-    drain(&mut first);
-    drain(&mut second);
+    for sub in [&mut first, &mut second] {
+        assert!(drain(sub).iter().any(|out| {
+            out.msg_type == 28430
+                && crate::protocol::stream::Reader::new(&out.body).vint().unwrap() == 137
+        }));
+    }
     store.neighborhood_request(2, Request::Kick(1)).unwrap();
     assert!(store.neighborhood_avatar(1).unwrap().is_none());
     let messages = drain(&mut first);
