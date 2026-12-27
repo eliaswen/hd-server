@@ -31,7 +31,7 @@ paths are resolved from the working directory.
 | `replay_commands` | `--replay-commands` | `false` | Opt existing farms into command replay |
 | `recover_accounts` | `--recover-accounts` | `false` | Create accounts for unknown IDs at login |
 | `extended_client_integration` | `--no-extended-client-integration` | `true` | Only accept clients patched with hd-patcher newer than 0.4.0. Turn off to also accept clients patched with older versions |
-| `eject_on_checksum_mismatch` | `--eject-on-checksum-mismatch[=false]` | `true` | Disconnect a client whose farm is out of sync, and explain why at its next login |
+| `eject_on_checksum_mismatch` | `--eject-on-checksum-mismatch[=false]` | `true` | Disconnect a client whose farm or fishing area is out of sync, and explain why at its next login |
 | `admin_enabled` | `--admin` / `--no-admin` | `false` | Admin API |
 | `admin_listen` | `--admin-listen` | `127.0.0.1:8081` | Admin listener |
 | `admin_token` | | Required when admin is enabled | Single bearer token for all admin routes |
@@ -146,9 +146,19 @@ countdown (300 seconds) and neighborhood chat-silence notice. They work in
 
 The area specs are `own-fishing@FILE`, `other-fishing@FILE`,
 `own-town@FILE`, `other-town@FILE`, and `ai-town@FILE`. Supply a home JSON
-file with the target area's `a`, `b`, and `c` blobs. These are explicit
-snapshot senders for protocol testing. Gameplay replay currently uses the
-own-farm simulation.
+file with the target area's `a`, `b`, and `c` blobs. These explicit replies are available for protocol testing.
+
+### Own fishing area
+
+Place `fishing_0.csv` from your build-1598 client data in the configured
+`resources_dir`, alongside the replay tables. The server reads it on each
+account's first lake visit to locate the fishing spots and fixed buildings.
+An account can visit after it claims the farm's fishing boat repair. The
+lake and farm keep separate saved timers and share inventory, balances and XP.
+
+The lake snapshot and replay have been exercised in server-side tests.
+Fishing events and fishing-specific booster effects still need modelling.
+Client checks for loading the area and reconnecting remain pending.
 
 ### Testing status notices
 

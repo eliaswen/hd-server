@@ -106,7 +106,11 @@ Observed by runtime capture:
    No reply is required.
 4. Each mode change sends a notification. Mode 1 (own farm) is 10366, mode 2
    (visit a player) is 18485, mode 3 (visit Greg) is 13198. Modes 4 to 8 use
-   17534, 16986, 19214, 14581 and 11833; their meaning is unknown.
+   17534 (own fishing), 16986 (another player's fishing area), 19214 (own
+   Town), 14581 (another player's Town) and 11833 (Greg's Town). For an account
+   with a claimed fishing boat, 17534 returns **FishingDataMessage (22852)**.
+   Returning from the lake with 10366 sends a fresh own-farm snapshot. Modes
+   5 through 8 receive the kind 10 refusal unless a reply rule applies.
 
 ## Known messages
 
@@ -279,6 +283,14 @@ animation and game state. Higher-level objects remain incomplete.
 The current tick schedule covers the 85×71 own-farm map. Own-farm comparison works with either `disable_visitors` setting. Player-farm
 visits calculate a separate mode-2 estimate from the visited farm clock and
 visitor avatar. Visit checksum mismatches are logged at debug level.
+
+In the player's own fishing area (mode 4) the tick restarts at 0 and the RNG
+starts from the clock in message 22852. No object is hashed there, and the
+empty list that follows the objects on the farm is absent. This layout was
+checked against the client's own function, not yet against live turns. The server does not simulate the
+area's RNG draws. It accepts a turn when an RNG state reachable from the last
+accepted one explains the checksum, and otherwise treats it as a mismatch,
+which disconnects the client if `eject_on_checksum_mismatch` is on.
 
 While a [visitor](visitors.md) is on the farm, the checksum also covers the
 visitors and the roadside shop, and with a construction site the classes after
@@ -548,7 +560,7 @@ Columns:
 | 17274 | OptionalIds | C→S | decoded | — | phase-4 request with two optional int64s. Its send path has no caller in this build; answered by 20062. |
 | 17337 | — | C→S | decoded | — | Purpose not established (static). Body: BE32 signed length + opaque bytes (-1 null). Sent by callback 0x3e9fea, which the LoginOk (29501) handler installs into global 0xee6b44 (0x55327b). The only caller of the callback is 0x2b9580 (vtable 0xb47d54 slot +0x24). The payload source is unknown. |
 | 17462 | NewsInboxRequest (descriptive) | C→S | empty decoder | — | Fieldless. Sent once per session when the news inbox window is built (`InboxWindow`, `new_inbox`, `TID_SETTINGS_TAB_NEWS`): 0x50ffac checks a sent-once flag at +0x246 of a global, constructs the message (ctor 0x339ba2) and sends it with 0x34f4e6, then sets the flag. Presumably asks the server for news entries; the reply is not identified (Medium). |
-| 17534 | — | C→S | empty decoder | Handled | Mode-entry notification for mode 4 (ModeManager). Handler not yet added. Mode 4 is the Fishing area (see 22852), so this is sent on entering the fishing lake. |
+| 17534 | — | C→S | empty decoder | Handled | Empty request to enter mode 4. With a claimed fishing boat, the server ages the saved lake document and sends 22852. |
 | 17556 | — | C→S | decoded | — | Body: one LogicLong at msg+0x34 (encoder 0x5d7270, decoder 0x1945cc). **The client never sends it**: the vtable is referenced only by its ctor 0x570552, and that ctor's only caller is the message factory 0x3f5942 (create-by-type, used for incoming messages). The type id appears only in the getter and the factory compare chain. The receive dispatcher drops server-sent messages in the C→S band, so sending it to the client does nothing either. Probably a class from the message library the client shares with the server. No server handling needed (High, static). |
 | 17776 | — | C→S | empty decoder | — | Fieldless (encoder 0x333aa0 and decoder 0x615010 are bare `ret`). **The client never sends it**: ctor 0x480922 is called only from the message factory 0x3f5942. No other code references the vtable, and the type id appears nowhere else. No server handling needed (High, static). |
 | 17887 | BoatLeaderboardFriendTabRequest | C→S | decoded | Implemented | Returns the signed-in player and their friends in 23917. |
@@ -615,7 +627,7 @@ Columns:
 | 22542 | UnlockAccountOkMessage | S→C | decoded | — | Game-switch arm 0x54ef00; no behaviour recorded. Client class name `UnlockAccountOkMessage`, from the log string in its decoder (High). |
 | 22666 | BoatSharedCrateCompleted | S→C | decoded | Sent | VInt scope, VInt crate, LogicLong owner, LogicLong helper. Sent to the active owner after the committed helper echo. |
 | 22756 | HelperList | S→C | decoded | — | **Installs a FriendEntry list used by the helper bar and marks its request state complete** (Medium, static). Body: VInt count; count FriendEntry records: LogicLong player_id; String name; String facebook_id; String gamecenter_id; VInt a; VInt b; VInt c; VInt d. Addresses: 0xb37618 0x2caa44 0xce10c 0x550212 0x680c92 0x55024b. Reply to 10213. Server: Respond to the probable helper-list request with a non-null correctly encoded list; validate empty-list behavior. |
-| 22852 | FishingDataMessage | S→C | decoded | — | Body (decoder 0x5c7530): object(0x3683f2), object(0x42b5c0). Handled in the game switch (case code at 0x55119b). Enters game mode 4, which is the Fishing area. Its body has the same two parts as OwnHomeData 26017 (own-avatar decoder 0x3683f2, then 0x42b5c0), so it is the player's own fishing lake. The client has a `FishingDataMessage` class (Medium–High). The case also clears a flag at +0x245 of a manager object. Each of the home-type messages sets a game-mode number in its game-switch case and jumps to a shared mode switch at 0x551adf: 26017 → 1 (own farm), 29950 → 2 (visit), 28383 → 3 (Greg), 22852 → 4, 28185 → 5, 26650 → 6, 26359 → 7, 28557 → 8. The farm JSON stores the Fishing area under mode 4 and the Town under mode 6 (`r13-home-json-schema.md`). Client class name `FishingDataMessage`, from the log string in its decoder (High). |
+| 22852 | FishingDataMessage | S→C | decoded | Sent | The account avatar is shared with the farm. Blob 1 carries `AvatarDataObjects.Fishing` and `Common` and blob 3 carries the lake objects. Body (decoder 0x5c7530): object(0x3683f2), object(0x42b5c0). Handled in the game switch (case code at 0x55119b). Enters game mode 4, which is the Fishing area. Its body has the same two parts as OwnHomeData 26017 (own-avatar decoder 0x3683f2, then 0x42b5c0), so it is the player's own fishing lake. The client has a `FishingDataMessage` class (Medium–High). The case also clears a flag at +0x245 of a manager object. Each of the home-type messages sets a game-mode number in its game-switch case and jumps to a shared mode switch at 0x551adf: 26017 → 1 (own farm), 29950 → 2 (visit), 28383 → 3 (Greg), 22852 → 4, 28185 → 5, 26650 → 6, 26359 → 7, 28557 → 8. The farm JSON stores the Fishing area under mode 4 and the Town under mode 6 (`r13-home-json-schema.md`). Client class name `FishingDataMessage`, from the log string in its decoder (High). |
 | 22879 | SCIDAccountBoundMessage | S→C | decoded | — | Body (decoder 0x19d0a6): BE32, object(0x4f1270). Handled in the game switch (case code at 0x551377). Name from the client's own log string in the case code (0x551377): "SCIDAccountBoundMessage: invalid result code". Supercell ID account-binding result; the case switches on a result code (High for the name). |
 | 23066 | RoadsidePurchaseResult | S→C | decoded | Sent | Roadside purchase result while visiting another farm (Medium). Body (decoder 0x490320): bool + optional buyer ID (BE32 high, BE32 low), bool + optional owner ID, then VInts kind (0–4; 2 rejected), quantity, amount, stand index, unknown, item global ID. The arm (0x54f7b8, jump table 0x861dd4) rejects game mode 1, checks the owner ID and that the visited stand still holds that item and quantity, then sets the buyer on it (kinds 0 and 3, via 0x5bb7d2). Not a way to sell the player's own stands. Earlier label "two optional strings" was wrong: the optional fields are IDs. See [Roadside shop](roadside-shop.md#how-a-stand-becomes-sold). |
 | 23173 | RandomFarmVisitList | S→C | decoded | — | **Selects one supplied ID randomly and initiates an OtherHome visit** (Medium, static). Body: VInt count; count LogicLong farm/player IDs; negative count indicates absent list. Addresses: 0xb12608 0x4fcc02 0x1d780a 0x550054 0x551d5b 0x12433a. Server: Send valid nonempty candidate IDs only for the corresponding established visit workflow. |
