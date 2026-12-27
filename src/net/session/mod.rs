@@ -56,6 +56,25 @@ use visits::{VisitOutcome, update_visit_stand};
 /// client. Kind 9 also shows text, but its OK button can erase the saved login.
 const LOGIN_TEXT_NOTICE: u32 = 10;
 
+/// Status-notice kind used under extended client integration. Kind 9 is the
+/// richer notice; its OK button clears the login on a stock client, but a
+/// client patched with hd-patcher > 0.4.0 suppresses that logout.
+const EXTENDED_TEXT_NOTICE: u32 = 9;
+
+/// The 20103 kind for a login refusal. Kind 9 is used only for an extended
+/// client that was patched with keep-login-on-kick (the flag that suppresses
+/// the kind-9 logout). Untagged clients, clients patched without that flag, and
+/// servers with extended integration off all get the always-safe kind 10.
+fn login_notice_kind(extended_client_integration: bool, tag: u32) -> u32 {
+    let keeps_login =
+        crate::protocol::client_tag::decode(tag).is_some_and(|d| d.keep_login_on_kick);
+    if extended_client_integration && keeps_login {
+        EXTENDED_TEXT_NOTICE
+    } else {
+        LOGIN_TEXT_NOTICE
+    }
+}
+
 #[derive(Default)]
 pub struct Step {
     /// Frames to send now; `records` covers them and the inbound frame.

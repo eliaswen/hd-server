@@ -42,6 +42,11 @@ pub struct Config {
     pub idle: std::time::Duration,
     /// Free-form experiment label written into every transcript line.
     pub scenario: String,
+    /// Extended client integration (default on): require a tagged client
+    /// (turn untagged ones away) and send login status notices to tagged
+    /// clients as kind 9 instead of kind 10. Needs a client patched with
+    /// hd-patcher > 0.4.0.
+    pub extended_client_integration: bool,
     /// Whether hd-mobile mode is on (every client shares one account). Gates
     /// [`Self::pinned_patcher_version`].
     pub hd_mobile: bool,

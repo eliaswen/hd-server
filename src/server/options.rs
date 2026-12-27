@@ -113,6 +113,12 @@ pub struct Options {
     /// checked.
     #[arg(long)]
     pub eject_on_checksum_mismatch: bool,
+    /// Disable extended client integration. By default (recommended) the
+    /// server requires a tagged client — turning untagged ones away — and
+    /// sends login status notices as kind 9; both need a client patched with
+    /// hd-patcher > 0.4.0. Pass this to serve stock/untagged clients.
+    #[arg(long = "no-extended-client-integration", action = clap::ArgAction::SetFalse)]
+    pub extended_client_integration: bool,
     /// New accounts only: plain cash balance (does not replace FreeCash).
     #[arg(long, value_parser = clap::value_parser!(u32).range(0..=i32::MAX as i64))]
     pub cash: Option<u32>,
@@ -312,6 +318,10 @@ impl Options {
         }
         if !explicit("eject_on_checksum_mismatch") {
             self.eject_on_checksum_mismatch = file.eject_on_checksum_mismatch.unwrap_or(false);
+        }
+        if !explicit("extended_client_integration") {
+            self.extended_client_integration =
+                file.extended_client_integration.unwrap_or(true);
         }
         if !explicit("cash") {
             self.cash = file.cash;

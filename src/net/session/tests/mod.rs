@@ -1,4 +1,4 @@
-use super::{handshake::BAD_CREDENTIALS_TEXT, replies::prepare_own_home, turns::CHECKSUM_MISMATCH_TEXT, *};
+use super::{handshake::BAD_CREDENTIALS_TEXT, handshake::EXTENDED_REQUIRED_TEXT, replies::prepare_own_home, turns::CHECKSUM_MISMATCH_TEXT, *};
 use crate::protocol::messages::{
     HomeSync, LoginOkTail, PingReply, RoadsidePurchaseResult, SessionReady,
 };
@@ -139,6 +139,7 @@ pub(crate) fn config() -> Config {
         s2c_nonce_steps: vec![2],
         idle: std::time::Duration::from_secs(300),
         scenario: "test".into(),
+        extended_client_integration: false,
         hd_mobile: false,
         patcher_version_bounds: crate::patcher_version::BoundsCache::fixed(
             crate::protocol::client_tag::VersionBounds::default(),

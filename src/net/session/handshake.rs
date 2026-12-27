@@ -3,6 +3,9 @@ use super::*;
 
 pub(super) const BAD_CREDENTIALS_TEXT: &str = &concat!("Login failed! Your account could not be verified. Please contact the server operator. If this is unexpected, please open an issue on GitHub.\nhd-server v", env!("CARGO_PKG_VERSION"));
 
+/// Shown when extended client integration turns an untagged client away.
+pub(super) const EXTENDED_REQUIRED_TEXT: &str = &concat!("This server requires a client patched with hd-patcher > 0.4.0. Please reinstall the build provided by the server operator. If this is unexpected, please open an issue on GitHub.\nhd-server v", env!("CARGO_PKG_VERSION"));
+
 impl Session<'_> {
     pub(super) fn hello(&mut self, frame: &Frame, step: &mut Step) -> Result<()> {
         ensure!(
@@ -83,8 +86,16 @@ impl Session<'_> {
         }
 
         // Decode the ID high/low + token prefix and check it against the store.
-        let mut refusal = None;
-        if !needs_update && let Some(store) = &self.config.accounts {
+        // Extended client integration (default) turns untagged clients away; a
+        // future hd-patcher (> 0.4.0) supplies the kind-9 logout fix, so for now
+        // any tagged client is accepted and only tag 0 is refused.
+        let mut refusal = if self.config.extended_client_integration && tag == 0 {
+            tracing::warn!("untagged client turned away (extended client integration)");
+            Some(EXTENDED_REQUIRED_TEXT)
+        } else {
+            None
+        };
+        if refusal.is_none() && !needs_update && let Some(store) = &self.config.accounts {
             match store.login(&plain[48..]) {
                 Ok(account) if let Some(text) = store.take_kick_notice(account.id) => {
                     tracing::info!(account_id = account.id, "login refused once to explain the last kick");
@@ -122,7 +133,11 @@ impl Session<'_> {
         let session_key = crypto::random::<32>()?;
         let default_response;
         let (first, remaining) = if let Some(text) = refusal {
-            default_response = Outgoing::new(&StatusNotice::new(LOGIN_TEXT_NOTICE, text));
+            // Kind 10 shows on the loading menu without clearing the login and
+            // is safe for every client; kind 9 is only used for a tagged client
+            // that kept the kind-9 logout fix (keep-login-on-kick).
+            let kind = login_notice_kind(self.config.extended_client_integration, tag);
+            default_response = Outgoing::new(&StatusNotice::new(kind, text));
             (&default_response, &[][..])
         } else if needs_update {
             let update = self.config.updates.as_ref().expect("update requested");

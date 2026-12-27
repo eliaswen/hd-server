@@ -144,6 +144,7 @@ impl Server {
             repeat_triggers,
             idle: std::time::Duration::from_secs(args.idle_secs),
             scenario: args.scenario.clone(),
+            extended_client_integration: args.extended_client_integration,
             hd_mobile: args.hd_mobile,
             patcher_version_bounds,
             // Lib-only; the binary never pins a single patcher version.

@@ -288,3 +288,58 @@ fn nonce_steps_apply_per_message_with_carry() {
     c.advance(); // last step repeats
     assert_eq!(c.nonce[0], 0x03);
 }
+
+#[test]
+fn login_notice_kind_is_safe_unless_the_client_keeps_login_on_kick() {
+    use crate::protocol::client_tag::REVISION;
+    let base = (REVISION << 8) | (1 << 4); // revision 1, arm64, no flags
+    let with_keep = base | 0b1000; // keep-login-on-kick set
+
+    // Extended off: always the safe kind 10.
+    assert_eq!(login_notice_kind(false, with_keep), 10);
+    // Untagged client (tag 0): safe kind 10.
+    assert_eq!(login_notice_kind(true, 0), 10);
+    // Tagged but patched without keep-login-on-kick: safe kind 10.
+    assert_eq!(login_notice_kind(true, base), 10);
+    // Tagged with keep-login-on-kick: the richer kind 9 is safe to use.
+    assert_eq!(login_notice_kind(true, with_keep), 9);
+}
+
+#[test]
+fn extended_integration_turns_untagged_clients_away() {
+    let config = Config { extended_client_integration: true, ..config() };
+    let mut session = Session::new(&config);
+    let client = TestClient::new(&config.secret);
+    let hello = session.handle(&TestClient::hello()).unwrap().replies.remove(0);
+    // A stock (untagged) client authenticates with the real key, tag 0.
+    let step = session.handle(&client.login(&hello)).unwrap();
+    assert_eq!(step.replies.len(), 1);
+    assert_eq!(step.replies[0].msg_type, StatusNotice::TYPE);
+    let notice = StatusNotice::from_bytes(&step.records.last().unwrap().body).unwrap();
+    assert_eq!(notice.kind, 10, "untagged clients are kicked with kind 10 (loading menu, no logout)");
+    assert_eq!(notice.message.as_deref(), Some(EXTENDED_REQUIRED_TEXT));
+    assert!(matches!(session.state, State::LoginRejected));
+}
+
+#[test]
+fn extended_integration_admits_a_tagged_client() {
+    use crate::protocol::{client_tag, crypto};
+    let config = Config { extended_client_integration: true, ..config() };
+    let mut session = Session::new(&config);
+    let client = TestClient::new(&config.secret);
+    let tag = (client_tag::REVISION << 8) | (1 << 4); // revision 1, arm64, no flags
+    let nonce_key = client_tag::transform(&client.server_public, tag);
+    let hello = session.handle(&TestClient::hello()).unwrap().replies.remove(0);
+    let challenge = ServerHello::from_bytes(&hello.payload).unwrap().challenge;
+    let public = x25519_dalek::x25519(client.secret, x25519_dalek::X25519_BASEPOINT_BYTES);
+    let shared = crypto::shared(&client.secret, &client.server_public).unwrap();
+    let mut login = challenge.to_vec();
+    login.extend_from_slice(&client.nonce);
+    login.extend_from_slice(&[0u8; 12]);
+    let mut payload = public.to_vec();
+    payload.extend(crypto::seal(&shared, &crypto::nonce(&[&public, &nonce_key]), &login));
+    let frame = Frame { msg_type: 10101, version: 44182, payload };
+    let step = session.handle(&frame).unwrap();
+    assert_eq!(step.replies[0].msg_type, LoginOk::TYPE);
+    assert!(matches!(session.state, State::Established { .. }));
+}

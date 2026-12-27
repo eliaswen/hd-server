@@ -40,6 +40,8 @@ pub struct FileConfig {
     /// Undocumented on purpose: every login shares one account.
     pub hd_mobile: Option<bool>,
     pub eject_on_checksum_mismatch: Option<bool>,
+    /// Extended client integration; defaults to true when unset.
+    pub extended_client_integration: Option<bool>,
     pub cash: Option<u32>,
     pub diamonds: Option<u32>,
     pub stats: Option<Vec<String>>,
