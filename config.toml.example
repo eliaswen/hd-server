@@ -81,12 +81,15 @@ idle_secs = 900
 # unused ID, so turn it off once players have reconnected.
 # recover_accounts = false
 
-# Disconnect a client whose turn checksum differs from the server's, with an
-# "out of sync" notice. Only own-farm turns on replayed farms are checked.
-# Enabling this feature is not recommended at the moment, while it minimizes the 
-# risk of a client being out of sync with the server for an extended period of
-# time, it will probably kick the client often as many features are not implemented yet.
-# eject_on_checksum_mismatch = false
+# Disconnect a client whose turn checksum differs from the server's. Its next
+# login shows an "out of sync" notice once; retrying then works. Only own-farm turns on replayed farms are checked.
+# Enabling this option is highly recommended since it prevents clients from getting out of sync and losing progress.
+# It will mean that some features will instantly cause a kick, however. Enabled by default.
+# eject_on_checksum_mismatch = true
+
+# Extended client integration (recommended, on by default). Requires a client
+# patched with hd-patcher > 0.4.0. Rejects clients patched with older versions.
+# extended_client_integration = true
 
 # Greg's AI farm for visit mode is read from <resources_dir>/home-greg.json.
 # A missing file disables Greg visits.
