@@ -15,6 +15,10 @@ log_level = "info"
 # transcript). Captures are never deleted; set false to turn them off.
 # dump_enabled = true
 
+# Continue a connection's capture in new files once one of them reaches this
+# many megabytes. Old files are kept. 0, -1 or unset never rotates.
+# dump_rotate_mb = 100
+
 # HTTP bootstrap listener. Use 0.0.0.0:8080 to accept connections from a device.
 http_listen = "127.0.0.1:8080"
 

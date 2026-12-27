@@ -34,6 +34,7 @@ paths are resolved from the working directory.
 | `admin_listen` | `--admin-listen` | `127.0.0.1:8081` | Admin listener |
 | `admin_token` | | Required when admin is enabled | Single bearer token for all admin routes |
 | `dump_enabled` | `--no-dump` | `true` | Record every game connection (see [Captures](#captures)) |
+| `dump_rotate_mb` | `--dump-rotate-mb` | `0` | Start new capture files after this many megabytes. `0` or `-1` never rotates |
 
 ### Client content updates
 
@@ -231,6 +232,12 @@ turn them off where storage is tight, such as on a phone:
 | `*-c2s.bin` | Raw client-to-server bytes |
 | `*-s2c.bin` | Raw server-to-client bytes |
 | `*-plain.jsonl` | Decrypted transcript, one message per line, both directions |
+
+Set `dump_rotate_mb` to split long captures. Once any of a connection's three
+files reaches that size (1 MB is 1,000,000 bytes), all three continue in new
+files named `*-part2-c2s.bin`, `*-part3-c2s.bin` and so on. Messages are kept
+whole in the transcript, so a file can end slightly over the limit. Rotation
+does not delete old files or limit the total space used.
 
 ## Admin API
 
