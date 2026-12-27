@@ -70,7 +70,10 @@ trait Backend: Send {
     fn save_account(&mut self, account: &Account, initial: &Farm) -> Result<()>;
     fn load_farm(&self, id: u64) -> Result<Farm>;
     fn save_farm(&mut self, id: u64, farm: &Farm) -> Result<()>;
-    fn save_farm_pair(&mut self, first: (u64, &Farm), second: (u64, &Farm)) -> Result<()>;
+    fn save_farm_pair(&mut self, first: (u64, &Farm), second: (u64, &Farm)) -> Result<()> {
+        self.save_farm_pair_with_social(first, second, None)
+    }
+    fn save_farm_pair_with_social(&mut self, first: (u64, &Farm), second: (u64, &Farm), social: Option<SocialChange<'_>>) -> Result<()>;
     fn progress(&self, id: u64) -> Result<PlayerProgress>;
     fn player_identity(&self, id: u64) -> Result<(Option<String>, u32)>;
     fn inventory_quantity(&self, id: u64, item: u32) -> Result<u32>;
@@ -93,10 +96,12 @@ trait Backend: Send {
     /// Persist the cooldown and return false when a recent reset makes this a retry.
     fn reset_home(&mut self, id: u64, initial: &Farm, now_ms: u64) -> Result<bool>;
 
-    fn commit_turn(&mut self, id: u64, farm: Option<&Farm>, row: &TurnRecord) -> Result<()>;
+    fn commit_turn(&mut self, id: u64, farm: Option<&Farm>, row: &TurnRecord, social: Option<SocialChange<'_>>) -> Result<()>;
     /// Return up to 100 most recent turns in chronological log order.
     fn turns(&self, id: u64) -> Result<Vec<TurnRecord>>;
 }
+
+type SocialChange<'a> = (&'a Neighborhoods, &'a Neighborhoods);
 
 impl dyn Backend + '_ {
     fn load_home(&self, id: u64) -> Result<HomeData> {

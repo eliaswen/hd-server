@@ -47,10 +47,14 @@ enum Pending {
         farm: Box<DiskFarm>,
         offset: u64,
         row: TurnRecord,
+        #[serde(default)]
+        social: Option<Box<Neighborhoods>>,
     },
     FarmPair {
         first: (u64, Box<DiskFarm>),
         second: (u64, Box<DiskFarm>),
+        #[serde(default)]
+        social: Option<Box<Neighborhoods>>,
     },
     CreateNeighborhood {
         id: u64,
@@ -222,13 +226,20 @@ impl FileBackend {
                 farm,
                 offset,
                 row,
+                social,
             } => {
                 self.write_farm(id, &farm)?;
                 self.write_turn(id, offset, &row)?;
+                if let Some(social) = social {
+                    atomic_json(&self.neighborhood_path(), &social)?;
+                }
             }
-            Pending::FarmPair { first, second } => {
+            Pending::FarmPair { first, second, social } => {
                 self.write_farm(first.0, &first.1)?;
                 self.write_farm(second.0, &second.1)?;
+                if let Some(social) = social {
+                    atomic_json(&self.neighborhood_path(), &social)?;
+                }
             }
             Pending::CreateNeighborhood { id, farm, state } => {
                 self.write_farm(id, &farm)?;
@@ -441,10 +452,11 @@ impl Backend for FileBackend {
         self.write_farm(id, &DiskFarm::from_farm(farm))
     }
 
-    fn save_farm_pair(&mut self, first: (u64, &Farm), second: (u64, &Farm)) -> Result<()> {
+    fn save_farm_pair_with_social(&mut self, first: (u64, &Farm), second: (u64, &Farm), state: Option<super::SocialChange<'_>>) -> Result<()> {
         self.transaction(Pending::FarmPair {
             first: (first.0, Box::new(DiskFarm::from_farm(first.1))),
             second: (second.0, Box::new(DiskFarm::from_farm(second.1))),
+            social: state.map(|(_, next)| Box::new(next.clone())),
         })
     }
 
@@ -554,7 +566,7 @@ impl Backend for FileBackend {
         Ok(true)
     }
 
-    fn commit_turn(&mut self, id: u64, farm: Option<&Farm>, row: &TurnRecord) -> Result<()> {
+    fn commit_turn(&mut self, id: u64, farm: Option<&Farm>, row: &TurnRecord, state: Option<super::SocialChange<'_>>) -> Result<()> {
         self.recover()?;
         let offset = self.turn_offset(id)?;
         if let Some(farm) = farm {
@@ -563,8 +575,10 @@ impl Backend for FileBackend {
                 farm: Box::new(DiskFarm::from_farm(farm)),
                 offset,
                 row: row.clone(),
+                social: state.map(|(_, next)| Box::new(next.clone())),
             })
         } else {
+            ensure!(state.is_none(), "a social turn requires a farm snapshot");
             self.write_turn(id, offset, row)
         }
     }
@@ -603,6 +617,7 @@ mod neighborhood_recovery_tests {
                 farm: Box::new(disk),
                 offset,
                 row: second.clone(),
+                social: None,
             },
         )
         .unwrap();

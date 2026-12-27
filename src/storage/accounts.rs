@@ -529,7 +529,7 @@ impl Store {
         tracing::debug!(account_id=id,turn_tick=?turn.as_ref().map(|t|t.a),replay_context=replay.is_some(),
             persist_tutorials,notes=?replay_notes,"recording client turn and replay outcome in account corpus");
         let row = json!({"time":chrono::Utc::now().to_rfc3339(),"a":turn.as_ref().map(|t|t.a),"b":turn.as_ref().map(|t|t.b),"server_checksum":server_checksum,"rng_recovery":rng_recovery,"n":turn.as_ref().map(|t|t.n),"first_command_type":turn.as_ref().and_then(|t|t.first_command_type),"commands":turn.as_ref().map(|t|crate::net::connection::hex(&t.commands)),"decoded_commands":turn.as_ref().map(|t| &t.decoded),"raw_remainder":turn.as_ref().map(|t|crate::net::connection::hex(&t.raw_remainder)),"decoded_count":turn.as_ref().map(|t|t.decoded.len()),"body":crate::net::connection::hex(body),"parsed":turn.is_some(),"replay_notes":replay_notes,"replay_active":replay.is_some()});
-        backend.commit_turn(id, saved_farm.as_ref(), &TurnRecord(row))?;
+        backend.commit_turn(id, saved_farm.as_ref(), &TurnRecord(row), None)?;
         if let Some((before, after)) = help_changes {
             self.publish_help_changes(id, &before, &after);
         }

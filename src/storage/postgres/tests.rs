@@ -53,7 +53,7 @@ fn postgres_migration_granular_updates_rollback_and_restart() {
     let record = TurnRecord(json!({"turn":103}));
     assert!(
         backend
-            .commit_turn(PLAYER, Some(&changed), &record)
+            .commit_turn(PLAYER, Some(&changed), &record, None)
             .is_err()
     );
     assert_eq!(backend.load_farm(PLAYER).unwrap(), farm);
@@ -107,7 +107,7 @@ fn postgres_migration_granular_updates_rollback_and_restart() {
         })
         .unwrap();
     backend
-        .commit_turn(PLAYER, Some(&changed), &record)
+        .commit_turn(PLAYER, Some(&changed), &record, None)
         .unwrap();
     assert_eq!(backend.load_farm(PLAYER).unwrap(), changed);
     assert_eq!(backend.turns(PLAYER).unwrap().last().unwrap(), &record);

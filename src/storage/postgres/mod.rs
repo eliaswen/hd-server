@@ -348,13 +348,17 @@ impl Backend for PostgresBackend {
         })
     }
 
-    fn save_farm_pair(&mut self, first: (u64, &Farm), second: (u64, &Farm)) -> Result<()> {
+    fn save_farm_pair_with_social(&mut self, first: (u64, &Farm), second: (u64, &Farm), state: Option<super::SocialChange<'_>>) -> Result<()> {
         let first = (first.0, first.1.clone());
         let second = (second.0, second.1.clone());
+        let state = state.map(|(previous, next)| (previous.clone(), next.clone()));
         self.run(move |client| {
             let mut tx = client.transaction()?;
             farms::save(&mut tx, db_id(first.0), &first.1)?;
             farms::save(&mut tx, db_id(second.0), &second.1)?;
+            if let Some((previous, next)) = state {
+                social::save(&mut tx, &previous, &next)?;
+            }
             tx.commit()?;
             Ok(())
         })
@@ -512,9 +516,10 @@ impl Backend for PostgresBackend {
         })
     }
 
-    fn commit_turn(&mut self, id: u64, farm: Option<&Farm>, row: &TurnRecord) -> Result<()> {
+    fn commit_turn(&mut self, id: u64, farm: Option<&Farm>, row: &TurnRecord, state: Option<super::SocialChange<'_>>) -> Result<()> {
         let farm = farm.cloned();
         let row = row.clone();
+        let state = state.map(|(previous, next)| (previous.clone(), next.clone()));
         self.run(move |client| {
             let mut tx = client.transaction()?;
             let key = db_id(id);
@@ -522,6 +527,9 @@ impl Backend for PostgresBackend {
                 farms::save(&mut tx, key, &farm)?;
             }
             insert_turn(&mut tx, key, &row)?;
+            if let Some((previous, next)) = state {
+                social::save(&mut tx, &previous, &next)?;
+            }
             tx.commit()?;
             Ok(())
         })

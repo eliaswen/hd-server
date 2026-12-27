@@ -330,10 +330,13 @@ impl Backend for SqliteBackend {
         Ok(())
     }
 
-    fn save_farm_pair(&mut self, first: (u64, &Farm), second: (u64, &Farm)) -> Result<()> {
+    fn save_farm_pair_with_social(&mut self, first: (u64, &Farm), second: (u64, &Farm), state: Option<super::SocialChange<'_>>) -> Result<()> {
         let tx = self.db.transaction()?;
         farms::save(&tx, db_id(first.0), first.1)?;
         farms::save(&tx, db_id(second.0), second.1)?;
+        if let Some((previous, next)) = state {
+            social::save(&tx, previous, next)?;
+        }
         tx.commit()?;
         Ok(())
     }
@@ -457,13 +460,16 @@ impl Backend for SqliteBackend {
         Ok(true)
     }
 
-    fn commit_turn(&mut self, id: u64, farm: Option<&Farm>, row: &TurnRecord) -> Result<()> {
+    fn commit_turn(&mut self, id: u64, farm: Option<&Farm>, row: &TurnRecord, state: Option<super::SocialChange<'_>>) -> Result<()> {
         let tx = self.db.transaction()?;
         let key = db_id(id);
         if let Some(farm) = farm {
             farms::save(&tx, key, farm)?;
         }
         insert_turn(&tx, key, row)?;
+        if let Some((previous, next)) = state {
+            social::save(&tx, previous, next)?;
+        }
         tx.commit()?;
         Ok(())
     }
