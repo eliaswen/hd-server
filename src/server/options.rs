@@ -108,6 +108,9 @@ pub struct Options {
     /// account, whatever ID and token it presents.
     #[arg(skip)]
     pub hd_mobile: bool,
+    /// Library only: hd-mobile version to include in custom client notices.
+    #[arg(skip)]
+    pub hd_mobile_version: Option<String>,
     /// Library only: accept clients from exactly this hd-patcher version
     /// (major, minor, patch), and never look up the latest release. For apps
     /// that patch the client themselves. Used only with `hd_mobile`; ignored

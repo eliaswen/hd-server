@@ -418,7 +418,11 @@ fn checksum_mismatch_ejects_only_when_enabled() {
             assert_eq!(step.replies.len(), 1);
             if explained {
                 let notice = StatusNotice::from_bytes(&step.records[1].body).unwrap();
-                assert_eq!(notice, StatusNotice::new(LOGIN_TEXT_NOTICE, CHECKSUM_MISMATCH_TEXT));
+                assert_eq!(notice.kind, LOGIN_TEXT_NOTICE);
+                assert_eq!(
+                    notice.message.unwrap(),
+                    format!("{CHECKSUM_MISMATCH_TEXT}\nhd-server v{}", env!("CARGO_PKG_VERSION")),
+                );
                 assert!(session.account.is_none());
             } else {
                 assert_eq!(client.login_ok(&step.replies[0]).0.account_id, account.account_id);
@@ -427,4 +431,44 @@ fn checksum_mismatch_ejects_only_when_enabled() {
         assert_eq!(store.turns(account.account_id).unwrap().as_array().unwrap().len(), 1);
         std::fs::remove_dir_all(dir).unwrap();
     }
+}
+
+#[test]
+fn joining_the_valley_gets_a_one_time_kind_ten_notice_on_reconnect() {
+    let (store, dir) = crate::storage::test_store("valley-notice");
+    let cfg = Config { accounts: Some(store.clone()), ..config() };
+    let client = TestClient::new(&cfg.secret);
+    let mut session = Session::new(&cfg);
+    let hello = session.handle(&TestClient::hello()).unwrap();
+    let login = session.handle(&client.login(&hello.replies[0])).unwrap();
+    let (account, mut ciphers) = client.login_ok(&login.replies[0]);
+    let ready = session.handle(&ciphers.send(10366, &[])).unwrap();
+    assert_eq!(ready.replies[0].msg_type, SessionReady::TYPE);
+    let turn = crate::replay::tests::turn(1, &[vec![298, 1]]);
+    let step = session.handle(&ciphers.send(11292, &turn)).unwrap();
+    assert!(step.close);
+    assert!(step.replies.is_empty());
+    assert_eq!(store.turns(account.account_id).unwrap().as_array().unwrap().len(), 1);
+
+    let mut credentials = crate::protocol::stream::Writer::new();
+    credentials.long(account.account_id).string(&account.pass_token);
+    let credentials = credentials.into_bytes();
+    for expected in [StatusNotice::TYPE, LoginOk::TYPE] {
+        let mut session = Session::new(&cfg);
+        let hello = session.handle(&TestClient::hello()).unwrap();
+        let login = session.handle(&client.login_body(&hello.replies[0], &credentials)).unwrap();
+        assert_eq!(login.replies[0].msg_type, expected);
+        if expected == StatusNotice::TYPE {
+            let (body, _) = client.login_response(&login.replies[0]);
+            let notice = StatusNotice::from_bytes(&body).unwrap();
+            assert_eq!(notice.kind, 10);
+            assert_eq!(
+                notice.message.unwrap(),
+                concat!("This server does not support the Valley.\nhd-server v", env!("CARGO_PKG_VERSION")),
+            );
+        } else {
+            assert_eq!(client.login_ok(&login.replies[0]).0.account_id, account.account_id);
+        }
+    }
+    std::fs::remove_dir_all(dir).unwrap();
 }

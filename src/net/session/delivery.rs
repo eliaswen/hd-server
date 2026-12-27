@@ -57,9 +57,9 @@ impl Session<'_> {
         } else {
             None
         };
-        let out = current_home.as_ref().unwrap_or(out);
+        let out = self.versioned_notice(current_home.as_ref().unwrap_or(out));
         let sealed = match &mut self.state {
-            State::Established { tx, .. } => seal(tx, out),
+            State::Established { tx, .. } => seal(tx, &out),
             _ => bail!("deferred send before login"),
         };
         if own_home {

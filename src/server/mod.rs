@@ -151,6 +151,7 @@ impl Server {
             scenario: args.scenario.clone(),
             extended_client_integration: args.extended_client_integration,
             hd_mobile: args.hd_mobile,
+            hd_mobile_version: args.hd_mobile_version.clone(),
             patcher_version_bounds,
             pinned_patcher_version,
         });

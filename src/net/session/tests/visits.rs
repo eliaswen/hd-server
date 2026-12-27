@@ -115,6 +115,8 @@ fn _friend_request_preserves_replay_and_return_without_snapshot_resumes_serials(
         ..config()
     };
     cfg.replies.push((13198, vec![Outgoing::new(&ai)]));
+    let experimental_modes = [17534, 16986, 19214, 14581, 11833];
+    cfg.replies.extend(experimental_modes.map(|kind| (kind, vec![])));
     let client = TestClient::new(&cfg.secret);
     let mut session = Session::new(&cfg);
     let hello = session
@@ -188,18 +190,12 @@ fn _friend_request_preserves_replay_and_return_without_snapshot_resumes_serials(
         store.home(account.account_id).unwrap().avatar_stats[&400001],
         1
     );
-    for message in [17534, 16986, 19214, 14581, 11833] {
-        let body = vec![0];
-        let unknown = session.handle(&ciphers.send(message, &body)).unwrap();
-        assert!(unknown.replies.is_empty());
+    for message in experimental_modes {
+        let entered = session.handle(&ciphers.send(message, &[0])).unwrap();
+        assert!(entered.replies.is_empty());
         assert!(session.replay.is_none());
-        assert!(
-            session
-                .handle(&ciphers.send(10366, &[]))
-                .unwrap()
-                .replies
-                .is_empty()
-        );
+        let returned = session.handle(&ciphers.send(10366, &[])).unwrap();
+        assert!(returned.replies.is_empty());
         assert!(session.replay.is_some());
     }
     std::fs::remove_dir_all(dir).unwrap();
@@ -299,6 +295,8 @@ fn roadside_sale_request_persists_and_pays_once_across_reconnect() {
     let cfg = Config {
         accounts: Some(store.clone()), account_home: true,
         after_ready: Config::default_after_ready(), after_ready_every: true,
+        // Keep both areas available to exercise the sandbox market replay.
+        replies: [(14581, vec![]), (17534, vec![])].into_iter().chain(Config::default_replies()).collect(),
         ..config()
     };
     let client = TestClient::new(&cfg.secret);
@@ -496,4 +494,35 @@ fn greg_visits_and_return_home_repeat_on_one_connection() {
             .replies
             .is_empty()
     );
+}
+
+#[test]
+fn unsupported_area_transitions_get_distinct_kind_ten_notices() {
+    let cfg = Config { hd_mobile_version: Some("1.2.3".into()), ..config() };
+    let client = TestClient::new(&cfg.secret);
+    for (kind, area) in [
+        (17534, "your fishing area"),
+        (16986, "visiting another player's fishing area"),
+        (19214, "your Town"),
+        (14581, "visiting another player's Town"),
+        (11833, "visiting Greg's Town"),
+    ] {
+        let mut session = Session::new(&cfg);
+        let hello = session.handle(&TestClient::hello()).unwrap();
+        let login = session.handle(&client.login(&hello.replies[0])).unwrap();
+        let (_, mut ciphers) = client.login_ok(&login.replies[0]);
+        session.handle(&ciphers.send(10366, &[])).unwrap();
+        let step = session.handle(&ciphers.send(kind, &[])).unwrap();
+        assert!(step.close && step.clear_deferred);
+        assert!(step.deferred.is_empty());
+        assert_eq!(session.mode, Some(1));
+        assert_eq!(step.replies.len(), 1);
+        assert_eq!(step.replies[0].msg_type, StatusNotice::TYPE);
+        let notice = StatusNotice::from_bytes(&ciphers.receive(&step.replies[0])).unwrap();
+        assert_eq!(notice.kind, 10);
+        assert_eq!(
+            notice.message.unwrap(),
+            format!("This server does not support {area}.\nhd-server v{}\nhd-mobile v1.2.3", env!("CARGO_PKG_VERSION")),
+        );
+    }
 }

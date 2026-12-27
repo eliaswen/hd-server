@@ -141,6 +141,7 @@ pub(crate) fn config() -> Config {
         scenario: "test".into(),
         extended_client_integration: false,
         hd_mobile: false,
+        hd_mobile_version: None,
         patcher_version_bounds: crate::patcher_version::BoundsCache::fixed(
             crate::protocol::client_tag::VersionBounds::default(),
         ),

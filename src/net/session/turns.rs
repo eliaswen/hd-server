@@ -1,11 +1,13 @@
 //! Client turns (11292): capture, replay and commands on a visited farm.
 use super::*;
 
-pub(super) const CHECKSUM_MISMATCH_TEXT: &str = &concat!("You were disconnected because your farm was out of sync with the server. You can log in again now. If this happens repeatedly, please open an issue on GitHub.\nhd-server v", env!("CARGO_PKG_VERSION"));
+const REQUEST_JOIN_VALLEY: u32 = 298;
+const UNSUPPORTED_VALLEY_TEXT: &str = "This server does not support the Valley.";
+
+pub(super) const CHECKSUM_MISMATCH_TEXT: &str = "You were disconnected because your farm was out of sync with the server. You can log in again now. If this happens repeatedly, please open an issue on GitHub.";
 
 impl Session<'_> {
-    /// Captures and replays a turn. Returns whether the session ends because
-    /// its checksum disagrees.
+    /// Captures and replays a turn. Returns whether the session should end.
     pub(super) fn client_turn(&mut self, body: &[u8], count: u32, step: &mut Step) -> Result<bool> {
         let turn = EndClientTurn::parse(body);
         self.log_turn(turn.as_ref(), body, count);
@@ -52,6 +54,16 @@ impl Session<'_> {
                 _ => store.capture_turn_with_replay(account_id, body, self.replay.as_mut())?,
             }
         };
+        if turn.as_ref().is_some_and(|turn| {
+            turn.decoded.iter().any(|command| command.command_type() == REQUEST_JOIN_VALLEY)
+        }) {
+            // The join request runs from a farm popup. Kind 10 requires a
+            // loading screen, so show the refusal on the next login.
+            tracing::info!(account_id, "refusing unsupported Valley join");
+            store.set_kick_notice(account_id, UNSUPPORTED_VALLEY_TEXT, Some(LOGIN_TEXT_NOTICE));
+            step.close = true;
+            return Ok(true);
+        }
         if self.mode.is_some()
             && let Some(request) = self.deferred_donation.take()
         {
@@ -61,7 +73,7 @@ impl Session<'_> {
             tracing::warn!(account_id, "turn checksum mismatch; ejecting client");
             // No notice can show this text during a game without risking the
             // saved login or a crash, so the next login shows it.
-            store.set_kick_notice(account_id, CHECKSUM_MISMATCH_TEXT);
+            store.set_kick_notice(account_id, CHECKSUM_MISMATCH_TEXT, None);
             step.close = true;
             return Ok(true);
         }

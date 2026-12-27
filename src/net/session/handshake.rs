@@ -1,13 +1,13 @@
 //! ClientHello and the encrypted login that establishes the session cipher.
 use super::*;
 
-pub(super) const BAD_CREDENTIALS_TEXT: &str = &concat!("Login failed! Your account could not be verified. Please contact the server operator. If this is unexpected, please open an issue on GitHub.\nhd-server v", env!("CARGO_PKG_VERSION"));
+pub(super) const BAD_CREDENTIALS_TEXT: &str = "Login failed! Your account could not be verified. Please contact the server operator. If this is unexpected, please open an issue on GitHub.";
 
 /// Shown when extended client integration turns an untagged client away.
-pub(super) const EXTENDED_REQUIRED_TEXT: &str = &concat!("This server requires a client patched with hd-patcher > 0.4.0. Please reinstall the build provided by the server operator. If this is unexpected, please open an issue on GitHub.\nhd-server v", env!("CARGO_PKG_VERSION"));
+pub(super) const EXTENDED_REQUIRED_TEXT: &str = "This server requires a client patched with hd-patcher > 0.4.0. Please reinstall the build provided by the server operator. If this is unexpected, please open an issue on GitHub.";
 
 /// [`EXTENDED_REQUIRED_TEXT`] in hd-mobile mode, where the app patches the client.
-pub(super) const HD_MOBILE_REPATCH_TEXT: &str = &concat!("Your game needs to be patched again. Please open hd-mobile, patch the game again and reinstall it. If this happens repeatedly, please open an issue on GitHub.\nhd-server v", env!("CARGO_PKG_VERSION"));
+pub(super) const HD_MOBILE_REPATCH_TEXT: &str = "Your game needs to be patched again. Please open hd-mobile, patch the game again and reinstall it. If this happens repeatedly, please open an issue on GitHub.";
 
 impl Session<'_> {
     pub(super) fn hello(&mut self, frame: &Frame, step: &mut Step) -> Result<()> {
@@ -65,7 +65,9 @@ impl Session<'_> {
             .ok_or_else(|| {
                 anyhow::anyhow!("Login authentication failed (no client tag matched)")
             })?;
-        match crate::protocol::client_tag::decode(tag) {
+        let client_tag = crate::protocol::client_tag::decode(tag);
+        self.patcher_version = client_tag.map(|tag| tag.version);
+        match client_tag {
             Some(d) => tracing::info!(
                 tag = format_args!("{tag:#010x}"),
                 revision = d.revision,
@@ -92,17 +94,19 @@ impl Session<'_> {
         // Extended client integration (default) turns untagged clients away; a
         // future hd-patcher (> 0.4.0) supplies the kind-9 logout fix, so for now
         // any tagged client is accepted and only tag 0 is refused.
+        let default_kind = login_notice_kind(self.config.extended_client_integration, tag);
         let mut refusal = if self.config.extended_client_integration && tag == 0 {
             tracing::warn!("untagged client turned away (extended client integration)");
-            Some(if self.config.hd_mobile { HD_MOBILE_REPATCH_TEXT } else { EXTENDED_REQUIRED_TEXT })
+            let text = if self.config.hd_mobile { HD_MOBILE_REPATCH_TEXT } else { EXTENDED_REQUIRED_TEXT };
+            Some((text, default_kind))
         } else {
             None
         };
         if refusal.is_none() && !needs_update && let Some(store) = &self.config.accounts {
             match store.login(&plain[48..]) {
-                Ok(account) if let Some(text) = store.take_kick_notice(account.id) => {
+                Ok(account) if let Some((text, kind)) = store.take_kick_notice(account.id) => {
                     tracing::info!(account_id = account.id, "login refused once to explain the last kick");
-                    refusal = Some(text);
+                    refusal = Some((text, kind.unwrap_or(default_kind)));
                 }
                 Ok(account) => {
                     self.account = Some(account);
@@ -111,7 +115,7 @@ impl Session<'_> {
                 }
                 Err(error) if error.is::<BadCredentials>() => {
                     tracing::warn!(%error, "login rejected");
-                    refusal = Some(BAD_CREDENTIALS_TEXT);
+                    refusal = Some((BAD_CREDENTIALS_TEXT, default_kind));
                 }
                 Err(error) => return Err(error),
             }
@@ -135,11 +139,7 @@ impl Session<'_> {
         let server_nonce = crypto::random::<24>()?;
         let session_key = crypto::random::<32>()?;
         let default_response;
-        let (first, remaining) = if let Some(text) = refusal {
-            // Kind 10 shows on the loading menu without clearing the login and
-            // is safe for every client; kind 9 is only used for a tagged client
-            // that kept the kind-9 logout fix (keep-login-on-kick).
-            let kind = login_notice_kind(self.config.extended_client_integration, tag);
+        let (first, remaining) = if let Some((text, kind)) = refusal {
             default_response = Outgoing::new(&StatusNotice::new(kind, text));
             (&default_response, &[][..])
         } else if needs_update {
@@ -159,6 +159,7 @@ impl Session<'_> {
             });
             (&default_response, &[][..])
         };
+        let first = self.versioned_notice(first);
         let mut response = server_nonce.to_vec();
         response.extend_from_slice(&session_key);
         response.extend_from_slice(&first.body);
@@ -197,7 +198,7 @@ impl Session<'_> {
             self.config.s2c_nonce_steps.clone(),
         );
         for out in remaining {
-            let (record, reply) = seal(&mut tx, out);
+            let (record, reply) = seal(&mut tx, &self.versioned_notice(out));
             step.records.push(record);
             step.replies.push(reply);
         }

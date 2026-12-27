@@ -63,6 +63,21 @@ impl Session<'_> {
         }
         let kind = if return_home { 10366 } else { frame.msg_type };
         if let Some(mode) = announced_mode(kind) {
+            let unsupported = match mode {
+                4 => Some("This server does not support your fishing area."),
+                5 => Some("This server does not support visiting another player's fishing area."),
+                6 => Some("This server does not support your Town."),
+                7 => Some("This server does not support visiting another player's Town."),
+                8 => Some("This server does not support visiting Greg's Town."),
+                _ => None,
+            };
+            if let Some(text) = unsupported && !self.has_reply_rule(kind) {
+                tracing::info!(mode, "refusing unsupported mode while client is loading");
+                self.reply(step, &Outgoing::new(&StatusNotice::new(LOGIN_TEXT_NOTICE, text)))?;
+                step.close = true;
+                step.clear_deferred = true;
+                return Ok(());
+            }
             self.greg_replay = None;
             self.player_visit = None;
             self.pending_purchases.clear();

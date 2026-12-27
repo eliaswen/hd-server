@@ -17,6 +17,7 @@ mod config;
 mod delivery;
 mod established;
 mod handshake;
+mod notices;
 mod outgoing;
 mod records;
 mod replies;
@@ -52,8 +53,8 @@ use records::{push_clear, record_in};
 use visits::{VisitOutcome, update_visit_stand};
 
 /// 20103 kind that shows "Server offline" with the server's own text and a
-/// retry button. Only valid as the Login reply: during a game it crashes the
-/// client. Kind 9 also shows text, but its OK button can erase the saved login.
+/// retry button. Send only while the client is loading, since it writes to
+/// the loading screen. Kind 9 can erase the saved login.
 const LOGIN_TEXT_NOTICE: u32 = 10;
 
 /// Status-notice kind used under extended client integration. Kind 9 is the
@@ -144,6 +145,8 @@ pub struct Session<'a> {
     /// The ID and token the client keeps while playing the shared account;
     /// hd-mobile mode only.
     client_identity: Option<(u64, String)>,
+    /// Version reported by this client's login tag, when available.
+    patcher_version: Option<(u32, u32, u32)>,
     /// Resolves when another game signs in; hd-mobile mode only.
     displaced: Option<tokio::sync::oneshot::Receiver<()>>,
 }
@@ -169,6 +172,7 @@ impl<'a> Session<'a> {
             delivered_neighborhood: None,
             neighborhood_kicks: Default::default(),
             client_identity: None,
+            patcher_version: None,
             displaced: None,
         }
     }
@@ -241,7 +245,9 @@ impl<'a> Session<'a> {
 
     pub fn handle(&mut self, frame: &Frame) -> Result<Step> {
         let mut step = self.handle_inner(frame)?;
-        self.sync_social(frame, &mut step)?;
+        if !step.close {
+            self.sync_social(frame, &mut step)?;
+        }
         Ok(step)
     }
 
@@ -290,10 +296,11 @@ impl<'a> Session<'a> {
 
     /// Like [`Self::reply`], without counting it in [`Self::post_login_counts`].
     fn reply_uncounted(&mut self, step: &mut Step, out: &Outgoing) -> Result<()> {
+        let out = self.versioned_notice(out);
         let State::Established { tx, .. } = &mut self.state else {
             bail!("encrypted reply before login");
         };
-        let (record, reply) = seal(tx, out);
+        let (record, reply) = seal(tx, &out);
         step.records.push(record);
         step.replies.push(reply);
         Ok(())

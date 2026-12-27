@@ -30,10 +30,11 @@ impl Session<'_> {
                 }
             }
         }
+        let out = self.versioned_notice(out);
         match &mut self.state {
             State::Established { tx, sent, .. } => {
                 *sent += 1;
-                Ok(seal(tx, out))
+                Ok(seal(tx, &out))
             }
             _ => bail!("neighborhood update before login"),
         }

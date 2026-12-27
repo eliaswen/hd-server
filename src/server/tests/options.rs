@@ -56,12 +56,13 @@ fn log_level_precedence_and_validation() {
 fn library_only_options_are_refused_on_the_command_line_and_in_the_config() {
     let defaults = Options::default();
     assert!(!defaults.hd_mobile);
+    assert_eq!(defaults.hd_mobile_version, None);
     assert_eq!(defaults.pinned_patcher_version, None);
-    for flag in ["--hd-mobile", "--pinned-patcher-version=0.5.0"] {
+    for flag in ["--hd-mobile", "--hd-mobile-version=1.2.3", "--pinned-patcher-version=0.5.0"] {
         assert!(Options::try_parse_from(["hd-server", flag]).is_err(), "{flag}");
     }
     let path = std::env::temp_dir().join(format!("library-only-{}.toml", std::process::id()));
-    for line in ["hd_mobile = true\n", "pinned_patcher_version = [0, 5, 0]\n"] {
+    for line in ["hd_mobile = true\n", "hd_mobile_version = \"1.2.3\"\n", "pinned_patcher_version = [0, 5, 0]\n"] {
         std::fs::write(&path, line).unwrap();
         let matches = Options::command()
             .try_get_matches_from(["hd-server", "--config", path.to_str().unwrap()])

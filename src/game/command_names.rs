@@ -249,6 +249,7 @@ pub fn name(kind: u32) -> &'static str {
         295 => "Chicken-found social task action",
         296 => "Reward resource action (likely)",
         297 => "Inventory resource action (likely)",
+        298 => "Request to join the Valley",
         299 => "Map game instance action (likely)",
         300 => "Inventory reward action (likely)",
         301 => "Social task reward action (likely)",

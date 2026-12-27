@@ -51,10 +51,11 @@ fn custom_login_response_installs_session_cipher_and_sends_in_order() {
     assert_eq!(step.replies.len(), 2);
     assert_eq!(step.replies[0].msg_type, notice.msg_type);
     assert_eq!(step.replies[1].msg_type, ping.msg_type);
-    assert_eq!(step.records[1].body, notice.body);
+    let expected = StatusNotice::new(9, concat!("Login test\nhd-server v", env!("CARGO_PKG_VERSION"))).to_bytes();
+    assert_eq!(step.records[1].body, expected);
     assert!(step.records[1].encrypted);
     let (body, mut ciphers) = client.login_response(&step.replies[0]);
-    assert_eq!(body, notice.body);
+    assert_eq!(body, expected);
     assert_eq!(ciphers.receive(&step.replies[1]), ping.body);
     assert_eq!(session.post_login_counts(), Some((1, 0)));
     let ready = session.handle(&ciphers.send(10366, &[])).unwrap();
@@ -193,7 +194,10 @@ fn bad_credentials_get_a_notice_instead_of_login_ok() {
     assert_eq!(step.replies[0].msg_type, StatusNotice::TYPE);
     let notice = StatusNotice::from_bytes(&step.records[1].body).unwrap();
     assert_eq!(notice.kind, LOGIN_TEXT_NOTICE);
-    assert_eq!(notice.message.as_deref(), Some(BAD_CREDENTIALS_TEXT));
+    assert_eq!(
+        notice.message.unwrap(),
+        format!("{BAD_CREDENTIALS_TEXT}\nhd-server v{}", env!("CARGO_PKG_VERSION")),
+    );
     assert!(matches!(session.state, State::LoginRejected));
     assert!(session.account.is_none());
     assert!(session.handle(&client.login(&hello)).is_err());
@@ -318,18 +322,25 @@ fn extended_integration_turns_untagged_clients_away() {
         assert_eq!(step.replies[0].msg_type, StatusNotice::TYPE);
         let notice = StatusNotice::from_bytes(&step.records.last().unwrap().body).unwrap();
         assert_eq!(notice.kind, 10, "untagged clients are kicked with kind 10 (loading menu, no logout)");
-        assert_eq!(notice.message.as_deref(), Some(text));
+        assert_eq!(
+            notice.message.unwrap(),
+            format!("{text}\nhd-server v{}\nhd-patcher v<unknown>", env!("CARGO_PKG_VERSION")),
+        );
         assert!(matches!(session.state, State::LoginRejected));
     }
 }
 
 #[test]
-fn extended_integration_admits_a_tagged_client() {
+fn extended_integration_admits_a_tagged_client_and_reports_its_patcher_version() {
     use crate::protocol::{client_tag, crypto};
-    let config = Config { extended_client_integration: true, ..config() };
+    let config = Config {
+        extended_client_integration: true,
+        hd_mobile_version: Some("1.2.3-beta.1".into()),
+        ..config()
+    };
     let mut session = Session::new(&config);
     let client = TestClient::new(&config.secret);
-    let tag = (client_tag::REVISION << 8) | (1 << 4); // revision 1, arm64, no flags
+    let tag = (5 << 22) | (2 << 16) | (client_tag::REVISION << 8) | (1 << 4);
     let nonce_key = client_tag::transform(&client.server_public, tag);
     let hello = session.handle(&TestClient::hello()).unwrap().replies.remove(0);
     let challenge = ServerHello::from_bytes(&hello.payload).unwrap().challenge;
@@ -344,6 +355,12 @@ fn extended_integration_admits_a_tagged_client() {
     let step = session.handle(&frame).unwrap();
     assert_eq!(step.replies[0].msg_type, LoginOk::TYPE);
     assert!(matches!(session.state, State::Established { .. }));
+    let out = Outgoing::new(&StatusNotice::new(10, "Test notice"));
+    let notice = StatusNotice::from_bytes(&session.versioned_notice(&out).body).unwrap();
+    assert_eq!(
+        notice.message.unwrap(),
+        concat!("Test notice\nhd-server v", env!("CARGO_PKG_VERSION"), "\nhd-mobile v1.2.3-beta.1\nhd-patcher v0.5.2"),
+    );
 }
 
 #[test]

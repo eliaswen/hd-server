@@ -50,6 +50,7 @@ pub struct Config {
     /// Whether hd-mobile mode is on (every client shares one account). Gates
     /// [`Self::pinned_patcher_version`].
     pub hd_mobile: bool,
+    pub hd_mobile_version: Option<String>,
     /// Upper bound of the accepted patcher-version sweep, derived from the
     /// latest hd-patcher release and refreshed at login once its TTL lapses.
     pub patcher_version_bounds: crate::patcher_version::BoundsCache,
