@@ -6,6 +6,7 @@
 //! comment are not yet documented.
 
 pub(super) const RAW: &[(u16, u32, u32)] = &[
+    // 10066: RemoveFollower.
     (10066, 0xb34fa4, 0x4a158e),
     (10067, 0xb39f3c, 0x34fc12),
     // 10099: Client->server DecryptFailure: BE32 type of a server frame that failed decryption;
@@ -18,8 +19,9 @@ pub(super) const RAW: &[(u16, u32, u32)] = &[
     // 10108: PurchaseTransactionStarted: An empty notification emitted when purchase or
     // transaction processing is initiated; its server-side effect is unknown.
     (10108, 0xb34908, 0x50ae4c),
+    // 10141: TakeDerbyTask.
     (10141, 0xb15bc0, 0x1812c6),
-    // 10166: Leader opts a neighbourhood member out of the next Derby (bool false + member id).
+    // 10166: NeighborhoodDerbyOptOutMember.
     (10166, 0xb1fcac, 0x5cd6be),
     // 10213: RequestHelpers: Requests helper-bar data when the relevant tab is selected, subject
     // to client state and manager gates.
@@ -35,7 +37,7 @@ pub(super) const RAW: &[(u16, u32, u32)] = &[
     // 10366: PostLoginReady: fieldless client->server message after LoginOk (ctor 0xdc646, empty
     // decoder). Also sent on return from a visit.
     (10366, 0xb34dbc, 0x615010),
-    // 10520: Report a player (reason 1) or a neighbourhood public message (reason 2).
+    // 10520: ReportPlayerOrMessage.
     (10520, 0xb314fc, 0x3bc4cc),
     // 10543: Empty. Never sent: the factory has no case for it and its ctors are uncalled.
     (10543, 0xb43bb8, 0x688084),
@@ -50,8 +52,7 @@ pub(super) const RAW: &[(u16, u32, u32)] = &[
     // bytes).
     (10901, 0xb36b8c, 0x615010),
     (10987, 0xb27c3c, 0x36a98a),
-    // 10993: GetFarmLikeStatus: Queries farm-like status for two IDs before enabling the farm-like
-    // flow; exact ID roles remain unknown.
+    // 10993: GetFarmLikeStatus.
     (10993, 0xb24244, 0x673bc0),
     (11023, 0xb333e8, 0x1a30b2),
     // 11124: never sent (constructed only by the message factory or not at all). Body: empty (0
@@ -61,15 +62,14 @@ pub(super) const RAW: &[(u16, u32, u32)] = &[
     // 11292: EndClientTurn: client->server turn batch. Header: VInt tick counter at 30 Hz and a
     // VInt state checksum, then commands. Observed roughly every 10 s.
     (11292, 0xb2c448, 0x1fd7b8),
-    // 11316: DerbyBuyTask: Derby task-screen purchase action sends a payload-free request.
+    // 11316: DerbyBuyTask.
     (11316, 0xb10a4c, 0x52642e),
     (11362, 0xb19d88, 0x604078),
     // 11415: purpose not established. Body: LogicLong id (two BE32 words, 8 bytes); on the main
     // path = mgr+0x48c (current instance id).
     (11415, 0xb1e4e0, 0x541c2c),
     (11489, 0xb48fec, 0x20b5fc),
-    // 11747: AcceptFriendRequest: Accepts a pending friend request associated with the selected
-    // item ID.
+    // 11747: AcceptFriendRequest.
     (11747, 0xb38d7c, 0x198272),
     // 11833: Mode-entry notification for mode 8 (ModeManager). Handler not yet added.
     (11833, 0xb31ddc, 0x45a204),
@@ -83,34 +83,27 @@ pub(super) const RAW: &[(u16, u32, u32)] = &[
     (12215, 0xb14994, 0x629520),
     // 12281: FillBoatCrate: Requests completion of a boat order row through the ship-orders UI.
     (12281, 0xb1a8d8, 0x2bdf5c),
-    // 12328: SpeedUpDerbyTask: Requests a Derby task speed-up after pressing BtnSpeedUp.
+    // 12328: SpeedUpDerbyTask.
     (12328, 0xb47480, 0x707bea),
     (12392, 0xb28af0, 0x6a561e),
-    // 12453: HideFriend: Requests hiding the selected friend from the friend-book UI.
+    // 12453: HideFriend.
     (12453, 0xb1df18, 0x198272),
-    // 12575: RequestLetters: Requests or refreshes data associated with the letters screen; flag
-    // distinguishes an additional context whose meaning remains unknown.
+    // 12575: RequestLetters.
     (12575, 0xb4a1c8, 0x414c98),
     // 12651: InvitePlayerToNeighborhood: Confirms an invitation of the selected player to the
     // neighborhood.
     (12651, 0xb35474, 0x96696),
-    // 12688: RequestNeighborhoodTradingStats: Requests data in the neighborhood trading statistics
-    // flow using two current-context identifiers.
+    // 12688: RequestNeighborhoodTradingStats.
     (12688, 0xb18494, 0x3d9664),
-    // 12771: DiscardNeighborhoodTask: Confirming the discard of a neighbourhood task (discard
-    // popup 0x65d44c, handler 0x625ea2) sends task fields, two context ids and a flag; type-1
-    // tasks send 18167 instead.
+    // 12771: TrashOwnDerbyTask.
     (12771, 0xb315b4, 0x5fc47c),
     (12793, 0xb30ce8, 0x43506e),
     (12857, 0xb174e4, 0x318cf2),
-    // 12867: RequestFollowerBar: A one-shot empty request is sent in follower-bar initialization;
-    // the exact requested dataset remains unknown.
+    // 12867: RequestFollowers.
     (12867, 0xb4a2f8, 0x46ff1e),
-    // 12886: DonateNeighborhoodOrder: A neighbourhood trading donation request is sent from order
-    // UI.
+    // 12886: DonateNeighborhoodOrder.
     (12886, 0xb11e60, 0xbd404),
-    // 13038: purpose not established. Body: LogicLong own id (msg+0x38 = clone of mgr+0, written
-    // first); LogicLong instance id (msg+0x34 = clone of mgr+0x48c).
+    // 13038: RequestDerbyBoard.
     (13038, 0xb2edc4, 0x22782a),
     // 13198: Client->server 'Entered mode 3' (visit another farm). VInt selector, body 00 in every
     // capture; sent by ModeManager after the mode switch.
@@ -134,9 +127,7 @@ pub(super) const RAW: &[(u16, u32, u32)] = &[
     // state.
     (13864, 0xb12858, 0x615010),
     (13902, 0xb19e2c, 0x3e8650),
-    // 13974: ConfirmLostFarmRecovery: Sent on Confirm of popup mode 12 'Enter recovery code'
-    // (Recover lost farm); the LogicLong is the popup target ID [popup+0x9c] or, if zero, the own-
-    // player ID; the typed code is not read on this path.
+    // 13974: SendFriendRequest.
     (13974, 0xb403c8, 0x403b84),
     (14004, 0xb3e540, 0x668efa),
     // 14102: Client->server message (ctor 0x128eae).
@@ -146,15 +137,12 @@ pub(super) const RAW: &[(u16, u32, u32)] = &[
     // 14183: never sent (constructed only by the message factory or not at all). Body: VInt
     // (signed, variable width).
     (14183, 0xb3d960, 0x6bb0d0),
-    // 14275: NeighborhoodRequestBoardRefresh: Sent when a row countdown on the neighbourhood
-    // request board (TID_NEIGHBORHOOD_TRADING_REQUEST_AGAIN_TIMER) crosses zero; sets the
-    // manager's pending flag [mgr+0x14]=1 and asks the server for a board refresh.
+    // 14275: NeighborhoodRequestBoardRefresh.
     (14275, 0xb408d4, 0x234b4a),
     // 14435: SendPersonalTrain: Send the personal train to pick up selected eligible neighbourhood
     // visitors.
     (14435, 0xb27240, 0x5013a4),
-    // 14497: PlayerFollowerCountRequest: Asks the server for the follower count of the current
-    // farm; sent when the follower count is unknown (manager value -1) and on game-state refresh.
+    // 14497: PlayerFollowerCountRequest.
     (14497, 0xb24268, 0x66b70a),
     // 14543: Decline a received neighbourhood invitation; LogicLong from the invitation entry.
     (14543, 0xb421cc, 0x32de46),
@@ -167,8 +155,7 @@ pub(super) const RAW: &[(u16, u32, u32)] = &[
     // 14796: never sent (constructed only by the message factory or not at all). Body: empty (0
     // bytes).
     (14796, 0xb239cc, 0x6bd08e),
-    // 14821: purpose not established. Body: LogicLong own id (msg+0x38 = mgr+0, written first);
-    // LogicLong instance id (msg+0x34 = mgr+0x48c).
+    // 14821: RequestDerbyTaskLog.
     (14821, 0xb1fc88, 0x187424),
     // 15174: NeighborhoodRequestResponse: Accept or decline a pending neighbourhood request
     // notification (join request) shown in the neighbourhood stream: Accept/Decline buttons on the
@@ -178,25 +165,23 @@ pub(super) const RAW: &[(u16, u32, u32)] = &[
     // (story types 0x14 'Pda' dynamic_ad and 0x16 'Pdaw' dynamic_ad_2col): the sender queues the
     // message, broadcasts it, and removes the local entry.
     (15203, 0xb2cdb4, 0x371378),
-    // 15568: RemoveFriendOrRequest: The client sends a target player ID to decline an incoming
-    // request, cancel an outgoing request, or remove a friend.
+    // 15568: RemoveFriendOrRequest.
     (15568, 0xb46e74, 0x198272),
-    // 15840: RequestDerbyLeagueLeaderboard: Opening the Derby league leaderboard sends a request
-    // with an optional context identifier.
+    // 15840: RequestDerbyLeagueLeaderboard.
     (15840, 0xb3ae30, 0x3beb92),
-    // 16026: UnblockFriend: The blocked-friends UI sends the selected player identifier when
-    // Unblock is pressed.
+    // 16026: UnblockFriend.
     (16026, 0xb13b7c, 0x198272),
-    // 16063: BoatLeaderboardGlobalTabRequest: Requests the non-friends boat leaderboard with an
-    // optional player identifier.
+    // 16063: BoatLeaderboardGlobalTabRequest.
     (16063, 0xb1daf0, 0x126cd4),
     // 16368: AvatarHomeIdentityReport: client->server, 8-byte body, a raw copy of avatar
     // +0x00/+0x04. Sent once; own-account vs loaded-home identity unresolved.
     (16368, 0xb2e718, 0x198272),
+    // 16389: FollowPlayer.
     (16389, 0xb2b42c, 0x231362),
     // 16449: GhostAccount: Requests an account ghosting operation from either automatic or user-
     // confirmed account-transition paths.
     (16449, 0xb1792c, 0x1a3252),
+    // 16487: LikeFarm.
     (16487, 0xb28acc, 0x23056a),
     // 16560: purpose not established. Body: BE32 signed length + opaque bytes (-1 = null).
     (16560, 0xb39f84, 0x546482),
@@ -206,12 +191,14 @@ pub(super) const RAW: &[(u16, u32, u32)] = &[
     // unknown (variable width).
     (16707, 0xb485dc, 0x1170e6),
     (16843, 0xb1832c, 0x6783a8),
+    // 16858: Unfollow.
     (16858, 0xb0ff8c, 0x2e4cec),
     // 16986: Mode-entry notification for mode 5 (ModeManager). Handler not yet added.
     (16986, 0xb1b834, 0x45f57c),
     (16990, 0xb35d0c, 0x189b24),
     // 17096: LeaveNeighborhood (descriptive). Body: empty.
     (17096, 0xb46ea8, 0x1f9650),
+    // 17263: FriendBookRefresh.
     (17263, 0xb4b400, 0x615010),
     // 17274: OptionalIds: phase-4 request with two optional int64s. Its send path has no caller in
     // this build; answered by 20062.
@@ -225,20 +212,16 @@ pub(super) const RAW: &[(u16, u32, u32)] = &[
     (17556, 0xb3b510, 0x1945cc),
     // 17776: Empty. Never sent: the ctor is reached only from the message factory.
     (17776, 0xb40f98, 0x615010),
-    // 17887: Boat leaderboard friends-tab request: friend account ids + optional own id;
-    // client times out after ~30 s without a reply. Probable reply 23917.
+    // 17887: BoatLeaderboardFriendTabRequest.
     (17887, 0xb1a0f0, 0x18e768),
     // 17914: Empty. Never sent: the ctor is reached only from the message factory.
     (17914, 0xb3dce4, 0x615010),
+    // 17920: BlockPlayer.
     (17920, 0xb4af64, 0x198272),
-    // 17970: FacebookLikesCountRequest: Asks the server for the own player's Facebook likes count
-    // (stat TotalLikes, shown as 'Likes Count:' in the Facebook-gated row of the profile
-    // statistics UI), sent only while that row's value is still unknown (-1).
+    // 17970: FarmLikesCountRequest.
     (17970, 0xb273e8, 0x2f783e),
     (18132, 0xb1316c, 0x461ee4),
-    // 18167: DiscardNeighborhoodTaskType1: Confirming the discard of a type-1 neighbourhood task
-    // (discard popup 0x65d44c, handler 0x625ea2) sends two ids and a task value; the other task
-    // types send 12771.
+    // 18167: TrashUntakenDerbyTask.
     (18167, 0xb28144, 0x69ff0c),
     // 18322: never sent (constructed only by the message factory or not at all). Body: empty (0
     // bytes).
@@ -256,8 +239,7 @@ pub(super) const RAW: &[(u16, u32, u32)] = &[
     (19126, 0xb3c388, 0x715a8e),
     // 19214: Mode-entry notification for mode 6 (ModeManager). Handler not yet added.
     (19214, 0xb3fe3c, 0x615010),
-    // 19249: SetReceiveFriendRequests: The friend-book receive-requests switch sends its new
-    // on/off setting with an ID.
+    // 19249: SetReceiveFriendRequests.
     (19249, 0xb15264, 0x1da822),
     // 19336: PhaseFourPing: fieldless phase-4 ping, sent while world+0x234 != 2. Answered by
     // 22151.
@@ -265,24 +247,20 @@ pub(super) const RAW: &[(u16, u32, u32)] = &[
     // 19440: AnalyticEventMessage: Reports an analytics event and its JSON properties, including
     // but not limited to ad-status events.
     (19440, 0xb348bc, 0xc9850),
-    // 19445: purpose not established. Body: bool hasId (bit-packed, always 1 on the wire);
-    // LogicLong id (only if hasId) = clone of Derby-object G+0x60 or G+0x68, or a manager-derived
-    // id (0x6bea5e / 0x1691d2).
+    // 19445: RequestDerbyStandings.
     (19445, 0xb2d6d4, 0x38efa4),
     // 19446: never sent (constructed only by the message factory or not at all). Body: bool hasId
     // (bit-packed); if true LogicLong id (two BE32).
     (19446, 0xb23f84, 0x4891ea),
-    // 19471: FriendTagSearch: Friend Book: user types '#tag' in the SearchField and the client
-    // sends the parsed player id to look up that player.
+    // 19471: FriendTagSearch.
     (19471, 0xb43a70, 0x104e50),
-    // 19543: UnhideFriend: Requests unhiding the selected friend from the friend-book UI.
+    // 19543: UnhideFriend.
     (19543, 0xb3a1f0, 0x198272),
     (19597, 0xb14368, 0x595c78),
     // 19611: never sent (constructed only by the message factory or not at all). Body: empty.
     (19611, 0xb291a0, 0x5a91ae),
     (19797, 0xb2b184, 0xf9b1a),
-    // 19838: FriendListRequest: empty client->server request. Sent once when the friend state is
-    // 'none'; the reply is 26656.
+    // 19838: FollowingListRequest.
     (19838, 0xb2210c, 0x5eff1c),
     // 20000: purpose not established. Body: BE32 signed length + raw bytes (-1 null).
     (20000, 0xb2c720, 0x6f1580),
@@ -308,15 +286,11 @@ pub(super) const RAW: &[(u16, u32, u32)] = &[
     // optionally with a formatting parameter.
     (20162, 0xb36b68, 0x13a6e6),
     (20214, 0xb31f44, 0x4887e2),
-    // 20227: ReceiveFriendRequestsState: Server state push for the local 'receive friend requests'
-    // setting: the bool is stored to SoilSocialManager+0xe7, which the Friends Book settings row
-    // renders as On/Off; the VInt is stored to hub+0x108 and its meaning is still unknown.
+    // 20227: ReceiveFriendRequestsState.
     (20227, 0xb27c18, 0x5f6296),
-    // 20247: PlayerFollowerCountResponse: Returns a follower-related count for a farm in response
-    // to a player-ID request.
+    // 20247: PlayerFollowerCountResponse.
     (20247, 0xb10f98, 0x124304),
-    // 20316: FarmLikeStatusResponse: Answers farm-like status request 10993, resolving the HUD
-    // like state when both IDs match.
+    // 20316: FarmLikeStatusResponse.
     (20316, 0xb2c2b4, 0x425e82),
     // 20360: NeighborhoodInvitationFailed: Reports a neighbourhood invitation failure and displays
     // a reason-specific floater.
@@ -326,8 +300,7 @@ pub(super) const RAW: &[(u16, u32, u32)] = &[
     // state +0x14==2), sets that LogicBoat state to 5, clears its shared-crate list (+0x408) and
     // refreshes the HUD.
     (20599, 0xb477e4, 0x5e508e),
-    // 20890: FriendListByKind: Delivers a kind-tagged list of friend entries to friend-manager
-    // listeners, with kind 3 also updating an internal filtered list.
+    // 20890: FriendBookList.
     (20890, 0xb4014c, 0x5854da),
     // 20982: AvatarStreamEntryFlagUpdate: Sets a flag on a matching avatar-stream game-log entry
     // and recalculates the manager count.
@@ -343,8 +316,7 @@ pub(super) const RAW: &[(u16, u32, u32)] = &[
     // 21404: FacebookAccountBoundMessage: Reports a Facebook account-binding result, with code 0
     // invoking a client object and codes 1 through 3 logging specific errors.
     (21404, 0xb13cb8, 0x5968aa),
-    // 21444: ReportPlayerOrMessageResult: Displays one of five outcomes for a player or
-    // neighborhood public-message report.
+    // 21444: ReportPlayerOrMessageResult.
     (21444, 0xb2aae4, 0x1e763c),
     // 21608: Game-switch arm 0x5503c6: kind 0/1/2 branches that post events. Reaches no scene
     // transition.
@@ -352,8 +324,7 @@ pub(super) const RAW: &[(u16, u32, u32)] = &[
     // 21738: OutOfSyncNotification: Signals an out-of-sync debugger event and sets a singleton
     // flag.
     (21738, 0xb29ce0, 0x615010),
-    // 21817: FruitTreeRevived: Updates an eligible fruit tree on the matching loaded home to
-    // revival state with the supplied helper identity.
+    // 21817: FruitTreeRevived.
     (21817, 0xb18134, 0x3a15a8),
     // 21823: purpose not established. Body: VInt count; count x (VInt flagsA; VInt fieldB;
     // LogicLong homeId); count -1 or >10000 = null.
@@ -366,8 +337,7 @@ pub(super) const RAW: &[(u16, u32, u32)] = &[
     (21895, 0xb2182c, 0x5d98ba),
     // 21901: Refill a stand on a visited farm (0x54f8ed).
     (21901, 0xb38578, 0x490c34),
-    // 22011: FriendRelatedList: Updates a social manager with a list of FriendEntry records and a
-    // boolean flag.
+    // 22011: FollowersPage.
     (22011, 0xb34004, 0x6c3e7a),
     // 22151: PingReply: reply to 19336 that sets world+0x234=2. Game-switch arm 0x54fc84.
     (22151, 0xb38934, 0x658350),
@@ -376,9 +346,7 @@ pub(super) const RAW: &[(u16, u32, u32)] = &[
     (22326, 0xb473fc, 0x5e2d7a),
     // 22362: empty. Unhandled in this build (no switch case, no listener).
     (22362, 0xb32b64, 0x615010),
-    // 22533: NeighborhoodRequestBoardUpdate: Delivers the neighbourhood request board's entry list
-    // plus a cooldown (an int, kept as a float) to the request-board manager (global 0x39a384),
-    // which forwards it to its observers.
+    // 22533: NeighborhoodTradingStatistics.
     (22533, 0xb20040, 0x4148a8),
     // 22542: Game-switch arm 0x54ef00; no behaviour recorded.
     (22542, 0xb3db8c, 0x6d0ff6),
@@ -402,12 +370,9 @@ pub(super) const RAW: &[(u16, u32, u32)] = &[
     // 23549: HomeSync: reply to 13447 that sets world+0x230=2. Body: three count-prefixed lists
     // plus an int. Game-switch arm 0x550d76.
     (23549, 0xb28200, 0x588992),
-    // 23591: FruitTreeReviveStarted: Server tells the home owner that a helper has started
-    // reviving a dead fruit tree: finds the tree object by its int key (T+0x6c) in the home's tree
-    // lists, and if its state word is 1 (ready/dead) sets T+0x64 = reviverId and state 2.
+    // 23591: FruitTreeReviveStarted.
     (23591, 0xb268ec, 0x4bc05a),
-    // 23594: DerbyTaskLog: Populates the neighbourhood derby task-log UI with two sections of
-    // entries and two additional scalar values.
+    // 23594: DerbyTaskLog.
     (23594, 0xb1217c, 0x1a6db0),
     // 23597: BE32 unknown; bit-packed bool unknown. Dropped by the game switch.
     (23597, 0xb2d694, 0x195a7e),
@@ -419,11 +384,10 @@ pub(super) const RAW: &[(u16, u32, u32)] = &[
     // 23809: Own stand sold, index and buyer LogicLong.
     (23809, 0xb280fc, 0x4c77ce),
     (23899, 0xb2ab08, 0x3786f4),
-    // 23917: BoatFriendsLeaderboard: Provides the boat friends leaderboard list to the active
-    // game's leaderboard manager.
+    // 23917: BoatFriendsLeaderboard.
     (23917, 0xb24b70, 0x5f567c),
     (23933, 0xb3ba54, 0x466cd0),
-    // 24285: Member next-Derby opt status: bool, member LogicLong, actor LogicLong.
+    // 24285: NeighborhoodMemberDerbyOptStatus.
     (24285, 0xb29384, 0x477110),
     // 24315: Empty. "Join request sent" floater; probably the reply to 18132.
     (24315, 0xb40714, 0x200ab6),
@@ -437,11 +401,9 @@ pub(super) const RAW: &[(u16, u32, u32)] = &[
     // LogicAvatarChangeListener::passengerDelivered(1) (listener slot +0xdc). 25362 reaches the
     // same callback unconditionally.
     (24979, 0xb12e98, 0x5cee22),
-    // 25045: purpose not established. Body: LogicLong id; VInt value (id consumed by base decode,
-    // only VInt reaches observers).
+    // 25045: FriendRequestFailed.
     (25045, 0xb21bc0, 0x9e574),
-    // 25067: purpose not established. Body: bool present; if present: LogicLong id; string name;
-    // string facebookId; string gamecenterId; VInt f0; VInt f4; VInt f1c; VInt f20.
+    // 25067: FriendTagSearchResult.
     (25067, 0xb36d84, 0x21188a),
     // 25282: AvatarStreamEntryFlagged: GameLogManager finds the avatar stream entry by id, sets
     // its +0x18 flag, and recomputes an eligible-entry count.
@@ -450,8 +412,7 @@ pub(super) const RAW: &[(u16, u32, u32)] = &[
     // slot +0xdc) without reading its id. 24979 reaches the same callback only while the
     // neighbourhood popup is open.
     (25362, 0xb1d2a4, 0x66e74a),
-    // 25491: EntityBatch: count-capped list of 148-byte entities plus ints; the best farm-grid
-    // shape. Handled on the listener path (0x607348), not the game switch.
+    // 25491: DerbyRaceStandings.
     (25491, 0xb34af0, 0x71382a),
     // 25492: VInt scalar; VInt count (unsigned 0..1000 accepted, otherwise null); repeat count
     // times {three times [bool and, if true, LogicLong]; bytes; bool and, if true, three VInts;
@@ -460,7 +421,7 @@ pub(super) const RAW: &[(u16, u32, u32)] = &[
     // 25733: AvatarStreamPostResult: Reports an avatar stream posting result, adding an entry on
     // zero or displaying a neighborhood public-message-limit warning for result 1.
     (25733, 0xb19a3c, 0x6719b2),
-    // 25886: BoatGlobalLeaderboard: Updates the global boat leaderboard ranking list.
+    // 25886: BoatGlobalLeaderboard.
     (25886, 0xb2aa0c, 0x534b22),
     // 25892: OtherDeviceConnected: server disconnect. Body: BE32 reason, then probably a string. Reason 1 =
     // another device is connecting (live-tested). Any other reason does not produce a disconnect.
@@ -487,8 +448,7 @@ pub(super) const RAW: &[(u16, u32, u32)] = &[
     // 26650: TrainStationDataMessage: train station data. Decoder 0x545268. Game-switch arm
     // 0x54f19e.
     (26650, 0xb45038, 0x545268),
-    // 26656: FriendListReply: friend list of FriendEntry records. An empty list is body 00. Game-
-    // switch arm 0x5504bf.
+    // 26656: FollowingList.
     (26656, 0xb1fcfc, 0x186306),
     // 26697: SetUnbotifyEnabled: Forwards a server-provided boolean to the Unbotify Java manager
     // enable method.
@@ -517,7 +477,7 @@ pub(super) const RAW: &[(u16, u32, u32)] = &[
     // 27171: NeighborhoodStreamEntries: Delivers public notices to the Notifications tab.
     (27171, 0xb19368, 0x3cdcfc),
     (27458, 0xb28878, 0x5a0b56),
-    // 27466: purpose not established. Body: VInt resultOrKind; VInt value.
+    // 27466: DerbyBuyTaskResult.
     (27466, 0xb15240, 0x57d676),
     // 27491: NotifyVisitorsOnBoatHelpReceivedMessage: A neighbour helper finished the owner's
     // shared boat crate crateIndex: the existing shared-crate record gets helperId, the LOGIC
@@ -530,9 +490,7 @@ pub(super) const RAW: &[(u16, u32, u32)] = &[
     (27554, 0xb47d54, 0x1a4258),
     // 27626: Game-switch arm 0x54f00d; no behaviour recorded.
     (27626, 0xb18274, 0x1eabf0),
-    // 27996: HomeEntityUpdate: Server sends one home/farm entity update: the client finds the
-    // existing entity in the home entity list by identity and replaces it (or removes it when
-    // absent), then notifies listeners.
+    // 27996: DerbyRaceStandingUpdate.
     (27996, 0xb1e4a4, 0x5615d4),
     (28004, 0xb189a4, 0x6d10d8),
     // 28054: NewspaperData: dynamic ads followed by the six-field classified listings.
@@ -543,8 +501,7 @@ pub(super) const RAW: &[(u16, u32, u32)] = &[
     // code shows generic error 0x2e.
     (28057, 0xb39b54, 0x69bc9a),
     (28185, 0xb1bf88, 0x3be34e),
-    // 28328: MailListUpdate: Delivers mail entries into the client's mail manager and refreshes an
-    // open popup.
+    // 28328: ThankYouLetters.
     (28328, 0xb1a6e0, 0x32fa5a),
     // 28383: AIHomeData: visited AI farm ('Greg's Farm') payload. Shares the 26017 body layout.
     // Decoder 0xc1516, arm 0x54f836.
@@ -559,21 +516,16 @@ pub(super) const RAW: &[(u16, u32, u32)] = &[
     // 28630: NeighborhoodInvitationSent: Acknowledges a successful neighborhood invitation and
     // displays Invitation sent when the HUD exists.
     (28630, 0xb14918, 0x6ba2fa),
-    // 28708: RankingList: Delivers a ranking-entry list to registered ranking listeners and
-    // changes listener state.
+    // 28708: DerbyLeagueLeaderboard.
     (28708, 0xb3aa74, 0x6a229e),
     (28882, 0xb2ef74, 0x5e30da),
-    // 28885: FriendOperationResult: A friend-related operation result conditionally adds or
-    // forwards a FriendEntry through the social manager.
+    // 28885: FollowOperationResult.
     (28885, 0xb23dac, 0xb9d40),
-    // 29258: purpose not established. Body: LogicLong id (consumed, not passed); VInt value.
+    // 29258: AcceptFriendFailed.
     (29258, 0xb27bf4, 0x5cd81e),
-    // 29281: FriendEntryUpdated: A FriendEntry update is routed to the social manager, where entry
-    // subtype selects collection or state changes and observers receive the entry.
+    // 29281: FriendEntryUpdated.
     (29281, 0xb4939c, 0x18dfb8),
-    // 29318: NeighborhoodRequestBoardList: Reply to 14275: replaces the request board's pending
-    // list on manager 0x39a384, clears the +0x14 pending flag that 14275 set, and notifies
-    // observers.
+    // 29318: NeighborhoodRequestBoardList.
     (29318, 0xb31154, 0x455f10),
     // 29365: LogicLong; string(BE32 len); VInt x5; bool x4 (bit-packed); VInt. Dropped by the game
     // switch.
@@ -581,15 +533,11 @@ pub(super) const RAW: &[(u16, u32, u32)] = &[
     // 29501: LoginOk: server accepts the login. Game-switch handler 0x5506a1 needs phase 2 and
     // world+0x278 set, then sets phase 4. Decoder 0x2021fe.
     (29501, 0xb39100, 0x2021fe),
-    // 29506: purpose not established. Body: LogicLong X; LogicLong Y; VInt A; VInt B; VInt C.
+    // 29506: DerbyTaskSpeedUpResult.
     (29506, 0xb41078, 0x2fc76a),
-    // 29545: FarmLikesCountUpdate: When the LogicLong matches the farm id from the shared farm-id
-    // getter 0x62694c, stores the VInt at the open popup's +0xf0 and refreshes the UI (texts:
-    // 'Farm Liked! Total Likes: <NUMBER>'), i.e. the farm's total-likes count; not a reply to
-    // 17970.
+    // 29545: FarmLikesCountUpdate.
     (29545, 0xb49f38, 0x31c674),
-    // 29637: AccountSummary: player/account summary, applied as a list on the listener path (arm
-    // 0x6074a6). Decoder 0x6e04c8.
+    // 29637: DerbyTaskBoard.
     (29637, 0xb1ce30, 0x6e04c8),
     // 29748: SCIDAccountAlreadyBound: Server notice that the Supercell ID account is already
     // bound: the handler ignores the body and calls WVSCIDManager slot +0x50, which relays to Java
