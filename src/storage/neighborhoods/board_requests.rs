@@ -126,11 +126,23 @@ impl Transaction<'_> {
         let report = Report {
             reporter: self.player,
             target,
-            entry,
+            entry: if reason == 1 { 0 } else { entry },
             reason,
         };
-        let duplicate = self.state.reports.contains(&report);
+        let duplicate = self.state.reports.iter().any(|old| {
+            old.reporter == self.player && old.target == target && old.reason == reason
+                && (reason == 1 || old.entry == entry)
+        });
         if !duplicate {
+            const DAILY_LIMIT: u32 = 10;
+            let day = self.now / 86_400_000;
+            self.state.player_social.report_limits.retain(|_, (date, _)| *date == day);
+            let (_, count) = self.state.player_social.report_limits.entry(self.player).or_insert((day, 0));
+            if *count >= DAILY_LIMIT {
+                self.direct.push(wire::report_result(2));
+                return Ok(());
+            }
+            *count += 1;
             self.state.reports.push(report);
         }
         self.direct.push(wire::report_result(match (reason, duplicate) {
