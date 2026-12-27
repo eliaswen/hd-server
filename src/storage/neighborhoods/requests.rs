@@ -46,8 +46,8 @@ impl Transaction<'_> {
             Request::Delete(entry) => self.delete_notice(entry),
             Request::Seen(ids) => self.mark_seen(ids),
             Request::Report(target, entry, reason) => self.report(target, entry, reason),
-            Request::Refresh => {
-                if let Some(n) = self.state.membership(self.player) {
+            Request::Refresh(id) => {
+                if let Some(n) = self.state.groups.get(&id) {
                     self.direct.push(wire::update(n));
                 }
                 Ok(())

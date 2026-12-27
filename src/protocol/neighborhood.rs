@@ -322,7 +322,7 @@ pub(crate) enum Request {
     Delete(u64),
     Seen(Vec<u64>),
     Report(u64, u64, u32),
-    Refresh,
+    Refresh(u64),
     Board,
     Donate,
     TradingStats,
@@ -420,12 +420,10 @@ impl Request {
             }
             14821 => {
                 r.long()?;
-                r.long()?;
-                Self::Refresh
+                Self::Refresh(r.long()?)
             }
             11415 => {
-                r.long()?;
-                Self::Refresh
+                Self::Refresh(r.long()?)
             }
             14275 => {
                 r.long()?;
