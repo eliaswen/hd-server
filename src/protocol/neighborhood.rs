@@ -159,7 +159,7 @@ fn entry(w: &mut Writer, e: &Entry, viewer: u64, now: u64) {
             w.string(text);
         }
         StreamKind::Request(text) => {
-            w.string(&e.name).string(text).vint(0);
+            w.string(text).string("").vint(1);
         }
         StreamKind::Event {
             kind,

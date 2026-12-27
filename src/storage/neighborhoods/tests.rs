@@ -166,13 +166,14 @@ fn requests_invites_and_board_are_permission_checked() {
             .msg_type,
         24315
     );
+    let entry = store.lock().unwrap().load_neighborhoods().unwrap().groups[&id].requests[&2];
     assert!(
         store
-            .neighborhood_request(3, Request::Respond(2, true))
+            .neighborhood_request(3, Request::Respond(entry, true))
             .is_err()
     );
     store
-        .neighborhood_request(1, Request::Respond(2, true))
+        .neighborhood_request(1, Request::Respond(entry, true))
         .unwrap();
     assert!(store.neighborhood_avatar(2).unwrap().is_some());
     assert!(store.neighborhood_request(2, Request::Invite(3)).is_err());
@@ -249,6 +250,34 @@ fn create_and_edit_check_the_packed_badge() {
     let store =
         crate::storage::open_file(dir.join("accounts.json"), HomeData::default()).unwrap();
     assert_eq!(store.neighborhood_avatar(1).unwrap().unwrap().badge, edited);
+    drop(store);
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn leaders_answer_join_requests_by_their_chat_entry() {
+    let (store, dir) = crate::storage::test_store("neighborhood-request-entry");
+    store.set_account_recovery(true);
+    for id in 1..=3 {
+        player(&store, id, 12, 1000);
+    }
+    store.neighborhood_request(1, Request::Create(settings(1))).unwrap();
+    let id = store.neighborhood_avatar(1).unwrap().unwrap().id;
+    let ask = |player| {
+        store.neighborhood_request(player, Request::RequestJoin(id, "please".into())).unwrap();
+        store.lock().unwrap().load_neighborhoods().unwrap().groups[&id].requests[&player]
+    };
+    // The client sends the ID of the chat entry, not of the player.
+    let first = ask(2);
+    assert_eq!(first, 3);
+    let second = ask(3);
+    store.neighborhood_request(1, Request::Respond(first, false)).unwrap();
+    assert!(store.neighborhood_avatar(2).unwrap().is_none());
+    // An answered entry must not admit the player whose ID it shares.
+    assert!(store.neighborhood_request(1, Request::Respond(first, true)).is_err());
+    assert!(store.neighborhood_avatar(3).unwrap().is_none());
+    store.neighborhood_request(1, Request::Respond(second, true)).unwrap();
+    assert_eq!(store.neighborhood_avatar(3).unwrap().unwrap().id, id);
     drop(store);
     std::fs::remove_dir_all(dir).unwrap();
 }

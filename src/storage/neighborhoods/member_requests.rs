@@ -89,18 +89,17 @@ impl Transaction<'_> {
         Ok(())
     }
 
-    /// Answers a pending join request.
-    pub(super) fn respond(&mut self, target: u64, accept: bool) -> Result<()> {
+    /// Answers a pending join request, named by its chat entry.
+    pub(super) fn respond(&mut self, entry: u64, accept: bool) -> Result<()> {
         let group = group_for(&self.state, self.player)?;
         let manager = self.state.groups[&group].members[&self.player].clone();
         ensure!(
             manager.invite(),
             "no permission to accept neighborhood requests"
         );
-        ensure!(
-            self.state.groups[&group].requests.contains_key(&target),
-            "no pending join request"
-        );
+        let target = self.state.groups[&group].requests.iter()
+            .find_map(|(&player, &id)| (id == entry).then_some(player))
+            .context("no pending join request")?;
         if accept {
             let target_member = account_member(self.backend, target, MEMBER, self.now)?;
             ensure!(
