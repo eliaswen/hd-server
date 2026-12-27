@@ -37,8 +37,6 @@ pub struct FileConfig {
     pub env_settings: Option<PathBuf>,
     pub replay_commands: Option<bool>,
     pub recover_accounts: Option<bool>,
-    /// Undocumented on purpose: every login shares one account.
-    pub hd_mobile: Option<bool>,
     pub eject_on_checksum_mismatch: Option<bool>,
     /// Extended client integration; defaults to true when unset.
     pub extended_client_integration: Option<bool>,

@@ -104,9 +104,9 @@ pub struct Options {
     /// data is lost. A wrong token for a stored account is still rejected.
     #[arg(long)]
     pub recover_accounts: bool,
-    /// hd-mobile mode: sign every client in to one shared account, whatever ID
-    /// and token it presents. Left out of --help and config.toml.example.
-    #[arg(long, hide = true)]
+    /// Library only: hd-mobile mode, which signs every client in to one shared
+    /// account, whatever ID and token it presents.
+    #[arg(skip)]
     pub hd_mobile: bool,
     /// Library only: accept clients from exactly this hd-patcher version
     /// (major, minor, patch), and never look up the latest release. For apps
@@ -343,9 +343,6 @@ impl Options {
         }
         if !explicit("recover_accounts") {
             self.recover_accounts = file.recover_accounts.unwrap_or(false);
-        }
-        if !explicit("hd_mobile") {
-            self.hd_mobile = file.hd_mobile.unwrap_or(false);
         }
         if !explicit("eject_on_checksum_mismatch") {
             self.eject_on_checksum_mismatch = file.eject_on_checksum_mismatch.unwrap_or(true);

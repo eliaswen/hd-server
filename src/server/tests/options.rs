@@ -53,23 +53,23 @@ fn log_level_precedence_and_validation() {
 }
 
 #[test]
-fn hd_mobile_is_hidden_and_off_by_default() {
-    let parse = |path: &std::path::Path, extra: &[&str]| {
-        let mut argv = vec!["hd-server", "--config", path.to_str().unwrap()];
-        argv.extend(extra);
-        let matches = Options::command().try_get_matches_from(argv).unwrap();
+fn library_only_options_are_refused_on_the_command_line_and_in_the_config() {
+    let defaults = Options::default();
+    assert!(!defaults.hd_mobile);
+    assert_eq!(defaults.pinned_patcher_version, None);
+    for flag in ["--hd-mobile", "--pinned-patcher-version=0.5.0"] {
+        assert!(Options::try_parse_from(["hd-server", flag]).is_err(), "{flag}");
+    }
+    let path = std::env::temp_dir().join(format!("library-only-{}.toml", std::process::id()));
+    for line in ["hd_mobile = true\n", "pinned_patcher_version = [0, 5, 0]\n"] {
+        std::fs::write(&path, line).unwrap();
+        let matches = Options::command()
+            .try_get_matches_from(["hd-server", "--config", path.to_str().unwrap()])
+            .unwrap();
         let mut args = Options::from_arg_matches(&matches).unwrap();
-        args.apply_config(&matches).unwrap();
-        args.hd_mobile
-    };
-    let path = std::env::temp_dir().join(format!("hd-mobile-config-{}.toml", std::process::id()));
-    std::fs::write(&path, "").unwrap();
-    assert!(!parse(&path, &[]));
-    assert!(parse(&path, &["--hd-mobile"]));
-    std::fs::write(&path, "hd_mobile = true\n").unwrap();
-    assert!(parse(&path, &[]));
+        assert!(args.apply_config(&matches).is_err(), "{line}");
+    }
     std::fs::remove_file(path).unwrap();
-    assert!(!Options::command().render_long_help().to_string().contains("hd-mobile"));
 }
 
 #[test]
