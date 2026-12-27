@@ -48,6 +48,13 @@ impl Server {
     pub async fn start(options: Options) -> Result<Self> {
         let args = options;
         let storage = args.storage_config()?;
+        let admin = if args.admin && !args.no_admin {
+            let token = args.admin_token.clone().context("admin API requires admin_token in the config")?;
+            let address = net::admin::address(&args.admin_listen, args.admin_insecure)?;
+            Some((address, token))
+        } else {
+            None
+        };
         check_resources(&args.resources_dir)?;
         data::resource_data::configure(args.resources_dir.clone())?;
         parse_resources(&args.resources_dir)?;
@@ -77,14 +84,14 @@ impl Server {
             tracing::warn!("hd-mobile mode: every client shares one account and credentials are not checked");
         }
         store.validate_progress(progress)?;
-        let admin_listener = if args.admin && !args.no_admin {
-            Some(TcpListener::bind(net::admin::address(&args.admin_listen, args.admin_insecure)?).await?)
+        let admin_listener = if let Some((address, token)) = admin {
+            let listener = TcpListener::bind(address).await
+                .with_context(|| format!("binding the admin listener to {address}"))?;
+            tracing::info!(admin = %listener.local_addr()?, "admin listener enabled");
+            Some((listener, token))
         } else {
             None
         };
-        if let Some(listener) = &admin_listener {
-            tracing::info!(admin = %listener.local_addr()?, "admin listener enabled");
-        }
         if !args.no_dump {
             tokio::fs::create_dir_all(&args.dump_dir).await?;
         }
@@ -149,7 +156,7 @@ impl Server {
             .with_context(|| format!("binding the game listener to {}", args.game_listen))?;
         let http_addr = http_listener.local_addr()?;
         let game_addr = game.local_addr()?;
-        let admin_addr = admin_listener.as_ref().map(TcpListener::local_addr).transpose()?;
+        let admin_addr = admin_listener.as_ref().map(|(listener, _)| listener.local_addr()).transpose()?;
         tracing::info!(http = %http_addr, game = %game_addr, "listening");
         let run = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)?

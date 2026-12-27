@@ -5,7 +5,7 @@ use anyhow::{Context, Result, ensure};
 use clap::{Parser, ValueEnum};
 
 use super::startup::{check_resources, parse_resources};
-use crate::{config, data, game, protocol, storage};
+use crate::{AdminToken, config, data, game, protocol, storage};
 
 /// Initial tutorial state of new accounts.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
@@ -58,9 +58,12 @@ pub struct Options {
     pub no_admin: bool,
     #[arg(long, default_value = "127.0.0.1:8081")]
     pub admin_listen: String,
-    /// Permit an unauthenticated admin listener on a non-loopback IP.
+    /// Permit the plain HTTP admin listener on a non-loopback IP.
     #[arg(long)]
     pub admin_insecure: bool,
+    /// Require this bearer token on every admin request. TOML key: admin_token.
+    #[arg(skip)]
+    pub admin_token: Option<AdminToken>,
     #[arg(long, default_value = "127.0.0.1:8080")]
     pub http_listen: String,
     #[arg(long, default_value = "127.0.0.1:9339")]
@@ -269,6 +272,9 @@ impl Options {
         merge!(after_ready_delay_ms, file.after_ready_delay_ms);
         merge!(idle_secs, file.idle_secs);
         merge!(admin_listen, file.admin_listen);
+        if let Some(token) = file.admin_token {
+            self.admin_token = Some(AdminToken::new(&token)?);
+        }
         if !explicit("admin") && !explicit("no_admin") {
             self.admin = file.admin_enabled.unwrap_or(false);
         }

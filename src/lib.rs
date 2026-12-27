@@ -36,6 +36,7 @@ mod server;
 mod storage;
 
 pub use content_update::{ContentUpdateOptions, RecommendedPatches};
+pub use net::admin::AdminToken;
 pub use net::connection::ServerStatus;
 pub use protocol::messages::LoginOkTail;
 pub use server::{Options, Server, TutorialMode, console_filter, public_key};

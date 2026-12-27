@@ -1,8 +1,10 @@
 //! Optional, bounded HTTP/1 admin listener. One request per connection.
 use crate::storage::Store;
 use anyhow::{bail, ensure, Context, Result};
+use blake2::{Blake2b, Digest, digest::consts::U32};
 use serde_json::{json, Value};
-use std::{net::SocketAddr, sync::Arc, time::Duration};
+use std::{fmt, net::SocketAddr, sync::Arc, time::Duration};
+use subtle::ConstantTimeEq;
 use tokio::{
     io::{AsyncReadExt, AsyncWriteExt},
     net::TcpStream,
@@ -10,6 +12,38 @@ use tokio::{
 };
 const MAX_HEADERS: usize = 16 * 1024;
 const MAX_BODY: usize = 4 * 1024 * 1024;
+
+/// The single bearer credential accepted by the admin listener.
+#[derive(Clone)]
+pub struct AdminToken([u8; 32]);
+
+impl AdminToken {
+    /// Prepare a bearer token. Use a randomly generated value, such as 32 bytes encoded as hex.
+    pub fn new(token: &str) -> Result<Self> {
+        let value = token.trim_end_matches('=');
+        ensure!(
+            !value.is_empty() && value.bytes().all(|byte|
+                byte.is_ascii_alphanumeric() || b"-._~+/".contains(&byte)),
+            "admin_token must be a nonempty bearer token"
+        );
+        Ok(Self(Blake2b::<U32>::digest(token.as_bytes()).into()))
+    }
+
+    fn authorizes(&self, header: &str) -> bool {
+        let mut parts = header.split_ascii_whitespace();
+        let (Some(scheme), Some(token), None) = (parts.next(), parts.next(), parts.next()) else {
+            return false;
+        };
+        scheme.eq_ignore_ascii_case("Bearer")
+            && bool::from(self.0.ct_eq(Blake2b::<U32>::digest(token.as_bytes()).as_slice()))
+    }
+}
+
+impl fmt::Debug for AdminToken {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("AdminToken([redacted])")
+    }
+}
 
 pub fn address(value: &str, insecure: bool) -> Result<SocketAddr> {
     let address: SocketAddr = value.parse().context("admin listener must be an IP:port")?;
@@ -24,7 +58,7 @@ struct Request {
     path: String,
     body: Vec<u8>,
 }
-async fn read(stream: &mut TcpStream) -> Result<Request> {
+async fn read(stream: &mut TcpStream, token: &AdminToken) -> Result<Option<Request>> {
     let mut bytes = Vec::new();
     let mut chunk = [0; 1024];
     let boundary = loop {
@@ -53,6 +87,7 @@ async fn read(stream: &mut TcpStream) -> Result<Request> {
         "invalid request line"
     );
     let mut length = None;
+    let mut authorization = None;
     for line in lines.filter(|l| !l.is_empty()) {
         let (key, value) = line.split_once(':').context("invalid header")?;
         ensure!(
@@ -68,6 +103,12 @@ async fn read(stream: &mut TcpStream) -> Result<Request> {
                     .context("invalid content-length")?,
             );
         }
+        if key.eq_ignore_ascii_case("authorization") && authorization.replace(value).is_some() {
+            return Ok(None);
+        }
+    }
+    if !authorization.is_some_and(|header| token.authorizes(header)) {
+        return Ok(None);
     }
     let length = length.unwrap_or(0);
     ensure!(length <= MAX_BODY, "request body too large");
@@ -79,11 +120,11 @@ async fn read(stream: &mut TcpStream) -> Result<Request> {
         ensure!(n > 0, "EOF before body");
         bytes.extend_from_slice(&chunk[..n]);
     }
-    Ok(Request {
+    Ok(Some(Request {
         method,
         path,
         body: bytes[boundary..target].to_vec(),
-    })
+    }))
 }
 fn route(store: &Store, request: Request) -> Result<(u16, Value)> {
     if request.path == "/accounts" {
@@ -122,15 +163,16 @@ fn route(store: &Store, request: Request) -> Result<(u16, Value)> {
         _ => Ok((405, json!({"error":"method not allowed"}))),
     }
 }
-pub async fn serve(mut stream: TcpStream, store: Arc<Store>) -> Result<()> {
-    let response = match timeout(Duration::from_secs(10), read(&mut stream)).await {
-        Ok(Ok(request)) => match route(&store, request) {
+pub async fn serve(mut stream: TcpStream, store: Arc<Store>, token: &AdminToken) -> Result<()> {
+    let response = match timeout(Duration::from_secs(10), read(&mut stream, token)).await {
+        Ok(Ok(Some(request))) => match route(&store, request) {
             Ok(v) => v,
             Err(e) => {
                 tracing::error!(error=%e,"admin request failed");
                 (500, json!({"error":"storage error"}))
             }
         },
+        Ok(Ok(None)) => (401, json!({"error":"unauthorized"})),
         Ok(Err(e)) => (400, json!({"error":format!("{e:#}")})),
         Err(_) => (408, json!({"error":"request timeout"})),
     };
@@ -138,6 +180,7 @@ pub async fn serve(mut stream: TcpStream, store: Arc<Store>) -> Result<()> {
     let reason = match code {
         200 => "OK",
         400 => "Bad Request",
+        401 => "Unauthorized",
         404 => "Not Found",
         405 => "Method Not Allowed",
         408 => "Request Timeout",
@@ -145,7 +188,11 @@ pub async fn serve(mut stream: TcpStream, store: Arc<Store>) -> Result<()> {
         _ => bail!("invalid admin status"),
     };
     let body = serde_json::to_vec(&value)?;
-    let headers=format!("HTTP/1.1 {code} {reason}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\nCache-Control: no-store\r\n\r\n",body.len());
+    let challenge = if code == 401 { "WWW-Authenticate: Bearer\r\n" } else { "" };
+    let headers = format!(
+        "HTTP/1.1 {code} {reason}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\nCache-Control: no-store\r\n{challenge}\r\n",
+        body.len()
+    );
     timeout(Duration::from_secs(10), async {
         stream.write_all(headers.as_bytes()).await?;
         stream.write_all(&body).await?;
@@ -158,18 +205,31 @@ pub async fn serve(mut stream: TcpStream, store: Arc<Store>) -> Result<()> {
 mod tests {
     use super::*;
     use crate::game::home::HomeData;
+
+    const TEST_TOKEN: &str = "test-token";
+
     async fn request(store: Arc<Store>, method: &str, path: &str, body: &[u8]) -> (u16, Value) {
+        request_with_headers(store, method, path, body, "Authorization: Bearer test-token\r\n").await
+    }
+
+    async fn request_with_headers(
+        store: Arc<Store>,
+        method: &str,
+        path: &str,
+        body: &[u8],
+        headers: &str,
+    ) -> (u16, Value) {
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
         let mut client = TcpStream::connect(listener.local_addr().unwrap())
             .await
             .unwrap();
         let task = tokio::spawn(async move {
-            serve(listener.accept().await.unwrap().0, store)
+            serve(listener.accept().await.unwrap().0, store, &AdminToken::new(TEST_TOKEN).unwrap())
                 .await
                 .unwrap();
         });
         let header = format!(
-            "{method} {path} HTTP/1.1\r\nContent-Length: {}\r\n\r\n",
+            "{method} {path} HTTP/1.1\r\nContent-Length: {}\r\n{headers}\r\n",
             body.len()
         );
         client.write_all(header.as_bytes()).await.unwrap();
@@ -178,13 +238,16 @@ mod tests {
         client.read_to_end(&mut bytes).await.unwrap();
         task.await.unwrap();
         let pos = bytes.windows(4).position(|w| w == b"\r\n\r\n").unwrap();
-        let status = std::str::from_utf8(&bytes[..pos])
-            .unwrap()
+        let headers = std::str::from_utf8(&bytes[..pos]).unwrap();
+        let status = headers
             .split_whitespace()
             .nth(1)
             .unwrap()
             .parse()
             .unwrap();
+        if status == 401 {
+            assert!(headers.lines().any(|line| line == "WWW-Authenticate: Bearer"));
+        }
         (status, serde_json::from_slice(&bytes[pos + 4..]).unwrap())
     }
     #[test]
@@ -197,6 +260,16 @@ mod tests {
     async fn admin_routes() {
         let (store, dir) = crate::storage::test_store("admin");
         let account = store.login(&[0; 12]).unwrap();
+        for headers in [
+            "",
+            "Authorization: Bearer wrong-token\r\n",
+            "Authorization: Basic test-token\r\n",
+            "Authorization: Bearer test-token\r\nauthorization: Bearer test-token\r\n",
+        ] {
+            let (code, response) = request_with_headers(store.clone(), "GET", "/accounts", b"", headers).await;
+            assert_eq!(code, 401);
+            assert_eq!(response["error"], "unauthorized");
+        }
         let (code, list) = request(store.clone(), "GET", "/accounts", b"").await;
         assert_eq!(code, 200);
         assert_eq!(list[0]["id"], account.id);
@@ -220,12 +293,19 @@ mod tests {
         let (code, mut editable) = request(store.clone(), "GET", &path, b"").await;
         assert_eq!(code, 200);
         assert_eq!(editable["version"], 1);
+        let before = editable.clone();
         editable["balances"]["coins"] = json!(480);
+        let update = serde_json::to_vec(&editable).unwrap();
+        assert_eq!(
+            request_with_headers(store.clone(), "PUT", &path, &update, "").await.0,
+            401
+        );
+        assert_eq!(request(store.clone(), "GET", &path, b"").await.1, before);
         let (code, _) = request(
             store.clone(),
             "PUT",
             &path,
-            &serde_json::to_vec(&editable).unwrap(),
+            &update,
         )
         .await;
         assert_eq!(code, 200);

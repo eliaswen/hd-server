@@ -138,6 +138,7 @@ sqlite_file = "data/test-accounts.sqlite3"
 starter_home_file = "home-starter.json"
 admin_enabled = true
 admin_listen = "127.0.0.1:18081"
+admin_token = "test-admin-token"
 dump_enabled = false
 level = 5
 xp = 30
@@ -160,6 +161,8 @@ xp = 30
     assert_eq!(args.after_ready_delay_ms, 7500);
     assert_eq!(args.idle_secs, 1800);
     assert!(args.admin);
+    assert!(args.admin_token.is_some());
+    assert!(!format!("{args:?}").contains("test-admin-token"));
     assert!(args.no_dump);
     assert_eq!(args.storage_backend, Some(storage::BackendKind::File));
     assert_eq!(args.accounts_file, PathBuf::from("data/test-accounts.json"));

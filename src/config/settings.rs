@@ -31,6 +31,7 @@ pub struct FileConfig {
     pub starter_home_file: Option<PathBuf>,
     pub admin_listen: Option<String>,
     pub admin_enabled: Option<bool>,
+    pub admin_token: Option<String>,
     pub env_settings: Option<PathBuf>,
     pub replay_commands: Option<bool>,
     pub recover_accounts: Option<bool>,

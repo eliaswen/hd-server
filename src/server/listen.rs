@@ -11,7 +11,7 @@ use crate::{
 };
 
 pub(super) struct Listeners {
-    pub(super) admin: Option<TcpListener>,
+    pub(super) admin: Option<(TcpListener, net::admin::AdminToken)>,
     pub(super) http: TcpListener,
     pub(super) game: TcpListener,
     pub(super) store: Arc<storage::Store>,
@@ -35,10 +35,20 @@ impl Listeners {
             tokio::select! {
                 _ = stopped.changed() => break Ok(()),
                 Some(_) = connections.join_next(), if !connections.is_empty() => {}
-                accepted = async { match &admin {Some(listener)=>listener.accept().await,None=>std::future::pending().await} } => {
-                    let (stream,peer) = match accepted { Ok(a) => a, Err(e) => break Err(e.into()) };
+                accepted = async {
+                    match &admin {
+                        Some((listener, token)) => listener.accept().await
+                            .map(|(stream, peer)| (stream, peer, token.clone())),
+                        None => std::future::pending().await,
+                    }
+                } => {
+                    let (stream, peer, token) = match accepted { Ok(a) => a, Err(e) => break Err(e.into()) };
                     let store = store.clone();
-                    connections.spawn(async move { if let Err(error) = net::admin::serve(stream,store).await { tracing::warn!(%peer,%error,"admin connection failed"); } });
+                    connections.spawn(async move {
+                        if let Err(error) = net::admin::serve(stream, store, &token).await {
+                            tracing::warn!(%peer, %error, "admin connection failed");
+                        }
+                    });
                 }
                 accepted = http.accept() => {
                     let (stream, peer) = match accepted { Ok(a) => a, Err(e) => break Err(e.into()) };
