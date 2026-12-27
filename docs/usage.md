@@ -32,6 +32,7 @@ paths are resolved from the working directory.
 | `recover_accounts` | `--recover-accounts` | `false` | Create accounts for unknown IDs at login |
 | `admin_enabled` | `--admin` / `--no-admin` | `false` | Admin API |
 | `admin_listen` | `--admin-listen` | `127.0.0.1:8081` | Admin listener |
+| `admin_token` | | Required when admin is enabled | Single bearer token for all admin routes |
 | `dump_enabled` | `--no-dump` | `true` | Record every game connection (see [Captures](#captures)) |
 
 ### Client content updates
@@ -233,9 +234,20 @@ turn them off where storage is tight, such as on a phone:
 
 ## Admin API
 
-Disabled by default. Enable it with `--admin` (or `admin_enabled = true`). It
-listens on `127.0.0.1:8081`. A non-loopback address also needs
-`--admin-insecure`. **There is no authentication.**
+The admin listener is disabled by default and binds to `127.0.0.1:8081` when
+enabled. Generate a token with `openssl rand -hex 32` and set `admin_token` at
+the top level of the TOML file. Enable the listener with `--admin` or
+`admin_enabled = true`. Restrict access to the config file and restart after
+changing the token.
+
+Send `Authorization: Bearer <token>` with each request. The token grants access
+to every admin route. Keep the listener on loopback and use a TLS reverse proxy
+for remote access. The listener serves plain HTTP, and binding it directly to
+a non-loopback IP requires `--admin-insecure`.
+
+```sh
+curl -H "Authorization: Bearer ${ADMIN_TOKEN}" http://127.0.0.1:8081/accounts
+```
 
 | Request | Response |
 | --- | --- |
@@ -245,7 +257,8 @@ listens on `127.0.0.1:8081`. A non-loopback address also needs
 | `GET /accounts/<id>/home` | Export the farm as an editable version 1 JSON document |
 | `PUT /accounts/<id>/home` | Replace the farm with a version 1 document or legacy `{"a":{},"b":{},"c":{}}` input |
 
-Errors are JSON `{"error": "..."}` with status 400, 404 or 405.
+Errors are JSON `{"error": "..."}`. Missing or invalid credentials yield
+`401 Unauthorized` with a `WWW-Authenticate: Bearer` header.
 
 ## Development friends
 

@@ -21,6 +21,12 @@ http_listen = "127.0.0.1:8080"
 # Encrypted game connection listener. Use 0.0.0.0:9339 for a device.
 game_listen = "127.0.0.1:9339"
 
+# Optional admin HTTP listener. Set a unique token before enabling it.
+# Generate one with: openssl rand -hex 32
+# admin_enabled = true
+# admin_listen = "127.0.0.1:8081"
+# admin_token = "REPLACE_WITH_RANDOM_TOKEN"
+
 # Game server address advertised to the client by bootstrap. The native client
 # refuses private IPv4 ranges, so use a public or benchmarking-range address
 # (198.18.0.0/15) that the device can reach. Assigning it to a host interface
