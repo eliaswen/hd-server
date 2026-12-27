@@ -11,6 +11,7 @@ pub(crate) const MAX_FOLLOWING: usize = 10;
 pub(crate) struct State {
     pub players: BTreeMap<u64, Player>,
     pub banned_players: BTreeSet<u64>,
+    pub boards: BTreeMap<u64, super::request_board::Board>,
     pub report_limits: BTreeMap<u64, (u64, u32)>,
 }
 
@@ -28,7 +29,7 @@ pub(crate) struct Player {
 
 impl State {
     pub(crate) fn is_empty(&self) -> bool {
-        self.players.is_empty() && self.banned_players.is_empty()
+        self.players.is_empty() && self.banned_players.is_empty() && self.boards.is_empty()
             && self.report_limits.is_empty()
     }
 

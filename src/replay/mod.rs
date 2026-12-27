@@ -29,6 +29,7 @@ mod offers;
 pub(crate) mod orders;
 mod placement;
 mod production;
+pub(crate) mod request_board;
 mod rng;
 mod tables;
 #[cfg(test)]
@@ -90,6 +91,7 @@ pub(crate) enum ChecksumCheck {
 #[derive(Clone, Debug)]
 pub struct Replay {
     pub(crate) in_neighborhood: bool,
+    pub(crate) board_posts: Vec<(u32, u32)>,
     pub(crate) reserved_stands: BTreeSet<usize>,
     pub(crate) away_mode: u32,
     greg_visit: Option<greg_shop::Visit>,
@@ -134,6 +136,7 @@ impl Replay {
             .context("home has no Objects array")?;
         let mut replay = Self {
             in_neighborhood: false,
+            board_posts: Vec::new(),
             reserved_stands: BTreeSet::new(),
             away_mode: 1,
             greg_visit: None,
@@ -254,7 +257,15 @@ impl Replay {
         // Market updates are authoritative in the persisted home, including
         // asynchronous 12215 sales between turns and offline catch-up.
         let shop = market::shop(home).cloned();
-        home.replay_state = self.extra.clone();
+        let mut extra = self.extra.clone();
+        for key in [request_board::RECEIPTS, request_board::COOLDOWNS[0], request_board::COOLDOWNS[1]] {
+            if let Some(value) = home.replay_state.get(key) {
+                extra[key] = value.clone();
+            } else if let Some(metadata) = extra.as_object_mut() {
+                metadata.remove(key);
+            }
+        }
+        home.replay_state = extra;
         if self
             .objects
             .iter()

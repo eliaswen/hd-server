@@ -79,6 +79,9 @@ impl Replay {
             41 => self.collect_order_reward(home)?,
             53 => self.flip_object(int(0)?)?,
             93 => self.store_decoration(home, int(0)?)?,
+            197 | 198 => return Ok(false), // Settled by the account store.
+            199 => self.post_neighborhood_request(home, u32::try_from(int(0)?)?, u32::try_from(int(1)?)?)?,
+            201 => self.collect_neighborhood_donation(home)?,
             205 | 206 | 208 | 209 => self.helper_command(home, command_type, fields)?,
             212..=216 => self.booster_command(home, command_type, fields, 1)?,
             261 | 263 => {} // The server already persisted the notified help state.

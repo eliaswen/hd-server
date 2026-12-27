@@ -26,6 +26,7 @@ pub fn elapsed_home(mut home: HomeData, now: u64) -> HomeData {
     home.clock = u32::try_from(now / 1000).unwrap_or(0);
     market::catch_up(&mut home, now);
     normalize_saved_trees(&mut home);
+    request_board::age(&mut home, now);
     if let Some(saved) = home.timer_saved_at_ms {
         let ticks = now.saturating_sub(saved) / 66;
         orders::advance_travel(&mut home.replay_state, ticks.saturating_mul(66 * 30));
@@ -44,6 +45,7 @@ pub fn elapsed_home(mut home: HomeData, now: u64) -> HomeData {
         }
         if let Err(error) = boat::offline(&mut home, ticks) { tracing::warn!(%error, "boat catch-up failed"); }
         achievements::age_timed(&mut home, ticks);
+
         boosters::age_manager(&mut home, ticks);
         offers::age_offline(&mut home, ticks);
         home.timer_saved_at_ms = Some(saved.saturating_add(ticks * 66));

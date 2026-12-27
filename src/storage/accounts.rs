@@ -207,6 +207,11 @@ impl Store {
         backend.load_home(id)
     }
 
+    pub(crate) fn own_home_for_delivery(&self, id: u64) -> Result<HomeData> {
+        self.materialize_donations(id)?;
+        self.home_for_delivery(id)
+    }
+
     /// Persist roadside catch-up before advertising sold stands to a client.
     /// Persist generated boats and expiry rewards together before delivery.
     pub(crate) fn home_for_delivery(&self, id: u64) -> Result<HomeData> {
@@ -447,12 +452,24 @@ impl Store {
         let mut saved_farm = None;
         let mut help_changes = None;
         let mut candidate = None;
-        if !completed.is_empty() || (replay.is_some() && turn.is_some()) {
+        let mut social_change = None;
+        let mut board_change = None;
+        let receipt_echo = persist_tutorials && turn.as_ref().is_some_and(|turn| {
+            turn.decoded.iter().any(|command| command.command_type() == 198)
+        });
+        if receipt_echo || !completed.is_empty() || (replay.is_some() && turn.is_some()) {
             let mut home = backend.load_home(id)?;
             let previous = home.clone();
+            if receipt_echo && let Some(turn) = &turn {
+                let receipts = &turn.decoded;
+                crate::replay::request_board::settle_receipts(&mut home, |receipt| receipts.iter().any(|command| {
+                    matches!(command, crate::protocol::messages::TurnCommand::Schema { command_type: 198, raw, .. }
+                        if crate::game::commands::same_command(&receipt.command, raw))
+                }))?;
+            }
             candidate = replay.as_deref().cloned();
             if let Some((state, turn)) = candidate.as_mut().zip(turn.as_ref()) {
-                if turn.decoded.iter().any(|c| matches!(c.command_type(), 91 | 259)) {
+                if turn.decoded.iter().any(|c| matches!(c.command_type(), 91 | 199 | 259)) {
                     state.in_neighborhood = super::neighborhoods::avatar(&backend.load_neighborhoods()?, id).is_some();
                 }
                 state.reserved_stands = self.reserved_stands(id);
@@ -470,6 +487,15 @@ impl Store {
                     "persisting completed tutorial bit; active tutorial step is not stored"
                 );
                 home.tutorial_words[(row >> 5) as usize] |= 1 << (row & 31);
+            }
+            if let Some(state) = candidate.as_mut()
+                && !market_only && replay_notes != ["duplicate turn ignored"]
+                && !state.board_posts.is_empty()
+            {
+                let previous = backend.load_neighborhoods()?;
+                let mut next = previous.clone();
+                board_change = Some(super::request_board::post(&mut next, id, std::mem::take(&mut state.board_posts))?);
+                social_change = Some((previous, next));
             }
             home.validate()?;
             if !market_only && replay_notes != ["duplicate turn ignored"] {
@@ -510,7 +536,7 @@ impl Store {
                     }
                 }
             }
-            if home != previous {
+            if home != previous || social_change.is_some() {
                 if persist_tutorials {
                     help_changes = Some((previous, home.clone()));
                 }
@@ -529,7 +555,13 @@ impl Store {
         tracing::debug!(account_id=id,turn_tick=?turn.as_ref().map(|t|t.a),replay_context=replay.is_some(),
             persist_tutorials,notes=?replay_notes,"recording client turn and replay outcome in account corpus");
         let row = json!({"time":chrono::Utc::now().to_rfc3339(),"a":turn.as_ref().map(|t|t.a),"b":turn.as_ref().map(|t|t.b),"server_checksum":server_checksum,"rng_recovery":rng_recovery,"n":turn.as_ref().map(|t|t.n),"first_command_type":turn.as_ref().and_then(|t|t.first_command_type),"commands":turn.as_ref().map(|t|crate::net::connection::hex(&t.commands)),"decoded_commands":turn.as_ref().map(|t| &t.decoded),"raw_remainder":turn.as_ref().map(|t|crate::net::connection::hex(&t.raw_remainder)),"decoded_count":turn.as_ref().map(|t|t.decoded.len()),"body":crate::net::connection::hex(body),"parsed":turn.is_some(),"replay_notes":replay_notes,"replay_active":replay.is_some()});
-        backend.commit_turn(id, saved_farm.as_ref(), &TurnRecord(row), None)?;
+        let social = social_change.as_ref().map(|(previous, next)| (previous, next));
+        backend.commit_turn(id, saved_farm.as_ref(), &TurnRecord(row), social)?;
+        if let Some((_, next)) = social_change {
+            if let Some(group) = board_change {
+                self.broadcast_board(&next, group);
+            }
+        }
         if let Some((before, after)) = help_changes {
             self.publish_help_changes(id, &before, &after);
         }
@@ -687,7 +719,7 @@ mod tests {
                 .as_array()
                 .unwrap()
                 .len(),
-            517
+            518
         );
         assert_eq!(store.list().unwrap().as_array().unwrap().len(), 1);
         fs::remove_dir_all(dir).unwrap();

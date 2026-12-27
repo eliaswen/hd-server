@@ -15,6 +15,7 @@ pub(super) struct Reservations {
     next_id: u32,
     pub(super) help: BTreeMap<(u64, u32, i64), Weak<super::help::FarmHelp>>,
     stands: BTreeMap<(u64, usize), Weak<Purchase>>,
+    pub(super) donations: BTreeMap<(u64, u64), Weak<super::request_board::Donation>>,
 }
 
 impl Reservations {

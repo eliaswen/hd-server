@@ -9,6 +9,7 @@ pub(crate) mod market;
 pub(crate) mod help;
 mod neighborhoods;
 mod player_social;
+pub(crate) mod request_board;
 mod postgres;
 mod sqlite;
 #[cfg(test)]

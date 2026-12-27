@@ -44,7 +44,7 @@ impl Session<'_> {
     pub fn seal_deferred(&mut self, out: &Outgoing) -> Result<(Record, Frame)> {
         let own_home = self.config.account_home && out.msg_type == OwnHomeData::TYPE;
         let current_home = if own_home && let Some((store, account_id)) = self.signed_in() {
-            let home = store.home_for_delivery(account_id)?;
+            let home = store.own_home_for_delivery(account_id)?;
             let message = self.config.progress.apply(home.message())?;
             let message = self.own_home_message(store, account_id, message)?;
             self.replay = self.delivered_replay(&home, &message, account_id)?;
@@ -98,7 +98,7 @@ impl Session<'_> {
         );
         let send_now = return_home || config.after_ready_delay.is_zero();
         let account_home = if config.account_home && let Some((store, account_id)) = self.signed_in() {
-            let home = store.home_for_delivery(account_id)?;
+            let home = store.own_home_for_delivery(account_id)?;
             let message = config.progress.apply(home.message())?;
             let message = self.own_home_message(store, account_id, message)?;
             if send_now {

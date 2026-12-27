@@ -18,6 +18,12 @@ impl Hub {
             sessions.retain(|_, sender| sender.try_send(message.clone()).is_ok());
         }
     }
+    pub(in crate::storage) fn farm_owner_is_home(&self, farm: u64) -> bool {
+        self.farms.iter().any(|(&(player, token), &current)| {
+            player == farm && current == farm && self.sessions.get(&player).is_some_and(|s| s.contains_key(&token))
+        })
+    }
+
     pub(in crate::storage) fn send_farm_owner(&mut self, farm: u64, message: Outgoing) {
         for (&(player, token), &current) in &self.farms {
             if current == farm && player == farm

@@ -9,7 +9,7 @@ impl Session<'_> {
                 account.id,
                 self.delivered_neighborhood.as_ref(),
             )?);
-            if matches!(self.mode, Some(1 | 4 | 6))
+            if self.mode == Some(1)
                 && let Some(social) = &self.social
             {
                 social.watch_farm(Some(account.id));
@@ -54,7 +54,7 @@ impl Session<'_> {
         }
         if let Some(social) = &self.social {
             let farm = match self.mode {
-                Some(1 | 4 | 6) => self.account.as_ref().map(|account| account.id),
+                Some(1) => self.account.as_ref().map(|account| account.id),
                 Some(2) => self.player_visit.as_ref().map(|visit| visit.0),
                 _ => None,
             };
@@ -131,6 +131,12 @@ impl Session<'_> {
             return Ok(false);
         }
         match Request::decode(kind, body) {
+            Ok(Some(Request::Donate(mut request))) => {
+                if self.mode.is_some() && request.donor == self.client_account_id(account_id) {
+                    request.donor = account_id;
+                    self.try_donation(store, account_id, request, true, step)?;
+                }
+            }
             Ok(Some(request)) => match store.neighborhood_request(account_id, request) {
                 Ok(replies) => {
                     for out in replies {
@@ -148,6 +154,29 @@ impl Session<'_> {
             Err(error) => tracing::warn!(%error, "malformed neighborhood request"),
         }
         Ok(true)
+    }
+
+    pub(super) fn try_donation(
+        &mut self,
+        store: &Store,
+        account: u64,
+        request: neighborhood::DonationRequest,
+        allow_defer: bool,
+        step: &mut Step,
+    ) -> Result<()> {
+        use crate::storage::request_board::DonationStart;
+
+        match store.start_donation(account, request) {
+            Ok(DonationStart::Ready(pending)) => {
+                self.reply(step, &pending.command)?;
+                self.pending_donation = Some(pending);
+            }
+            Ok(DonationStart::WaitingForStock) if allow_defer => self.deferred_donation = Some(request),
+            Ok(DonationStart::WaitingForStock) => {}
+            Ok(DonationStart::AlreadyReserved) => {}
+            Err(error) => tracing::debug!(account, %error, "donation rejected"),
+        }
+        Ok(())
     }
 
     /// Command 138 kicks a member. A repeated turn is applied only once.

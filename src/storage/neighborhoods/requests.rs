@@ -52,13 +52,11 @@ impl Transaction<'_> {
                 }
                 Ok(())
             }
-            Request::Board => self.request_board(false),
-            Request::Donate => self.request_board(true),
+            Request::Board => self.request_board(),
+            Request::Donate(_) => anyhow::bail!("donation requires an active donor session"),
             Request::TradingStats => {
-                tracing::debug!(
-                    player = self.player,
-                    "neighborhood trading statistics reply remains unidentified"
-                );
+                let group = self.membership.ok_or_else(|| anyhow::anyhow!("no neighborhood"))?;
+                self.direct.push(crate::storage::request_board::trading_stats(self.backend, &self.state, group)?);
                 Ok(())
             }
         }
@@ -90,6 +88,7 @@ impl Store {
         };
         transaction.run(request)?;
         let Transaction { mut state, direct, mut deliveries, creation, .. } = transaction;
+        state.player_social.boards.retain(|group, _| state.groups.contains_key(group));
         let mut avatar_updates = Vec::new();
         for n in state.groups.values() {
             if let Some(old) = previous.groups.get(&n.id).filter(|old| {

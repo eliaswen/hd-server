@@ -55,6 +55,47 @@ fn outgoing(msg_type: u16, w: Writer) -> Outgoing {
         corrupt: false,
     }
 }
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct DonationRequest {
+    pub item: u32,
+    pub qty: u32,
+    pub group: u64,
+    pub donor: u64,
+    pub requester: u64,
+}
+
+fn request_entry(w: &mut Writer, entry: &crate::game::request_board::Entry) {
+    w.long(entry.requester).vint(entry.item).vint(entry.donated).vint(entry.requested)
+        .vint(entry.id).vint(0).bool(false);
+}
+
+pub(crate) fn donation_board<'a>(entries: impl Iterator<Item = &'a crate::game::request_board::Entry>) -> Outgoing {
+    let entries: Vec<_> = entries.collect();
+    let mut w = Writer::new();
+    w.vint(entries.len() as u32);
+    for entry in entries {
+        request_entry(&mut w, entry);
+    }
+    outgoing(29318, w)
+}
+
+pub(crate) fn donation_command(kind: u32, request: DonationRequest, entry: &crate::game::request_board::Entry, cmd_id: u32) -> Outgoing {
+    let mut w = Writer::new();
+    w.vint(kind).long(request.group);
+    if kind == 197 {
+        w.long(request.donor).long(request.requester);
+    } else {
+        w.long(request.requester).long(request.donor);
+    }
+    w.vint(request.qty).bool(true);
+    request_entry(&mut w, entry);
+    if kind == 198 {
+        w.vint(0);
+    }
+    w.vint(cmd_id).vint(0);
+    outgoing(28430, w)
+}
+
 pub(crate) fn report_result(result: u32) -> Outgoing {
     let mut w = Writer::new();
     w.vint(0).vint(result);
@@ -324,7 +365,7 @@ pub(crate) enum Request {
     Report(u64, u64, u32),
     Refresh(u64),
     Board,
-    Donate,
+    Donate(DonationRequest),
     TradingStats,
 }
 impl Request {
@@ -430,14 +471,9 @@ impl Request {
                 r.long()?;
                 Self::Board
             }
-            12886 => {
-                r.vint()?;
-                r.vint()?;
-                r.long()?;
-                r.long()?;
-                r.long()?;
-                Self::Donate
-            }
+            12886 => Self::Donate(DonationRequest {
+                item: r.vint()?, qty: r.vint()?, group: r.long()?, donor: r.long()?, requester: r.long()?,
+            }),
             12688 => {
                 r.long()?;
                 r.long()?;

@@ -12,6 +12,17 @@ impl Session<'_> {
         let Some((store, account_id)) = self.signed_in() else {
             return Ok(false);
         };
+        if self.config.account_home
+            && let Some(pending) = &self.pending_donation
+            && turn.as_ref().is_some_and(|turn| turn.decoded.iter().any(|command| {
+                matches!(command, TurnCommand::Schema { command_type: 197, raw, .. } if crate::game::commands::same_command(&pending.command.body, raw))
+            }))
+        {
+            let pending = self.pending_donation.take().unwrap();
+            if let Err(error) = store.settle_donation(&pending) {
+                tracing::warn!(account_id, %error, "donation settlement rejected");
+            }
+        }
         let mismatch = if !self.config.account_home {
             store.capture_turn_log_only(account_id, body)?
         } else {
@@ -34,6 +45,11 @@ impl Session<'_> {
                 _ => store.capture_turn_with_replay(account_id, body, self.replay.as_mut())?,
             }
         };
+        if self.mode.is_some()
+            && let Some(request) = self.deferred_donation.take()
+        {
+            self.try_donation(store, account_id, request, false, step)?;
+        }
         if mismatch && self.config.eject_on_checksum_mismatch && self.mode == Some(1) {
             tracing::warn!(account_id, "turn checksum mismatch; ejecting client");
             self.reply(step, &Outgoing::new(&StatusNotice::new(

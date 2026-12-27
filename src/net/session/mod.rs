@@ -116,6 +116,8 @@ pub struct Session<'a> {
     mode: Option<u8>,
     social: Option<crate::storage::Subscription>,
     follower_cursor: Option<u64>,
+    pending_donation: Option<std::sync::Arc<crate::storage::request_board::Donation>>,
+    deferred_donation: Option<crate::protocol::neighborhood::DonationRequest>,
     delivered_neighborhood: Option<crate::protocol::neighborhood::AvatarNeighborhood>,
     neighborhood_kicks: std::collections::VecDeque<[u8; 24]>,
     /// The ID and token the client keeps while playing the shared account;
@@ -141,6 +143,8 @@ impl<'a> Session<'a> {
             mode: None,
             social: None,
             follower_cursor: None,
+            pending_donation: None,
+            deferred_donation: None,
             delivered_neighborhood: None,
             neighborhood_kicks: Default::default(),
             client_identity: None,

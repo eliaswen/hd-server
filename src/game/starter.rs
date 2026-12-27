@@ -155,6 +155,7 @@ pub fn new_home() -> Result<HomeData> {
     ensure!(objects.len() == 516, "starter must contain 516 objects");
     let stand_count = crate::replay::market::initial_count();
     objects.push(crate::replay::market::starter_object(stand_count as usize));
+    crate::replay::request_board::ensure_area(&mut objects);
     let mut home = HomeData::from_blobs([
         json!({}),
         json!({}),
@@ -227,7 +228,7 @@ mod tests {
     #[test]
     fn starter_farm_initial_inventory() {
         let home = new_home().unwrap();
-        assert_eq!(home.c["Objects"].as_array().unwrap().len(), 517);
+        assert_eq!(home.c["Objects"].as_array().unwrap().len(), 518);
         assert!((1..=i32::MAX as u32).contains(&home.avatar_stats[&1900094]));
         assert_eq!(
             home.avatar_stats,

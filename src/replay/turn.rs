@@ -24,6 +24,9 @@ impl Replay {
             return vec!["duplicate turn ignored".into()];
         }
         self.sync_help(home);
+        self.sync_donations(home);
+        request_board::age(home, now_ms());
+        self.board_posts.clear();
         achievements::refresh(home);
         for world in &mut self.worlds {
             world.update_home(&home.avatar_stats, &self.extra["Bits"]);

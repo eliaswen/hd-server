@@ -200,7 +200,7 @@ fn requests_invites_and_board_are_permission_checked() {
         [0]
     );
     assert_eq!(
-        store.neighborhood_request(3, Request::Donate).unwrap()[0].msg_type,
+        store.neighborhood_request(3, Request::Board).unwrap()[0].msg_type,
         29318
     );
     assert_eq!(store.home(3).unwrap(), before);

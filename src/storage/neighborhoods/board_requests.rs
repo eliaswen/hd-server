@@ -154,20 +154,10 @@ impl Transaction<'_> {
         Ok(())
     }
 
-    pub(super) fn request_board(&mut self, donate: bool) -> Result<()> {
-        if donate {
-            tracing::debug!(
-                player = self.player,
-                "neighborhood donation settlement remains unidentified"
-            );
-        }
-        ensure!(
-            self.membership.is_some() && self.actor.level >= 12,
-            "request board locked"
-        );
-        // Post/collect command semantics are unresolved. Empty list is
-        // the known valid reply; never debit goods for an unknown order.
-        self.direct.push(wire::value(29318, 0));
+    pub(super) fn request_board(&mut self) -> Result<()> {
+        ensure!(self.actor.level >= 12, "request board locked");
+        let group = group_for(&self.state, self.player)?;
+        self.direct.push(crate::storage::request_board::board_message(&self.state, group));
         Ok(())
     }
 }

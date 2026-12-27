@@ -272,6 +272,9 @@ pub(super) fn leave_member(
     )?;
     let n = state.groups.get_mut(&group).unwrap();
     n.members.remove(&target);
+    if let Some(board) = state.player_social.boards.get_mut(&group) {
+        board.entries.remove(&target);
+    }
     // Maintain one leader and never leave remaining members without a manager.
     if target_member.role == LEADER {
         if let Some((_, replacement)) = n.members.iter_mut().max_by_key(|(_, m)| rank(m.role)) {

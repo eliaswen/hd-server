@@ -47,6 +47,27 @@ fn schema() -> &'static BTreeMap<String, Vec<Field>> {
             ]},
             {"t":"vint","role":"id"}, {"t":"vint","role":"tick"}
         ]"#).expect("truck order publication schema"));
+        // A request entry has an optional final ID. The original extracted
+        // layout read it even when its presence bit was clear.
+        for kind in ["197", "198"] {
+            let mut donation: Vec<Field> = serde_json::from_str(r#"[
+                {"t":"pair"},{"t":"pair"},{"t":"pair"},{"t":"vint"},{"t":"bool"},
+                {"t":"nested","fields":[
+                    {"t":"pair"},{"t":"vint"},{"t":"vint"},{"t":"vint"},{"t":"vint"},
+                    {"t":"list","count":"vint","elem":[
+                        {"t":"pair"},{"t":"string"},{"t":"vint"},{"t":"vint"},{"t":"vint"},
+                        {"t":"vint"},{"t":"vint"},{"t":"vint"},{"t":"vint"},{"t":"vint"}
+                    ]},{"t":"opt_pair"}
+                ]}
+            ]"#).expect("donation command schema");
+            if kind == "198" {
+                donation.push(serde_json::from_str(r#"{"t":"vint"}"#).unwrap());
+            }
+            donation.extend(serde_json::from_str::<Vec<Field>>(r#"[
+                {"t":"vint","role":"id"}, {"t":"vint","role":"tick"}
+            ]"#).expect("donation command trailer"));
+            fields.insert(kind.into(), donation);
+        }
         fields
     })
 }
@@ -295,6 +316,14 @@ mod tests {
             .map(|i| u8::from_str_radix(&hex[i * 2..i * 2 + 2], 16).unwrap()).collect::<Vec<_>>();
         // Recorded live: the server's command, then the client's echo.
         let pairs = [
+            // Donation given.
+            ("85030000000000000001000000000000001000000000000000150101000000000000001585ea30010a1000000200",
+             "85030000000000000001000000000000001000000000000000150101000000000000001585ea30010a100001ffffffffffffffff02a70c"),
+            // Donation received, with an empty and with a null list.
+            ("86030000000000000001000000000000001500000000000000100101000000000000001585ea30060a100000000b00",
+             "86030000000000000001000000000000001500000000000000100101000000000000001585ea30060a100001ffffffffffffffff000b8d18"),
+            ("86030000000000000001000000000000001000000000000000150101000000000000001085ea30010a110000000200",
+             "86030000000000000001000000000000001000000000000000150101000000000000001085ea30010a117f01ffffffffffffffff0002a06c"),
             // Roadside purchase.
             ("b3030000000000000015000000000000001000061a82000000040000000a000000140600",
              "b3030000000000000015000000000000001000061a82000000040000000a0000001406a903"),
@@ -311,6 +340,6 @@ mod tests {
             }
         }
         // Another quantity is another command.
-        assert!(!same_command(&bytes(pairs[0].0), &bytes(&pairs[0].1.replace("0000000a", "0000000b"))));
+        assert!(!same_command(&bytes(pairs[3].0), &bytes(&pairs[3].1.replace("0000000a", "0000000b"))));
     }
 }

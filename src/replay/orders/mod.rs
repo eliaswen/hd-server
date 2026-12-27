@@ -63,6 +63,7 @@ pub(crate) fn prepare(mut home: HomeData) -> Result<HomeData> {
     if !objects.iter().any(|o| o["ID"] == 3200000) {
         objects.push(json!({"ID":3200000,"X":14,"Y":19,"Seed":0,"Orders":vec![json!({"Lvl":1,"Timer":{}});9]}));
     }
+    request_board::ensure_area(objects);
     // Boards saved by older server builds hold bare receiver row indices.
     for board in objects.iter_mut().filter(|o| o["ID"] == 3200000) {
         if let Some(orders) = board.get_mut("Orders").and_then(Value::as_array_mut) {
