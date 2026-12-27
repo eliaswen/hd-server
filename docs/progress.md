@@ -8,28 +8,28 @@ Circular indicators show each item's estimated implementation percentage, colore
 
 ## Overview
 
-[![Overall progress: 48% (features 53%, turn commands 38%, messages 50%)](progress/overall.svg)](progress.md)
+[![Overall progress: 52% (features 57%, turn commands 45%, messages 52%)](progress/overall.svg)](progress.md)
 
 | Area | Progress | | ✅ | 🟡 | ❌ |
 | --- | --- | ---: | :---: | :---: | :---: |
 | [Connection and accounts](progress.md#connection-and-accounts) | 🟩🟩🟩🟨🟨⬜⬜⬜⬜⬜ | **46%** | 3 | 3 | 4 |
 | [Progression and economy](progress.md#progression-and-economy) | 🟨🟨🟨🟨🟨🟨⬜⬜⬜⬜ | **57%** | 0 | 9 | 1 |
-| [Crops and animals](progress.md#crops-and-animals) | 🟩🟩🟩🟩🟨🟨🟨⬜⬜⬜ | **70%** | 4 | 4 | 1 |
-| [Production and storage](progress.md#production-and-storage) | 🟩🟩🟨🟨🟨🟨⬜⬜⬜⬜ | **61%** | 2 | 4 | 2 |
+| [Crops and animals](progress.md#crops-and-animals) | 🟩🟩🟩🟩🟩🟨🟨🟨⬜⬜ | **78%** | 4 | 4 | 1 |
+| [Production and storage](progress.md#production-and-storage) | 🟩🟩🟨🟨🟨🟨🟨⬜⬜⬜ | **72%** | 2 | 5 | 1 |
 | [Mining and gathering](progress.md#mining-and-gathering) | 🟨🟨🟨🟨⬜⬜⬜⬜⬜⬜ | **35%** | 0 | 2 | 1 |
 | [Farm building and customization](progress.md#farm-building-and-customization) | 🟩🟩🟩🟩🟨🟨🟨⬜⬜⬜ | **73%** | 4 | 4 | 1 |
 | [Helpers and building customization](progress.md#helpers-and-building-customization) | 🟨🟨⬜⬜⬜⬜⬜⬜⬜⬜ | **22%** | 0 | 1 | 2 |
 | [Orders and trading](progress.md#orders-and-trading) | 🟩🟨🟨🟨🟨🟨🟨🟨🟨⬜ | **86%** | 1 | 9 | 0 |
-| [Fishing and town](progress.md#fishing-and-town) | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **0%** | 0 | 0 | 6 |
+| [Fishing and town](progress.md#fishing-and-town) | 🟨🟨🟨🟨🟨🟨⬜⬜⬜⬜ | **57%** | 0 | 4 | 2 |
 | [Social and cooperative play](progress.md#social-and-cooperative-play) | 🟨🟨🟨🟨🟨🟨🟨⬜⬜⬜ | **71%** | 0 | 11 | 0 |
 | [Events and special rewards](progress.md#events-and-special-rewards) | 🟨🟨⬜⬜⬜⬜⬜⬜⬜⬜ | **21%** | 0 | 3 | 4 |
 | [Valley and map gameplay](progress.md#valley-and-map-gameplay) | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **0%** | 0 | 0 | 4 |
 | [Server API and administration](progress.md#server-api-and-administration) | 🟩🟩🟨🟨⬜⬜⬜⬜⬜⬜ | **39%** | 2 | 6 | 1 |
 | [Persistence and reliability](progress.md#persistence-and-reliability) | 🟩🟩🟩🟩🟨🟨🟨⬜⬜⬜ | **66%** | 4 | 7 | 0 |
 | [Deployment and operations](progress.md#deployment-and-operations) | 🟩🟩🟩🟨🟨⬜⬜⬜⬜⬜ | **50%** | 4 | 9 | 3 |
-| **[All features](progress.md)** | 🟩🟩🟨🟨🟨⬜⬜⬜⬜⬜ | **53%** | 24 | 72 | 30 |
-| **[Turn commands](progress/commands.md)** (292 types) | 🟩🟨🟨🟨⬜⬜⬜⬜⬜⬜ | **38%** | 30 | 107 | 155 |
-| **[Messages](progress/messages.md)** (208 types) | 🟩🟨🟨🟨🟨⬜⬜⬜⬜⬜ | **50%** | 15 | 124 | 69 |
+| **[All features](progress.md)** | 🟩🟩🟨🟨🟨🟨⬜⬜⬜⬜ | **57%** | 24 | 77 | 25 |
+| **[Turn commands](progress/commands.md)** (292 types) | 🟩🟨🟨🟨⬜⬜⬜⬜⬜⬜ | **45%** | 33 | 125 | 134 |
+| **[Messages](progress/messages.md)** (208 types) | 🟩🟨🟨🟨🟨⬜⬜⬜⬜⬜ | **52%** | 15 | 126 | 67 |
 
 ✅ 100% · 🟡 1–99% · ❌ 0% · ➖ not applicable (excluded). Every item has an editable percentage. Bars show credited completion: 🟩 completed items · 🟨 work on partial items · ⬜ remaining work.
 
@@ -38,7 +38,7 @@ Overall weighting: features 50, turn commands 30, messages 20. Each part uses th
 
 Statuses describe implementation, not a live-test pass rate or release certification. Percentages are approximate implementation estimates: small values can represent scaffolding, while high values indicate mostly implemented behavior with remaining gaps. Notes identify verification limits. Changing checklist scope can change the percentage without changing the server.
 
-Research: the effect of **127** command types is known with high certainty and **69** with medium certainty; **197** of 238 message types are named.
+Research: the effect of **132** command types is known with high certainty and **76** with medium certainty; **197** of 238 message types are named.
 
 ## Connection and accounts
 
@@ -80,7 +80,7 @@ Research: the effect of **127** command types is known with high certainty and *
 | Boosters and duration modifiers | ![65%](progress/percent/65.svg) | Storage, pending slots, activation, discard, timer ageing and the modeled crop, production, tree, boat, helper and mining effects are implemented. Area-specific effects and live checks remain open. |
 | Fruit trees and bushes | ![80%](progress/percent/80.svg) | Growth, harvest, removal and cross-account revival persist. The owner accepts help before growth resumes. Real-client revival and thank-you behavior remain unverified. |
 | Farm animal feeding and collection | ![100%](progress/percent/100.svg) | Feeding, production timers, collection and diamond acceleration are implemented. |
-| Pets | ![10%](progress/percent/10.svg) | Feeding can consume food, but habitat ownership/capacity, pet movement/sleep/wake state, collection rewards and persistent pet state are incomplete. |
+| Pets | ![85%](progress/percent/85.svg) | Buying, bowls, movement, sleep, waking rewards and names are replayed and saved, matching the client's own code offline. Not live-tested; the diamond purchase of missing vouchers is unknown. |
 | Sanctuary animals | ![0%](progress/percent/0.svg) | No complete puzzle collection/unlocks, habitat ownership, feeding/collection, sanctuary events or town-visitor interaction loop. |
 | Ambient animals | ![75%](progress/percent/75.svg) | Spawning, goals, movement and truck avoidance are simulated for the RNG prediction. Animals spawned by the simulation are not saved. |
 
@@ -95,7 +95,7 @@ Research: the effect of **127** command types is known with high certainty and *
 | Barn and silo capacity | ![90%](progress/percent/90.svg) | Avatar ranks and the client’s exact silo/barn type lists drive production, animal collection, Greg purchase and mystery-box space checks. Additional action-specific overflow rules and special storage remain incomplete. |
 | Barn and silo upgrades | ![95%](progress/percent/95.svg) | Rank (missing = 1), per-rank tool cost and buying missing tools with diamonds follow the client; upgrades persist across reconnect. Tools from purchase offers are not modeled. |
 | Service-building upgrades | ![10%](progress/percent/10.svg) | Upgrade counters are recorded in replay metadata; client state and effective service bonuses are unresolved. |
-| Fishing tackle production and storage | ![0%](progress/percent/0.svg) | Bait/net maker queues, lure/net recipes, tackle capacity and upgrades lack a complete persistent gameplay loop. |
+| Fishing tackle production and storage | ![85%](progress/percent/85.svg) | Bait and net queues, vouchers and diamond ingredients, slot purchases and tackle capacity replay in the saved lake. |
 
 ## Mining and gathering
 
@@ -146,10 +146,10 @@ Research: the effect of **127** command types is known with high certainty and *
 
 | Feature | Progress | Notes |
 | --- | :---: | --- |
-| Fishing area unlocks and expansion | ![0%](progress/percent/0.svg) | Manual area snapshots exist for research; playable area progression is absent. |
-| Lure fishing and fishing-book rewards | ![0%](progress/percent/0.svg) | Catch and reward replay is not implemented. |
-| Net fishing | ![0%](progress/percent/0.svg) | Starting and collecting nets is not implemented. |
-| Lobster and duck production | ![0%](progress/percent/0.svg) | No complete trap, habitat, timer and collection loop. |
+| Fishing area unlocks and expansion | ![85%](progress/percent/85.svg) | The claimed boat enters the persistent lake, which replays tool purchases and spot unlocks. Returning sends a fresh farm. |
+| Lure fishing and fishing-book rewards | ![85%](progress/percent/85.svg) | Signed RNG seeds reproduce client-oracle catches. Persists cooldowns, personal bests, trophy rewards and Derby weight progress. Fishing events remain unmodeled. |
+| Net fishing | ![85%](progress/percent/85.svg) | Placement saves deterministic drops and collection enforces shared storage capacity. Ordered drops match the supplied client-oracle vectors. |
+| Lobster and duck production | ![85%](progress/percent/85.svg) | Traps fill habitat slots. Animal growth, harvesting, removal, timed upgrades and their charges persist. |
 | Town visitors and service buildings | ![0%](progress/percent/0.svg) | Arrival/spawning, building capacity and service, collection, reputation/levels, visitor bonuses, town requests and sanctuary interactions lack a complete persistent loop. |
 | Town trains | ![0%](progress/percent/0.svg) | Public/personal train capacity, upgrades, timers, pickup/send-away and cross-player visitor transfer are not implemented end to end. |
 

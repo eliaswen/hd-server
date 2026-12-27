@@ -13,16 +13,16 @@
 1 = { name = "Plant crop", progress = 100 }
 2 = { name = "Harvest crop", progress = 100 }
 3 = { name = "move placed object", progress = 100 }
-4 = { name = "buy/place building or decoration", progress = 100, note = "Temporary shop flag rejected (client error 0xb); stored decorations consume stock before any purchase charges. Neighborhood, dock and mine repairs debit their repair prices and start construction. Mine replacement fields inferred." }
+4 = { name = "buy/place building or decoration", progress = 100, note = "Temporary shop flag rejected (client error 0xb); stored decorations consume stock before any purchase charges. Neighborhood, dock and mine repairs debit their repair prices and start construction. Mine replacement fields inferred. Replays fishing boat, net maker, lobster pool and duck salon repairs." }
 5 = { name = "buy animal into habitat", progress = 100 }
 6 = { name = "Tap animal enclosure", progress = 100, note = "No persistent effect; animal movement is followed in the RNG prediction" }
 7 = { name = "Consume a legacy field booster item", progress = 35, note = "Consumes the legacy field booster item from ordinary inventory. The client does not change the field timer." }
 8 = { name = "Buy extra field or crop seed", progress = 100, note = "Sugarcane and carrot seed purchases live-confirmed across reconnect" }
 9 = { name = "Feed animal", progress = 100 }
-10 = { name = "Start production", progress = 95, note = "Recipe, purchased active queue capacity and finished surplus limit are enforced before automatic collection and ingredient consumption. Maximum rank remains inferred." }
-11 = { name = "Upgrade a building", progress = 95, note = "Barn/silo upgrades and production-slot purchases persist with diamond costs. Production-slot behavior is live-tested (user confirmation, 2026-12-17). Production maximum uses inferred CSV row count; other upgrade effects remain incomplete." }
+10 = { name = "Start production", progress = 95, note = "Recipe, purchased active queue capacity and finished surplus limit are enforced before automatic collection and ingredient consumption. Maximum rank remains inferred. Lake recipes include voucher bait and diamond-priced Mystery Nets." }
+11 = { name = "Upgrade a building", progress = 95, note = "Barn/silo upgrades and production-slot purchases persist with diamond costs. Production-slot behavior is live-tested (user confirmation, 2026-12-17). Production maximum uses inferred CSV row count; other upgrade effects remain incomplete. Lake upgrades cover tackle storage, production slots and timed lobster pool and duck salon ranks." }
 12 = { name = "instant-complete production slot and collect", progress = 100 }
-13 = { name = "collect finished product", progress = 100, note = "Includes queued mine ores and diamond rewards, ore XP and MineProducts counters." }
+13 = { name = "collect finished product", progress = 100, note = "Includes queued mine ores and diamond rewards, ore XP and MineProducts counters. Lake bait and net collection checks the shared tackle-box capacity." }
 14 = { name = "collect animal good", progress = 100 }
 15 = { name = "instant-complete animal production", progress = 100 }
 16 = { name = "construction speed-up", progress = 100, note = "Proportional construction diamond deduction implemented" }
@@ -48,7 +48,7 @@
 36 = { name = "advertise stand in newspaper", progress = 85, note = "Consumes an ad token or starts the free-ad cooldown. Rejects an active cooldown without a token (client code 6)." }
 37 = { name = "discard roadside stand contents", progress = 55 }
 38 = { name = "Advance avatar timers", progress = 20, note = "The client advances avatar timers by the requested seconds using a server command. The server does not issue it." }
-39 = { name = "Buy goods with diamonds", progress = 85, note = "Corn and production ingredient purchases persist; upgrade \"buy missing\" (context -24) sets storage upgrade bits; other special delivery contexts not modeled" }
+39 = { name = "Buy goods with diamonds", progress = 85, note = "Corn and production ingredient purchases persist; upgrade \"buy missing\" (context -24) sets storage upgrade bits; fishing spot tools (context -45) are marked on the spot; other special delivery contexts not modeled" }
 40 = { name = "complete visitor (people) deal", progress = 90, note = "Settles the predicted offer; approximates only after a misprediction" }
 41 = { name = "Collect pending truck reward", progress = 90, note = "Ordinary payout is collected exactly once without resetting travel; arrival does not pay automatically. Special payout modifiers remain unmodelled" }
 42 = { name = "tap ambient animal", progress = 100 }
@@ -95,10 +95,10 @@
 83 = { name = "Open the wheel", progress = 90 }
 84 = { name = "No factory entry", status = "na", note = "No executor; never sent" }
 85 = { name = "No factory entry", status = "na", note = "No executor; never sent" }
-86 = { name = "Feed pet habitat", progress = 10, note = "Food consumed; pet state not modelled" }
-87 = { name = "Collect pet", progress = 0 }
-88 = { name = "Tap pet", progress = 10, note = "No persistent effect; world RNG not reproduced" }
-89 = { name = "Collect pet habitat", progress = 0 }
+86 = { name = "Fill pet bowl", progress = 90, note = "Matches the client's own code offline; not live-tested." }
+87 = { name = "Wake pet", progress = 90, note = "Matches the client's own code offline; not live-tested." }
+88 = { name = "Tap pet", progress = 90, note = "Matches the client's own code offline; not live-tested." }
+89 = { name = "Whistle for pets", progress = 90, note = "Matches the client's own code offline; not live-tested." }
 90 = { name = "Unlock land expansion", progress = 40, note = "Expansion bits and pricing from runtime tables" }
 91 = { name = "Ask for boat crate help", progress = 80, note = "Stores the shared-crate record and broadcasts it to visitors. Scope and request limits are validated." }
 92 = { name = "Ignore Facebook requirement", progress = 80, note = "Saved as an avatar stat" }
@@ -119,23 +119,23 @@
 107 = { name = "—", progress = 0 }
 108 = { name = "No factory entry", status = "na", note = "No executor; never sent" }
 109 = { name = "—", progress = 0 }
-110 = { name = "Catch fish", progress = 0 }
-111 = { name = "—", progress = 0 }
-112 = { name = "—", progress = 0 }
-113 = { name = "Unlock fishing area", progress = 0 }
-114 = { name = "Place pasture piece (likely)", progress = 0 }
-115 = { name = "Claim fishing reward", progress = 0 }
+110 = { name = "Catch fish", progress = 85, note = "Consumes the bait on a catch and records deterministic species, weight, XP, fish meat, trophies and the cooldown. An escape preserves any seed draws and spends no bait." }
+111 = { name = "Cast fishing lure", progress = 90, note = "Tracks the cast in memory. Odd ticks advance the bite counter." }
+112 = { name = "Set fish animation", progress = 100, note = "Accepted in the lake without a saved effect." }
+113 = { name = "Unlock fishing area", progress = 90, note = "Consumes the table-defined tools and marks the spot ready. Tools paid through command 39 are skipped." }
+114 = { name = "Speed up fishing spot", progress = 90, note = "Charges diamonds in proportion to the remaining cooldown or net time, then makes the spot or net ready." }
+115 = { name = "Claim fishing reward", progress = 90, note = "Pays each caught and unclaimed trophy tier once." }
 116 = { name = "Resource modify (spend/add, likely) (generic helper only)", progress = 0 }
 117 = { name = "No factory entry", status = "na", note = "No executor; never sent" }
-118 = { name = "Start net fishing", progress = 0 }
-119 = { name = "Collect net catch", progress = 0 }
-120 = { name = "—", progress = 0 }
-121 = { name = "Add resource (likely) (generic helper only)", progress = 0 }
-122 = { name = "Spend or remove game object (likely) (generic helper only)", progress = 0 }
-123 = { name = "Instant complete action", progress = 0 }
+118 = { name = "Start net fishing", progress = 85, note = "Consumes a net, rolls and saves its drops and starts the spot timer." }
+119 = { name = "Collect net catch", progress = 85, note = "Checks storage and habitat capacity, grants the saved drops and returns the spot to ready." }
+120 = { name = "Select lobster", progress = 100, note = "Accepted in the lake without a saved effect." }
+121 = { name = "Harvest lobster", progress = 90, note = "Grants lobster meat and XP when the animal is ready and the barn has room." }
+122 = { name = "Remove lobster", progress = 90, note = "Removes the animal and decrements its inventory count." }
+123 = { name = "Speed up lobster", progress = 90, note = "Charges the proportional diamond price and makes the animal ready." }
 124 = { name = "—", progress = 0 }
-125 = { name = "Instant complete action", progress = 0 }
-126 = { name = "Create game object (likely) (generic helper only)", progress = 0 }
+125 = { name = "Speed up lake building upgrade", progress = 85, note = "Charges the proportional diamond price and marks the upgrade ready to claim. The price uses the new rank row." }
+126 = { name = "Claim lake building upgrade", progress = 90, note = "Clears the ready flag and awards the XP for the claimed rank." }
 127 = { name = "Add resource (likely) (generic helper only)", progress = 0 }
 128 = { name = "Set timer (speed-up, likely)", progress = 0 }
 129 = { name = "Exchange resources (likely) (generic helper only)", progress = 0 }
@@ -168,10 +168,10 @@
 156 = { name = "Add resource (likely) (generic helper only)", progress = 0 }
 157 = { name = "Instant complete (generic)", progress = 0 }
 158 = { name = "Add resource (likely) (generic helper only)", progress = 0 }
-159 = { name = "Add resource (likely) (generic helper only)", progress = 0 }
-160 = { name = "Instant complete (generic)", progress = 0 }
-161 = { name = "Spend or remove game object (likely) (generic helper only)", progress = 0 }
-162 = { name = "—", progress = 0 }
+159 = { name = "Harvest duck", progress = 90, note = "Grants duck down and XP when the animal is ready and the barn has room." }
+160 = { name = "Speed up duck", progress = 90, note = "Charges the proportional diamond price and makes the animal ready." }
+161 = { name = "Remove duck", progress = 90, note = "Removes the animal and decrements its inventory count." }
+162 = { name = "Select duck", progress = 100, note = "Accepted in the lake without a saved effect." }
 163 = { name = "Neighborhood-related action (likely)", progress = 0 }
 164 = { name = "Neighborhood-related action (likely)", progress = 0 }
 165 = { name = "—", progress = 0 }
@@ -226,9 +226,9 @@
 214 = { name = "Swap a pending booster into storage", progress = 85, note = "Exchanges a stored entry for a pending entry." }
 215 = { name = "Discard pending booster", progress = 85, note = "Discards a pending entry." }
 216 = { name = "Keep pending booster", progress = 85, note = "Charges the storage price when required and stores a pending entry." }
-217 = { name = "Pet collected", progress = 0 }
+217 = { name = "Class 188 object action", progress = 0 }
 218 = { name = "Grant resource (addResource) (likely) (generic helper only)", progress = 0 }
-219 = { name = "Collect pet", progress = 0 }
+219 = { name = "Collect sanctuary animal (likely)", progress = 0 }
 220 = { name = "Click sanctuary animal", progress = 0 }
 221 = { name = "—", progress = 0 }
 222 = { name = "—", progress = 0 }
@@ -254,7 +254,7 @@
 242 = { name = "Request a roadside purchase", progress = 80, note = "Validates and reserves the current stack during a visit. Sends 243 and the purchase result." }
 243 = { name = "Apply a roadside purchase", progress = 80, note = "Matches the injected command and atomically transfers the coins, goods and sold mark on its echo." }
 244 = { name = "Roadside stand action (likely)", progress = 0 }
-245 = { name = "—", progress = 0 }
+245 = { name = "Name a pet (server command)", progress = 80, note = "The server issues it and saves the name from the echo; not live-tested." }
 246 = { name = "—", progress = 0 }
 247 = { name = "—", progress = 0 }
 248 = { name = "Claw back items", progress = 0 }
@@ -307,7 +307,7 @@
 295 = { name = "Chicken-found social task action", progress = 0 }
 296 = { name = "Reward resource action (likely)", progress = 0 }
 297 = { name = "Inventory resource action (likely)", progress = 0 }
-298 = { name = "—", progress = 0 }
+298 = { name = "Request to join the Valley", progress = 0, note = "Join refused with a one-time kind 10 notice on reconnect" }
 299 = { name = "Map game instance action (likely)", progress = 0 }
 300 = { name = "Inventory reward action (likely)", progress = 0 }
 301 = { name = "Social task reward action (likely)", progress = 0 }

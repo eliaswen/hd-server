@@ -152,8 +152,8 @@ note = "Feeding, production timers, collection and diamond acceleration are impl
 
 [[section.feature]]
 name = "Pets"
-progress = 10
-note = "Feeding can consume food, but habitat ownership/capacity, pet movement/sleep/wake state, collection rewards and persistent pet state are incomplete."
+progress = 85
+note = "Buying, bowls, movement, sleep, waking rewards and names are replayed and saved, matching the client's own code offline. Not live-tested; the diamond purchase of missing vouchers is unknown."
 
 [[section.feature]]
 name = "Sanctuary animals"
@@ -205,8 +205,8 @@ note = "Upgrade counters are recorded in replay metadata; client state and effec
 
 [[section.feature]]
 name = "Fishing tackle production and storage"
-progress = 0
-note = "Bait/net maker queues, lure/net recipes, tackle capacity and upgrades lack a complete persistent gameplay loop."
+progress = 85
+note = "Bait and net queues, vouchers and diamond ingredients, slot purchases and tackle capacity replay in the saved lake."
 
 [[section]]
 title = "Mining and gathering"
@@ -350,23 +350,23 @@ title = "Fishing and town"
 
 [[section.feature]]
 name = "Fishing area unlocks and expansion"
-progress = 0
-note = "Manual area snapshots exist for research; playable area progression is absent."
+progress = 85
+note = "The claimed boat enters the persistent lake, which replays tool purchases and spot unlocks. Returning sends a fresh farm."
 
 [[section.feature]]
 name = "Lure fishing and fishing-book rewards"
-progress = 0
-note = "Catch and reward replay is not implemented."
+progress = 85
+note = "Signed RNG seeds reproduce client-oracle catches. Persists cooldowns, personal bests, trophy rewards and Derby weight progress. Fishing events remain unmodeled."
 
 [[section.feature]]
 name = "Net fishing"
-progress = 0
-note = "Starting and collecting nets is not implemented."
+progress = 85
+note = "Placement saves deterministic drops and collection enforces shared storage capacity. Ordered drops match the supplied client-oracle vectors."
 
 [[section.feature]]
 name = "Lobster and duck production"
-progress = 0
-note = "No complete trap, habitat, timer and collection loop."
+progress = 85
+note = "Traps fill habitat slots. Animal growth, harvesting, removal, timed upgrades and their charges persist."
 
 [[section.feature]]
 name = "Town visitors and service buildings"

@@ -7,15 +7,15 @@ Replay status of every command type the client sends in
 
 Percentages estimate replay implementation; ➖ means never sent (excluded). Research certainty is separate from implementation progress.
 
-🟩🟩🟨🟨🟨🟨🟨🟨⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ **38%** of 292 command types (✅ 30 · 🟡 107 · ❌ 155 · ➖ 12)
+🟩🟩🟨🟨🟨🟨🟨🟨🟨⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ **45%** of 292 command types (✅ 33 · 🟡 125 · ❌ 134 · ➖ 12)
 
 ## By research certainty
 
 | Certainty | Progress | | ✅ | 🟡 | ❌ |
 | --- | --- | ---: | :---: | :---: | :---: |
-| High (127) | 🟩🟩🟨🟨🟨🟨🟨🟨⬜⬜ | **84%** | 27 | 89 | 0 |
-| Medium (69) | 🟨🟨⬜⬜⬜⬜⬜⬜⬜⬜ | **20%** | 3 | 17 | 48 |
-| Low (108) | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **0%** | 0 | 1 | 107 |
+| High (132) | 🟩🟩🟨🟨🟨🟨🟨🟨⬜⬜ | **84%** | 27 | 93 | 1 |
+| Medium (76) | 🟩🟨🟨🟨⬜⬜⬜⬜⬜⬜ | **40%** | 6 | 31 | 38 |
+| Low (96) | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **0%** | 0 | 1 | 95 |
 
 ## All commands
 
@@ -24,16 +24,16 @@ Percentages estimate replay implementation; ➖ means never sent (excluded). Res
 | 1 | Plant crop | ![100%](percent/100.svg) | High | |
 | 2 | Harvest crop | ![100%](percent/100.svg) | High | |
 | 3 | move placed object | ![100%](percent/100.svg) | Medium | |
-| 4 | buy/place building or decoration | ![100%](percent/100.svg) | High | Temporary shop flag rejected (client error 0xb); stored decorations consume stock before any purchase charges. Neighborhood, dock and mine repairs debit their repair prices and start construction. Mine replacement fields inferred. |
+| 4 | buy/place building or decoration | ![100%](percent/100.svg) | High | Temporary shop flag rejected (client error 0xb); stored decorations consume stock before any purchase charges. Neighborhood, dock and mine repairs debit their repair prices and start construction. Mine replacement fields inferred. Replays fishing boat, net maker, lobster pool and duck salon repairs. |
 | 5 | buy animal into habitat | ![100%](percent/100.svg) | High | |
 | 6 | Tap animal enclosure | ![100%](percent/100.svg) | High | No persistent effect; animal movement is followed in the RNG prediction |
 | 7 | Consume a legacy field booster item | ![35%](percent/35.svg) | High | Consumes the legacy field booster item from ordinary inventory. The client does not change the field timer. |
 | 8 | Buy extra field or crop seed | ![100%](percent/100.svg) | High | Sugarcane and carrot seed purchases live-confirmed across reconnect |
 | 9 | Feed animal | ![100%](percent/100.svg) | High | |
-| 10 | Start production | ![95%](percent/95.svg) | High | Recipe, purchased active queue capacity and finished surplus limit are enforced before automatic collection and ingredient consumption. Maximum rank remains inferred. |
-| 11 | Upgrade a building | ![95%](percent/95.svg) | High | Barn/silo upgrades and production-slot purchases persist with diamond costs. Production-slot behavior is live-tested (user confirmation, 2026-12-17). Production maximum uses inferred CSV row count; other upgrade effects remain incomplete. |
+| 10 | Start production | ![95%](percent/95.svg) | High | Recipe, purchased active queue capacity and finished surplus limit are enforced before automatic collection and ingredient consumption. Maximum rank remains inferred. Lake recipes include voucher bait and diamond-priced Mystery Nets. |
+| 11 | Upgrade a building | ![95%](percent/95.svg) | High | Barn/silo upgrades and production-slot purchases persist with diamond costs. Production-slot behavior is live-tested (user confirmation, 2026-12-17). Production maximum uses inferred CSV row count; other upgrade effects remain incomplete. Lake upgrades cover tackle storage, production slots and timed lobster pool and duck salon ranks. |
 | 12 | instant-complete production slot and collect | ![100%](percent/100.svg) | High | |
-| 13 | collect finished product | ![100%](percent/100.svg) | High | Includes queued mine ores and diamond rewards, ore XP and MineProducts counters. |
+| 13 | collect finished product | ![100%](percent/100.svg) | High | Includes queued mine ores and diamond rewards, ore XP and MineProducts counters. Lake bait and net collection checks the shared tackle-box capacity. |
 | 14 | collect animal good | ![100%](percent/100.svg) | High | |
 | 15 | instant-complete animal production | ![100%](percent/100.svg) | High | |
 | 16 | construction speed-up | ![100%](percent/100.svg) | High | Proportional construction diamond deduction implemented |
@@ -59,7 +59,7 @@ Percentages estimate replay implementation; ➖ means never sent (excluded). Res
 | 36 | advertise stand in newspaper | ![85%](percent/85.svg) | High | Consumes an ad token or starts the free-ad cooldown. Rejects an active cooldown without a token (client code 6). |
 | 37 | discard roadside stand contents | ![55%](percent/55.svg) | Medium | |
 | 38 | Advance avatar timers | ![20%](percent/20.svg) | Medium | The client advances avatar timers by the requested seconds using a server command. The server does not issue it. |
-| 39 | Buy goods with diamonds | ![85%](percent/85.svg) | High | Corn and production ingredient purchases persist; upgrade "buy missing" (context -24) sets storage upgrade bits; other special delivery contexts not modeled |
+| 39 | Buy goods with diamonds | ![85%](percent/85.svg) | High | Corn and production ingredient purchases persist; upgrade "buy missing" (context -24) sets storage upgrade bits; fishing spot tools (context -45) are marked on the spot; other special delivery contexts not modeled |
 | 40 | complete visitor (people) deal | ![90%](percent/90.svg) | High | Settles the predicted offer; approximates only after a misprediction |
 | 41 | Collect pending truck reward | ![90%](percent/90.svg) | High | Ordinary payout is collected exactly once without resetting travel; arrival does not pay automatically. Special payout modifiers remain unmodelled |
 | 42 | tap ambient animal | ![100%](percent/100.svg) | Medium | |
@@ -106,10 +106,10 @@ Percentages estimate replay implementation; ➖ means never sent (excluded). Res
 | 83 | Open the wheel | ![90%](percent/90.svg) | High | |
 | 84 | No factory entry | ➖ | High | No executor; never sent |
 | 85 | No factory entry | ➖ | High | No executor; never sent |
-| 86 | Feed pet habitat | ![10%](percent/10.svg) | Medium | Food consumed; pet state not modelled |
-| 87 | Collect pet | ![0%](percent/0.svg) | Medium | |
-| 88 | Tap pet | ![10%](percent/10.svg) | High | No persistent effect; world RNG not reproduced |
-| 89 | Collect pet habitat | ![0%](percent/0.svg) | Medium | |
+| 86 | Fill pet bowl | ![90%](percent/90.svg) | High | Matches the client's own code offline; not live-tested. |
+| 87 | Wake pet | ![90%](percent/90.svg) | High | Matches the client's own code offline; not live-tested. |
+| 88 | Tap pet | ![90%](percent/90.svg) | High | Matches the client's own code offline; not live-tested. |
+| 89 | Whistle for pets | ![90%](percent/90.svg) | High | Matches the client's own code offline; not live-tested. |
 | 90 | Unlock land expansion | ![40%](percent/40.svg) | Medium | Expansion bits and pricing from runtime tables |
 | 91 | Ask for boat crate help | ![80%](percent/80.svg) | High | Stores the shared-crate record and broadcasts it to visitors. Scope and request limits are validated. |
 | 92 | Ignore Facebook requirement | ![80%](percent/80.svg) | Medium | Saved as an avatar stat |
@@ -130,23 +130,23 @@ Percentages estimate replay implementation; ➖ means never sent (excluded). Res
 | 107 | — | ![0%](percent/0.svg) | Low | |
 | 108 | No factory entry | ➖ | High | No executor; never sent |
 | 109 | — | ![0%](percent/0.svg) | Low | |
-| 110 | Catch fish | ![0%](percent/0.svg) | Medium | |
-| 111 | — | ![0%](percent/0.svg) | Low | |
-| 112 | — | ![0%](percent/0.svg) | Low | |
-| 113 | Unlock fishing area | ![0%](percent/0.svg) | Medium | |
-| 114 | Place pasture piece (likely) | ![0%](percent/0.svg) | Medium | |
-| 115 | Claim fishing reward | ![0%](percent/0.svg) | Medium | |
+| 110 | Catch fish | ![85%](percent/85.svg) | Medium | Consumes the bait on a catch and records deterministic species, weight, XP, fish meat, trophies and the cooldown. An escape preserves any seed draws and spends no bait. |
+| 111 | Cast fishing lure | ![90%](percent/90.svg) | Medium | Tracks the cast in memory. Odd ticks advance the bite counter. |
+| 112 | Set fish animation | ![100%](percent/100.svg) | Medium | Accepted in the lake without a saved effect. |
+| 113 | Unlock fishing area | ![90%](percent/90.svg) | Medium | Consumes the table-defined tools and marks the spot ready. Tools paid through command 39 are skipped. |
+| 114 | Speed up fishing spot | ![90%](percent/90.svg) | Medium | Charges diamonds in proportion to the remaining cooldown or net time, then makes the spot or net ready. |
+| 115 | Claim fishing reward | ![90%](percent/90.svg) | Medium | Pays each caught and unclaimed trophy tier once. |
 | 116 | Resource modify (spend/add, likely) (generic helper only) | ![0%](percent/0.svg) | Low | |
 | 117 | No factory entry | ➖ | High | No executor; never sent |
-| 118 | Start net fishing | ![0%](percent/0.svg) | Medium | |
-| 119 | Collect net catch | ![0%](percent/0.svg) | Medium | |
-| 120 | — | ![0%](percent/0.svg) | Low | |
-| 121 | Add resource (likely) (generic helper only) | ![0%](percent/0.svg) | Low | |
-| 122 | Spend or remove game object (likely) (generic helper only) | ![0%](percent/0.svg) | Low | |
-| 123 | Instant complete action | ![0%](percent/0.svg) | Low | |
+| 118 | Start net fishing | ![85%](percent/85.svg) | Medium | Consumes a net, rolls and saves its drops and starts the spot timer. |
+| 119 | Collect net catch | ![85%](percent/85.svg) | Medium | Checks storage and habitat capacity, grants the saved drops and returns the spot to ready. |
+| 120 | Select lobster | ![100%](percent/100.svg) | Medium | Accepted in the lake without a saved effect. |
+| 121 | Harvest lobster | ![90%](percent/90.svg) | Medium | Grants lobster meat and XP when the animal is ready and the barn has room. |
+| 122 | Remove lobster | ![90%](percent/90.svg) | Medium | Removes the animal and decrements its inventory count. |
+| 123 | Speed up lobster | ![90%](percent/90.svg) | Medium | Charges the proportional diamond price and makes the animal ready. |
 | 124 | — | ![0%](percent/0.svg) | Low | |
-| 125 | Instant complete action | ![0%](percent/0.svg) | Low | |
-| 126 | Create game object (likely) (generic helper only) | ![0%](percent/0.svg) | Low | |
+| 125 | Speed up lake building upgrade | ![85%](percent/85.svg) | Medium | Charges the proportional diamond price and marks the upgrade ready to claim. The price uses the new rank row. |
+| 126 | Claim lake building upgrade | ![90%](percent/90.svg) | Medium | Clears the ready flag and awards the XP for the claimed rank. |
 | 127 | Add resource (likely) (generic helper only) | ![0%](percent/0.svg) | Low | |
 | 128 | Set timer (speed-up, likely) | ![0%](percent/0.svg) | Medium | |
 | 129 | Exchange resources (likely) (generic helper only) | ![0%](percent/0.svg) | Low | |
@@ -179,10 +179,10 @@ Percentages estimate replay implementation; ➖ means never sent (excluded). Res
 | 156 | Add resource (likely) (generic helper only) | ![0%](percent/0.svg) | Low | |
 | 157 | Instant complete (generic) | ![0%](percent/0.svg) | Medium | |
 | 158 | Add resource (likely) (generic helper only) | ![0%](percent/0.svg) | Low | |
-| 159 | Add resource (likely) (generic helper only) | ![0%](percent/0.svg) | Low | |
-| 160 | Instant complete (generic) | ![0%](percent/0.svg) | Medium | |
-| 161 | Spend or remove game object (likely) (generic helper only) | ![0%](percent/0.svg) | Low | |
-| 162 | — | ![0%](percent/0.svg) | Low | |
+| 159 | Harvest duck | ![90%](percent/90.svg) | Medium | Grants duck down and XP when the animal is ready and the barn has room. |
+| 160 | Speed up duck | ![90%](percent/90.svg) | Medium | Charges the proportional diamond price and makes the animal ready. |
+| 161 | Remove duck | ![90%](percent/90.svg) | Medium | Removes the animal and decrements its inventory count. |
+| 162 | Select duck | ![100%](percent/100.svg) | Medium | Accepted in the lake without a saved effect. |
 | 163 | Neighborhood-related action (likely) | ![0%](percent/0.svg) | Low | |
 | 164 | Neighborhood-related action (likely) | ![0%](percent/0.svg) | Low | |
 | 165 | — | ![0%](percent/0.svg) | Low | |
@@ -237,9 +237,9 @@ Percentages estimate replay implementation; ➖ means never sent (excluded). Res
 | 214 | Swap a pending booster into storage | ![85%](percent/85.svg) | High | Exchanges a stored entry for a pending entry. |
 | 215 | Discard pending booster | ![85%](percent/85.svg) | High | Discards a pending entry. |
 | 216 | Keep pending booster | ![85%](percent/85.svg) | High | Charges the storage price when required and stores a pending entry. |
-| 217 | Pet collected | ![0%](percent/0.svg) | Medium | |
+| 217 | Class 188 object action | ![0%](percent/0.svg) | Low | |
 | 218 | Grant resource (addResource) (likely) (generic helper only) | ![0%](percent/0.svg) | Low | |
-| 219 | Collect pet | ![0%](percent/0.svg) | Medium | |
+| 219 | Collect sanctuary animal (likely) | ![0%](percent/0.svg) | Medium | |
 | 220 | Click sanctuary animal | ![0%](percent/0.svg) | Medium | |
 | 221 | — | ![0%](percent/0.svg) | Low | |
 | 222 | — | ![0%](percent/0.svg) | Low | |
@@ -265,7 +265,7 @@ Percentages estimate replay implementation; ➖ means never sent (excluded). Res
 | 242 | Request a roadside purchase | ![80%](percent/80.svg) | High | Validates and reserves the current stack during a visit. Sends 243 and the purchase result. |
 | 243 | Apply a roadside purchase | ![80%](percent/80.svg) | High | Matches the injected command and atomically transfers the coins, goods and sold mark on its echo. |
 | 244 | Roadside stand action (likely) | ![0%](percent/0.svg) | Medium | |
-| 245 | — | ![0%](percent/0.svg) | Low | |
+| 245 | Name a pet (server command) | ![80%](percent/80.svg) | High | The server issues it and saves the name from the echo; not live-tested. |
 | 246 | — | ![0%](percent/0.svg) | Low | |
 | 247 | — | ![0%](percent/0.svg) | Low | |
 | 248 | Claw back items | ![0%](percent/0.svg) | Medium | |
@@ -318,7 +318,7 @@ Percentages estimate replay implementation; ➖ means never sent (excluded). Res
 | 295 | Chicken-found social task action | ![0%](percent/0.svg) | Low | |
 | 296 | Reward resource action (likely) | ![0%](percent/0.svg) | Low | |
 | 297 | Inventory resource action (likely) | ![0%](percent/0.svg) | Low | |
-| 298 | — | ![0%](percent/0.svg) | Low | |
+| 298 | Request to join the Valley | ![0%](percent/0.svg) | High | Join refused with a one-time kind 10 notice on reconnect |
 | 299 | Map game instance action (likely) | ![0%](percent/0.svg) | Low | |
 | 300 | Inventory reward action (likely) | ![0%](percent/0.svg) | Low | |
 | 301 | Social task reward action (likely) | ![0%](percent/0.svg) | Low | |

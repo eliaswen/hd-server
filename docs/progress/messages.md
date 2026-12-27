@@ -7,15 +7,15 @@ and research notes are in [messages](../technical/messages.md).
 
 Percentages estimate server support; ➖ means not needed (excluded). A builder alone has lower progress than a complete request/reply flow.
 
-🟩🟨🟨🟨🟨🟨🟨🟨🟨🟨⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ **50%** of 208 message types (✅ 15 · 🟡 124 · ❌ 69 · ➖ 30)
+🟩🟨🟨🟨🟨🟨🟨🟨🟨🟨⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ **52%** of 208 message types (✅ 15 · 🟡 126 · ❌ 67 · ➖ 30)
 
 ## By direction
 
 | Direction | Progress | | ✅ | 🟡 | ❌ |
 | --- | --- | ---: | :---: | :---: | :---: |
 | Connection layer | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **0%** | 0 | 0 | 1 |
-| C→S | 🟩🟨🟨🟨🟨🟨⬜⬜⬜⬜ | **55%** | 8 | 64 | 26 |
-| S→C | 🟩🟨🟨🟨🟨⬜⬜⬜⬜⬜ | **47%** | 7 | 60 | 42 |
+| C→S | 🟩🟨🟨🟨🟨🟨⬜⬜⬜⬜ | **56%** | 8 | 65 | 25 |
+| S→C | 🟩🟨🟨🟨🟨⬜⬜⬜⬜⬜ | **48%** | 7 | 61 | 41 |
 
 ## All messages
 
@@ -51,7 +51,7 @@ Percentages estimate server support; ➖ means not needed (excluded). A builder 
 | 11415 | — | C→S | ![25%](percent/25.svg) | Returns current group; pending flag clearer unresolved. |
 | 11489 | ChangeHomeNameMessage | C→S | ![100%](percent/100.svg) | |
 | 11747 | AcceptFriendRequest | C→S | ![75%](percent/75.svg) | Accepts an incoming request. Both accounts receive 29281, or the actor receives 29258 on refusal. |
-| 11833 | EnterAiTown | C→S | ![10%](percent/10.svg) | Mode switch handled; no town data is ever sent |
+| 11833 | EnterAiTown | C→S | ![10%](percent/10.svg) | Default reply is a kind 10 unsupported-area notice |
 | 11923 | OpenLayoutSlots | C→S | ![0%](percent/0.svg) | The client sends its current context mode while constructing the layout-slots interface; not handled |
 | 12041 | — | C→S | ➖ | Never sent: no code outside the message factory constructs it |
 | 12215 | GregPurchaseRequest | C→S | ![85%](percent/85.svg) | Decoded, listing matched and sold state saved atomically; duplicate request ignored. One real-client request was recorded and answered with 26837. |
@@ -85,7 +85,7 @@ Percentages estimate server support; ➖ means not needed (excluded). A builder 
 | 14435 | SendPersonalTrain | C→S | ![0%](percent/0.svg) | Send the personal train to pick up selected eligible neighbourhood visitors; not handled |
 | 14497 | PlayerFollowerCountRequest | C→S | ![75%](percent/75.svg) | Reads the farm ID and replies with 20247. |
 | 14543 | DeclineNeighborhoodInvitation | C→S | ![85%](percent/85.svg) | Declines a stored invitation owned by the account. |
-| 14581 | EnterOtherTown | C→S | ![10%](percent/10.svg) | Mode switch handled; no town data is ever sent |
+| 14581 | EnterOtherTown | C→S | ![10%](percent/10.svg) | Default reply is a kind 10 unsupported-area notice |
 | 14635 | FarmNamesRequest | C→S | ![75%](percent/75.svg) | Reads a VInt count and account IDs. Replies with known farm names in 21136. |
 | 14690 | NeighborhoodDefaultSearch | C→S | ![80%](percent/80.svg) | Friend/language recommendations; native search ordering and spinner unverified. |
 | 14796 | — | C→S | ➖ | Never sent: no code outside the message factory constructs it |
@@ -105,14 +105,14 @@ Percentages estimate server support; ➖ means not needed (excluded). A builder 
 | 16707 | — | C→S | ➖ | Never sent: no code outside the message factory constructs it |
 | 16843 | VerifyBillingReceiptMessage | C→S | ![0%](percent/0.svg) | |
 | 16858 | Unfollow | C→S | ![75%](percent/75.svg) | Removes the following edge and replies with operation 2 in 28885. |
-| 16986 | EnterOtherFishing | C→S | ![10%](percent/10.svg) | Mode switch handled; no fishing home data is ever sent |
+| 16986 | EnterOtherFishing | C→S | ![10%](percent/10.svg) | Default reply is a kind 10 unsupported-area notice |
 | 16990 | UnlockAccountMessage | C→S | ![0%](percent/0.svg) | |
 | 17096 | LeaveNeighborhood (descriptive) | C→S | ![90%](percent/90.svg) | Persists leave, transfers vacant leadership, sends 135 and member updates. |
 | 17263 | FriendBookRefresh | C→S | ![75%](percent/75.svg) | An empty request for the full book, answered by 20890. |
 | 17274 | OptionalIds | C→S | ![0%](percent/0.svg) | |
 | 17337 | — | C→S | ![0%](percent/0.svg) | Purpose not established; body: BE32 signed length + opaque bytes (-1 null) |
 | 17462 | NewsInboxRequest (descriptive) | C→S | ![0%](percent/0.svg) | |
-| 17534 | EnterOwnFishing | C→S | ![10%](percent/10.svg) | Mode switch handled; no fishing home data is ever sent |
+| 17534 | EnterOwnFishing | C→S | ![85%](percent/85.svg) | An empty request loads and ages the account’s lake after the boat repair is claimed. Replies with 22852. |
 | 17556 | — | C→S | ➖ | Body one LogicLong; never sent |
 | 17776 | — | C→S | ➖ | Body empty, never sent |
 | 17887 | BoatLeaderboardFriendTabRequest | C→S | ![75%](percent/75.svg) | Returns the signed-in player and their friends in 23917. |
@@ -127,7 +127,7 @@ Percentages estimate server support; ➖ means not needed (excluded). A builder 
 | 18785 | AskForAddableFriendsMessage | C→S | ![0%](percent/0.svg) | |
 | 19080 | ChangeAccountSettingsMessage | C→S | ![0%](percent/0.svg) | |
 | 19126 | BindFacebookAccountMessage | C→S | ![0%](percent/0.svg) | |
-| 19214 | EnterOwnTown | C→S | ![10%](percent/10.svg) | Mode switch handled; no town data is ever sent |
+| 19214 | EnterOwnTown | C→S | ![10%](percent/10.svg) | Default reply is a kind 10 unsupported-area notice |
 | 19249 | SetReceiveFriendRequests | C→S | ![75%](percent/75.svg) | Reads own account ID and a bool and persists the setting. |
 | 19336 | PhaseFourPing | C→S | ![100%](percent/100.svg) | |
 | 19440 | AnalyticEventMessage | C→S | ![0%](percent/0.svg) | Reports an analytics event and its JSON properties, including but not limited to ad-status events; not handled |
@@ -137,13 +137,13 @@ Percentages estimate server support; ➖ means not needed (excluded). A builder 
 | 19543 | UnhideFriend | C→S | ![75%](percent/75.svg) | Clears the stored hidden entry and replies with state 10 in 29281. |
 | 19597 | BindGoogleServiceAccountMessage | C→S | ![0%](percent/0.svg) | |
 | 19611 | — | C→S | ➖ | Never sent: no code outside the message factory constructs it |
-| 19797 | EditPetNameMessage | C→S | ![0%](percent/0.svg) | |
+| 19797 | EditPetNameMessage | C→S | ![80%](percent/80.svg) | Validates the name and answers with command 245; not live-tested. |
 | 19838 | FollowingListRequest | C→S | ![75%](percent/75.svg) | An empty request for farms the account follows, answered by 26656. |
 | 20000 | — | Connection layer | ![0%](percent/0.svg) | Purpose not established; body: BE32 signed length + raw bytes (-1 null) |
 | 20062 | OptionalIdsReply | S→C | ![25%](percent/25.svg) | Builder only; never sent automatically |
 | 20069 | GamecenterAccountBoundMessage | S→C | ![0%](percent/0.svg) | Reports a Game Center account-binding result, with named timeout, authentication mismatch, and token-validation errors; not sent |
 | 20100 | ServerHello | S→C | ![100%](percent/100.svg) | |
-| 20103 | StatusNotice | S→C | ![60%](percent/60.svg) | Builder and automatic kind 7 content update during login; other kinds are experimental |
+| 20103 | StatusNotice | S→C | ![60%](percent/60.svg) | Kind 7 content update on login; versioned custom notices for login refusals and unsupported modes |
 | 20108 | — | S→C | ➖ | empty (0 bytes); dropped by the client's game switch; never needs sending |
 | 20162 | NeighborhoodJoinFailed | S→C | ![65%](percent/65.svg) | Sent for request-to-join failures; reason mapping provisional. |
 | 20214 | AvatarDataMessage | S→C | ![0%](percent/0.svg) | |
@@ -178,7 +178,7 @@ Percentages estimate server support; ➖ means not needed (excluded). A builder 
 | 22542 | UnlockAccountOkMessage | S→C | ![0%](percent/0.svg) | |
 | 22666 | BoatSharedCrateCompleted | S→C | ![75%](percent/75.svg) | Notifies the online owner after the committed helper echo. |
 | 22756 | HelperList | S→C | ![0%](percent/0.svg) | Installs a FriendEntry list used by the helper bar and marks its request state complete; not sent |
-| 22852 | FishingDataMessage | S→C | ![0%](percent/0.svg) | |
+| 22852 | FishingDataMessage | S→C | ![85%](percent/85.svg) | The own avatar and lake object snapshot initialize a separate tick and replay context. Server-side round trip verified. |
 | 22879 | SCIDAccountBoundMessage | S→C | ![0%](percent/0.svg) | |
 | 23066 | RoadsidePurchaseResult | S→C | ![85%](percent/85.svg) | Sends purchase success, stand conflict, coin shortage or server failure. |
 | 23173 | RandomFarmVisitList | S→C | ![0%](percent/0.svg) | Selects one supplied ID randomly and initiates an OtherHome visit; not sent |
@@ -241,7 +241,7 @@ Percentages estimate server support; ➖ means not needed (excluded). A builder 
 | 28185 | OtherFishingHomeDataMessage | S→C | ![0%](percent/0.svg) | |
 | 28328 | ThankYouLetters | S→C | ![75%](percent/75.svg) | Replaces category-6 mail with the complete set of delivered letters in state 2 or 3. |
 | 28383 | AiHomeData | S→C | ![100%](percent/100.svg) | |
-| 28430 | ServerCommand | S→C | ![85%](percent/85.svg) | Sends neighborhood join, leave, badge and role commands, roadside purchase and boat or truck help commands. |
+| 28430 | ServerCommand | S→C | ![85%](percent/85.svg) | Sends neighborhood join, leave, badge and role commands, roadside purchase, boat or truck help and pet naming commands. |
 | 28439 | ReturnToHomeMode | S→C | ![0%](percent/0.svg) | Triggers a mode-manager transition, selecting mode 3 for selector 1 and mode 1 otherwise; not sent |
 | 28557 | AITownDataMessage | S→C | ![0%](percent/0.svg) | |
 | 28630 | NeighborhoodInvitationSent | S→C | ![90%](percent/90.svg) | Empty acknowledgment for stored invitation. |
