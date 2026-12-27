@@ -359,7 +359,9 @@ Body: BE32 kind, string resource fingerprint, string reason text, then
 optional fields. The handler sets the world to phase 3 (the session ends)
 and switches on kind (1–18). Kind 3 shows "Could not connect to the server.
 Error code 3" (live-tested). Kind 9 shows the reason text as the message of a
-"Connection failed" dialog, so the server can display custom text this way.
+"Connection failed" dialog, but its OK button can erase the saved login. Kind 10
+shows the text safely, only as the Login reply; the server uses it for rejected
+logins and to explain a kick.
 Kind 7, sent as the Login reply instead of LoginOk, makes the client download
 changed game files from a new manifest (live-tested); see
 [content-update.md](content-update.md).
@@ -577,7 +579,7 @@ Columns:
 | 20062 | OptionalIdsReply | S→C | decoded | Builder only | reply that sets world+0x238=2 and releases the optional 17274 path. Game-switch arm 0x54fb51. |
 | 20069 | GamecenterAccountBoundMessage | S→C | decoded | — | **Reports a Game Center account-binding result, with named timeout, authentication mismatch, and token-validation errors** (High, static). Body: VInt result code. Addresses: vtable 0xb0ff68; decoder 0x6d5116; switch 0x54ee0e; handler 0x5507d0; result table 0x861d8c; debug strings 0x55271b. Server: Send only for a verified Game Center account-binding workflow; triggering request remains unknown. |
 | 20100 | ServerHello | S→C | decoded | Sent | login step 1 from the server. Verified against the session blob; the client then sends Login (10101). Decoder 0xf1a70. |
-| 20103 | StatusNotice | S→C | decoded | Automatic kind 7 on content mismatch; builder for other kinds | server status/error. Handler 0x550839 sets world phase 3 and switches on kind 1–18; kind 9 shows the body's reason text as a custom message (see server-ui.md). This is the first of two factory rows for 20103; this one has a body decoder. Client class name `LoginFailedMessage`, from the log string in its decoder (High). |
+| 20103 | StatusNotice | S→C | decoded | Automatic kind 7 on content mismatch and kind 10 for refused logins; builder for other kinds | server status/error. Handler 0x550839 sets world phase 3 and switches on kind 1–18; kind 9 shows the body's reason text as a custom message (see server-ui.md). This is the first of two factory rows for 20103; this one has a body decoder. Client class name `LoginFailedMessage`, from the log string in its decoder (High). |
 | 20103 | StatusNotice | S→C | empty decoder | Builder only | Second factory row for 20103 (empty decoder). Which row the client uses is not established. |
 | 20108 | — | S→C | decoded | — | Body: empty (0 bytes). **The client drops it** (High, static): its game-switch case (0x54ee26) jumps straight to the switch exit (0x54e94c). |
 | 20162 | NeighborhoodJoinFailed | S→C | decoded | Sent | **Reports a neighborhood join failure and its reason, optionally with a formatting parameter** (Medium, static). Body: VInt parameter (+0x38); VInt reason (+0x34). Addresses: vtable 0xb36b68; decode 0x13a6e6; handler 0x5f746e; tables 0x863974 and 0x85a2e0. Server: Sent on request-to-join failure. See [Neighborhoods](neighborhoods.md). |

@@ -14,7 +14,7 @@ keystream at file offset `0xBC5E31`. Text keys (`TID_*`) resolve against
 
 | Goal | Possible? | How |
 | --- | --- | --- |
-| Show custom text | Yes, but it ends the session | StatusNotice (20103) kind 9 |
+| Show custom text | Yes, but it ends the session | StatusNotice (20103) kind 10 as the Login reply; kind 9 can erase the saved login |
 | Show a fixed built-in error dialog | Yes | StatusNotice (20103), other kinds |
 | Show custom text in game without disconnecting | Unconfirmed | Mail (25985), or neighbourhood news entry (26279); neither showed anything when sent unprompted |
 | Custom popup with several choices reported back | Not found | Only feature-specific requests exist |
@@ -65,9 +65,9 @@ ends the session. It then switches on kind:
 | 1, 2 | Calls a global object; no dialog. Purpose unknown. |
 | 3–6, and any value above 18 | Login-failed dialog: "Could not connect to the server. Error code ‹kind›" (kind 3 live-tested) |
 | 7 | Content update: the fingerprint field is a new file manifest; the client downloads changed files and reconnects. Must be the Login reply. Live-tested, see [content-update.md](content-update.md) |
-| 8 | "Login failed" path in the startup code, given the reason text. Whether the text is shown is not verified. |
-| 9 | **"Connection failed" dialog. If the reason text is non-empty it is the message; otherwise the stock "Unable to establish connection with the server. Please try again later."** If the bool is true, the banned dialog with Contact Support / Cancel is used instead. |
-| 10 | Like kind 8, also given the extra int |
+| 8 | "Login failed" path in the startup code, given the reason text. Whether the text is shown is not verified. Uses the same function as kind 10, so do not send it during a game. |
+| 9 | **"Connection failed" dialog. If the reason text is non-empty it is the message; otherwise the stock "Unable to establish connection with the server. Please try again later."** If the bool is true, the banned dialog with Contact Support / Cancel is used instead. OK can erase the saved login, see below. |
+| 10 | **"Server offline" dialog with the reason text and the buttons Retry login and Info.** Also given the extra int. Login reply only: during a game it crashes the client. Live-tested |
 | 11 | "Resource update done" path; no dialog |
 | 12, 13, 14 | Login-failed dialog with "Error code 12/13/14" |
 | 15, 16 | Calls a global object; no dialog. Purpose unknown. |
@@ -76,8 +76,23 @@ ends the session. It then switches on kind:
 
 ### Showing custom text
 
-Send 20103 with kind 9, the bool false (or omitted), and the message in the
-reason text field. The dialog has one button and reports nothing back. User live test on
+As the Login reply, send 20103 with kind 10 and the message in the reason text
+field. Retry login sends the same account ID and token again (live-tested
+2026-12-27). Do not send it during a game: it writes to the loading screen,
+which no longer exists, and the client crashes at `0x70e14d`.
+
+To show text for a kick, hd-server closes the connection without a notice. The
+client shows its own "Connection lost" dialog, and the server answers the
+account's next login with kind 10 once. The login after that works.
+
+Kind 9 works during a game but **can erase the saved login**. Its OK button runs
+the Supercell ID logout (`0x500f8f`), which restores a stored guest login or, if
+there is none, clears the account ID and token. The next login then creates a
+new account. Clients that never logged in with Supercell ID enabled have no
+guest login. hd-server does not send kind 9 on its own.
+
+For kind 9, the bool is false (or omitted) and the message goes in the reason
+text field. The dialog has one button and reports nothing back. User live test on
 2026-12-16 confirmed a "Connection failed" dialog with "Live validation custom
 notice", followed by a return to the login menu. Selecting Play without
 Supercell ID repeated the behavior while the notice test remained active.
@@ -246,7 +261,7 @@ length is not known.
 2. Device B: the player renames the farm to the code (or `pw:<secret>` for a
    per-player password). The server recognises it, replies 21608 code 0 so the
    name stays unchanged, and records that B's account now uses A's farm.
-3. The server makes B reconnect: kind 9 notice ("Farm linked, reconnect") or
+3. The server makes B reconnect: close the connection, or send
    OtherDeviceConnected (25892) reason 1.
 4. On B's next login the server delivers A's farm for B's account. B keeps its
    own account ID and token, so this needs no client cooperation. Returning
@@ -273,7 +288,7 @@ service and is not a practical channel for a custom server.
 ## Open questions
 
 - Kind 9 custom text is live-confirmed (2026-12-16); other variants still need separate coverage.
-- Whether kinds 8 and 10 show the reason text.
+- Whether kind 8 shows the reason text.
 - Whether 26279 news text is displayed as-is, and to whom.
 - Which client request 25985 answers, and the format of its last two fields.
 - What kinds 1, 2, 15 and 16 do.
