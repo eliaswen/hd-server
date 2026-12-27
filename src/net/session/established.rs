@@ -31,7 +31,9 @@ impl Session<'_> {
         if frame.msg_type == 11292 && self.client_turn(&body, count, step)? {
             return Ok(());
         }
-        if self.neighborhood_message(frame.msg_type, &body, step)? {
+        if self.player_social_message(frame.msg_type, &body, step)?
+            || self.neighborhood_message(frame.msg_type, &body, step)?
+        {
             return Ok(());
         }
         if frame.msg_type == GregPurchaseRequest::TYPE && self.greg_purchase(&body, step)? {

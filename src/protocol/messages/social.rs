@@ -122,7 +122,7 @@ impl Message for VisitPlayer {
     }
 }
 
-/// FriendEntry decoder at 0xce10c. Numeric field meanings remain unknown.
+/// FriendEntry numeric fields are level, picture metadata, state, and block timestamp.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct FriendEntry {
@@ -135,7 +135,22 @@ pub struct FriendEntry {
     pub values: [u32; 4],
 }
 
-/// Non-null friend list, including the default empty form.
+impl FriendEntry {
+    pub(crate) fn encode(&self, w: &mut Writer) {
+        w.long(self.id).string(&self.name);
+        for value in [&self.facebook_id, &self.gamecenter_id] {
+            match value {
+                Some(value) => w.string(value),
+                None => w.int(u32::MAX),
+            };
+        }
+        for value in self.values {
+            w.vint(value);
+        }
+    }
+}
+
+/// Non-null following list, including the default empty form.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct FriendList(pub Vec<FriendEntry>);
 
@@ -144,17 +159,7 @@ impl Message for FriendList {
     fn encode(&self, w: &mut Writer) {
         w.vint(self.0.len() as u32);
         for entry in &self.0 {
-            w.long(entry.id).string(&entry.name);
-            for value in [&entry.facebook_id, &entry.gamecenter_id] {
-                if let Some(value) = value {
-                    w.string(value);
-                } else {
-                    w.int(u32::MAX);
-                }
-            }
-            for value in entry.values {
-                w.vint(value);
-            }
+            entry.encode(w);
         }
     }
     fn decode(r: &mut Reader) -> Result<Self> {

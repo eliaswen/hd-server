@@ -12,7 +12,7 @@ pub(in crate::storage) struct Hub {
 }
 
 impl Hub {
-    pub(super) fn send(&mut self, player: u64, message: Outgoing) {
+    pub(in crate::storage) fn send(&mut self, player: u64, message: Outgoing) {
         if let Some(sessions) = self.sessions.get_mut(&player) {
             // A stalled connection is disconnected when its channel closes.
             sessions.retain(|_, sender| sender.try_send(message.clone()).is_ok());

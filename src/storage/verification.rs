@@ -166,6 +166,14 @@ pub(super) fn source() -> (PathBuf, HomeData, Neighborhoods) {
             entry: 7,
             reason: 2,
         }],
+        player_social: crate::game::player_social::State {
+            players: BTreeMap::from([(PLAYER, crate::game::player_social::Player {
+                refuse_requests: true,
+                following: BTreeSet::from([7]),
+                ..Default::default()
+            })]),
+            ..Default::default()
+        },
     };
     fs::write(
         root.join("neighborhoods.json"),

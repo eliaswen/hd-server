@@ -130,12 +130,23 @@ pub(super) fn load(db: &Connection) -> Result<Neighborhoods> {
             })
         },
     )?;
+    state.player_social = db
+        .query_row("SELECT state FROM player_social WHERE singleton = 1", [], |row| decode(row, 0))
+        .optional()?
+        .unwrap_or_default();
     state.validate()?;
     Ok(state)
 }
 
 pub(super) fn save(db: &Connection, previous: &Neighborhoods, next: &Neighborhoods) -> Result<()> {
     next.validate()?;
+    if next.player_social != previous.player_social {
+        db.execute(
+            "INSERT INTO player_social VALUES (1, ?1)
+             ON CONFLICT (singleton) DO UPDATE SET state = excluded.state",
+            [serde_json::to_string(&next.player_social)?],
+        )?;
+    }
     if previous.next_id != next.next_id {
         db.execute(
             "INSERT INTO neighborhood_sequence VALUES (1, ?1)

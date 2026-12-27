@@ -24,6 +24,7 @@ fn legacy_coin_counter_is_migrated_once() {
         "INSERT INTO counters VALUES (?1, -1, 1900131, 25)",
         [db_id(PLAYER)],
     ).unwrap();
+    backend.db.execute_batch("DROP TABLE player_social").unwrap();
     backend.db.pragma_update(None, "user_version", 1).unwrap();
     drop(backend);
     for _ in 0..2 {

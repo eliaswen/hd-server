@@ -61,6 +61,52 @@ impl Session<'_> {
         Ok(())
     }
 
+    pub(super) fn player_social_message(&mut self, kind: u16, body: &[u8], step: &mut Step) -> Result<bool> {
+        use crate::protocol::player_social::Request;
+
+        if !self.config.account_home || self.social.is_none() {
+            return Ok(false);
+        }
+        // Keep configured sandbox replies. The default empty following reply
+        // is the fallback for sessions with no stored account.
+        if self.has_reply_rule(kind) && (kind != 19838
+            || self.config.replies.iter().filter(|(trigger, _)| *trigger == kind).any(|(_, replies)| {
+                replies.as_slice() != [Outgoing::new(&crate::protocol::messages::EmptyFriendList)]
+            }))
+        {
+            return Ok(false);
+        }
+        let Some((store, account)) = self.signed_in() else {
+            return Ok(false);
+        };
+        let request = match Request::decode(kind, body) {
+            Ok(Some(request)) => request,
+            Ok(None) => return Ok(false),
+            Err(error) => {
+                tracing::warn!(kind, %error, "malformed player social request");
+                return Ok(true);
+            }
+        };
+        let client_id = self.client_account_id(account);
+        let request = match request {
+            Request::SetAccepts(id, accepts) if id == client_id => Request::SetAccepts(account, accepts),
+            Request::LikeStatus(farm, actor) if actor == client_id => Request::LikeStatus(farm, account),
+            other => other,
+        };
+        match store.player_social_request(account, request, &mut self.follower_cursor) {
+            Ok(replies) => {
+                for mut out in replies {
+                    if out.msg_type == 20316 {
+                        out.body[8..16].copy_from_slice(&client_id.to_be_bytes());
+                    }
+                    self.reply(step, &out)?;
+                }
+            }
+            Err(error) => tracing::warn!(kind, account, %error, "player social request failed"),
+        }
+        Ok(true)
+    }
+
     /// Handles neighborhood requests, including kicks queued in a turn.
     /// Returns whether the message needs no further handling.
     pub(super) fn neighborhood_message(&mut self, kind: u16, body: &[u8], step: &mut Step) -> Result<bool> {

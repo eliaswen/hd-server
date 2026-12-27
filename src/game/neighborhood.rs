@@ -116,6 +116,8 @@ pub(crate) struct Neighborhoods {
     pub next_join_at: BTreeMap<u64, u64>,
     pub join_delay_level: BTreeMap<u64, u32>,
     pub reports: Vec<Report>,
+    #[serde(skip_serializing_if = "crate::game::player_social::State::is_empty")]
+    pub player_social: crate::game::player_social::State,
 }
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub(crate) struct Report {

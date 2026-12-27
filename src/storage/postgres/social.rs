@@ -167,6 +167,9 @@ pub(super) fn load(client: &mut impl GenericClient) -> Result<Neighborhoods> {
             reason: row.get::<_, i64>(3) as u32,
         });
     }
+    if let Some(row) = client.query_opt("SELECT state FROM player_social WHERE singleton = 1", &[])? {
+        state.player_social = serde_json::from_value(row.get(0))?;
+    }
     state.validate()?;
     Ok(state)
 }
@@ -176,6 +179,14 @@ pub(super) fn save(
     previous: &Neighborhoods,
     next: &Neighborhoods,
 ) -> Result<()> {
+
+    if next.player_social != previous.player_social {
+        client.execute(
+            "INSERT INTO player_social VALUES (1, $1)
+             ON CONFLICT (singleton) DO UPDATE SET state = excluded.state",
+            &[&serde_json::to_value(&next.player_social)?],
+        )?;
+    }
     if previous.next_id != next.next_id {
         if next.next_id == 0 {
             client.execute("DELETE FROM neighborhood_sequence", &[])?;
