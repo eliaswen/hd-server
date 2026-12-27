@@ -47,8 +47,8 @@ Established by static analysis and verified against a real client.
 2. **ServerHello (20100)**, cleartext. Carries a 24-byte challenge.
 3. **Login (10101)**. The client's 32-byte X25519 public key, then a box
    sealed with the shared key and a BLAKE2b-24 nonce of both public keys. The
-   plaintext is the challenge, a 24-byte client nonce, then the login body
-   (account ID high/low and token, followed by fields not yet decoded).
+   plaintext is the challenge, a 24-byte client nonce, then the
+   [login body](#login-body).
 4. **LoginOk (29501)**, sealed with a nonce over the client nonce and both
    public keys. Contains a server nonce, a 32-byte session key, then the body
    (account ID, token and session settings).
@@ -56,6 +56,42 @@ Established by static analysis and verified against a real client.
 After LoginOk both directions use the session key with per-direction nonces.
 The cipher is a secretbox built from HChaCha (22 rounds), ChaCha (18 rounds)
 and Poly1305. Each nonce is incremented by 2 (little-endian) per message.
+
+### Login body
+
+Established by static analysis of the x86 client (encoder `0x4f1300`, decoder
+`0xa0a40`, builder `0x68050c`). All 297 captured logins, from three Android
+devices, parse in this order with no bytes left over. Names in `code` come from
+the client's own decoder. The server uses only fields 1 and 2.
+
+| # | Type | Field | Notes |
+|---|---|---|---|
+| 1 | 2 × int32 | Account ID, high and low | 0 for a new player |
+| 2 | string | `pass token` | 64 characters; null for a new player. **Credential** |
+| 3 | string | `resource sha` | Asset fingerprint, same as in ClientHello |
+| 4 | int32 | Client build constant | `0x10ac96`. The low 16 bits are 44182, the version in the frame header |
+| 5 | string | `udid` | Never set by this client (null) |
+| 6 | string | `open udid` | From the OpenUDID library; equals field 13 in every capture. **Identifier** |
+| 7 | string | `mac address` | Never set by this client (null) |
+| 8 | string | `device` | Device model |
+| 9 | string | `adid` | Advertising ID. **Identifier** |
+| 10 | bool | Probably "is Android" | Hardcoded to 1 |
+| 11 | string | `os version` | Android release, e.g. `13` |
+| 12 | string | Unknown | Never set by this client (empty) |
+| 13 | string | Android ID | The `android_id` setting. **Identifier** |
+| 14 | string | `preferred language id` | e.g. `EN`, `FR`, `DE` |
+| 15 | string | Facebook attribution ID | Empty in all captures. **Identifier** |
+| 16 | bool | Ad tracking allowed | Inverse of Android's "limit ad tracking" setting |
+| 17 | string | Unknown | Always empty in this client |
+| 18 | int32 | Platform or store constant | Hardcoded to 2 in this build; other values not traced |
+| 19 | byte array | Supercell ID token, compressed | Null, or a little-endian int32 plain length and a zlib stream. **Credential** |
+
+Each bool takes a whole byte here. Field 19 holds an empty token in the
+captures, because no player was signed in to Supercell ID; its meaning is known
+from the code only.
+
+Keep the fields marked in bold out of logs, and remove them before sharing
+captures: the `*-plain.jsonl` dumps contain them in plaintext.
 
 ## Session flow after login
 
