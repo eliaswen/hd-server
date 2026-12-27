@@ -48,7 +48,7 @@ impl Hub {
         }
     }
 
-    pub(super) fn online(&self, player: u64) -> bool {
+    pub(in crate::storage) fn online(&self, player: u64) -> bool {
         self.sessions.get(&player).is_some_and(|s| !s.is_empty())
     }
     pub(super) fn online_update(&mut self, group: &Neighborhood) {

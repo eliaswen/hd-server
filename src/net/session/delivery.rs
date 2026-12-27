@@ -14,6 +14,7 @@ impl Session<'_> {
         message.account_id = self.client_account_id(account_id);
         message.second_id = message.account_id;
         message.neighborhood = store.neighborhood_avatar(account_id)?;
+        message.letters = store.deliver_letters(account_id)?;
         self.delivered_neighborhood = message.neighborhood.clone();
         Ok(message)
     }

@@ -51,11 +51,14 @@ pub struct Store {
 
 impl Store {
     pub(super) fn new(backend: impl Backend + 'static, initial: HomeData) -> Result<Self> {
-        let backend: Box<dyn Backend> = Box::new(backend);
+        let mut backend: Box<dyn Backend> = Box::new(backend);
         initial.validate()?;
         backend.load_neighborhoods()?;
         for account in backend.accounts()? {
-            backend.load_home(account.id)?;
+            let home = backend.load_home(account.id)?;
+            if home.replay_state[crate::replay::gifts::OUTBOX].as_array().is_some_and(|pending| !pending.is_empty()) {
+                super::gifts::flush_gifts(&mut *backend, account.id)?;
+            }
         }
         Ok(Self {
             initial: Farm::from_home(initial)?,
@@ -450,6 +453,7 @@ impl Store {
         let mut server_checksum = None;
         let mut rng_recovery = Value::Null;
         let mut saved_farm = None;
+        let mut has_pending_gifts = false;
         let mut help_changes = None;
         let mut candidate = None;
         let mut social_change = None;
@@ -536,6 +540,8 @@ impl Store {
                     }
                 }
             }
+            has_pending_gifts = home.replay_state[crate::replay::gifts::OUTBOX]
+                .as_array().is_some_and(|pending| !pending.is_empty());
             if home != previous || social_change.is_some() {
                 if persist_tutorials {
                     help_changes = Some((previous, home.clone()));
@@ -561,6 +567,11 @@ impl Store {
             if let Some(group) = board_change {
                 self.broadcast_board(&next, group);
             }
+        }
+        if has_pending_gifts && !market_only
+            && let Err(error) = self.publish_gifts(&mut **backend, id)
+        {
+            tracing::warn!(id, %error, "could not move pending gifts to the recipient mailbox");
         }
         if let Some((before, after)) = help_changes {
             self.publish_help_changes(id, &before, &after);

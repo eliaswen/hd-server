@@ -12,7 +12,7 @@ use crate::protocol::stream::{Reader, Writer};
 // First map boundary measured at 0x61e34c for the original minimal message.
 pub(super) const OWN_HOME_STATS_OFFSET: usize = 365;
 
-const OWN_HOME_STANDS_END: usize = 369;
+const OWN_HOME_LETTERS: usize = 370;
 
 pub(super) const OWN_HOME_AVATAR_VECTOR_OFFSET: usize = 372;
 
@@ -69,6 +69,7 @@ pub struct OwnHomeData {
     pub helper_inventory: [BTreeMap<u32, u32>; 2],
     pub roadside_stands: Vec<RoadsideStand>,
     pub neighborhood: Option<crate::protocol::neighborhood::AvatarNeighborhood>,
+    pub letters: Vec<crate::protocol::letters::Letter>,
     /// Row unlock bitmap for fields.csv data type 4.
     pub fields_unlocked: u32,
     /// Six fixed-width BE32 words for tutorial data type 36.
@@ -93,6 +94,7 @@ impl Default for OwnHomeData {
             helper_inventory: Default::default(),
             roadside_stands: Vec::new(),
             neighborhood: None,
+            letters: Vec::new(),
             fields_unlocked: 3,
             tutorial_words: [0; 6],
             farm_name: None,
@@ -146,7 +148,8 @@ impl OwnHomeData {
         }
         w.bool(self.neighborhood.is_some());
         if let Some(neighborhood) = &self.neighborhood { neighborhood.encode(w); }
-        w.raw(&prefix[OWN_HOME_STANDS_END + 1..OWN_HOME_AVATAR_VECTOR_OFFSET])
+        crate::protocol::letters::encode(w, &self.letters);
+        w.raw(&prefix[OWN_HOME_LETTERS + 1..OWN_HOME_AVATAR_VECTOR_OFFSET])
             .vint(self.boat_help.len() as u32);
         for &(value, scope, index, helper) in &self.boat_help {
             w.signed_vint(value).vint(scope).vint(index).bool(helper.is_some());
@@ -211,9 +214,10 @@ impl OwnHomeData {
         ensure!(count <= 500, "roadside stand count exceeds maximum");
         let roadside_stands = (0..count).map(|_| RoadsideStand::decode(r)).collect::<Result<Vec<_>>>()?;
         let neighborhood = if r.bool()? { Some(crate::protocol::neighborhood::AvatarNeighborhood::decode(r)?) } else { None };
+        let letters = crate::protocol::letters::decode(r)?;
         ensure!(
-            r.raw(OWN_HOME_AVATAR_VECTOR_OFFSET - OWN_HOME_STANDS_END - 1)?
-                == &OWN_HOME_PREFIX[OWN_HOME_STANDS_END + 1..OWN_HOME_AVATAR_VECTOR_OFFSET],
+            r.raw(OWN_HOME_AVATAR_VECTOR_OFFSET - OWN_HOME_LETTERS - 1)?
+                == &OWN_HOME_PREFIX[OWN_HOME_LETTERS + 1..OWN_HOME_AVATAR_VECTOR_OFFSET],
             "OwnHomeData prefix after stats differs from verified prefix"
         );
         let count = r.vint()?;
@@ -247,6 +251,7 @@ impl OwnHomeData {
             helper_inventory,
             roadside_stands,
             neighborhood,
+            letters,
             fields_unlocked,
             tutorial_words,
             farm_name,

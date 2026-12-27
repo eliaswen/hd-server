@@ -24,6 +24,7 @@ pub(crate) mod fruit_trees;
 pub(crate) mod greg_shop;
 pub(crate) mod help;
 mod helpers;
+pub(crate) mod gifts;
 mod mystery;
 mod offers;
 pub(crate) mod orders;
@@ -258,7 +259,8 @@ impl Replay {
         // asynchronous 12215 sales between turns and offline catch-up.
         let shop = market::shop(home).cloned();
         let mut extra = self.extra.clone();
-        for key in [request_board::RECEIPTS, request_board::COOLDOWNS[0], request_board::COOLDOWNS[1]] {
+        for key in [gifts::INBOX, gifts::OUTBOX, gifts::SEQUENCE, request_board::RECEIPTS,
+                    request_board::COOLDOWNS[0], request_board::COOLDOWNS[1]] {
             if let Some(value) = home.replay_state.get(key) {
                 extra[key] = value.clone();
             } else if let Some(metadata) = extra.as_object_mut() {

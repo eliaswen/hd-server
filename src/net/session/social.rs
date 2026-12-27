@@ -86,6 +86,13 @@ impl Session<'_> {
         let Some((store, account)) = self.signed_in() else {
             return Ok(false);
         };
+        if kind == 12575 {
+            let mut reader = crate::protocol::stream::Reader::new(body);
+            if reader.bool().and_then(|_| reader.finish()).is_ok() {
+                self.reply(step, &store.letters(account)?)?;
+            }
+            return Ok(true);
+        }
         let request = match Request::decode(kind, body) {
             Ok(Some(request)) => request,
             Ok(None) => return Ok(false),

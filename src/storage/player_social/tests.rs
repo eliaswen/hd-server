@@ -1,7 +1,7 @@
 use super::*;
 use crate::{
     game::{home::HomeData, neighborhood::{LEADER, MEMBER, Member, Neighborhood, Settings}},
-    protocol::{Message, messages::{EndClientTurn, FriendList}, neighborhood::DonationRequest, stream::{Reader, Writer}},
+    protocol::{Message, messages::{EndClientTurn, FriendList, OwnHomeData}, neighborhood::DonationRequest, stream::{Reader, Writer}},
     replay::Replay,
 };
 use std::collections::BTreeMap;
@@ -107,6 +107,42 @@ fn offline_donation_settles_once_and_collects_the_first_saved_item() {
     let collect = Writer::new().vint(201).vint(3).clone().into_bytes();
     store.capture_turn_with_replay(requester, &turn(&[collect], 3), Some(&mut replay)).unwrap();
     assert_eq!(store.home(requester).unwrap().avatar_stats[&item], 13);
+    drop(store);
+    std::fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
+fn a_thanked_boat_helper_gets_one_letter_and_collects_one_card() {
+    let (store, root) = super::super::test_store("gift-thanks");
+    let owner = account(&store);
+    let helper = account(&store);
+    use serde_json::json;
+    let mut home = crate::game::starter::new_home().unwrap();
+    home.avatar_stats.insert(1900002, 15);
+    store.replace_home(helper, home.clone()).unwrap();
+    home.c["Objects"].as_array_mut().unwrap().push(json!({
+        "ID":5800000,"X":0,"Y":0,"State":4,"StayTime":10000,
+        "boat_order":{"RandomSeed":42,"crate_array":[{"data_global_id":400001,"amount":3,"completed":true}]}
+    }));
+    home.replay_state["BoatHelp"] = json!([[0,1,crate::replay::help::account_json(helper)]]);
+    store.replace_home(owner, home.clone()).unwrap();
+    let mut replay = Replay::new(&home).unwrap();
+    let thank = Writer::new().vint(102).vint(1).vint(0).long(helper).vint(1).clone().into_bytes();
+    let sent = turn(&[thank], 1);
+    store.capture_turn_with_replay(owner, &sent, Some(&mut replay)).unwrap();
+    store.capture_turn_with_replay(owner, &sent, Some(&mut replay)).unwrap();
+    let letters = store.deliver_letters(helper).unwrap();
+    assert_eq!(letters.len(), 1);
+    assert_eq!(letters[0].state, 3);
+    assert_eq!(letters[0].sender, owner);
+    let home = store.home(helper).unwrap();
+    let message = home.message();
+    assert_eq!(OwnHomeData::from_bytes(&message.to_bytes()).unwrap().letters, letters);
+    let collect = Writer::new().vint(103).vint(3).clone().into_bytes();
+    let mut replay = Replay::new(&home).unwrap();
+    store.capture_turn_with_replay(helper, &turn(&[collect], 3), Some(&mut replay)).unwrap();
+    assert_eq!(store.home(helper).unwrap().avatar_stats[&1900076], 1);
+    assert!(store.deliver_letters(helper).unwrap().is_empty());
     drop(store);
     std::fs::remove_dir_all(root).unwrap();
 }

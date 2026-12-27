@@ -95,6 +95,7 @@ impl Session<'_> {
             owner.farm_name = Some("Farmer".into());
         }
         owner.account_id = target;
+        owner.letters.clear();
         owner.second_id = target;
         owner.neighborhood = store.neighborhood_avatar(target)?;
         let mut visitor = self.config.progress.apply(player_home.message())?;
