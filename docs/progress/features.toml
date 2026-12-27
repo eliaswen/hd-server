@@ -512,8 +512,8 @@ note = "Lists accounts, reads recent turns and replaces validated farms; broader
 
 [[section.feature]]
 name = "Admin API authentication and access control"
-progress = 0
-note = "API is loopback-only by default; remote opt-in has no authentication."
+progress = 25
+note = "All admin routes require a single configured bearer token; issuance, scoped access and revocation are pending."
 
 [[section.feature]]
 name = "Admin Web UI"
@@ -664,7 +664,7 @@ note = "Key/account file permissions are restricted; comprehensive credential re
 [[section.feature]]
 name = "Log/capture retention and disk exhaustion"
 progress = 0
-note = "Captures and turn logs grow without a supported rotation/retention policy; low-disk handling and bounded storage are incomplete."
+note = "Captures can be split by size (`dump_rotate_mb`), but captures and turn logs have no retention policy; low-disk handling and bounded storage are incomplete."
 
 [[section.feature]]
 name = "Runtime resource compatibility and updates"
