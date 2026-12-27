@@ -346,7 +346,7 @@ impl Replay {
         ensure!(c["completed"] != true,"crate already complete");
         if kind == 91 {
             ensure!(feature_enabled("SocialBoat",home)? && (scope == 1 || (scope == 2 && self.in_neighborhood && feature_enabled("Neighborhood",home)?)), "invalid boat help scope");
-            let help = self.extra.as_object_mut().context("missing metadata")?.entry("BoatHelp").or_insert(json!([])).as_array_mut().context("invalid boat help")?;
+            let help = self.extra.as_object_mut().context("missing metadata")?.entry("BoatHelp").and_modify(|v| if v.is_null() { *v = json!([]) }).or_insert(json!([])).as_array_mut().context("invalid boat help")?;
             ensure!(!help.iter().any(|r| r[0] == index),"already requested");
             let limit = number(&tables()["boats"][0],if scope == 1 {"MaxSharedCrates"} else {"MaxSharedExtraNeighborhoodCrates"})?;
             ensure!(help.iter().filter(|r| r[1] == scope).count() < limit as usize,"boat help limit");
@@ -365,7 +365,7 @@ impl Replay {
         award_home_xp(home,number(row,"OrderExp")? * amount)?;
         c["completed"] = json!(true);
         if self.avatar_id != 0
-            && let Some(record) = self.extra["BoatHelp"].as_array_mut()
+            && let Some(record) = self.extra.get_mut("BoatHelp").and_then(Value::as_array_mut)
                 .and_then(|records| records.iter_mut().find(|r| r[0] == index))
                 .and_then(Value::as_array_mut)
         {
@@ -394,6 +394,8 @@ mod tests {
         let i = replay.objects.iter().position(|o| o.value["ID"] == 5800000).unwrap();
         let b = replay.objects[i].value.clone();
         assert_eq!(b["State"],4);
+        // Older turns could save a null here after loading a crate.
+        replay.extra["BoatHelp"] = Value::Null;
         replay.boat_command(&mut home,91,0,1).unwrap();
         assert!(replay.boat_command(&mut home,91,0,1).is_err());
         assert!(replay.boat_command(&mut home,55,0,0).is_err());

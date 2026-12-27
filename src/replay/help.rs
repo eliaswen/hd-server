@@ -38,7 +38,7 @@ pub(crate) fn boat_fill(home: &mut HomeData, index: usize, item: u32, amount: u3
         return None;
     }
     crate_["completed"] = json!(true);
-    let records = home.replay_state["BoatHelp"].as_array_mut()?;
+    let records = home.replay_state.get_mut("BoatHelp").and_then(Value::as_array_mut)?;
     let record = records.iter_mut().find(|row| row[0] == index)?;
     record.as_array_mut()?.resize(3, Value::Null);
     record[2] = account_json(helper);
