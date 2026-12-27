@@ -4,9 +4,12 @@ use crate::{game::home::HomeData, protocol::messages::EndClientTurn};
 use anyhow::{Context, Result, ensure};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-use std::sync::{
-    Mutex, MutexGuard,
-    atomic::{AtomicBool, Ordering},
+use std::{
+    collections::HashMap,
+    sync::{
+        Mutex, MutexGuard,
+        atomic::{AtomicBool, Ordering},
+    },
 };
 
 use tokio::sync::oneshot;
@@ -47,6 +50,8 @@ pub struct Store {
     hd_mobile: AtomicBool,
     /// Dropped, waking the game that holds the receiver, when another signs in.
     hd_mobile_session: Mutex<Option<oneshot::Sender<()>>>,
+    /// Why each kicked account was disconnected, until its next login shows it.
+    kick_notices: Mutex<HashMap<u64, &'static str>>,
 }
 
 impl Store {
@@ -68,6 +73,7 @@ impl Store {
             recover_accounts: AtomicBool::new(false),
             hd_mobile: AtomicBool::new(false),
             hd_mobile_session: Mutex::new(None),
+            kick_notices: Mutex::new(HashMap::new()),
         })
     }
 
@@ -99,6 +105,17 @@ impl Store {
         let (sender, receiver) = oneshot::channel();
         *self.hd_mobile_session.lock().unwrap() = Some(sender);
         Some(receiver)
+    }
+
+    /// Keep the reason for a kick until the account's next login. It is not
+    /// stored, so a restart drops it.
+    pub(crate) fn set_kick_notice(&self, account_id: u64, text: &'static str) {
+        self.kick_notices.lock().unwrap().insert(account_id, text);
+    }
+
+    /// Take the reason for the account's last kick, if it was not shown yet.
+    pub(crate) fn take_kick_notice(&self, account_id: u64) -> Option<&'static str> {
+        self.kick_notices.lock().unwrap().remove(&account_id)
     }
 
     /// The ID and token a client presented, to be sent back to it in hd-mobile

@@ -1,7 +1,7 @@
 //! Client turns (11292): capture, replay and commands on a visited farm.
 use super::*;
 
-pub(super) const CHECKSUM_MISMATCH_TEXT: &str = &concat!("Your farm is out of sync with the server. Please reconnect. If this happens repeatedly, please open an issue on GitHub.\nhd-server v", env!("CARGO_PKG_VERSION"));
+pub(super) const CHECKSUM_MISMATCH_TEXT: &str = &concat!("You were disconnected because your farm was out of sync with the server. You can log in again now. If this happens repeatedly, please open an issue on GitHub.\nhd-server v", env!("CARGO_PKG_VERSION"));
 
 impl Session<'_> {
     /// Captures and replays a turn. Returns whether the session ends because
@@ -59,9 +59,9 @@ impl Session<'_> {
         }
         if mismatch && self.config.eject_on_checksum_mismatch && self.mode == Some(1) {
             tracing::warn!(account_id, "turn checksum mismatch; ejecting client");
-            self.reply(step, &Outgoing::new(&StatusNotice::new(
-                CUSTOM_TEXT_NOTICE, CHECKSUM_MISMATCH_TEXT,
-            )))?;
+            // No notice can show this text during a game without risking the
+            // saved login or a crash, so the next login shows it.
+            store.set_kick_notice(account_id, CHECKSUM_MISMATCH_TEXT);
             step.close = true;
             return Ok(true);
         }

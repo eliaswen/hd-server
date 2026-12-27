@@ -401,11 +401,28 @@ fn checksum_mismatch_ejects_only_when_enabled() {
         let bytes = crate::replay::tests::turn(304, &[]);
         let step = session.handle(&ciphers.send(11292, &bytes)).unwrap();
         assert_eq!(step.close, eject);
-        if eject {
-            let notice = StatusNotice::from_bytes(&ciphers.receive(&step.replies[0])).unwrap();
-            assert_eq!(notice, StatusNotice::new(CUSTOM_TEXT_NOTICE, CHECKSUM_MISMATCH_TEXT));
-        } else {
-            assert!(step.replies.is_empty());
+        assert!(step.replies.is_empty());
+        // Another account's login neither shows nor uses up the notice.
+        let mut session = Session::new(&cfg);
+        let hello = session.handle(&TestClient::hello()).unwrap().replies.remove(0);
+        let login = session.handle(&client.login(&hello)).unwrap();
+        assert_ne!(client.login_ok(&login.replies[0]).0.account_id, account.account_id);
+        // The kicked account's next login explains the kick; the one after works.
+        let mut credentials = crate::protocol::stream::Writer::new();
+        credentials.long(account.account_id).string(&account.pass_token);
+        let credentials = credentials.into_bytes();
+        for explained in [eject, false] {
+            let mut session = Session::new(&cfg);
+            let hello = session.handle(&TestClient::hello()).unwrap().replies.remove(0);
+            let step = session.handle(&client.login_body(&hello, &credentials)).unwrap();
+            assert_eq!(step.replies.len(), 1);
+            if explained {
+                let notice = StatusNotice::from_bytes(&step.records[1].body).unwrap();
+                assert_eq!(notice, StatusNotice::new(LOGIN_TEXT_NOTICE, CHECKSUM_MISMATCH_TEXT));
+                assert!(session.account.is_none());
+            } else {
+                assert_eq!(client.login_ok(&step.replies[0]).0.account_id, account.account_id);
+            }
         }
         assert_eq!(store.turns(account.account_id).unwrap().as_array().unwrap().len(), 1);
         std::fs::remove_dir_all(dir).unwrap();

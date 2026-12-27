@@ -192,7 +192,7 @@ fn bad_credentials_get_a_notice_instead_of_login_ok() {
     assert_eq!(step.replies.len(), 1);
     assert_eq!(step.replies[0].msg_type, StatusNotice::TYPE);
     let notice = StatusNotice::from_bytes(&step.records[1].body).unwrap();
-    assert_eq!(notice.kind, CUSTOM_TEXT_NOTICE);
+    assert_eq!(notice.kind, LOGIN_TEXT_NOTICE);
     assert_eq!(notice.message.as_deref(), Some(BAD_CREDENTIALS_TEXT));
     assert!(matches!(session.state, State::LoginRejected));
     assert!(session.account.is_none());

@@ -52,9 +52,13 @@ impl Session<'_> {
         }
 
         // Decode the ID high/low + token prefix and check it against the store.
-        let mut rejected = false;
+        let mut refusal = None;
         if !needs_update && let Some(store) = &self.config.accounts {
             match store.login(&plain[48..]) {
+                Ok(account) if let Some(text) = store.take_kick_notice(account.id) => {
+                    tracing::info!(account_id = account.id, "login refused once to explain the last kick");
+                    refusal = Some(text);
+                }
                 Ok(account) => {
                     self.account = Some(account);
                     self.displaced = store.claim_hd_mobile_session();
@@ -62,7 +66,7 @@ impl Session<'_> {
                 }
                 Err(error) if error.is::<BadCredentials>() => {
                     tracing::warn!(%error, "login rejected");
-                    rejected = true;
+                    refusal = Some(BAD_CREDENTIALS_TEXT);
                 }
                 Err(error) => return Err(error),
             }
@@ -86,8 +90,8 @@ impl Session<'_> {
         let server_nonce = crypto::random::<24>()?;
         let session_key = crypto::random::<32>()?;
         let default_response;
-        let (first, remaining) = if rejected {
-            default_response = Outgoing::new(&StatusNotice::new(CUSTOM_TEXT_NOTICE, BAD_CREDENTIALS_TEXT));
+        let (first, remaining) = if let Some(text) = refusal {
+            default_response = Outgoing::new(&StatusNotice::new(LOGIN_TEXT_NOTICE, text));
             (&default_response, &[][..])
         } else if needs_update {
             let update = self.config.updates.as_ref().expect("update requested");
@@ -130,7 +134,7 @@ impl Session<'_> {
             payload: sealed,
         });
         tracing::info!(label = %catalogue::label(first.msg_type), corrupt = first.corrupt, "sent encrypted Login response");
-        if rejected {
+        if refusal.is_some() {
             self.state = State::LoginRejected;
             return Ok(());
         }

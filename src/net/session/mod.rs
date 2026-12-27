@@ -51,8 +51,10 @@ use delivery::log_home_delivery;
 use records::{push_clear, record_in};
 use visits::{VisitOutcome, update_visit_stand};
 
-/// 20103 kind that shows "Connection failed" with the server's own text.
-const CUSTOM_TEXT_NOTICE: u32 = 9;
+/// 20103 kind that shows "Server offline" with the server's own text and a
+/// retry button. Only valid as the Login reply: during a game it crashes the
+/// client. Kind 9 also shows text, but its OK button can erase the saved login.
+const LOGIN_TEXT_NOTICE: u32 = 10;
 
 #[derive(Default)]
 pub struct Step {

@@ -246,14 +246,15 @@ impl Dumps {
     }
 }
 
-/// Closes a session the server ended, after [`CLOSE_DELAY`]. Input is captured
-/// but ignored until then. Returns the number of bytes read.
+/// Closes a session the server ended, after `delay`. Input is captured but
+/// ignored until then. Returns the number of bytes read.
 async fn finish(
     stream: &mut TcpStream,
     dumps: &mut Dumps,
     connection: &OpenConnection,
+    delay: Duration,
 ) -> Result<usize> {
-    let close_at = Instant::now() + CLOSE_DELAY;
+    let close_at = Instant::now() + delay;
     let mut chunk = [0; 8192];
     let mut total = 0;
     loop {
@@ -306,7 +307,7 @@ pub async fn serve(
                         let out = Outgoing::new(&OtherDeviceConnected { reason: 1 });
                         let (record, frame) = session.seal_deferred(&out)?;
                         dumps.send(&mut stream, &record, &frame).await?;
-                        total += finish(&mut stream, &mut dumps, connection).await?;
+                        total += finish(&mut stream, &mut dumps, connection, CLOSE_DELAY).await?;
                         break;
                     }
                     Push::Social(None) => {
@@ -363,7 +364,9 @@ pub async fn serve(
                             }
                             if step.close {
                                 reason = "server ended the session";
-                                total += finish(&mut stream, &mut dumps, connection).await?;
+                                // Only a final message needs time to be read.
+                                let delay = if step.replies.is_empty() { Duration::ZERO } else { CLOSE_DELAY };
+                                total += finish(&mut stream, &mut dumps, connection, delay).await?;
                                 return anyhow::Ok(());
                             }
                             let at = Instant::now() + config.after_ready_delay;
@@ -850,7 +853,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn checksum_eject_delays_close_after_notice() {
+    async fn checksum_eject_closes_at_once_without_a_notice() {
         let (store, dir) = crate::storage::test_store("eject-delay");
         let cfg = Config {
             accounts: Some(store),
@@ -877,14 +880,9 @@ mod tests {
         // The test turn carries checksum 0, which no farm state produces.
         let turn = crate::replay::tests::turn(304, &[]);
         client.write_all(&ciphers.send(11292, &turn).to_wire()).await.unwrap();
-        assert_eq!(read(&mut client).await.msg_type, 20103);
-        let noticed = Instant::now();
-        // Input during the delay is ignored and does not end it early.
-        client.write_all(&ciphers.send(11292, &turn).to_wire()).await.unwrap();
         let mut rest = Vec::new();
-        tokio::time::timeout(CLOSE_DELAY * 3, client.read_to_end(&mut rest)).await.unwrap().unwrap();
+        tokio::time::timeout(CLOSE_DELAY / 2, client.read_to_end(&mut rest)).await.unwrap().unwrap();
         assert!(rest.is_empty());
-        assert!(noticed.elapsed() >= CLOSE_DELAY - Duration::from_millis(500));
         server.await.unwrap();
         tokio::fs::remove_dir_all(dir).await.unwrap();
     }

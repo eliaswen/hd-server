@@ -108,8 +108,9 @@ pub struct Options {
     /// and token it presents. Left out of --help and config.toml.example.
     #[arg(long, hide = true)]
     pub hd_mobile: bool,
-    /// Disconnect the client with a notice when its turn checksum differs from
-    /// the server's. Only farms with command replay are checked.
+    /// Disconnect the client when its turn checksum differs from the server's,
+    /// and explain why at its next login. Only farms with command replay are
+    /// checked.
     #[arg(long)]
     pub eject_on_checksum_mismatch: bool,
     /// New accounts only: plain cash balance (does not replace FreeCash).
