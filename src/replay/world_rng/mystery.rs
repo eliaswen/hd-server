@@ -1,5 +1,5 @@
 //! Home mystery-box timing and placement on the shared world RNG.
-use super::{box_time, class, coordinate, definition, flag, integer, special_objects, tables, truthy, LogicRandom, Object, Value};
+use super::{box_time, class, coordinate, definition, flag, integer, special_objects, tables, truthy, LogicRandom, Object, Point, Value};
 use std::sync::OnceLock;
 
 const WIDTH: usize = 85;
@@ -20,6 +20,19 @@ fn tile_map() -> &'static [u32] {
             })
         }).collect()
     })
+}
+
+/// Centre of a land plot in 1/512 tiles: the middle of the box around its
+/// tiles, as the client computes it when the plot is bought (0x537eb9).
+pub(super) fn plot_center(plot: u32) -> Option<Point> {
+    let tiles = || tile_map().iter().enumerate()
+        .filter(|&(_, &tile)| tile / 100 == plot + 1)
+        .map(|(index, _)| ((index % WIDTH) as i32, (index / WIDTH) as i32));
+    let middle = |low: i32, high: i32| low * 512 + (high - low + 1) * 256;
+    Some(Point::new(
+        middle(tiles().map(|t| t.0).min()?, tiles().map(|t| t.0).max()?),
+        middle(tiles().map(|t| t.1).min()?, tiles().map(|t| t.1).max()?),
+    ))
 }
 
 #[derive(Clone, Debug)]
@@ -50,6 +63,10 @@ impl Spawner {
     pub fn update_context(&mut self, level: u32, expansions: &Value) {
         self.level = level;
         self.expansions = serde_json::from_value(expansions.clone()).unwrap_or_default();
+    }
+
+    pub fn owns_plot(&self, plot: u32) -> bool {
+        self.expansions.get((plot / 32) as usize).is_some_and(|word| word & (1 << (plot % 32)) != 0)
     }
 
     pub fn redraw(&mut self, opened: bool, rng: &mut LogicRandom) {
@@ -103,9 +120,7 @@ impl Spawner {
                 }
                 if v >= 100 {
                     let expansion = v / 100 - 1;
-                    if self.expansions.get((expansion / 32) as usize)
-                        .is_none_or(|word| word & (1 << (expansion % 32)) == 0)
-                    {
+                    if !self.owns_plot(expansion) {
                         return false;
                     }
                 }

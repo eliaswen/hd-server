@@ -323,7 +323,7 @@ impl World {
             15 => self.select_next(field(0) as u32),
             17 => {
                 if let Some(building) = after.iter().rfind(|o| !before.iter().any(|b| b.instance == o.instance)) {
-                    self.celebrate(building);
+                    if let Some(center) = object_center(building) { self.celebrate(center); }
                 }
             }
             21 => self.select(field(0) as u32, field(1) as u32),
@@ -336,6 +336,10 @@ impl World {
                 if let Some(animal) = self.ambient.iter_mut().find(|a| a.client_id == Some(field(0) as u32)) {
                     animal.tap();
                 }
+            }
+            // `update_home` records the new plot after this.
+            90 if field(0) / 100000 == 80 && !self.mystery.owns_plot(field(0) as u32 % 100000) => {
+                if let Some(center) = mystery::plot_center(field(0) as u32 % 100000) { self.celebrate(center); }
             }
             _ => {}
         }
@@ -367,9 +371,8 @@ impl World {
         if let Some((_, instance)) = next { self.select(habitat, instance); }
     }
 
-    /// Finishing a building releases 100 butterflies around it (0x16c8de).
-    fn celebrate(&mut self, building: &Object) {
-        let Some(center) = object_center(building) else { return };
+    /// Finishing a building or buying land releases 100 butterflies around it (0x16c8de).
+    fn celebrate(&mut self, center: Point) {
         for _ in 0..100 {
             if self.ambient.len() > 1000 { break; }
             let x = self.rng.draw(1024);
@@ -652,6 +655,25 @@ mod command_tests {
         let spawned = world.ambient.last().unwrap();
         assert_eq!(spawned.position, Point::new(9186, 5090));
         assert_eq!(spawned.heading, Point::new(-9186, -5090).angle() * 8);
+    }
+
+    #[test]
+    fn buying_a_plot_releases_butterflies_at_its_centre_once() {
+        // A captured purchase of plot 8 matches the client's RNG with this centre.
+        assert_eq!(mystery::plot_center(8), Some(Point::new(17664, 15360)));
+        assert_eq!(mystery::plot_center(9999), None);
+        let mut world = World::load(&[], 0, 13, 25, &Value::Null);
+        world.ambient.clear();
+        let buy = command(90, vec![json!(8000008), json!(5)]);
+        let before = world.rng.draws;
+        world.update_objects(&[], &[], &buy, false);
+        assert_eq!((world.ambient.len(), world.rng.draws - before), (100, 500));
+        assert!(world.ambient.iter().all(|a| (a.position.x - 17664).abs() <= 512 && (a.position.y - 15360).abs() <= 512));
+        // Town plots and plots that are already owned have no burst.
+        world.update_objects(&[], &[], &command(90, vec![json!(13300000), json!(6)]), false);
+        world.update_home(&BTreeMap::from([(1900002, 25)]), &json!({"80": [1 << 8]}));
+        world.update_objects(&[], &[], &buy, false);
+        assert_eq!(world.ambient.len(), 100);
     }
 }
 
