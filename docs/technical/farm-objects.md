@@ -577,6 +577,7 @@ client runs one rule (`0x679caa`) after the action's XP:
 | Harvest | 22 | `CounterFieldCollect` | 1 |
 | Animal good | 14 | `CounterAnimalCollect` | 1 |
 | Obstacle or dead tree | 20, 61 | `CounterForestCollect` | 1 |
+| Woken pet | 87, 89 | `CounterAnimalCollect` | `SpecialDropCounterIncrease` of the pet |
 | Finished product | 10 (automatic collection), 12, 13 | `CounterProcessingBuildingCollect` | 0 |
 
 1. If the counter is below the level's `EventCounterClicks`, raise it and stop.
@@ -600,7 +601,7 @@ yet can cause a turn to be unconfirmed.
 The draw and the selected items were checked against the client's own code. One
 animal drop at level 9 was also checked against recorded client checksums. The
 daily limit, full storage and dead trees are based on static analysis. The
-pet and sanctuary commands that use the same rule are not implemented.
+sanctuary commands that use the same rule are not implemented.
 
 ## Boat orders
 

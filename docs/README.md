@@ -106,6 +106,7 @@ Things to keep in mind when working on replay:
 | [Greg's shop](technical/greg-shop.md) | Deterministic stock reconstruction, avatar inputs and remaining purchase replay gaps |
 | [Mystery boxes](technical/mystery-boxes.md) | Private reward RNG, lock checks, opening, settlement and cooldowns |
 | [Wheel of fortune](technical/wheel-of-fortune.md) | Visits, daily reset, prizes, spins and payouts |
+| [Pets](technical/pets.md) | Buying, bowls, states, commands 86–89, walking and the shared RNG, names |
 | [Roadside shop](technical/roadside-shop.md) | The player's own stands: stand count, stand record and login encoding, commands 30–32 |
 | [Neighborhoods](technical/neighborhoods.md) | Membership, roles, search, chat, invitations, request board and wire formats |
 | [Server-injected commands](technical/server-commands.md) | Message 28430: making the client execute a gameplay command, its echo, validation and how to test it |

@@ -91,10 +91,10 @@ The table lists every command type 1–304. Rows that existed before 2026-11-25 
 | 83 | High | Open the wheel | VInt tick | Sets state 1, which keeps the truck parked. |
 | 84 | High | No factory entry | Unknown (no factory/schema entry) | No factory or executor found in supplied schema; do not infer a tick-only command. |
 | 85 | High | No factory entry | Unknown (no factory/schema entry) | No factory or executor found in supplied schema; do not infer a tick-only command. |
-| 86 | Medium | Feed pet habitat | VInt pet habitat instance, VInt tick | Consumes pet food; increments PetFeedCount. |
-| 87 | Medium | Collect pet | VInt pet instance, VInt tick | Pet collected/walk interaction; exact reward and state handling unknown. |
-| 88 | High | Tap pet | VInt pet instance, VInt tick | |
-| 89 | Medium | Collect pet habitat | VInt pet habitat instance, VInt tick | Collect interaction for class 79 pet habitat; exact payout unknown. |
+| 86 | High | Fill pet bowl | VInt pet habitat instance, VInt tick | Takes the habitat's feed, fills one bowl and increments PetFeedCount. See [Pets](pets.md). |
+| 87 | High | Wake pet | VInt pet instance, VInt tick | The sleeping pet runs off and gives XP and a bonus-drop check. See [Pets](pets.md). |
+| 88 | High | Tap pet | VInt pet instance, VInt tick | An awake pet without a goal runs off. No reward. Also allowed on visits. |
+| 89 | High | Whistle for pets | VInt pet habitat instance, VInt tick | Calls every pet of the habitat's type. Sleeping ones wake and give their reward. See [Pets](pets.md). |
 | 90 | Medium | Unlock land expansion | VInt area data ID, VInt tick | Sets area bit; may consume tools/coins. **Captured:** `[8000008, tick]` and `[8000007, tick]`. Each followed 39 commands that bought 6 each of 3800006, 3800007 and 3800008 with diamonds (context −38, target 8000008 / 8000007). So 8000007/8000008 are land-expansion area data IDs, and the 38000xx items are the expansion materials; the area is unlocked once they are paid. |
 | 91 | High | Ask for boat crate help | u16 crate index, u16 scope, VInt tick | Checks docked state, eligibility, duplicate and separate scope limits. Saves the request and increments BoatOrderSharedCrateCount. Helper fulfillment remains open. |
 | 92 | Medium | Ignore Facebook requirement | VInt tick | Sets FBRequirementIgnored stat flag. **Captured:** tick only, three times, each next to tutorial commands 34/35. Fits skipping a tutorial step that needs Facebook. |
@@ -222,9 +222,9 @@ The table lists every command type 1–304. Rows that existed before 2026-11-25 
 | 214 | High | Exchange a stored booster | VInt stored ID, BE32 pending ID, VInt tick | Replaces a stored booster with a pending booster. |
 | 215 | High | Discard a pending booster | VInt booster ID, VInt tick | Removes the matching pending entry. |
 | 216 | High | Keep a pending booster | VInt booster ID, VInt cost, VInt tick | Pays the applicable storage price and moves the entry into storage. |
-| 217 | Medium | Pet collected | VInt field 1, VInt tick | Pet collected. Strings 'collected','Pet','Game'. Server should mark the pet collected. |
+| 217 | Low | Class 188 object action | VInt instance, VInt tick | Looks up an object of class 188 (`0xc3daa`), not a pet. Contains the strings 'collected','Pet','Game'. Effect unresolved. |
 | 218 | Low | Grant resource (addResource) (likely) (generic helper only) | VInt field 1, VInt tick | Executor tree has 'addResource with a negative amount'. Likely adds a resource amount. Server should apply the grant. Field meanings not resolved. Evidence: executor 0x3fd154; string 'addResource with a negative amount' (depth 0); shared callee 0x3c72e6 with 223/245/250/251 |
-| 219 | Medium | Collect pet | VInt unknown, VInt tick (schema role) | Executor analytics identifies pet collected; exact replay state unknown. |
+| 219 | Medium | Collect sanctuary animal (likely) | VInt sanctuary animal instance, VInt tick | Looks up an object of class 187 (`0x1f3f48`), not a pet of class 78. Exact replay state unknown. |
 | 220 | Medium | Click sanctuary animal | VInt unknown, VInt tick (schema role) | Executor analytics identifies sanctuary animal clicked; exact replay state unknown. |
 | 221 | Low | — | VInt unknown, bool unknown, VInt tick (schema role) | No distinctive executor/callee strings in existing triage; game action, field semantics, and replay effects unresolved. |
 | 222 | Low | — | VInt tick (schema role) | No distinctive executor/callee strings in existing triage; game action, field semantics, and replay effects unresolved. |
@@ -250,7 +250,7 @@ The table lists every command type 1–304. Rows that existed before 2026-11-25 
 | 242 | High | Request a roadside purchase | BE32 item, BE32 stand, VInt tick | Requests the stack on the visited farm. The server validates and reserves the listing. |
 | 243 | High | Apply a roadside purchase | LogicLong buyer, LogicLong seller, BE32 item, BE32 stand, BE32 quantity, BE32 total price, VInt server command ID, VInt tick | The buyer's echo must match the reservation. Storage and cash checks are repeated before the atomic transfer. |
 | 244 | Medium | Roadside stand action (likely) | pair (encoding unknown) unknown, u32 unknown, u32 unknown, u32 unknown, u32 unknown, VInt ID (schema role; meaning unknown), VInt tick (schema role) | Shares 4 callees with put item in roadside stand (32), and 3 each with discard (37) and collect sale (31). Likely a roadside stand action. Replay effect unconfirmed. Evidence: executor 0x2f4d16; shared callees with 32/37/31 (r2_c_share.txt) |
-| 245 | Low | — | u32 unknown, blob (encoding unknown) unknown, bool unknown, VInt ID (schema role; meaning unknown), VInt tick (schema role) | No distinctive executor/callee strings in existing triage; game action, field semantics, and replay effects unresolved. |
+| 245 | High | Name a pet (server command) | BE32 pet instance, string name, bool success, VInt server command ID, VInt tick | Answers message 19797. True renames the pet and closes the dialog; false shows an error. See [Pets](pets.md#names). |
 | 246 | Low | — | nested[pair (encoding unknown) unknown, pair (encoding unknown) unknown, VInt unknown, VInt unknown, bool unknown, VInt unknown, VInt unknown, VInt unknown] | No distinctive executor/callee strings in existing triage; game action, field semantics, and replay effects unresolved. Nested decoder schema is provisional; ordering, optional branches and tick placement need verification. |
 | 247 | Low | — | nested[VInt tick (schema role), nested[VInt unknown], list(count=vint, element=[nested[VInt unknown]]), list(count=vint, element=[u32 unknown]), list(count=?,… | No distinctive executor/callee strings in existing triage; game action, field semantics, and replay effects unresolved. Nested decoder schema is provisional; ordering, optional branches and tick placement need verification. |
 | 248 | Medium | Claw back items | VInt ID (schema role; meaning unknown), VInt tick (schema role), u32 unknown, VInt unknown | Executor reports failure to claw back all items; exact item identifiers and quantity unknown. |
