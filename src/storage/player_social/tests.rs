@@ -50,3 +50,33 @@ fn friend_requests_push_to_the_other_account_and_survive_reopen() {
     drop(store);
     std::fs::remove_dir_all(root).unwrap();
 }
+
+#[test]
+fn boat_ranking_puts_points_before_previous_rank_and_includes_requester() {
+    let (store, root) = super::super::test_store("boat-ranking");
+    let a = account(&store);
+    let b = account(&store);
+    let mut home = crate::game::starter::new_home().unwrap();
+    home.farm_name = Some("North Farm".into());
+    home.avatar_stats.extend([(1900002, 20), (1900073, 25), (1900074, 17)]);
+    store.replace_home(b, home).unwrap();
+    request(&store, a, Request::Send(b));
+    request(&store, b, Request::Accept(a));
+    let reply = request(&store, a, Request::BoatLeaderboard { friends: true });
+    assert_eq!(reply[0].msg_type, 23917);
+    let mut r = Reader::new(&reply[0].body);
+    assert_eq!(r.vint().unwrap(), 2);
+    assert_eq!(r.vint().unwrap(), 1);
+    assert_eq!(r.vint().unwrap(), 42);
+    assert_eq!(r.signed_vint().unwrap(), -1);
+    assert_eq!(r.long().unwrap(), b);
+    assert_eq!(r.string().unwrap().as_deref(), Some("North Farm"));
+    assert_eq!(r.vint().unwrap(), 20);
+    assert_eq!(r.long().unwrap(), b);
+    assert_eq!(r.vint().unwrap(), 2);
+    assert_eq!(r.vint().unwrap(), 0);
+    assert_eq!(r.signed_vint().unwrap(), -1);
+    assert_eq!(r.long().unwrap(), a);
+    drop(store);
+    std::fs::remove_dir_all(root).unwrap();
+}

@@ -180,6 +180,15 @@ impl Transaction<'_> {
                 }
                 wire::names(&entries)
             }
+            Request::BoatLeaderboard { friends } => {
+                let ids = if friends {
+                    own.friends.iter().copied().chain([own_id]).collect()
+                } else {
+                    self.backend.accounts()?.into_iter().map(|account| account.id).collect()
+                };
+                let rows = self.boat_rows(ids)?;
+                wire::boat_leaderboard(friends, &rows)
+            }
         };
         self.replies.push(reply);
         Ok(())
@@ -235,6 +244,19 @@ impl Transaction<'_> {
     fn peer_update(&mut self, recipient: u64, state: u32) -> Result<()> {
         self.pushes.push((recipient, wire::update(&entry(self.backend, self.player, state, 0)?)));
         Ok(())
+    }
+
+    fn boat_rows(&self, ids: Vec<u64>) -> Result<Vec<(FriendEntry, u32)>> {
+        let mut rows = Vec::new();
+        for id in ids {
+            let farm = self.backend.load_farm(id)?;
+            let points = farm.player.stats.get(&1900073).copied().unwrap_or_default()
+                .saturating_add(farm.player.stats.get(&1900074).copied().unwrap_or_default())
+                .min(i32::MAX as u32);
+            rows.push((entry(self.backend, id, 0, 0)?, points));
+        }
+        rows.sort_by_key(|(entry, points)| (std::cmp::Reverse(*points), entry.id));
+        Ok(rows)
     }
 }
 

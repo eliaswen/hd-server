@@ -1,4 +1,4 @@
-//! Friend Book, follow and like wire messages.
+//! Friend Book, follow, likes and boat leaderboard wire messages.
 use super::{messages::FriendEntry, stream::{Reader, Writer}};
 use crate::net::session::Outgoing;
 use anyhow::{Result, ensure};
@@ -23,6 +23,7 @@ pub(crate) enum Request {
     Like(u64),
     LikeCount(u64),
     Names(Vec<u64>),
+    BoatLeaderboard { friends: bool },
 }
 
 impl Request {
@@ -51,6 +52,20 @@ impl Request {
                 let count = r.vint()?;
                 ensure!(count <= 10_000, "too many requested farm names");
                 Self::Names((0..count).map(|_| r.long()).collect::<Result<_>>()?)
+            }
+            17887 => {
+                let count = usize::try_from(r.vint()?)?;
+                r.raw(count.checked_mul(8).ok_or_else(|| anyhow::anyhow!("leaderboard list overflow"))?)?;
+                if r.bool()? || !r.is_empty() {
+                    r.long()?;
+                }
+                Self::BoatLeaderboard { friends: true }
+            }
+            16063 => {
+                if !r.is_empty() && r.bool()? {
+                    r.long()?;
+                }
+                Self::BoatLeaderboard { friends: false }
             }
             _ => return Ok(None),
         };
@@ -129,6 +144,16 @@ pub(crate) fn names(entries: &[FriendEntry]) -> Outgoing {
         w.vint(entries.len() as u32);
         for entry in entries {
             w.long(entry.id).int(u32::MAX).string(&entry.name).int(u32::MAX);
+        }
+    })
+}
+
+pub(crate) fn boat_leaderboard(friends: bool, rows: &[(FriendEntry, u32)]) -> Outgoing {
+    outgoing(if friends { 23917 } else { 25886 }, |w| {
+        w.vint(rows.len() as u32);
+        for (index, (farm, points)) in rows.iter().enumerate() {
+            w.vint(index as u32 + 1).vint(*points).signed_vint(-1)
+                .long(farm.id).string(&farm.name).vint(farm.values[0]).long(farm.id);
         }
     })
 }
