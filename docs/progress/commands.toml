@@ -72,7 +72,7 @@
 60 = { name = "start dead tree removal or nectar bush action", progress = 75, note = "Exhaustion validated and removal tool consumed; gatherer support remains partial." }
 61 = { name = "remove dead tree", progress = 90, note = "Exhaustion, tool charge, base XP and forest bonus-drop rule persist; XP booster support and nectar bush removal pending." }
 62 = { name = "pick one fruit from tree/bush", progress = 100, note = "Silo room, ripe slot, XP, counters, all three phases and automatic regrowth replay." }
-63 = { name = "help another player revive a dead tree", progress = 0, note = "Visitor-only action identified; own-farm mutation rejected. Cross-account visit replay pending." }
+63 = { name = "Revive another player’s tree or bush", progress = 75, note = "Validates the visited tree and credits helper XP and the revival count. The owner’s tree begins growing after command 66." }
 64 = { name = "start mining (mine)", progress = 85, note = "Private persisted seed, tool and surplus validation, level-weighted ore and diamond rolls, and production queue implemented. Active booster storage and live parity unresolved." }
 65 = { name = "request fruit-tree help", progress = 80, note = "Persistent RState and HID; social request delivery pending." }
 66 = { name = "accept fruit-tree help", progress = 80, note = "Accepts saved helper, starts final growth and gift timer; helper notification delivery pending." }
@@ -111,8 +111,8 @@
 99 = { name = "Spawn Tom’s farewell balloon", progress = 80, note = "Replays one world RNG draw when Tom spawns a balloon. Live checksum parity remains unverified." }
 100 = { name = "Buy coin pack", progress = 5, note = "Recognized; amount unresolved" }
 101 = { name = "Save leaderboard hash", progress = 15, note = "Signed hashes kept in replay metadata only" }
-102 = { name = "Send gift", progress = 0 }
-103 = { name = "Gift card action", progress = 0 }
+102 = { name = "Thank a helper", progress = 75, note = "Type 1 thanks a boat crate helper and type 2 thanks a tree or bush helper. Records the thanks and queues one letter." }
+103 = { name = "Collect gift cards", progress = 75, note = "Clears delivered letters and credits a card for every state-3 letter when the current balance is below 40." }
 104 = { name = "Buy gift", progress = 0, note = "SmallPresent costs 10 gift cards. Gift object persistence and reward generation remain unresolved." }
 105 = { name = "—", progress = 0 }
 106 = { name = "Set postman route", progress = 0 }
@@ -140,7 +140,7 @@
 128 = { name = "Set timer (speed-up, likely)", progress = 0 }
 129 = { name = "Exchange resources (likely) (generic helper only)", progress = 0 }
 130 = { name = "—", progress = 0 }
-131 = { name = "Toggle settings/notification bit", progress = 50, note = "Sent by a real client" }
+131 = { name = "Toggle settings or notification bit", progress = 75, note = "Derby setting 12000002 saves next-race opt-in in addition to the local settings bit." }
 132 = { name = "Pause Tom's promotion", progress = 90, note = "Stops the promotion timer in the RNG prediction" }
 133 = { name = "Add resource (likely) (generic helper only)", progress = 0 }
 134 = { name = "Join neighborhood (server command)", progress = 85, note = "Sends ID, name, badge and creation flag. The echo preserves the current farm replay." }
@@ -176,19 +176,19 @@
 164 = { name = "Neighborhood-related action (likely)", progress = 0 }
 165 = { name = "—", progress = 0 }
 166 = { name = "—", progress = 0 }
-167 = { name = "Derby-related action (likely)", progress = 0 }
-168 = { name = "Derby: create references", progress = 0 }
-169 = { name = "Derby-related action (likely)", progress = 0 }
-170 = { name = "Derby reference-related action (likely)", progress = 0 }
-171 = { name = "Derby-related action (likely)", progress = 0 }
-172 = { name = "—", progress = 0 }
-173 = { name = "Derby claim reward", progress = 0 }
-174 = { name = "Derby-related action (likely)", progress = 0 }
-175 = { name = "Derby reward-related action (likely)", progress = 0 }
-176 = { name = "Derby entry-state action (likely)", progress = 0 }
-177 = { name = "Derby-related action (likely)", progress = 0 }
+167 = { name = "Start Derby", progress = 75, note = "Initializes participants’ current regular Derby." }
+168 = { name = "Finish Derby", progress = 75, note = "Moves scores and placement to the previous race and sets the upcoming league." }
+169 = { name = "Acknowledge Derby task", progress = 75, note = "Mode 2 clears a completed matching task and starts its slot cooldown." }
+170 = { name = "Derby task taken", progress = 75, note = "Resolves a regular task assignment." }
+171 = { name = "Derby task trashed or expired", progress = 75, note = "Notifies members of a task removal or expiry." }
+172 = { name = "Reroll Derby rewards", progress = 75, note = "Rerolls chosen regular options using the saved private seed for a flat five diamonds." }
+173 = { name = "Claim Derby threshold rewards", progress = 75, note = "Credits one selected option per reached regular tier and settles the threshold rewards." }
+174 = { name = "Update Derby scores", progress = 75, note = "Synchronizes current totals and precedes Derby finish." }
+175 = { name = "Claim Derby placement rewards", progress = 75, note = "Credits the stored placement for an eligible player and marks it settled." }
+176 = { name = "Acknowledge expired Derby task", progress = 75, note = "The clear flag drops a matching expired task." }
+177 = { name = "Clear stale Derby task", progress = 75, note = "Clears a stale expired regular task." }
 178 = { name = "—", progress = 0 }
-179 = { name = "Neighborhood/derby-related action (likely)", progress = 0 }
+179 = { name = "Credit Derby help", progress = 75, note = "Echo of an issued help credit advances a matching task once." }
 180 = { name = "Privacy notice displayed", progress = 100, note = "Automatically increments NoticeDialogToSPrivacyPolicyDisplayed (1900150) when the notice appears." }
 181 = { name = "Derby-related action (likely)", progress = 0 }
 182 = { name = "Neighborhood-related action (likely)", progress = 0 }
@@ -206,11 +206,11 @@
 194 = { name = "—", progress = 0 }
 195 = { name = "Layout-related action (likely)", progress = 0 }
 196 = { name = "Layout-related action (likely)", progress = 0 }
-197 = { name = "Neighborhood donation-related action (likely)", progress = 0 }
-198 = { name = "Neighborhood donation received", progress = 0 }
-199 = { name = "—", progress = 0 }
+197 = { name = "Donate neighborhood goods", progress = 75, note = "The validated donor echo debits stock and credits XP, counters and the donation cooldown." }
+198 = { name = "Receive neighborhood goods", progress = 75, note = "A known echo adds the goods once to the own-farm donations area. Deferred receipts are restored at login." }
+199 = { name = "Post neighborhood item request", progress = 75, note = "Posts or replaces one item request and starts or updates the request counter. The second post in the window costs five diamonds." }
 200 = { name = "Neighborhood-related action (likely)", progress = 0 }
-201 = { name = "Neighborhood donation-related action (likely)", progress = 0 }
+201 = { name = "Collect neighborhood donation", progress = 75, note = "Moves the first stored entry into the barn or silo if there is space." }
 202 = { name = "—", progress = 0 }
 203 = { name = "Lumberjack action", progress = 0 }
 204 = { name = "Hire farm helper", progress = 80, note = "Trial and paid hires start a working timer. Work, post-hire offers and free-hire cooldowns persist." }
@@ -220,7 +220,7 @@
 208 = { name = "Set Caretaker mode", progress = 85, note = "Sets the Caretaker's work mode." }
 209 = { name = "Decline a farm helper offer", progress = 85, note = "Marks the current helper offer declined." }
 210 = { name = "Grant resource (addResource) (likely) (generic helper only)", progress = 0 }
-211 = { name = "Neighborhood derby opt-in bit", progress = 10, note = "Saved in replay metadata only" }
+211 = { name = "Set member Derby opt-in", progress = 75, note = "Notifies only the member whose next-Derby setting changed." }
 212 = { name = "Activate booster", progress = 65, note = "Validates storage, cost and competing boosts, then activates and applies the modeled effects." }
 213 = { name = "Discard stored or active booster", progress = 70, note = "Discards an active or stored entry and reverts modeled active effects." }
 214 = { name = "Swap a pending booster into storage", progress = 85, note = "Exchanges a stored entry for a pending entry." }
@@ -248,7 +248,7 @@
 236 = { name = "—", progress = 0 }
 237 = { name = "—", progress = 0 }
 238 = { name = "Grant resource (addResource) (likely) (generic helper only)", progress = 0 }
-239 = { name = "Derby event command (likely)", progress = 0 }
+239 = { name = "Discard ineligible Derby rewards", progress = 75, note = "Clears regular threshold rewards if the player is below the eligibility minimum." }
 240 = { name = "—", progress = 0 }
 241 = { name = "—", progress = 0 }
 242 = { name = "Request a roadside purchase", progress = 80, note = "Validates and reserves the current stack during a visit. Sends 243 and the purchase result." }

@@ -143,7 +143,7 @@ note = "Storage, pending slots, activation, discard, timer ageing and the modele
 [[section.feature]]
 name = "Fruit trees and bushes"
 progress = 80
-note = "Three harvest phases, growth timers, picking, exhaustion, dead-tree removal and owner help request/acceptance persist. Cross-account revival, gifting and booster effects remain incomplete."
+note = "Growth, harvest, removal and cross-account revival persist. The owner accepts help before growth resumes. Real-client revival and thank-you behavior remain unverified."
 
 [[section.feature]]
 name = "Farm animal feeding and collection"
@@ -383,8 +383,8 @@ title = "Social and cooperative play"
 
 [[section.feature]]
 name = "Friends, followers and blocking"
-progress = 20
-note = "Static/development friend lists can be returned; persistent relationship management is absent."
+progress = 80
+note = "Persistent friend requests, acceptance, removal, blocks, hidden entries and receiving preferences. Following and paginated followers have their own lists. Real-client Friend Book behavior remains unverified."
 
 [[section.feature]]
 name = "Visiting Greg's farm"
@@ -398,8 +398,8 @@ note = "Player visits send both account avatars and the target farm. Visit repla
 
 [[section.feature]]
 name = "Farm help and revives"
-progress = 65
-note = "Boat and truck help use reserved server commands and atomic settlement on matching echoes. Helped truck orders ship without the owner’s goods or payout. Cross-account tree revival remains open."
+progress = 80
+note = "Boat and truck help settle on matching echoes. Visitor tree revival saves the helper and owner together and notifies connected farms. Real-client tree revival remains unverified."
 
 [[section.feature]]
 name = "Neighborhood membership and roles"
@@ -408,33 +408,33 @@ note = "200-coin neighborhood building repair with construction and claim; persi
 
 [[section.feature]]
 name = "Neighborhood chat and requests"
-progress = 65
-note = "Chat, join requests and membership events use the chat feed. Public notices use the Notifications feed. Both persist and are pushed as history. Request board refresh returns an empty list; item posting, donation and collection settlement remain unresolved."
+progress = 80
+note = "Chat and notices persist and are pushed as history. Item requests, donation reservations, durable receipt echoes, collection and trading statistics are implemented. The real-client flows remain unverified."
 
 [[section.feature]]
 name = "Derby"
-progress = 5
-note = "An opt-in flag is recorded; task assignment/trash/expiry, task logs, scoring, league/promotion, bingo/variant rules, thresholds and rewards are absent."
+progress = 65
+note = "Regular weekly races have a task board, table-backed tasks, successful-action progress, standings, logs and saved rewards. Bingo and other event variants, and real-client validation of race and reward transitions, remain open."
 
 [[section.feature]]
 name = "Gifts and gift cards"
-progress = 0
-note = "Sending, receiving and redeeming gifts is not implemented."
+progress = 75
+note = "Thanks for an eligible boat crate or revived tree create durable letters. The mailbox sends stable delivered states and credits collected gift cards. Real-client delivery and checksum behavior remain unverified."
 
 [[section.feature]]
 name = "Leaderboards and player statistics"
-progress = 5
-note = "A leaderboard hash is retained in metadata; rankings, boat scores, statistics and friend score comparisons are not served."
+progress = 70
+note = "The server ranks friends and all farms by boat and boat-help points, serves Derby rankings and returns like and follower counts. Previous ranks and broader profiles remain open."
 
 [[section.feature]]
 name = "Player search, profiles and help discovery"
-progress = 0
-note = "No complete lookup/profile flow or discovery of friends and players needing help."
+progress = 50
+note = "Tag lookup returns account identities, and the name cache and farm statistics queries return saved values. Help discovery and complete profiles remain open."
 
 [[section.feature]]
 name = "Player reports and social moderation"
-progress = 25
-note = "Neighborhood player/public-notice reports persist with duplicate detection and result replies. Review, sanctions and broader moderation remain absent."
+progress = 55
+note = "Neighborhood player and public-notice reports persist, reject duplicates and enforce a daily limit. Staff review and sanctions remain open."
 
 [[section]]
 title = "Events and special rewards"
