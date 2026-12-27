@@ -5,6 +5,7 @@ use extended::int;
 impl Replay {
     pub(super) fn execute(&mut self, home: &mut HomeData, command: &TurnCommand) -> Result<()> {
         if self.run_command(home, command)? {
+            self.update_pets(command);
             self.fill_orders(home)?;
             self.save_objects(home);
         }
@@ -78,6 +79,8 @@ impl Replay {
             // : pay and clear the persisted truck reward stash once.
             41 => self.collect_order_reward(home)?,
             53 => self.flip_object(int(0)?)?,
+            86..=89 => self.pet_action(home, command_type, int(0)? as u32)?,
+            245 => self.apply_pet_name(fields)?,
             93 => self.store_decoration(home, int(0)?)?,
             102 => self.thank_helper(home, fields)?,
             103 => gifts::collect(home)?,

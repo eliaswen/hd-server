@@ -41,6 +41,11 @@ pub(super) fn advance_object_with_odd(value: &mut Value, elapsed: u64, odd_units
     let kind = value["ID"].as_u64().unwrap_or(0) / 100000;
     if kind == 62 {
         super::fruit_trees::advance(value, elapsed);
+    } else if kind == 78 && value["State"] != 5 {
+        if let Some(timer) = value.get_mut("T") {
+            decrement(timer, odd_units);
+            if timer.is_null() { value.as_object_mut().unwrap().remove("T"); }
+        }
     } else if kind == 54 {
         for key in ["OpenedBoxTimer", "OpenedBoxTimerFriend"] {
             if let Some(timer) = value.get_mut(key) {
@@ -121,6 +126,8 @@ pub(super) fn has_running(value: &Value) -> bool {
             let helper = &value[*name];
             remaining(&helper["Timer"]) > 0 || remaining(&helper["FreeTimer"]) > 0
         }))
+        || (value["ID"].as_u64().is_some_and(|id| id / 100000 == 78)
+            && value["State"] != 5 && remaining(&value["T"]) > 0)
         || remaining(&value["GrowTimer"]) > 0
         || remaining(&value["GiftTimer"]) > 0
         || remaining(&value["OpenedBoxTimer"]) > 0

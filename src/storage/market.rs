@@ -35,6 +35,10 @@ pub(crate) struct Purchase {
 }
 
 impl Store {
+    pub(crate) fn allocate_server_command_id(&self) -> u32 {
+        self.reservations.lock().unwrap().command_id()
+    }
+
     pub(super) fn reserved_stands(&self, seller: u64) -> BTreeSet<usize> {
         self.reservations.lock().unwrap().stands.range((seller, 0)..=(seller, usize::MAX))
             .filter_map(|(&(_, index), purchase)| (purchase.strong_count() > 0).then_some(index))

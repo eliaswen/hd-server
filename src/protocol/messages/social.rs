@@ -33,6 +33,35 @@ impl Message for ChangeHomeName {
     }
 }
 
+/// 19797: an own-farm pet name and the pet's instance ID.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct EditPetName {
+    pub name: String,
+    pub instance: u32,
+}
+
+impl Message for EditPetName {
+    const TYPE: u16 = 19797;
+
+    fn encode(&self, w: &mut Writer) {
+        w.string(&self.name).int(self.instance);
+    }
+
+    fn decode(r: &mut Reader) -> Result<Self> {
+        let len = r.int()?;
+        ensure!(len <= 1000, "pet name exceeds wire limit");
+        let name = std::str::from_utf8(r.raw(len as usize)?)?.to_owned();
+        Ok(Self { name, instance: r.int()? })
+    }
+}
+
+/// 28430 delivers the name result as server command 245.
+pub(crate) fn pet_name_result(instance: u32, name: &str, success: bool, command: u32) -> crate::net::session::Outgoing {
+    let mut w = Writer::new();
+    w.vint(245).int(instance).string(name).bool(success).vint(command).vint(0);
+    crate::net::session::Outgoing { msg_type: 28430, body: w.into_bytes(), corrupt: false }
+}
+
 /// 21608: ChangeHomeNameResponseMessage, one VInt result code (decoder 0x1D7F26).
 /// On success the client commits its pending name to avatar +0x10.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

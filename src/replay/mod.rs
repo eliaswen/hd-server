@@ -32,6 +32,7 @@ mod mystery;
 mod offers;
 pub(crate) mod orders;
 mod placement;
+mod pets;
 mod production;
 pub(crate) mod request_board;
 mod rng;
@@ -119,6 +120,7 @@ pub struct Replay {
     avatar_id: u64,
     // Bonus drops predicted this turn, until its checksum confirms them.
     turn_drops: Vec<u32>,
+    pet_names: BTreeMap<u32, (u32, String)>,
     rng_synchronized: bool,
     // Keep an independent confirmed anchor: prediction may overshoot the
     // client's actual draw count, or a previous turn may be unsolvable.
@@ -138,6 +140,10 @@ impl Replay {
 
     pub(crate) fn with_visitor_policy(home: &HomeData, disable_generated_visitors: bool) -> Result<Self> {
         Self::load_area(home, disable_generated_visitors, 1)
+    }
+
+    pub(crate) fn for_player_visit(home: &HomeData) -> Result<Self> {
+        Self::load_area(home, true, 2)
     }
 
     fn load_area(home: &HomeData, disable_generated_visitors: bool, mode: u32) -> Result<Self> {
@@ -169,6 +175,7 @@ impl Replay {
             worlds: Vec::new(),
             avatar_id: 0,
             turn_drops: Vec::new(),
+            pet_names: BTreeMap::new(),
             rng_synchronized: true,
             confirmed_rng: rng::LogicRandom::new(home.clock as i32),
             rng_tick: 0,
@@ -191,7 +198,7 @@ impl Replay {
         if lake { return Ok(replay); }
         for board_draws in BOARD_DRAWS {
             let level = home.avatar_stats.get(&1900002).copied().unwrap_or(1);
-            let mut world = world_rng::World::load(&replay.objects, home.clock, board_draws, level, &replay.extra["Bits"]);
+            let mut world = world_rng::World::load(&replay.objects, home.clock, board_draws, level, &replay.extra["Bits"], mode == 1);
             world.create_tom(&home.avatar_stats, false);
             if disable_generated_visitors { world.disable_generated_visitors(); }
             replay.worlds.push(world);
@@ -256,9 +263,10 @@ impl Replay {
     /// The client's clock in seconds.
     fn now(&self) -> u32 { world_rng::clock_at(self.clock, self.clock_tick) }
 
-    /// Copies the simulated Tom, his box and the wheel into the farm objects.
+    /// Copies the session simulation into the farm objects.
     fn sync_world(&mut self) {
         let Some(world) = self.worlds.first() else { return };
+        world.pets.save(&mut self.objects);
         let tom = world.tom.as_ref().map(world_rng::tom::Tom::save);
         let wheel = world.wheel.as_ref().map(world_rng::wheel::Wheel::save);
         for value in tom.into_iter().flatten().chain(wheel) {

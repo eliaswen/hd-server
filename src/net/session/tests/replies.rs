@@ -271,3 +271,50 @@ fn outgoing_spec_parsing() {
     }
     std::fs::remove_file(path).unwrap();
 }
+
+/// 19797 is answered with command 245, whose echo in the next turn is saved.
+#[test]
+fn pet_names_are_saved_from_the_command_echo() {
+    use crate::protocol::{messages::EditPetName, stream::Writer};
+    let (store, dir) = crate::storage::test_store("pet-name");
+    let config = Config { accounts: Some(store.clone()), account_home: true, ..config() };
+    let mut session = Session::new(&config);
+    let client = TestClient::new(&config.secret);
+    let hello = session.handle(&TestClient::hello()).unwrap().replies.remove(0);
+    let login = session.handle(&client.login(&hello)).unwrap();
+    let (account, mut ciphers) = client.login_ok(&login.replies[0]);
+    let mut home = crate::game::starter::new_home().unwrap();
+    home.c["Objects"].as_array_mut().unwrap().extend([
+        serde_json::json!({"ID": 7900001, "X": 23, "Y": 28, "Bowls": [false, false, false]}),
+        serde_json::json!({"ID": 7800003, "X": 27, "Y": 28, "State": 5}),
+    ]);
+    store.replace_home(account.account_id, home).unwrap();
+    let ready = session.handle(&ciphers.send(10366, &[])).unwrap();
+    ciphers.receive(&ready.replies[0]);
+    let mut rename = |session: &mut Session, name: &str, instance| {
+        let request = EditPetName { name: name.into(), instance }.to_bytes();
+        let step = session.handle(&ciphers.send(EditPetName::TYPE, &request)).unwrap();
+        assert_eq!(step.replies.len(), 1);
+        assert_eq!(step.replies[0].msg_type, 28430);
+        ciphers.receive(&step.replies[0])
+    };
+    // The success flag follows the type, instance and length-prefixed name.
+    for (name, instance) in [("   ", 7800000), ("Rex", 7800001), (&"x".repeat(26), 7800000)] {
+        let body = rename(&mut session, name, instance);
+        let length = u32::from_be_bytes(body[6..10].try_into().unwrap()) as usize;
+        assert!(length > 0, "the client needs a name even on failure");
+        assert_eq!(body[10 + length], 0, "{name:?} {instance}");
+    }
+    let echo = rename(&mut session, " Rex ", 7800000);
+    assert_eq!(echo[..14], [0xb5, 0x03, 0x00, 0x77, 0x04, 0xc0, 0, 0, 0, 3, b'R', b'e', b'x', 1]);
+    let mut turn = Writer::new();
+    turn.vint(10).vint(0).vint(1);
+    let mut turn = turn.into_bytes();
+    turn.extend(echo);
+    session.handle(&ciphers.send(11292, &turn)).unwrap();
+    let home = store.home(account.account_id).unwrap();
+    let pet = home.c["Objects"].as_array().unwrap().iter().find(|o| o["ID"] == 7800003).unwrap();
+    assert_eq!(pet["Name"], "Rex");
+    drop(session);
+    std::fs::remove_dir_all(dir).unwrap();
+}

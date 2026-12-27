@@ -40,7 +40,7 @@ impl Session<'_> {
                 .map(|reply| OwnHomeData::from_bytes(&reply.body))
                 .transpose()?
         } else if let Some((store, account_id)) = self.signed_in() {
-            Some(self.greg_visitor(store, account_id)?)
+            Some(self.greg_visitor(store, account_id, &visit.home.blobs[2])?)
         } else {
             None
         };
@@ -54,7 +54,7 @@ impl Session<'_> {
     }
 
     /// The account's avatar for a Greg visit; also starts replaying his shop.
-    fn greg_visitor(&mut self, store: &Store, account_id: u64) -> Result<OwnHomeData> {
+    fn greg_visitor(&mut self, store: &Store, account_id: u64, farm: &serde_json::Value) -> Result<OwnHomeData> {
         let home = prepare_own_home(store.greg_visit_home(account_id, crate::replay::now_ms())?)?;
         let original = home.message();
         let mut player = self.config.progress.apply(original.clone())?;
@@ -66,7 +66,7 @@ impl Session<'_> {
             && player.unlocked == original.unlocked
             && player.fields_unlocked == original.fields_unlocked
         {
-            match Replay::for_greg(&home, &player) {
+            match Replay::for_greg(&player, farm.clone()) {
                 Ok(replay) => self.greg_replay = Some(replay),
                 Err(error) => tracing::warn!(%error, "Greg stock reconstruction unavailable; visit purchases will only be captured"),
             }

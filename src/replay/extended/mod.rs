@@ -233,9 +233,6 @@ impl Replay {
         match kind {
             // Only moves the animals; see `World::update_objects`.
             6 => {}
-            88 => {
-                self.unknown("cosmetic AI action has no persistent effect; its shared world-RNG rolls are not reproduced");
-            }
             42 => {}
             7 => {
                 let id = u32::try_from(arg(0)?)?;
@@ -313,18 +310,6 @@ impl Replay {
             259 => self.truck_help(usize::try_from(arg(0)?)?,arg(1)?)?,
             68..=75 | 99 | 132 => self.tom(home, kind, f)?,
             79..=83 => self.wheel(home, kind)?,
-            86 => {
-                let i = self.position(arg(0)?)?;
-                let habitat = &self.objects[i];
-                ensure!(habitat.instance / 100000 == 79, "pet habitat required");
-                let data_id = habitat.value["ID"].as_u64().unwrap() as u32;
-                let row = definition(data_id)?;
-                let feed = row.get("Feed").context("pet habitat feed definition missing")?;
-                let (id, _) = crate::game::starter::resolve(feed)?;
-                remove(&mut home.avatar_stats, id, number(row, "FeedAmount")?)?;
-                bump(home, "PetFeedCount", 1)?;
-                self.unknown("pet food consumed; bowl selection and pet state transitions unresolved");
-            }
             100 => self.unknown("coin package amount unresolved; diamond and coin balances left unchanged"),
             59..=63 | 65 | 66 => self.tree(home, kind, f)?,
             64 => self.start_mining(home, arg(0)?)?,

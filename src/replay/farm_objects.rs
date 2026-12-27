@@ -19,6 +19,7 @@ impl Replay {
 
     pub(super) fn flip_object(&mut self, instance: i32) -> Result<()> {
         let i = self.position(instance)?;
+        ensure!(self.objects[i].instance / 100000 != 78, "cannot flip a pet (client error 3)");
         let object = self.objects[i]
             .value
             .as_object_mut()
@@ -48,6 +49,8 @@ impl Replay {
             }
         }
         let i = self.position(int(0)?)?;
+        ensure!(self.objects[i].instance / 100000 != 78, "cannot move a pet (client error 7)");
+        let before = self.objects[i].value.clone();
         let anchored = self.objects[i].value["X"].as_i64().unwrap_or(0)
             == i64::from(int(4)?)
             && self.objects[i].value["Y"].as_i64().unwrap_or(0)
@@ -64,6 +67,10 @@ impl Replay {
             } else {
                 i64::from(delta.div_euclid(512))
             });
+        }
+        if self.objects[i].instance / 100000 == 79 {
+            ensure!(before["X"] != self.objects[i].value["X"] || before["Y"] != self.objects[i].value["Y"],
+                "habitat is already on that tile (client error 8)");
         }
         Ok(true)
     }

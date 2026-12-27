@@ -104,7 +104,7 @@ impl Session<'_> {
         visitor.neighborhood = store.neighborhood_avatar(account_id)?;
         let (a, b) = visit_avatar_blobs(&home, &player_home);
         home.avatar_stats = visitor.avatar_stats.clone();
-        let replay = Replay::with_visitor_policy(&home, true)?.for_account(self.client_account_id(account_id));
+        let replay = Replay::for_player_visit(&home)?.for_account(self.client_account_id(account_id));
         let message = OtherHomeData {
             blobs: [a, b, home.c.clone()],
             owner,

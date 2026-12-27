@@ -4,16 +4,17 @@ mod ambient;
 mod farm;
 mod math;
 mod mystery;
+mod pets;
 mod spawner;
 pub(super) mod tom;
 mod truck;
 mod visitors;
 pub(super) mod wheel;
+pub(super) use math::Point;
 
 use super::{Object, Row, TurnCommand, checksum::Step, definition, rng::LogicRandom, tables};
 pub(super) use visitors::{experience as visitor_experience, Offer};
 use crate::game::special_objects;
-use math::Point;
 use serde_json::Value;
 use std::collections::BTreeMap;
 
@@ -150,6 +151,8 @@ pub(super) struct World {
     /// Farm clock at tick 0, which is also the seed of the world RNG.
     clock: u32,
     tick: u32,
+    pub pets: pets::Area,
+    pet_land: Value,
     habitats: Vec<farm::Habitat>,
     farm: Vec<farm::Animal>,
     ambient: Vec<ambient::Animal>,
@@ -168,7 +171,7 @@ pub(super) struct World {
 
 impl World {
     /// `bits` are the saved unlock bitsets by data type.
-    pub fn load(objects: &[Object], clock: u32, board_draws: u32, level: u32, bits: &Value) -> Self {
+    pub fn load(objects: &[Object], clock: u32, board_draws: u32, level: u32, bits: &Value, own_farm: bool) -> Self {
         // The client copies the clock into the RNG on its first tick (0x12d451),
         // so everything drawn while loading still comes from seed zero.
         let mut rng = LogicRandom::new(0);
@@ -198,9 +201,10 @@ impl World {
         for animal in &mut ambient { animal.sees_truck = false; }
         let truck = objects.iter().find(|o| class(o) == 2);
         // The load draws initialize animation state. The stream is then reset.
+        let pets = pets::Area::load(objects, &bits["80"], &mut rng, own_farm);
         let mut world = Self {
             rng: LogicRandom::new(clock as i32), clock, board_draws, defer_board: false, tick: 0,
-            habitats, farm, ambient, next_ambient: 4500000, landmarks: landmarks(objects),
+            pets, pet_land: bits["80"].clone(), habitats, farm, ambient, next_ambient: 4500000, landmarks: landmarks(objects),
             spawner: spawner::Spawner::default(), has_box_spawner, mystery,
             boat_blocks_fish: boat_blocks_fish(objects),
             truck: truck::Truck::load(truck.map_or(1, |o| o.value["State"].as_i64().unwrap_or(1))),
@@ -397,6 +401,7 @@ impl World {
 
     /// Level, goods and land decide what spawns next.
     pub fn update_home(&mut self, stats: &BTreeMap<u32, u32>, bits: &Value) {
+        self.pet_land.clone_from(&bits["80"]);
         self.mystery.update_context(stats.get(&1900002).copied().unwrap_or(1), &bits["80"]);
         self.visitors.stats.clone_from(stats);
         self.create_tom(stats, true);
@@ -480,11 +485,24 @@ impl World {
                 self.mystery.redraw(true, &mut self.rng);
                 self.rng.draw(box_time(true, true).1);
             }
-            if self.wheel.is_none() && self.wheel_unlocked() {
-                self.wheel = Some(wheel::Wheel::new(self.clock, false, self.wheel_player, &mut self.rng));
+            for kind in pets::STARTUP_FIXED {
+                if kind == 74 && self.wheel.is_none() && self.wheel_unlocked() {
+                    self.wheel = Some(wheel::Wheel::new(self.clock, false, self.wheel_player, &mut self.rng));
+                }
+                let enabled = match kind {
+                    71 => self.wheel_player.level >= 14,
+                    91 => self.wheel_player.level >= 15,
+                    74 => self.wheel.is_some(),
+                    _ => true,
+                };
+                if enabled { self.pets.add_fixed(kind, &self.pet_land, &mut self.rng); }
             }
         }
+        let truck_was_driving = self.truck.position().is_some();
         self.truck.tick();
+        if truck_was_driving && self.truck.position().is_none() {
+            self.pets.rebuild(&self.pet_land, &mut self.rng);
+        }
         if let Some(tom) = &mut self.tom { tom.walk(); }
         for animal in &mut self.farm {
             if let Some(habitat) = self.habitats.iter_mut().find(|h| h.instance == animal.habitat) {
@@ -497,8 +515,11 @@ impl World {
         self.spawner.tick(&self.landmarks, &mut self.ambient, &mut self.rng, self.boat_blocks_fish);
         self.number_ambient();
         self.visitors.tick(&mut self.rng);
-        self.mystery.tick(&mut self.rng);
+        if let Some(tile) = self.mystery.tick(&mut self.rng) {
+            self.pets.spawn_box(tile, &self.pet_land, &mut self.rng);
+        }
         if let Some(wheel) = &mut self.wheel { wheel.tick(clock_at(self.clock, self.tick), self.wheel_player, &mut self.rng); }
+        self.pets.step(false, &mut self.rng);
         self.ambient.retain(|a| !a.leaving);
         if self.tick & 1 != 0 {
             for animal in &mut self.farm {
@@ -507,6 +528,7 @@ impl World {
                 }
             }
             if let Some(tom) = &mut self.tom { tom.tick(&mut self.rng); }
+            self.pets.step(true, &mut self.rng);
             if self.tick == 1 && !self.defer_board {
                 // All board-game bounds are positive. Their results are unused.
                 for _ in 0..self.board_draws { self.rng.step(); }
@@ -569,7 +591,7 @@ mod command_tests {
     #[test]
     fn wheel_resets_when_the_farm_clock_reaches_eight() {
         let reset = |clock: u32, tick: u32| {
-            let mut world = World::load(&[], clock, 13, 11, &Value::Null);
+            let mut world = World::load(&[], clock, 13, 11, &Value::Null, true);
             world.step();
             world.tick = tick;
             world.step();
@@ -583,7 +605,7 @@ mod command_tests {
 
     #[test]
     fn moving_a_birdhouse_startles_resting_birds() {
-        let mut world = World::load(&[], 0, 13, 11, &Value::Null);
+        let mut world = World::load(&[], 0, 13, 11, &Value::Null, true);
         let bird = |kind| {
             let mut animal = ambient::Animal::new(kind, 100, Point::new(29687, 32548), &mut LogicRandom::new(1));
             animal.rest_for(17);
@@ -602,7 +624,7 @@ mod command_tests {
     #[test]
     fn only_listed_commands_rebuild_the_landmark_lists() {
         let deco = object(300000, json!({"ID":300024,"X":10,"Y":10}));
-        let mut world = World::load(&[deco.clone()], 0, 13, 11, &Value::Null);
+        let mut world = World::load(&[deco.clone()], 0, 13, 11, &Value::Null, true);
         world.spawner.dirty = false;
         world.update_objects(&[deco.clone()], &[], &command(93, vec![json!(300000), json!(5)]), false);
         assert!(!world.spawner.dirty);
@@ -622,7 +644,7 @@ mod command_tests {
     #[test]
     fn tapped_butterfly_speeds_up_and_turns() {
         let butterfly = |id| object(id, json!({"ID":4500000,"X":10,"Y":10,"AccurateX":5120,"AccurateY":5120}));
-        let mut world = World::load(&[butterfly(4500000), butterfly(4500001)], 0, 13, 11, &Value::Null);
+        let mut world = World::load(&[butterfly(4500000), butterfly(4500001)], 0, 13, 11, &Value::Null, true);
         for animal in &mut world.ambient { animal.speed = 10; }
         world.update_objects(&[], &[butterfly(4500000), butterfly(4500001)], &command(42, vec![json!(4500001), json!(5)]), false);
         let speed = |id| world.ambient.iter().find(|a| a.client_id == Some(id)).unwrap().speed;
@@ -634,7 +656,7 @@ mod command_tests {
     fn finished_building_releases_butterflies_and_command_50_aims_its_animal() {
         let site = object(2100000, json!({"ID":2100000,"X":26,"Y":17}));
         let built = object(600000, json!({"ID":600001,"X":26,"Y":17}));
-        let mut world = World::load(&[site.clone()], 0, 13, 11, &Value::Null);
+        let mut world = World::load(&[site.clone()], 0, 13, 11, &Value::Null, true);
         world.advance_to(10);
         world.ambient.clear();
         assert!(!world.spawner.wave_over());
@@ -662,7 +684,7 @@ mod command_tests {
         // A captured purchase of plot 8 matches the client's RNG with this centre.
         assert_eq!(mystery::plot_center(8), Some(Point::new(17664, 15360)));
         assert_eq!(mystery::plot_center(9999), None);
-        let mut world = World::load(&[], 0, 13, 25, &Value::Null);
+        let mut world = World::load(&[], 0, 13, 25, &Value::Null, true);
         world.ambient.clear();
         let buy = command(90, vec![json!(8000008), json!(5)]);
         let before = world.rng.draws;
@@ -706,7 +728,7 @@ mod external_fixture_check {
                 _ => panic!("{name}: missing fixture level"),
             }) as u32;
             let mut world = World::load(&objects, 0,
-                info["tick1_bounds"].as_array().unwrap().len() as u32, level, &Value::Null);
+                info["tick1_bounds"].as_array().unwrap().len() as u32, level, &Value::Null, true);
             super::super::rng::TEST_DRAWS.with(|draws| {
                 assert_eq!(draws.borrow().as_ref().unwrap().len() as u64, info["load_draws"].as_u64().unwrap(), "{name} load draws");
             });
@@ -769,13 +791,20 @@ mod external_command_check {
                 let client = match turn["state"].as_u64() {
                     Some(state) => {
                         let visitors = replay.worlds[0].checksum(&replay.objects);
-                        crate::replay::checksum::estimate(&home, home.clock, parsed.a, state as u32 as i32, &visitors).unwrap()
+                        crate::replay::checksum::estimate_for(&home, home.clock, parsed.a, state as u32 as i32, &visitors, data["account_id"].as_u64().unwrap()).unwrap()
                     }
                     None => parsed.b,
                 };
                 let check = replay.check_checksum(&home, parsed.a, client).unwrap();
                 let matched = matches!(check, Some(ChecksumCheck::Matched { synchronized: true, .. }));
                 replay.settle_drops(&mut home, matched).unwrap();
+                let (pets, habitats) = replay.worlds[0].pets.snapshot();
+                for (key, actual) in [("pets", pets), ("habitats", habitats)] {
+                    if let Some(expected) = turn.get(key) && actual != *expected {
+                        failures.push(format!("{name} tick {}: {key} {actual}, client {expected}", parsed.a));
+                    }
+                }
+
                 if let Some(expected) = turn["wheel"].as_object() {
                     let wheel = home.c["Objects"].as_array().unwrap().iter().find(|o| o["ID"] == 7400000);
                     for (key, expected) in expected {

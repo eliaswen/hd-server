@@ -363,6 +363,7 @@ mod tests {
         home.c["Objects"].as_array_mut().unwrap().extend([
             json!({"ID": 13400000, "X": 10, "Y": 10}),
             json!({"ID": 7900000, "X": 9, "Y": 9, "Bowls": [false, false, false]}),
+            json!({"ID": 7800000, "X": 10, "Y": 11, "State": 5}),
         ]);
         let mut replay = Replay::new(&home).unwrap();
         let tools = ["Bolt", "Duct Tape", "Stone Block"]
@@ -381,6 +382,8 @@ mod tests {
             assert_eq!(home.avatar_stats[&tool], 1);
         }
         assert_eq!(home.avatar_stats[&milk], 1);
+        assert_eq!(home.c["Objects"].as_array().unwrap().iter().find(|o| o["ID"] == 7900000).unwrap()["Bowls"],
+            json!([true, false, false]));
         assert_eq!(home.avatar_stats[&stat("PetFeedCount").unwrap()], 1);
         let reloaded = Replay::new(&home).unwrap();
         let index = reloaded.position(13400000).unwrap();

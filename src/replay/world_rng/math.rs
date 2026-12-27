@@ -1,7 +1,7 @@
 use std::ops::{Add, AddAssign, Sub, Neg};
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub(super) struct Point {
+pub(in crate::replay) struct Point {
     pub x: i32,
     pub y: i32,
 }

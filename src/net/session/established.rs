@@ -1,5 +1,6 @@
 //! Encrypted client messages after login: dispatch and the short handlers.
 use super::*;
+use crate::protocol::messages::{EditPetName, pet_name_result};
 
 /// The mode a client message announces, following the client's ModeManager.
 fn announced_mode(kind: u16) -> Option<u8> {
@@ -43,6 +44,9 @@ impl Session<'_> {
         // is a separate friend-list request and must preserve replay.
         if frame.msg_type == 19838 {
             FriendListRequest::from_bytes(&body)?;
+        }
+        if frame.msg_type == EditPetName::TYPE && !self.has_reply_rule(EditPetName::TYPE) {
+            return self.rename_pet(&body, step);
         }
         if frame.msg_type == ChangeHomeName::TYPE {
             self.rename_farm(&body, step)?;
@@ -180,6 +184,18 @@ impl Session<'_> {
             }
         }
         Ok(true)
+    }
+
+    fn rename_pet(&mut self, body: &[u8], step: &mut Step) -> Result<()> {
+        let Some((store, _)) = self.signed_in() else { return Ok(()) };
+        let request = EditPetName::from_bytes(body).ok();
+        let instance = request.as_ref().map_or(0, |request| request.instance);
+        let name = request.and_then(|request| ChangeHomeName(request.name).validate());
+        let id = store.allocate_server_command_id();
+        let success = self.config.account_home && matches!(self.mode, None | Some(1))
+            && name.as_ref().is_some_and(|name| self.replay.as_mut()
+                .is_some_and(|replay| replay.issue_pet_name(instance, id, name.clone())));
+        self.reply(step, &pet_name_result(instance, name.as_deref().unwrap_or("Pet"), success, id))
     }
 
     fn rename_farm(&mut self, body: &[u8], step: &mut Step) -> Result<()> {

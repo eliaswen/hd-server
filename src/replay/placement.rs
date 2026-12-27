@@ -19,6 +19,9 @@ impl Replay {
         let id = u32::try_from(int(0)?)?;
         let row = definition(id)?;
         let level = home.avatar_stats.get(&1900002).copied().unwrap_or(1);
+        if command_type == 4 && matches!(id / 100000, 78 | 79) {
+            return self.purchase_pet_object(home, fields, id, row, level);
+        }
         let decoration = storable_decoration(id);
         let from_storage = command_type == 4 && has_stored_decoration(id, home)?;
         ensure!(
@@ -75,7 +78,7 @@ impl Replay {
             "object position is not tile-aligned"
         );
         ensure!(
-            storable_decoration(id) || [4, 6, 11, 62, 79].contains(&(id / 100000)),
+            storable_decoration(id) || [4, 6, 11, 62].contains(&(id / 100000)),
             "object purchase category unsupported"
         );
         if id / 100000 == 62 {

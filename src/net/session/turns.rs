@@ -161,6 +161,13 @@ impl Session<'_> {
     ) -> Result<Vec<Outgoing>> {
         let mut replies = Vec::new();
         match command {
+            TurnCommand::Schema { command_type: 88, fields, .. } => {
+                if let Some(id) = fields.first().and_then(serde_json::Value::as_u64)
+                    .and_then(|id| u32::try_from(id).ok())
+                {
+                    replay.tap_visited_pet(id);
+                }
+            }
             TurnCommand::Schema { command_type: 63, fields, .. } => {
                 if let Some(instance) = fields.first().and_then(serde_json::Value::as_i64)
                     && let Some(hid) = replay.revival_target(i32::try_from(instance)?)?

@@ -5,7 +5,7 @@ use std::sync::OnceLock;
 const WIDTH: usize = 85;
 const HEIGHT: usize = 71;
 
-fn tile_map() -> &'static [u32] {
+pub(super) fn tile_map() -> &'static [u32] {
     static MAP: OnceLock<Vec<u32>> = OnceLock::new();
     MAP.get_or_init(|| {
         let records: Vec<Vec<String>> = serde_json::from_str(
@@ -132,28 +132,29 @@ impl Spawner {
         true
     }
 
-    pub fn tick(&mut self, rng: &mut LogicRandom) {
+    pub fn tick(&mut self, rng: &mut LogicRandom) -> Option<Point> {
         if self.active || self.threshold == 0 {
-            return;
+            return None;
         }
         self.counter = self.counter.saturating_add(1);
         if self.counter < self.threshold {
-            return;
+            return None;
         }
         self.counter = 0;
         let unlock_level = definition(5400000).map(|row| integer(row, "UnlockLevel")).unwrap_or(5);
         if i64::from(self.level) < i64::from(unlock_level) {
-            return;
+            return None;
         }
+        self.active = true;
         for _ in 0..5000 {
             let x = rng.draw(WIDTH as i32 - 12) + 6;
             let y = rng.draw(HEIGHT as i32 - 12) + 6;
             if self.box_fits(x, y) {
-                break;
+                return Some(Point::new(x, y));
             }
         }
-        // Exhausting the search uses a fixed client fallback without another draw.
-        self.active = true;
+        // Keep the existing RNG accounting if no valid tile can be found.
+        None
     }
 }
 
@@ -174,7 +175,7 @@ mod tests {
         rng.draw(11100);
         rng.draw(600);
         let threshold = 9000 + rng.draw(855000);
-        let world = super::super::World::load(&[object], 0, 13, 5, &Value::Null);
+        let world = super::super::World::load(&[object], 0, 13, 5, &Value::Null, true);
         assert_eq!(world.mystery.threshold, threshold as u64);
         assert_eq!(world.mystery.counter, 42);
         assert!(!world.mystery.active);

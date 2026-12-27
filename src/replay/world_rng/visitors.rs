@@ -360,7 +360,7 @@ mod tests {
         for (name, value) in [("ExpLevel", 10), ("SiloRank", 2), ("WarehouseRank", 2)] {
             home.avatar_stats.insert(stat(name).unwrap(), value);
         }
-        let mut world = super::super::World::load(&[], 0, 13, 10, &serde_json::Value::Null);
+        let mut world = super::super::World::load(&[], 0, 13, 10, &serde_json::Value::Null, true);
         let mut visitor = Visitor::new(4900000, 4900003, Offer { item: 1500000, count: 2, price: 22 }, false);
         visitor.position = Point::new(9400, 9883);
         visitor.goal = Point::new(-1, 9883);

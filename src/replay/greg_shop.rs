@@ -110,8 +110,12 @@ impl Visit {
 }
 
 impl super::Replay {
-    pub(crate) fn for_greg(home: &HomeData, avatar: &OwnHomeData) -> Result<Self> {
-        let mut replay = Self::new(home)?;
+    pub(crate) fn for_greg(avatar: &OwnHomeData, farm: serde_json::Value) -> Result<Self> {
+        let visit = HomeData {
+            c: farm, clock: avatar.clock, avatar_stats: avatar.avatar_stats.clone(),
+            replay_state: serde_json::json!({"Bits":avatar.unlocked}), ..HomeData::default()
+        };
+        let mut replay = Self::load_area(&visit, true, 3)?;
         replay.greg_visit = Some(Visit::from_avatar(avatar)?);
         Ok(replay)
     }
@@ -127,6 +131,15 @@ impl super::Replay {
         }
         let mut notes = Vec::new();
         for (index, command) in turn.decoded.iter().enumerate() {
+            if command.command_type() == 88 {
+                if let Some(tick) = command.tick() { self.advance_visit(tick); }
+                if let crate::protocol::messages::TurnCommand::Schema { fields, .. } = command
+                    && let Ok(id) = super::extended::int(fields, 0)
+                {
+                    self.tap_visited_pet(id as u32);
+                }
+                continue;
+            }
             if command.command_type() != 47 {
                 notes.push(format!("command_index={index} type={}: unsupported during Greg visit; home objects preserved", command.command_type()));
                 continue;
@@ -154,6 +167,7 @@ impl super::Replay {
                 Err(error) => notes.push(format!("command_index={index} type=47: {error:#}")),
             }
         }
+        self.advance_visit(turn.a);
         if turn.decoded.len() != turn.n as usize || !turn.raw_remainder.is_empty() {
             notes.push("unknown/truncated Greg command retained raw".into());
         }
