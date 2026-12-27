@@ -110,8 +110,16 @@ pub struct Options {
     pub hd_mobile: bool,
     /// Disconnect the client when its turn checksum differs from the server's,
     /// and explain why at its next login. Only farms with command replay are
-    /// checked.
-    #[arg(long)]
+    /// checked. On by default; pass --eject-on-checksum-mismatch=false to turn
+    /// it off.
+    #[arg(
+        long,
+        action = clap::ArgAction::Set,
+        num_args = 0..=1,
+        require_equals = true,
+        default_value_t = true,
+        default_missing_value = "true"
+    )]
     pub eject_on_checksum_mismatch: bool,
     /// Disable extended client integration. By default (recommended) the
     /// server requires a tagged client — turning untagged ones away — and
@@ -317,7 +325,7 @@ impl Options {
             self.hd_mobile = file.hd_mobile.unwrap_or(false);
         }
         if !explicit("eject_on_checksum_mismatch") {
-            self.eject_on_checksum_mismatch = file.eject_on_checksum_mismatch.unwrap_or(false);
+            self.eject_on_checksum_mismatch = file.eject_on_checksum_mismatch.unwrap_or(true);
         }
         if !explicit("extended_client_integration") {
             self.extended_client_integration =

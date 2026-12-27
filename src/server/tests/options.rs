@@ -73,6 +73,26 @@ fn hd_mobile_is_hidden_and_off_by_default() {
 }
 
 #[test]
+fn checksum_ejection_is_on_unless_turned_off() {
+    let parse = |path: &std::path::Path, extra: &[&str]| {
+        let mut argv = vec!["hd-server", "--config", path.to_str().unwrap()];
+        argv.extend(extra);
+        let matches = Options::command().try_get_matches_from(argv).unwrap();
+        let mut args = Options::from_arg_matches(&matches).unwrap();
+        args.apply_config(&matches).unwrap();
+        args.eject_on_checksum_mismatch
+    };
+    let path = std::env::temp_dir().join(format!("hd-eject-config-{}.toml", std::process::id()));
+    std::fs::write(&path, "").unwrap();
+    assert!(parse(&path, &[]));
+    assert!(!parse(&path, &["--eject-on-checksum-mismatch=false"]));
+    std::fs::write(&path, "eject_on_checksum_mismatch = false\n").unwrap();
+    assert!(!parse(&path, &[]));
+    assert!(parse(&path, &["--eject-on-checksum-mismatch"]));
+    std::fs::remove_file(path).unwrap();
+}
+
+#[test]
 fn new_account_defaults_overrides_and_config_precedence() {
     let path =
         std::env::temp_dir().join(format!("hd-starter-config-{}.toml", std::process::id()));

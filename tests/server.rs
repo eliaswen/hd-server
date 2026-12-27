@@ -33,6 +33,7 @@ fn defaults_and_in_dir() {
     assert_eq!(defaults.http_listen, "127.0.0.1:8080");
     assert!(!defaults.no_dump);
     assert_eq!(defaults.dump_rotate_mb, 0);
+    assert!(defaults.eject_on_checksum_mismatch);
     assert_eq!(defaults.storage_backend, None);
     let rooted = Options::in_dir("/srv/hd");
     assert_eq!(rooted.resources_dir, PathBuf::from("/srv/hd/resources"));
