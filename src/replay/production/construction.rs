@@ -16,6 +16,10 @@ impl Replay {
         let (broken_id, feature, label) = match repaired_id {
             5600001 => (5600000, "Boat", "dock"),
             6300001 => (6300000, "Mine", "mine"),
+            9500001 if self.lake.is_none() => (9500000, "FishingBoat", "fishing boat"),
+            10600001 if self.lake.is_some() => (10600000, "NetFishing", "net maker"),
+            10700001 if self.lake.is_some() => (10700000, "LobsterFishing", "lobster pool"),
+            15400001 if self.lake.is_some() => (15400000, "DuckCatching", "duck salon"),
             12400001 => (12400000, "Neighborhood", "neighborhood building"),
             _ => anyhow::bail!("unsupported fixed building repair"),
         };

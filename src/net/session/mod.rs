@@ -57,6 +57,9 @@ use visits::{VisitOutcome, update_visit_stand};
 /// the loading screen. Kind 9 can erase the saved login.
 const LOGIN_TEXT_NOTICE: u32 = 10;
 
+/// FishingDataMessage: loads the player's own fishing area.
+const FISHING_DATA: u16 = 22852;
+
 /// Status-notice kind used under extended client integration. Kind 9 is the
 /// richer notice; its OK button clears the login on a stock client, but a
 /// client patched with hd-patcher > 0.4.0 suppresses that logout.
@@ -135,6 +138,9 @@ pub struct Session<'a> {
     pending_purchases: Vec<std::sync::Arc<crate::storage::market::Purchase>>,
     own_world_replaced: bool,
     player_visit: Option<PlayerVisit>,
+    /// Set while the client is in the fishing area this server sent.
+    lake_checksum: Option<crate::replay::LakeChecksum>,
+    lake_replay: Option<Replay>,
     mode: Option<u8>,
     social: Option<crate::storage::Subscription>,
     follower_cursor: Option<u64>,
@@ -162,6 +168,8 @@ impl<'a> Session<'a> {
             greg_replay: None,
             player_visit: None,
             own_world_replaced: false,
+            lake_checksum: None,
+            lake_replay: None,
             pending_purchases: Vec::new(),
             pending_help: Vec::new(),
             mode: None,
@@ -300,6 +308,13 @@ impl<'a> Session<'a> {
         let State::Established { tx, .. } = &mut self.state else {
             bail!("encrypted reply before login");
         };
+        if out.msg_type == FISHING_DATA {
+            // A hand-made body may not decode; its turns are then not checked.
+            self.lake_checksum = OwnHomeData::from_bytes(&out.body)
+                .inspect_err(|error| tracing::warn!(%error, "fishing area does not decode; its turn checksums are not checked"))
+                .ok()
+                .map(|message| crate::replay::LakeChecksum::new(&message));
+        }
         let (record, reply) = seal(tx, &out);
         step.records.push(record);
         step.replies.push(reply);

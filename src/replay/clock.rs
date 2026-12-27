@@ -23,8 +23,12 @@ fn normalize_saved_trees(home: &mut HomeData) {
 /// Prepare a copy at delivery time. Stored homes are not silently rewritten
 /// on login; the next replayed turn saves the newly advanced timer snapshot.
 pub fn elapsed_home(mut home: HomeData, now: u64) -> HomeData {
-    home.clock = u32::try_from(now / 1000).unwrap_or(0);
     market::catch_up(&mut home, now);
+    elapsed_farm(home, now)
+}
+
+pub(super) fn elapsed_farm(mut home: HomeData, now: u64) -> HomeData {
+    home.clock = u32::try_from(now / 1000).unwrap_or(0);
     normalize_saved_trees(&mut home);
     request_board::age(&mut home, now);
     if let Some(saved) = home.timer_saved_at_ms {
@@ -57,6 +61,7 @@ pub fn elapsed_home(mut home: HomeData, now: u64) -> HomeData {
 /// (crops, animals, construction, production queues, order slots, fruit-tree
 /// growth and private object timers). Visitor spawning is not touched.
 pub fn finish_timers(home: &mut HomeData) {
+    lake::finish_timers(home);
     normalize_saved_trees(home);
     market::advance(home, u64::MAX, true);
     orders::advance_travel(&mut home.replay_state, u64::MAX);

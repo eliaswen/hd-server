@@ -1,5 +1,47 @@
 //! Comparing the simulation with the client's turn checksums.
 use super::*;
+use crate::protocol::messages::OwnHomeData;
+
+/// Checksum state of the player's fishing area. The client starts it at tick
+/// 0 and seeds its world RNG with the clock of the message that loads it.
+/// Nothing the player gains there depends on that RNG, so its draws are not
+/// simulated: a turn fits when some reachable RNG state explains its checksum.
+#[derive(Clone, Debug)]
+pub(crate) struct LakeChecksum {
+    home: HomeData,
+    clock: u32,
+    account: u64,
+    rng: rng::LogicRandom,
+    tick: u32,
+}
+
+impl LakeChecksum {
+    pub(crate) fn new(message: &OwnHomeData) -> Self {
+        Self {
+            home: HomeData { avatar_stats: message.avatar_stats.clone(), ..HomeData::default() },
+            clock: message.clock,
+            account: message.account_id,
+            rng: rng::LogicRandom::new(message.clock as i32),
+            tick: 0,
+        }
+    }
+
+    pub(crate) fn update_stats(&mut self, stats: &BTreeMap<u32, u32>) {
+        self.home.avatar_stats.clone_from(stats);
+    }
+
+    /// The client's RNG draws since the last turn that fitted, or `None` when
+    /// this turn does not fit.
+    pub(crate) fn check(&mut self, tick: u32, client: u32) -> Result<Option<u32>> {
+        let Some(elapsed) = tick.checked_sub(self.tick) else { return Ok(None) };
+        let found = checksum::recover_for(&self.home, self.clock, tick, client, self.rng, elapsed, &[], self.account, 4)?;
+        Ok(found.map(|(rng, draws)| {
+            self.rng = rng;
+            self.tick = tick;
+            draws
+        }))
+    }
+}
 
 impl Replay {
     /// Compare the prediction before attempting recovery. The corrected word
@@ -47,7 +89,7 @@ impl Replay {
             }));
         }
         self.rng_synchronized = false;
-        let Some((rng, draws)) = checksum::recover_for(home, self.clock, tick, client, self.confirmed_rng, elapsed, &visitors, self.avatar_id)? else {
+        let Some((rng, draws)) = checksum::recover_for(home, self.clock, tick, client, self.confirmed_rng, elapsed, &visitors, self.avatar_id, 1)? else {
             return Ok(Some(ChecksumCheck::Unsolved { estimate, predicted, reason: "no reachable RNG state" }));
         };
         // If startup could not be calibrated, continue with the first

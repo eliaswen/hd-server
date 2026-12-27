@@ -232,6 +232,26 @@ impl Store {
         self.home_for_delivery(id)
     }
 
+    /// Initialize and age the lake under the same lock used to commit turns.
+    pub(crate) fn lake_for_delivery(&self, id: u64) -> Result<Option<HomeData>> {
+        let mut backend = self.lock()?;
+        ensure!(backend.account(id)?.is_some(), "account {id} not found");
+        let mut home = backend.load_home(id)?;
+        if !crate::replay::lake::boat_claimed(&home) {
+            return Ok(None);
+        }
+        let now = crate::replay::now_ms();
+        let previous = home.clone();
+        crate::replay::market::catch_up_reserved(&mut home, now, &self.reserved_stands(id));
+        let mut home = crate::replay::elapsed_home(home, now);
+        crate::replay::lake::prepare(&mut home, now)?;
+        if home != previous {
+            home.validate()?;
+            backend.save_home(id, &home)?;
+        }
+        Ok(Some(home))
+    }
+
     /// Persist roadside catch-up before advertising sold stands to a client.
     /// Persist generated boats and expiry rewards together before delivery.
     pub(crate) fn home_for_delivery(&self, id: u64) -> Result<HomeData> {
@@ -485,6 +505,7 @@ impl Store {
         };
         let mut replay_notes = Vec::new();
         let mut server_checksum = None;
+        let mut lake_mismatch = false;
         let mut rng_recovery = Value::Null;
         let mut saved_farm = None;
         let mut has_pending_gifts = false;
@@ -508,6 +529,7 @@ impl Store {
                 }))?;
             }
             candidate = replay.as_deref().cloned();
+            let lake_replay = candidate.as_ref().is_some_and(crate::replay::Replay::is_lake);
             if let Some((state, turn)) = candidate.as_mut().zip(turn.as_ref()) {
                 if turn.decoded.iter().any(|c| matches!(c.command_type(), 91 | 199 | 259)) {
                     state.in_neighborhood = super::neighborhoods::avatar(&backend.load_neighborhoods()?, id).is_some();
@@ -529,7 +551,7 @@ impl Store {
                 home.tutorial_words[(row >> 5) as usize] |= 1 << (row & 31);
             }
             if let Some(state) = candidate.as_mut()
-                && !market_only && replay_notes != ["duplicate turn ignored"]
+                && (!market_only || lake_replay) && replay_notes != ["duplicate turn ignored"]
                 && (!state.board_posts.is_empty() || home.avatar_stats.get(&1900002).copied().unwrap_or(1) >= 18)
             {
                 let previous = backend.load_neighborhoods()?;
@@ -548,6 +570,23 @@ impl Store {
                 }
             }
             home.validate()?;
+            if lake_replay && replay_notes != ["duplicate turn ignored"]
+                && let Some((state, turn)) = candidate.as_mut().zip(turn.as_ref())
+            {
+                match state.check_lake_checksum(&home, turn) {
+                    Ok(Some(draws)) => {
+                        server_checksum = Some(turn.b);
+                        rng_recovery = json!({"status":"matched","draws":draws,"mode":4});
+                    }
+                    Ok(None) => {
+                        lake_mismatch = true;
+                        rng_recovery = json!({"status":"unsolved","mode":4});
+                        tracing::warn!(account_id=id, turn_tick=turn.a, client_checksum=turn.b,
+                            "no reachable state explains the fishing area checksum");
+                    }
+                    Err(error) => tracing::warn!(account_id=id, %error, "could not check the fishing area checksum"),
+                }
+            }
             if !market_only && replay_notes != ["duplicate turn ignored"] {
                 if let Some((state, turn)) = candidate.as_mut().zip(turn.as_ref()) {
                     use crate::replay::ChecksumCheck;
@@ -630,7 +669,7 @@ impl Store {
         }
         // `server_checksum` is the prediction made before any RNG recovery, so a
         // recovered turn differs too.
-        Ok(server_checksum.zip(turn).is_some_and(|(server, turn)| server != turn.b))
+        Ok(lake_mismatch || server_checksum.zip(turn).is_some_and(|(server, turn)| server != turn.b))
     }
 
     pub fn turns(&self, id: u64) -> Result<Value> {

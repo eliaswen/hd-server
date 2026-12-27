@@ -9,7 +9,11 @@ impl Replay {
     }
 
     pub(crate) fn apply_market_turn(&mut self, home: &mut HomeData, turn: &EndClientTurn, body: &[u8]) -> Vec<String> {
-        self.apply_own(home, turn, body, true)
+        if self.is_lake() {
+            self.apply_lake(home, turn, body)
+        } else {
+            self.apply_own(home, turn, body, true)
+        }
     }
 
     fn apply_own(&mut self, home: &mut HomeData, turn: &EndClientTurn, body: &[u8], market_only: bool) -> Vec<String> {

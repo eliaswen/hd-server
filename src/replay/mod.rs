@@ -27,6 +27,7 @@ pub(crate) mod greg_shop;
 pub(crate) mod help;
 mod helpers;
 pub(crate) mod gifts;
+pub(crate) mod lake;
 mod mystery;
 mod offers;
 pub(crate) mod orders;
@@ -48,6 +49,7 @@ pub use balance::award_xp;
 pub(crate) use balance::spend;
 pub use clock::{elapsed_home, finish_timers, now_ms};
 pub(crate) use extended::market;
+pub(crate) use verification::LakeChecksum;
 use tables::*;
 pub(crate) use tables::{feature_enabled, neighborhood_join_delay, neighborhood_language, saved_data_names, valid_neighborhood_badge};
 
@@ -100,6 +102,7 @@ pub struct Replay {
     pub(crate) reserved_stands: BTreeSet<usize>,
     pub(crate) away_mode: u32,
     greg_visit: Option<greg_shop::Visit>,
+    lake: Option<lake::Run>,
     mystery: mystery::Mystery,
     extra: Value,
     warnings: Vec<String>,
@@ -134,8 +137,13 @@ impl Replay {
     }
 
     pub(crate) fn with_visitor_policy(home: &HomeData, disable_generated_visitors: bool) -> Result<Self> {
-        let values = home
-            .c
+        Self::load_area(home, disable_generated_visitors, 1)
+    }
+
+    fn load_area(home: &HomeData, disable_generated_visitors: bool, mode: u32) -> Result<Self> {
+        let lake = mode == 4;
+        let document = if lake { &home.replay_state["Lake"] } else { &home.c };
+        let values = document
             .get("Objects")
             .and_then(Value::as_array)
             .context("home has no Objects array")?;
@@ -145,8 +153,9 @@ impl Replay {
             derby_events: Vec::new(),
             derby_claims: Vec::new(),
             reserved_stands: BTreeSet::new(),
-            away_mode: 1,
+            away_mode: mode,
             greg_visit: None,
+            lake: lake.then(Default::default),
             mystery: mystery::Mystery::load(home),
             extra: home.replay_state.clone(),
             warnings: Vec::new(),
@@ -172,12 +181,14 @@ impl Replay {
         if let Some(extra) = replay.extra.as_object_mut() { extra.remove("Tom"); }
         for (index, value) in values.iter().enumerate() {
             replay.create(value.clone())?;
+            if lake { continue; }
             if let Some(state) = home.replay_state["ObjectStates"].get(index) {
                 replay.objects.last_mut().unwrap().state = state.clone();
             }
             let object = replay.objects.last_mut().unwrap();
             fruit_trees::normalize_saved(&mut object.value, &mut object.state);
         }
+        if lake { return Ok(replay); }
         for board_draws in BOARD_DRAWS {
             let level = home.avatar_stats.get(&1900002).copied().unwrap_or(1);
             let mut world = world_rng::World::load(&replay.objects, home.clock, board_draws, level, &replay.extra["Bits"]);
@@ -266,7 +277,8 @@ impl Replay {
         let shop = market::shop(home).cloned();
         let mut extra = self.extra.clone();
         for key in [gifts::INBOX, gifts::OUTBOX, gifts::SEQUENCE, request_board::RECEIPTS,
-                    request_board::COOLDOWNS[0], request_board::COOLDOWNS[1], "DerbyHelpCommands"] {
+                    request_board::COOLDOWNS[0], request_board::COOLDOWNS[1], "DerbyHelpCommands",
+                    lake::DOCUMENT, lake::SAVED_AT] {
             if let Some(value) = home.replay_state.get(key) {
                 extra[key] = value.clone();
             } else if let Some(metadata) = extra.as_object_mut() {

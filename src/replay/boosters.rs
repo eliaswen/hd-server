@@ -45,7 +45,16 @@ fn non_free(storage: &[Value]) -> usize {
 
 pub(super) fn credit(home: &mut HomeData, booster: u32, amount: u32) -> Result<()> {
     ensure!(booster / 100000 == 17, "invalid booster");
-    definition(booster)?;
+    let row = definition(booster)?;
+    if data_mode(&row["BoosterType"]) == 4 {
+        tracing::debug!(booster, "fishing-specific booster reward skipped");
+        return Ok(());
+    }
+    store_reward(home, booster, amount);
+    Ok(())
+}
+
+fn store_reward(home: &mut HomeData, booster: u32, amount: u32) {
     let mgr = manager_mut(home);
     for _ in 0..amount.min(6) {
         let storage = array_mut(mgr, STORAGE);
@@ -57,7 +66,6 @@ pub(super) fn credit(home: &mut HomeData, booster: u32, amount: u32) -> Result<(
             pending.push(json!({BOOSTER_ID:booster}));
         }
     }
-    Ok(())
 }
 
 pub(crate) fn migrate(home: &mut HomeData) -> Result<()> {
@@ -74,7 +82,10 @@ pub(crate) fn migrate(home: &mut HomeData) -> Result<()> {
                 }
             });
         }
-        for (item, amount) in boosters { credit(home, item, amount)?; }
+        for (item, amount) in boosters {
+            definition(item)?;
+            store_reward(home, item, amount);
+        }
     }
     Ok(())
 }

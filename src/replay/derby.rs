@@ -29,6 +29,7 @@ pub(crate) fn choose_task(league: u32, level: u32, minutes_left: u64, seed: i32)
         let kind = match row["TaskType"].as_str() {
             "HarvestCrop" => 0,
             "CollectAnimalProduct" => 1,
+            "FishLureByWeight" => 2,
             "CarOrder" => 3,
             "BoatOrder" => 4,
             "ExcavateOre" => 6,

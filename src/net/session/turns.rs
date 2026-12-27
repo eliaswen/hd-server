@@ -47,9 +47,13 @@ impl Session<'_> {
                     }
                     store.capture_turn_log_only(account_id, body)?
                 }
+                Some(4) if self.lake_replay.is_some() => {
+                    store.capture_market_turn(account_id, body, self.lake_replay.as_mut())?
+                }
                 Some(mode @ (4 | 6)) => {
                     if let Some(replay) = &mut self.away_replay { replay.away_mode = u32::from(mode); }
                     store.capture_market_turn(account_id, body, self.away_replay.as_mut())?
+                        || turn.as_ref().is_some_and(|turn| self.lake_mismatch(account_id, turn))
                 }
                 _ => store.capture_turn_with_replay(account_id, body, self.replay.as_mut())?,
             }
@@ -69,7 +73,7 @@ impl Session<'_> {
         {
             self.try_donation(store, account_id, request, false, step)?;
         }
-        if mismatch && self.config.eject_on_checksum_mismatch && self.mode == Some(1) {
+        if mismatch && self.config.eject_on_checksum_mismatch && matches!(self.mode, Some(1 | 4)) {
             tracing::warn!(account_id, "turn checksum mismatch; ejecting client");
             // No notice can show this text during a game without risking the
             // saved login or a crash, so the next login shows it.
@@ -80,13 +84,34 @@ impl Session<'_> {
         Ok(false)
     }
 
+    /// Whether a turn in the fishing area has a checksum that no reachable
+    /// client state explains.
+    fn lake_mismatch(&mut self, account_id: u64, turn: &EndClientTurn) -> bool {
+        let Some(lake) = &mut self.lake_checksum else { return false };
+        match lake.check(turn.a, turn.b) {
+            Ok(Some(draws)) => {
+                tracing::debug!(account_id, turn_tick = turn.a, draws, "fishing area checksum fits");
+                false
+            }
+            Ok(None) => {
+                tracing::warn!(account_id, turn_tick = turn.a, client_checksum = turn.b,
+                    "no reachable state explains the fishing area checksum");
+                true
+            }
+            Err(error) => {
+                tracing::warn!(account_id, turn_tick = turn.a, %error, "could not check the fishing area checksum");
+                false
+            }
+        }
+    }
+
     fn log_turn(&self, turn: Option<&EndClientTurn>, body: &[u8], count: u32) {
         tracing::debug!(account_id=?self.account.as_ref().map(|a|a.id),count,
             tick=?turn.map(|t|t.a),checksum=?turn.map(|t|t.b),
             command_count=?turn.map(|t|t.n),
             decoded_count=?turn.map(|t|t.decoded.len()),
             raw_remainder_bytes=?turn.map(|t|t.raw_remainder.len()),
-            replay_active=self.replay.is_some(),"decoded client turn; commands are captured before replay and no turn acknowledgment is sent");
+            replay_active=self.replay.is_some() || self.lake_replay.is_some(),"decoded client turn; commands are captured before replay and no turn acknowledgment is sent");
         if let Some(turn) = turn {
             for (command_index, command) in turn.decoded.iter().enumerate() {
                 tracing::debug!(tick=turn.a,command_index,command_type=command.command_type(),meaning=command.meaning(),

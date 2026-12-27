@@ -22,7 +22,7 @@ pub(crate) fn configure(root: PathBuf) -> anyhow::Result<()> {
 }
 
 pub(crate) fn load(path: &str) -> String {
-    let path = ROOT.get_or_init(|| PathBuf::from("resources")).join(path);
+    let path = self::path(path);
     fs::read_to_string(&path).unwrap_or_else(|error| {
         // Server::start reads every table before serving, so this is reached
         // only if a file disappears while the server runs. Panicking ends the
@@ -32,4 +32,9 @@ pub(crate) fn load(path: &str) -> String {
             path.display()
         )
     })
+}
+
+/// Path to an optional resource that is only needed by a specific feature.
+pub(crate) fn path(name: &str) -> PathBuf {
+    ROOT.get_or_init(|| PathBuf::from("resources")).join(name)
 }

@@ -52,7 +52,7 @@ pub(super) fn estimate(home: &HomeData, clock: u32, tick: u32, rng_state: i32, v
     estimate_for(home, clock, tick, rng_state, visitors, 0)
 }
 
-pub(super) fn estimate_for(home: &HomeData, clock: u32, tick: u32, rng_state: i32, visitors: &[Step], account: u64) -> Result<u32> {
+pub(crate) fn estimate_for(home: &HomeData, clock: u32, tick: u32, rng_state: i32, visitors: &[Step], account: u64) -> Result<u32> {
     Ok(farm(clock, tick, rng_state, capacities(home)?, visitors, account, 1))
 }
 
@@ -100,7 +100,8 @@ fn after_rng(capacity: [u32; 7], visitors: &[Step], account: u64, mode: u32) -> 
     ];
     steps.extend_from_slice(visitors);
     steps.push(Repeat);
-    if matches!(mode, 1 | 4 | 6) {
+    // The client also checks mode 4 here, but its fishing area has no list.
+    if matches!(mode, 1 | 6) {
         steps.extend([Int(0), Repeat]); // Empty mode-dependent list.
     }
     steps.push(Int(0xb));
@@ -138,13 +139,13 @@ fn before_repeat(after: u32) -> impl Iterator<Item = u32> {
     })
 }
 
-/// RNG words for which a farm with these visitors has this checksum.
-fn rng_candidates(clock: u32, tick: u32, checksum: u32, capacity: [u32; 7], visitors: &[Step], account: u64) -> Vec<i32> {
+/// RNG words for which an area with these visitors has this checksum.
+fn rng_candidates(clock: u32, tick: u32, checksum: u32, capacity: [u32; 7], visitors: &[Step], account: u64, mode: u32) -> Vec<i32> {
     let undo = |after: u32, value: u32, offset: u32| {
         after.wrapping_sub(value).wrapping_sub(offset).rotate_right(1)
     };
     let mut states = vec![checksum];
-    for step in after_rng(capacity, visitors, account, 1).into_iter().rev() {
+    for step in after_rng(capacity, visitors, account, mode).into_iter().rev() {
         states = match step {
             Step::Bool(value) => states.into_iter().map(|s| undo(s, 0, bool_offset(value))).collect(),
             Step::Int(value) => states.into_iter().map(|s| undo(s, value, 0x21)).collect(),
@@ -152,7 +153,7 @@ fn rng_candidates(clock: u32, tick: u32, checksum: u32, capacity: [u32; 7], visi
             Step::Repeat => states.into_iter().flat_map(before_repeat).collect(),
         };
     }
-    let prefix = before_rng(clock, tick, 1).0.rotate_left(1);
+    let prefix = before_rng(clock, tick, mode).0.rotate_left(1);
     states.into_iter().map(|s| s.wrapping_sub(prefix).wrapping_sub(9) as i32).collect()
 }
 
@@ -175,8 +176,9 @@ pub(super) fn recover_for(
     elapsed: u32,
     visitors: &[Step],
     account: u64,
+    mode: u32,
 ) -> Result<Option<(LogicRandom, u32)>> {
-    let candidates = rng_candidates(clock, tick, checksum, capacities(home)?, visitors, account);
+    let candidates = rng_candidates(clock, tick, checksum, capacities(home)?, visitors, account, mode);
     if candidates.is_empty() {
         return Ok(None);
     }
@@ -207,6 +209,48 @@ mod tests {
             rng.draw(1);
         }
         assert_eq!(own_farm(0, 11425, rng.state, capacity, &[]), 354339980);
+    }
+
+    #[test]
+    fn matches_the_clients_fishing_area_checksum() {
+        // Calculated by the client's own function for mode 4.
+        let capacity = [50, 50, 20, 1, 1, 30, 30];
+        for (clock, tick, word, client) in [
+            (1_798_329_600, 1, 0x1234_5678_u32, 1_341_581_576),
+            (1_798_329_600, 302, 0x9abc_def1, 3_811_156_434),
+            (0, 9091, 7, 559_074_930),
+        ] {
+            assert_eq!(farm(clock, tick, word as i32, capacity, &[], 0, 4), client);
+            assert!(rng_candidates(clock, tick, client, capacity, &[], 0, 4).contains(&(word as i32)));
+            assert_ne!(farm(clock, tick, word as i32, capacity, &[], 0, 1), client);
+        }
+    }
+
+    #[test]
+    fn fishing_area_accepts_reachable_states_only() {
+        use crate::{protocol::messages::OwnHomeData, replay::LakeChecksum};
+        let home = home(&[("ExpLevel", 27)]);
+        let (clock, account) = (1_798_329_600, (3 << 32) | 9);
+        let message = OwnHomeData { clock, account_id: account, ..home.message() };
+        let at = |tick, rng: LogicRandom, mode| {
+            farm(clock, tick, rng.state, capacities(&home).unwrap(), &[], account, mode)
+        };
+        let mut lake = LakeChecksum::new(&message);
+        let mut rng = LogicRandom::new(clock as i32);
+        for tick in [303, 606, 909] {
+            (0..500).for_each(|_| rng.step());
+            assert_eq!(lake.check(tick, at(tick, rng, 4)).unwrap(), Some(500));
+        }
+        // A turn without draws keeps the confirmed state.
+        assert_eq!(lake.check(912, at(912, rng, 4)).unwrap(), Some(0));
+        // Wrong mode, an older tick and an unrelated generator do not fit,
+        // and leave the confirmed state in place.
+        let other = LogicRandom::new(12345);
+        for (tick, client) in [(1212, at(1212, rng, 1)), (606, at(606, rng, 4)), (1212, at(1212, other, 4))] {
+            assert_eq!(lake.check(tick, client).unwrap(), None);
+        }
+        rng.step();
+        assert_eq!(lake.check(1212, at(1212, rng, 4)).unwrap(), Some(1));
     }
 
     fn home(stats: &[(&str, u32)]) -> HomeData {

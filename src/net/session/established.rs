@@ -53,6 +53,10 @@ impl Session<'_> {
         if frame.msg_type == NewspaperRequest::TYPE && self.newspaper(&body, step)? {
             return Ok(());
         }
+        if frame.msg_type == 17534 && !self.has_reply_rule(17534) {
+            ensure!(body.is_empty(), "own-fishing request must be empty");
+            if self.own_lake_entered(step)? { return Ok(()); }
+        }
         let mut return_home = frame.msg_type == 10366 && self.own_world_replaced;
         if frame.msg_type == 18485 {
             match self.visit_player(&body, step)? {
@@ -79,6 +83,8 @@ impl Session<'_> {
                 return Ok(());
             }
             self.greg_replay = None;
+            self.lake_checksum = None;
+            self.lake_replay = None;
             self.player_visit = None;
             self.pending_purchases.clear();
             self.pending_help.clear();
@@ -149,7 +155,7 @@ impl Session<'_> {
     fn greg_purchase(&mut self, body: &[u8], step: &mut Step) -> Result<bool> {
         if !self.config.account_home
             || !matches!(self.mode, Some(1 | 4 | 6))
-            || (self.replay.is_none() && self.away_replay.is_none())
+            || (self.replay.is_none() && self.away_replay.is_none() && self.lake_replay.is_none())
         {
             return Ok(false);
         }

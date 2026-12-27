@@ -15,8 +15,6 @@ impl StorageUpgrade {
             18 => ("SiloRank", Some("SiloUpgradeBits"), Some("silos")),
             14 => ("WarehouseRank", Some("WarehouseUpgradeBits"), Some("warehouses")),
             102 => ("TackleBoxRank", Some("TackleBoxUpgradeBits"), Some("tackle_box")),
-            107 => ("LobsterPoolRank", None, None),
-            154 => ("DuckSalonRank", None, None),
             _ => return None,
         };
         Some(Self { rank, bits, table })
@@ -53,14 +51,14 @@ impl Replay {
     pub(super) fn upgrade(&mut self, home: &mut HomeData, f: &[Value]) -> Result<()> {
         let i = self.position(int(f, 0)?)?;
         let data = self.objects[i].value["ID"].as_u64().unwrap() as u32;
-        if data / 100000 == 6 {
+        if matches!(data / 100000, 6 | 100 | 106) {
             if int(f, 1)? != 0 {
                 self.unknown("production building upgrade type is not a slot purchase; effect unresolved");
                 return Ok(());
             }
             let base = definition(data)?;
             let rows = tables()
-                .get("processing_buildings")
+                .get(type_tables().get(&(data / 100000)).context("production table missing")?)
                 .context("processing buildings table missing; regenerate resources")?;
             let prices: Vec<_> = continuation_rows(rows, base)?.collect();
             // Static capacity/purchase traces establish Rank and Price indexing.
@@ -73,6 +71,10 @@ impl Replay {
             spend_diamonds(&mut home.avatar_stats, number(price, "Price")?)?;
             self.objects[i].value["Rank"] = json!(rank + 1);
             return Ok(());
+        }
+        if matches!(data / 100000, 107 | 154) {
+            ensure!(self.is_lake(), "upgrade requires the fishing area");
+            return self.start_lake_upgrade(home, i);
         }
         if (134..=139).contains(&(data / 100000)) {
             let upgrade = match int(f, 1)? {

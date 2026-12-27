@@ -434,6 +434,44 @@ fn checksum_mismatch_ejects_only_when_enabled() {
 }
 
 #[test]
+fn fishing_area_checksum_mismatch_ejects_only_when_enabled() {
+    for eject in [false, true] {
+        let (store, dir) = crate::storage::test_store("fishing-checksum");
+        let mut cfg = Config {
+            accounts: Some(store.clone()),
+            account_home: true,
+            replay_commands: true,
+            eject_on_checksum_mismatch: eject,
+            after_ready: Config::default_after_ready(),
+            ..config()
+        };
+        let lake = Outgoing { msg_type: FISHING_DATA, ..Outgoing::new(&OwnHomeData::default()) };
+        cfg.replies.push((17534, vec![lake]));
+        let client = TestClient::new(&cfg.secret);
+        let mut session = Session::new(&cfg);
+        let hello = session.handle(&TestClient::hello()).unwrap().replies.remove(0);
+        let login = session.handle(&client.login(&hello)).unwrap();
+        let (account, mut ciphers) = client.login_ok(&login.replies[0]);
+        let own = session.handle(&ciphers.send(10366, &[])).unwrap();
+        ciphers.receive(&own.replies[0]);
+        let lake = session.handle(&ciphers.send(17534, &[])).unwrap();
+        assert_eq!(lake.replies.len(), 1);
+        ciphers.receive(&lake.replies[0]);
+        let mut turn = |session: &mut Session<'_>, tick: u32, checksum: u32| {
+            let mut wire = crate::protocol::stream::Writer::new();
+            wire.vint(tick).vint(checksum).vint(0);
+            session.handle(&ciphers.send(11292, &wire.into_bytes())).unwrap().close
+        };
+        // Clock 0, account 0 and level 1 capacities, before any RNG draw.
+        assert!(!turn(&mut session, 303, 1384939338));
+        assert!(!turn(&mut session, 606, 1318158488));
+        assert_eq!(turn(&mut session, 909, 0), eject);
+        assert_eq!(store.take_kick_notice(account.account_id).is_some(), eject);
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+}
+
+#[test]
 fn joining_the_valley_gets_a_one_time_kind_ten_notice_on_reconnect() {
     let (store, dir) = crate::storage::test_store("valley-notice");
     let cfg = Config { accounts: Some(store.clone()), ..config() };
@@ -470,5 +508,60 @@ fn joining_the_valley_gets_a_one_time_kind_ten_notice_on_reconnect() {
             assert_eq!(client.login_ok(&login.replies[0]).0.account_id, account.account_id);
         }
     }
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn own_lake_turns_save_separately_and_return_sends_a_fresh_farm() {
+    use serde_json::json;
+    let (store, dir) = crate::storage::test_store("own-lake");
+    let cfg = Config {
+        accounts: Some(store.clone()),
+        account_home: true,
+        after_ready_every: false,
+        eject_on_checksum_mismatch: false,
+        ..config()
+    };
+    let client = TestClient::new(&cfg.secret);
+    let mut session = Session::new(&cfg);
+    let hello = session.handle(&TestClient::hello()).unwrap().replies.remove(0);
+    let login = session.handle(&client.login(&hello)).unwrap();
+    let (account, mut ciphers) = client.login_ok(&login.replies[0]);
+    let mut home = crate::game::starter::new_home().unwrap();
+    home.avatar_stats.extend([(1900002, 27), (9800000, 1)]);
+    home.c["Objects"].as_array_mut().unwrap().push(json!({"ID": 9500001}));
+    home.replay_state["Lake"] = json!({"Objects": [
+        {"ID": 9600000, "State": 1, "RandomSeed": 101, "RandomSeedFix": 2, "Net": {"RandomSeed": 201}},
+        {"ID": 9900000}
+    ]});
+    store.replace_home(account.account_id, home).unwrap();
+
+    let ready = session.handle(&ciphers.send(10366, &[])).unwrap();
+    ciphers.receive(&ready.replies[0]);
+    let entered = session.handle(&ciphers.send(17534, &[])).unwrap();
+    assert_eq!(entered.replies[0].msg_type, 22852);
+    let lake = OwnHomeData::from_bytes(&ciphers.receive(&entered.replies[0])).unwrap();
+    assert_eq!(lake.account_id, account.account_id);
+    assert_eq!(lake.blobs[2]["Objects"][0]["ID"], 9600000);
+    assert_eq!(session.mode, Some(4));
+
+    let catch = crate::replay::tests::turn(3, &[
+        vec![111, 9600000, 33, 9800000, 1],
+        vec![110, 1, 9600000, 9700000, 9800000, 2],
+    ]);
+    session.handle(&ciphers.send(11292, &catch)).unwrap();
+    let saved = store.home(account.account_id).unwrap();
+    assert_eq!(saved.avatar_stats[&9800000], 0);
+    assert_eq!(saved.avatar_stats[&10100000], 1);
+    assert_eq!(saved.replay_state["Lake"]["Objects"][0]["State"], 3);
+    assert!(saved.c["Objects"].as_array().unwrap().iter().all(|obj| obj["ID"] != 9600000));
+
+    let returned = session.handle(&ciphers.send(10366, &[])).unwrap();
+    assert_eq!(returned.replies[0].msg_type, 26017);
+    let farm = OwnHomeData::from_bytes(&ciphers.receive(&returned.replies[0])).unwrap();
+    assert_eq!(farm.avatar_stats[&10100000], 1);
+    assert!(farm.blobs[2]["Objects"].as_array().unwrap().iter().any(|obj| obj["ID"] == 9500001));
+    assert_eq!(session.mode, Some(1));
+    assert!(session.lake_replay.is_none());
     std::fs::remove_dir_all(dir).unwrap();
 }

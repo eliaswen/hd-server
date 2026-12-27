@@ -68,6 +68,33 @@ impl Session<'_> {
         Ok(sealed)
     }
 
+    pub(super) fn own_lake_entered(&mut self, step: &mut Step) -> Result<bool> {
+        if !self.config.account_home { return Ok(false); }
+        let Some((store, id)) = self.signed_in() else { return Ok(false); };
+        let home = match store.lake_for_delivery(id) {
+            Ok(Some(home)) => home,
+            Ok(None) => return Ok(false),
+            Err(error) => {
+                tracing::warn!(id, %error, "could not prepare fishing area");
+                return Ok(false);
+            }
+        };
+        let message = self.own_home_message(store, id, home.message())?;
+        let message = crate::replay::lake::message(&home, message);
+        let replay = Replay::new_lake(&home, &message)?.for_account(self.client_account_id(id));
+        self.reply(step, &Outgoing { msg_type: FISHING_DATA, body: message.to_bytes(), corrupt: false })?;
+        Self::enter_mode(&mut self.mode, &mut self.replay, &mut self.away_replay, 4);
+        self.lake_replay = Some(replay);
+        self.away_replay = None;
+        self.greg_replay = None;
+        self.player_visit = None;
+        self.pending_purchases.clear();
+        self.pending_help.clear();
+        self.own_world_replaced = true;
+        step.clear_deferred = true;
+        Ok(true)
+    }
+
     /// Mode 1 (10366): send or queue the configured own-farm snapshot.
     pub(super) fn own_farm_entered(&mut self, return_home: bool, step: &mut Step) -> Result<()> {
         let config = self.config;

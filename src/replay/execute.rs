@@ -47,11 +47,11 @@ impl Replay {
     }
 
     /// Returns false when the command changed nothing (see [`Self::run_command`]).
-    fn run_schema_command(&mut self, home: &mut HomeData, command_type: u32, fields: &[Value]) -> Result<bool> {
+    pub(super) fn run_schema_command(&mut self, home: &mut HomeData, command_type: u32, fields: &[Value]) -> Result<bool> {
         let int = |i: usize| int(fields, i);
         match command_type {
             3 => return self.move_object(fields),
-            4 if matches!(int(0)?, 5600001 | 6300001 | 12400001) => {
+            4 if matches!(int(0)?, 5600001 | 6300001 | 9500001 | 10600001 | 10700001 | 12400001 | 15400001) => {
                 ensure!(fields.get(5) == Some(&json!(false)), "TempShopObject feature disabled (client error 0xb)");
                 let mirrored = fields.get(4).and_then(Value::as_bool)
                     .context("placement mirrored flag missing or invalid")?;

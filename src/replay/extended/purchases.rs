@@ -41,12 +41,42 @@ impl Replay {
         if context == -24 {
             return self.buy_missing_upgrade_tools(home, items, u32::try_from(int(f, 2)?)?);
         }
+        if context == -45 {
+            return self.buy_missing_spot_tools(home, items, u32::try_from(int(f, 2)?)?, int(f, 3)?);
+        }
         for item in items {
             add(&mut home.avatar_stats, item[0].as_u64().unwrap() as u32, item[1].as_u64().unwrap() as u32)?;
         }
-        if [-65, -64, -63, -62, -61, -60, -59, -46, -45, -38].contains(&context) {
+        if [-65, -64, -63, -62, -61, -60, -59, -46, -38].contains(&context) {
             self.unknown("special diamond-purchase delivery context unknown; goods credited to storage instead");
         }
+        Ok(())
+    }
+
+    /// Command 39, context -45: "buy missing" when unlocking a fishing spot,
+    /// after the caller has charged the diamonds. Each tool is marked as paid
+    /// on the spot and the player's stock of it drops to 0. The bought units
+    /// are not added. Command 113 then does not charge that tool.
+    fn buy_missing_spot_tools(&mut self, home: &mut HomeData, items: &[Value], data: u32, instance: i32) -> Result<()> {
+        const READY: &str = "UpgradeCollectionToolReadyDatas";
+        ensure!(instance / 100000 == 96, "unlock tool purchase target is not a fishing spot");
+        let index = self.position(instance)?;
+        let spot = &mut self.objects[index].value;
+        ensure!(spot["ID"] == data && spot["State"] == 0, "purchase requires the matching locked spot");
+        let needed = super::super::lake::spot_tools(spot)?;
+        let mut ready = spot[READY].as_array().cloned().unwrap_or_default();
+        for item in items {
+            let id = item[0].as_u64().context("invalid item")? as u32;
+            let amount = needed.get(&id).with_context(|| format!("data ID {id} does not unlock this fishing spot"))?;
+            ensure!(!ready.contains(&json!(id)), "unlock tool {id} is already paid");
+            let held = home.avatar_stats.get(&id).copied().unwrap_or(0);
+            let shortfall = amount.saturating_sub(held);
+            ensure!(shortfall > 0 && item[1].as_u64().unwrap_or(0) >= u64::from(shortfall),
+                "purchase does not cover the missing quantity for tool {id}");
+            ready.push(json!(id));
+            home.avatar_stats.insert(id, 0);
+        }
+        spot[READY] = json!(ready);
         Ok(())
     }
 }
@@ -214,6 +244,52 @@ mod tests {
         );
         assert_eq!(home.avatar_stats[&1900001], 6);
         assert_eq!(home.avatar_stats[&1500001], 2);
+    }
+
+    #[test]
+    fn missing_spot_tools_are_marked_on_the_spot_and_not_credited() {
+        use crate::game::home::DIAMONDS;
+        const DEED: u32 = 3800006;
+        const MALLET: u32 = 3800007;
+        const NAIL: u32 = 3800001;
+        let mut home = crate::game::starter::new_home().unwrap();
+        home.avatar_stats.extend([(DIAMONDS, 100), (DEED, 3), (MALLET, 3), (NAIL, 2)]);
+        home.c["Objects"].as_array_mut().unwrap().extend([
+            json!({"ID": 9600000, "X": 10, "Y": 5, "State": 1}),
+            json!({"ID": 9600001, "X": 18, "Y": 11, "State": 0}),
+        ]);
+        let mut replay = Replay::new(&home).unwrap();
+        let mut buy = |home: &mut HomeData, tool: u32, spot: u32, tick: u32| {
+            let mut wire = crate::protocol::stream::Writer::new();
+            wire.vint(tick).vint(0).vint(1).vint(39).u8(1).vint(tool).vint(1);
+            wire.u8((-45i8) as u8).vint(spot).vint(spot).vint(tick);
+            let body = wire.into_bytes();
+            let turn = EndClientTurn::parse(&body).unwrap();
+            assert_eq!(turn.decoded.len(), 1);
+            replay.apply(home, &turn, &body)
+        };
+        // Spot 2 needs 4 deeds, mallets and stakes. A missing one costs 12 diamonds.
+        buy(&mut home, DEED, 9600001, 1);
+        let spot = |home: &HomeData| home.c["Objects"].as_array().unwrap().iter().find(|o| o["ID"] == 9600001).unwrap().clone();
+        assert_eq!(home.avatar_stats[&DIAMONDS], 88);
+        assert_eq!(home.avatar_stats[&DEED], 0);
+        assert_eq!(spot(&home)["UpgradeCollectionToolReadyDatas"], json!([DEED]));
+        // Paid twice, not needed by the spot, and a spot without tools.
+        for (tick, tool, target, reason) in [
+            (2, DEED, 9600001, "already paid"),
+            (3, NAIL, 9600001, "does not unlock"),
+            (4, DEED, 9600000, "matching locked spot"),
+            (5, DEED, 9600009, "not found"),
+        ] {
+            let notes = buy(&mut home, tool, target, tick);
+            assert!(notes.iter().any(|note| note.contains(reason)), "{reason}: {notes:?}");
+        }
+        assert_eq!(home.avatar_stats[&DIAMONDS], 88);
+        assert_eq!(home.avatar_stats[&NAIL], 2);
+        assert_eq!(spot(&home)["UpgradeCollectionToolReadyDatas"], json!([DEED]));
+        buy(&mut home, MALLET, 9600001, 6);
+        assert_eq!(home.avatar_stats[&MALLET], 0);
+        assert_eq!(spot(&home)["UpgradeCollectionToolReadyDatas"], json!([DEED, MALLET]));
     }
 
     #[test]

@@ -26,10 +26,6 @@ pub(super) fn recipe(id: u32) -> Result<Vec<(u32, u32)>> {
         }
         if let Some(name) = row.get("Requirement").filter(|s| !s.is_empty()) {
             let (id, _) = crate::game::starter::resolve(name)?;
-            ensure!(
-                id / 100000 != 77,
-                "voucher recipe requirement is not modeled"
-            );
             let amount = number(row, "RequirementAmount")?;
             let held = needs.entry(id).or_default();
             *held = held.checked_add(amount).context("recipe amount overflow")?;
@@ -113,6 +109,8 @@ pub(super) fn storage_room(home: &HomeData, id: u32, amount: u32) -> Result<bool
             BARN_TYPES,
             storage_capacity(home, "warehouses", "Shed", "WarehouseRank")?,
         )
+    } else if [98, 105].contains(&kind) {
+        (&[98, 105][..], storage_capacity(home, "tackle_box", "TackleBox", "TackleBoxRank")?)
     } else {
         return Ok(true);
     };
@@ -196,7 +194,9 @@ impl Replay {
             .remove(slot);
         // Every collection path (commands 10, 12 and 13) checks for a drop,
         // but none of them raises the counter (0x6280ff passes 0).
-        self.drop_counter_to(home, "CounterProcessingBuildingCollect", 0, helper.is_some())?;
+        if self.lake.is_none() {
+            self.drop_counter_to(home, "CounterProcessingBuildingCollect", 0, helper.is_some())?;
+        }
         Ok(true)
     }
 
@@ -246,7 +246,11 @@ impl Replay {
             self.collect_finished(home, i, 0)?;
         }
         for (id, amount) in recipe(product)? {
-            helpers::spend_stock(home, id, amount)?;
+            if id == crate::game::home::DIAMONDS {
+                spend_diamonds(&mut home.avatar_stats, amount)?;
+            } else {
+                helpers::spend_stock(home, id, amount)?;
+            }
         }
         let seconds = duration(row)?;
         let value = &mut self.objects[i].value;
