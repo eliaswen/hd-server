@@ -30,6 +30,8 @@ paths are resolved from the working directory.
 | `dev_friends` | `--dev-friends` | `false` | Development entries in the friends bar |
 | `replay_commands` | `--replay-commands` | `false` | Opt existing farms into command replay |
 | `recover_accounts` | `--recover-accounts` | `false` | Create accounts for unknown IDs at login |
+| `extended_client_integration` | `--no-extended-client-integration` | `true` | Only accept clients patched with hd-patcher newer than 0.4.0. Turn off to also accept clients patched with older versions |
+| `eject_on_checksum_mismatch` | `--eject-on-checksum-mismatch[=false]` | `true` | Disconnect a client whose farm is out of sync, and explain why at its next login |
 | `admin_enabled` | `--admin` / `--no-admin` | `false` | Admin API |
 | `admin_listen` | `--admin-listen` | `127.0.0.1:8081` | Admin listener |
 | `admin_token` | | Required when admin is enabled | Single bearer token for all admin routes |

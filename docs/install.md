@@ -7,8 +7,9 @@
   to use, x86 or arm64-v8a.
 - [hd-dumper](https://github.com/eliaswen/hd-dumper), to generate the runtime
   data tables.
-- [hd-patcher](https://github.com/eliaswen/hd-patcher), to repackage the client
-  so it connects to this server.
+- [hd-patcher](https://github.com/eliaswen/hd-patcher) **newer than 0.4.0**, to
+  patch the client. This is required: stock clients cannot connect, and the
+  server turns away clients patched with older versions.
 - A device or emulator that can reach the machine running the server.
 
 ## 1. Build or install
@@ -90,6 +91,12 @@ On first start it creates a private 32-byte X25519 secret (`--key-file`, default
 `dumps/server-key.bin`, owner-only permissions) and logs its **public key**.
 Pass that key to hd-patcher with `--server-public-key` to build a client that
 trusts this server.
+
+Use hd-patcher newer than 0.4.0. If you are upgrading the server, patch the
+client again and reinstall it on every device; older builds are told at login
+that they need a newer client. To keep serving them for now, set
+`extended_client_integration = false` in the configuration. Clients still have
+to be patched with this server's key.
 
 Keep the key file. If it changes, every client has to be patched again.
 
