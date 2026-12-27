@@ -35,6 +35,7 @@ mod protocol;
 mod replay;
 mod server;
 mod storage;
+mod tls;
 
 pub use content_update::{ContentUpdateOptions, RecommendedPatches};
 pub use net::admin::AdminToken;

@@ -171,16 +171,7 @@ fn connect(connection: &str) -> Result<Client> {
         config.connect(NoTls)
     } else {
         config.ssl_mode(SslMode::Require);
-        let mut roots = rustls::RootCertStore::empty();
-        let certificates = rustls_native_certs::load_native_certs();
-        roots.add_parsable_certificates(certificates.certs);
-        // The ring provider builds on the server's Unix and Android targets.
-        #[allow(deprecated)]
-        let provider = rustls::crypto::ring::default_provider();
-        let tls = rustls::ClientConfig::builder_with_provider(provider.into())
-            .with_safe_default_protocol_versions()?
-            .with_root_certificates(roots)
-            .with_no_client_auth();
+        let tls = crate::tls::client_config()?;
         config.connect(tokio_postgres_rustls::MakeRustlsConnect::new(tls))
     };
     client.context("connecting to PostgreSQL storage")

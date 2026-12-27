@@ -96,7 +96,7 @@ impl BoundsCache {
                 );
             }
             Err(error) => tracing::warn!(
-                %error,
+                error = format_args!("{error:#}"),
                 "could not look up the latest hd-patcher release; keeping the current version-sweep bounds"
             ),
         }
@@ -117,6 +117,7 @@ fn ceiling(major: u32, minor: u32, patch: u32) -> VersionBounds {
 async fn fetch_latest() -> anyhow::Result<(u32, u32, u32)> {
     use anyhow::Context;
     let client = reqwest::Client::builder()
+        .tls_backend_preconfigured(crate::tls::client_config()?)
         .user_agent(concat!("hd-server/", env!("CARGO_PKG_VERSION")))
         .timeout(Duration::from_secs(5))
         .build()?;
@@ -174,6 +175,12 @@ mod tests {
     fn fixed_cache_never_reports_stale_bounds() {
         let cache = BoundsCache::fixed(VersionBounds { major: 0, minor: 9, patch: 9 });
         assert_eq!(cache.get(), VersionBounds { major: 0, minor: 9, patch: 9 });
+    }
+
+    #[tokio::test]
+    #[ignore = "needs network access to GitHub"]
+    async fn looks_up_the_latest_release_over_https() {
+        fetch_latest().await.unwrap();
     }
 
     #[tokio::test]
