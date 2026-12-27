@@ -2,6 +2,7 @@
 //! message catalogue, and typed message bodies.
 
 pub mod catalogue;
+pub mod client_tag;
 pub mod crypto;
 pub mod messages;
 pub mod scframe;

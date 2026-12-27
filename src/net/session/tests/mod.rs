@@ -139,6 +139,11 @@ pub(crate) fn config() -> Config {
         s2c_nonce_steps: vec![2],
         idle: std::time::Duration::from_secs(300),
         scenario: "test".into(),
+        hd_mobile: false,
+        patcher_version_bounds: crate::patcher_version::BoundsCache::fixed(
+            crate::protocol::client_tag::VersionBounds::default(),
+        ),
+        pinned_patcher_version: None,
     }
 }
 

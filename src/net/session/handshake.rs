@@ -34,15 +34,46 @@ impl Session<'_> {
         let key = crypto::shared(&self.config.secret, &client_public)?;
         let server_public =
             x25519_dalek::x25519(self.config.secret, x25519_dalek::X25519_BASEPOINT_BYTES);
-        let plain = crypto::open(
-            &key,
-            &crypto::nonce(&[&client_public, &server_public]),
-            &frame.payload[32..],
-        )?;
-        step.records.push(record_in(frame, plain.clone(), true));
-        if plain.len() < 48 || plain[..24] != challenge {
-            bail!("Login session challenge mismatch");
+        // The client derives the login nonce from whichever server-key copy it
+        // embedded. An untagged client uses the real key (tag 0); a patched
+        // client uses a value identifying its patch. Try each candidate nonce
+        // key until the Login authenticates and echoes the challenge.
+        let (tag, nonce_key, plain) = crate::protocol::client_tag::candidates(
+            &server_public,
+            self.config
+                .hd_mobile
+                .then_some(self.config.pinned_patcher_version)
+                .flatten(),
+            self.config.patcher_version_bounds.get(),
+        )
+        .into_iter()
+        .find_map(|(tag, nonce_key)| {
+                let plain = crypto::open(
+                    &key,
+                    &crypto::nonce(&[&client_public, &nonce_key]),
+                    &frame.payload[32..],
+                )
+                .ok()?;
+                (plain.len() >= 48 && plain[..24] == challenge).then_some((tag, nonce_key, plain))
+            })
+            .ok_or_else(|| {
+                anyhow::anyhow!("Login authentication failed (no client tag matched)")
+            })?;
+        match crate::protocol::client_tag::decode(tag) {
+            Some(d) => tracing::info!(
+                tag = format_args!("{tag:#010x}"),
+                revision = d.revision,
+                version = format_args!("{}.{}.{}", d.version.0, d.version.1, d.version.2),
+                abi = d.abi,
+                allow_local_ranges = d.allow_local_ranges,
+                bootstrap_url = d.bootstrap_url,
+                side_by_side = d.side_by_side,
+                keep_login_on_kick = d.keep_login_on_kick,
+                "client patch tag detected"
+            ),
+            None => tracing::debug!("untagged client"),
         }
+        step.records.push(record_in(frame, plain.clone(), true));
         let client_nonce: [u8; 24] = plain[24..48].try_into()?;
         tracing::info!(body_len = plain.len() - 48, "authenticated Login decrypted");
 
@@ -115,7 +146,7 @@ impl Session<'_> {
         response.extend_from_slice(&first.body);
         let mut sealed = crypto::seal(
             &key,
-            &crypto::nonce(&[&client_nonce, &client_public, &server_public]),
+            &crypto::nonce(&[&client_nonce, &client_public, &nonce_key]),
             &response,
         );
         if first.corrupt {

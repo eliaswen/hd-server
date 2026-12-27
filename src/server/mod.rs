@@ -107,6 +107,10 @@ impl Server {
         let secret = load_key(&args.key_file)?;
         let public = x25519_dalek::x25519(secret, x25519_dalek::X25519_BASEPOINT_BYTES);
         tracing::info!(public_key = %net::connection::hex(&public), "server public key; use with hd-patcher --server-public-key");
+        let patcher_version_bounds =
+            crate::patcher_version::BoundsCache::fetching(crate::patcher_version::DEFAULT_TTL);
+        // Prime it once at startup; later logins refresh it when the TTL lapses.
+        patcher_version_bounds.refresh_if_stale().await;
         let config = Arc::new(Config {
             secret,
             account_id: 0,
@@ -140,6 +144,10 @@ impl Server {
             repeat_triggers,
             idle: std::time::Duration::from_secs(args.idle_secs),
             scenario: args.scenario.clone(),
+            hd_mobile: args.hd_mobile,
+            patcher_version_bounds,
+            // Lib-only; the binary never pins a single patcher version.
+            pinned_patcher_version: None,
         });
         let config_summary = config_summary(&args, &config);
         tracing::info!(after_ready = ?config.after_ready.iter().map(|o| catalogue::label(o.msg_type)).collect::<Vec<_>>(),

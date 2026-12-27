@@ -30,6 +30,7 @@ mod content_update;
 mod data;
 mod game;
 mod net;
+mod patcher_version;
 mod protocol;
 mod replay;
 mod server;

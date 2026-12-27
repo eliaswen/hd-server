@@ -350,6 +350,11 @@ pub async fn serve(
                                     "client frame"
                                 );
                             }
+                            // A client logging in may need a freshly looked-up
+                            // version-sweep ceiling; refresh it if the TTL lapsed.
+                            if frame.msg_type == crate::protocol::messages::ids::LOGIN {
+                                config.patcher_version_bounds.refresh_if_stale().await;
+                            }
                             let step = session.handle(&frame)?;
                             if step.clear_deferred {
                                 scheduled.clear();

@@ -232,6 +232,53 @@ fn session_ready_does_not_consume_a_nonce() {
 }
 
 #[test]
+fn tagged_client_logs_in_and_server_replies_with_tagged_nonce() {
+    use crate::protocol::{client_tag, crypto};
+    let config = config();
+    let mut session = Session::new(&config);
+    let client = TestClient::new(&config.secret);
+    // A patched arm64 client with --allow-local-ranges and --bootstrap-url.
+    let tag = (client_tag::REVISION << 8) | (1 << 4) | 0b0011;
+    let nonce_key = client_tag::transform(&client.server_public, tag);
+
+    let hello = session.handle(&TestClient::hello()).unwrap().replies.remove(0);
+    let challenge = ServerHello::from_bytes(&hello.payload).unwrap().challenge;
+    // Curve key is the real server key; only the nonce uses the tagged value.
+    let public = x25519_dalek::x25519(client.secret, x25519_dalek::X25519_BASEPOINT_BYTES);
+    let shared = crypto::shared(&client.secret, &client.server_public).unwrap();
+    let mut login = challenge.to_vec();
+    login.extend_from_slice(&client.nonce);
+    login.extend_from_slice(&[0u8; 12]);
+    let mut payload = public.to_vec();
+    payload.extend(crypto::seal(
+        &shared,
+        &crypto::nonce(&[&public, &nonce_key]),
+        &login,
+    ));
+    let frame = Frame { msg_type: 10101, version: 44182, payload };
+
+    let step = session.handle(&frame).unwrap();
+    assert_eq!(step.replies[0].msg_type, LoginOk::TYPE);
+    // The response must be sealed with the tagged nonce, or the client cannot
+    // open it. A plain-key nonce would fail here.
+    let plain = crypto::open(
+        &shared,
+        &crypto::nonce(&[&client.nonce, &public, &nonce_key]),
+        &step.replies[0].payload,
+    )
+    .expect("LoginOk opens with the tagged response nonce");
+    let ok = LoginOk::from_bytes(&plain[56..]).unwrap();
+    assert_eq!(ok.account_id, 1);
+    // The plain server key must NOT open it (proves the server switched nonces).
+    assert!(crypto::open(
+        &shared,
+        &crypto::nonce(&[&client.nonce, &public, &client.server_public]),
+        &step.replies[0].payload,
+    )
+    .is_err());
+}
+
+#[test]
 fn nonce_steps_apply_per_message_with_carry() {
     let mut c = Cipher::new([0; 32], [0xff; 24], vec![2, 1]);
     c.advance();
