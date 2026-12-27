@@ -99,7 +99,10 @@ server.stop().await?;
 
 `Options` holds every command-line option, with the same defaults;
 `Options::in_dir` puts the resources, accounts, key and captures inside one
-directory. The library logs through `tracing` and installs no subscriber.
+directory. Apps that patch the client themselves and use `hd_mobile` can set
+`options.pinned_patcher_version = Some((0, 5, 0))` to accept only clients from
+that hd-patcher version, without looking up the latest release on GitHub. The
+library logs through `tracing` and installs no subscriber.
 Windows is not supported.
 
 ## Documentation
