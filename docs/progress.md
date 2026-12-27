@@ -8,7 +8,7 @@ Circular indicators show each item's estimated implementation percentage, colore
 
 ## Overview
 
-[![Overall progress: 40% (features 49%, turn commands 33%, messages 30%)](progress/overall.svg)](progress.md)
+[![Overall progress: 48% (features 53%, turn commands 38%, messages 50%)](progress/overall.svg)](progress.md)
 
 | Area | Progress | | ✅ | 🟡 | ❌ |
 | --- | --- | ---: | :---: | :---: | :---: |
@@ -21,15 +21,15 @@ Circular indicators show each item's estimated implementation percentage, colore
 | [Helpers and building customization](progress.md#helpers-and-building-customization) | 🟨🟨⬜⬜⬜⬜⬜⬜⬜⬜ | **22%** | 0 | 1 | 2 |
 | [Orders and trading](progress.md#orders-and-trading) | 🟩🟨🟨🟨🟨🟨🟨🟨🟨⬜ | **86%** | 1 | 9 | 0 |
 | [Fishing and town](progress.md#fishing-and-town) | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **0%** | 0 | 0 | 6 |
-| [Social and cooperative play](progress.md#social-and-cooperative-play) | 🟨🟨🟨🟨⬜⬜⬜⬜⬜⬜ | **37%** | 0 | 9 | 2 |
+| [Social and cooperative play](progress.md#social-and-cooperative-play) | 🟨🟨🟨🟨🟨🟨🟨⬜⬜⬜ | **71%** | 0 | 11 | 0 |
 | [Events and special rewards](progress.md#events-and-special-rewards) | 🟨🟨⬜⬜⬜⬜⬜⬜⬜⬜ | **21%** | 0 | 3 | 4 |
 | [Valley and map gameplay](progress.md#valley-and-map-gameplay) | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **0%** | 0 | 0 | 4 |
-| [Server API and administration](progress.md#server-api-and-administration) | 🟩🟩🟨🟨⬜⬜⬜⬜⬜⬜ | **36%** | 2 | 5 | 2 |
+| [Server API and administration](progress.md#server-api-and-administration) | 🟩🟩🟨🟨⬜⬜⬜⬜⬜⬜ | **39%** | 2 | 6 | 1 |
 | [Persistence and reliability](progress.md#persistence-and-reliability) | 🟩🟩🟩🟩🟨🟨🟨⬜⬜⬜ | **66%** | 4 | 7 | 0 |
 | [Deployment and operations](progress.md#deployment-and-operations) | 🟩🟩🟩🟨🟨⬜⬜⬜⬜⬜ | **50%** | 4 | 9 | 3 |
-| **[All features](progress.md)** | 🟩🟩🟨🟨🟨⬜⬜⬜⬜⬜ | **49%** | 24 | 69 | 33 |
-| **[Turn commands](progress/commands.md)** (292 types) | 🟩🟨🟨⬜⬜⬜⬜⬜⬜⬜ | **33%** | 30 | 87 | 175 |
-| **[Messages](progress/messages.md)** (206 types) | 🟩🟨🟨⬜⬜⬜⬜⬜⬜⬜ | **30%** | 17 | 69 | 120 |
+| **[All features](progress.md)** | 🟩🟩🟨🟨🟨⬜⬜⬜⬜⬜ | **53%** | 24 | 72 | 30 |
+| **[Turn commands](progress/commands.md)** (292 types) | 🟩🟨🟨🟨⬜⬜⬜⬜⬜⬜ | **38%** | 30 | 107 | 155 |
+| **[Messages](progress/messages.md)** (208 types) | 🟩🟨🟨🟨🟨⬜⬜⬜⬜⬜ | **50%** | 15 | 124 | 69 |
 
 ✅ 100% · 🟡 1–99% · ❌ 0% · ➖ not applicable (excluded). Every item has an editable percentage. Bars show credited completion: 🟩 completed items · 🟨 work on partial items · ⬜ remaining work.
 
@@ -38,7 +38,7 @@ Overall weighting: features 50, turn commands 30, messages 20. Each part uses th
 
 Statuses describe implementation, not a live-test pass rate or release certification. Percentages are approximate implementation estimates: small values can represent scaffolding, while high values indicate mostly implemented behavior with remaining gaps. Notes identify verification limits. Changing checklist scope can change the percentage without changing the server.
 
-Research: the effect of **107** command types is known with high certainty and **75** with medium certainty; **187** of 236 message types are named.
+Research: the effect of **127** command types is known with high certainty and **69** with medium certainty; **197** of 238 message types are named.
 
 ## Connection and accounts
 
@@ -78,7 +78,7 @@ Research: the effect of **107** command types is known with high certainty and *
 | Crop acceleration | ![100%](progress/percent/100.svg) | Diamond speed-up and resulting growth state were verified across reconnect. |
 | Extra fields and seed purchases | ![100%](progress/percent/100.svg) | Extra fields and planting-palette seed purchases persist. |
 | Boosters and duration modifiers | ![65%](progress/percent/65.svg) | Storage, pending slots, activation, discard, timer ageing and the modeled crop, production, tree, boat, helper and mining effects are implemented. Area-specific effects and live checks remain open. |
-| Fruit trees and bushes | ![80%](progress/percent/80.svg) | Three harvest phases, growth timers, picking, exhaustion, dead-tree removal and owner help request/acceptance persist. Cross-account revival, gifting and booster effects remain incomplete. |
+| Fruit trees and bushes | ![80%](progress/percent/80.svg) | Growth, harvest, removal and cross-account revival persist. The owner accepts help before growth resumes. Real-client revival and thank-you behavior remain unverified. |
 | Farm animal feeding and collection | ![100%](progress/percent/100.svg) | Feeding, production timers, collection and diamond acceleration are implemented. |
 | Pets | ![10%](progress/percent/10.svg) | Feeding can consume food, but habitat ownership/capacity, pet movement/sleep/wake state, collection rewards and persistent pet state are incomplete. |
 | Sanctuary animals | ![0%](progress/percent/0.svg) | No complete puzzle collection/unlocks, habitat ownership, feeding/collection, sanctuary events or town-visitor interaction loop. |
@@ -157,17 +157,17 @@ Research: the effect of **107** command types is known with high certainty and *
 
 | Feature | Progress | Notes |
 | --- | :---: | --- |
-| Friends, followers and blocking | ![20%](progress/percent/20.svg) | Static/development friend lists can be returned; persistent relationship management is absent. |
+| Friends, followers and blocking | ![80%](progress/percent/80.svg) | Persistent friend requests, acceptance, removal, blocks, hidden entries and receiving preferences. Following and paginated followers have their own lists. Real-client Friend Book behavior remains unverified. |
 | Visiting Greg's farm | ![65%](progress/percent/65.svg) | Farm loads with the current player's avatar and persisted visit-day/mask. Greg purchases use a separate replay context; returning resumes home object identities. Encrypted session tests pass; live HUD/shop parity awaits client validation. |
 | Visiting other players | ![80%](progress/percent/80.svg) | Player visits send both account avatars and the target farm. Visit replay uses a transient world; returning reloads the account farm. The live client visit and refusal paths remain unverified. |
-| Farm help and revives | ![65%](progress/percent/65.svg) | Boat and truck help use reserved server commands and atomic settlement on matching echoes. Helped truck orders ship without the owner’s goods or payout. Cross-account tree revival remains open. |
+| Farm help and revives | ![80%](progress/percent/80.svg) | Boat and truck help settle on matching echoes. Visitor tree revival saves the helper and owner together and notifies connected farms. Real-client tree revival remains unverified. |
 | Neighborhood membership and roles | ![80%](progress/percent/80.svg) | 200-coin neighborhood building repair with construction and claim; persistent creation with tags, filtered search and recommendations, membership, invitations, roles, leadership, settings and local join-delay policy. Membership, role and badge changes update the client avatar during the current farm replay. Updated client UI behavior remains unverified. |
-| Neighborhood chat and requests | ![65%](progress/percent/65.svg) | Chat, join requests and membership events use the chat feed. Public notices use the Notifications feed. Both persist and are pushed as history. Request board refresh returns an empty list; item posting, donation and collection settlement remain unresolved. |
-| Derby | ![5%](progress/percent/5.svg) | An opt-in flag is recorded; task assignment/trash/expiry, task logs, scoring, league/promotion, bingo/variant rules, thresholds and rewards are absent. |
-| Gifts and gift cards | ![0%](progress/percent/0.svg) | Sending, receiving and redeeming gifts is not implemented. |
-| Leaderboards and player statistics | ![5%](progress/percent/5.svg) | A leaderboard hash is retained in metadata; rankings, boat scores, statistics and friend score comparisons are not served. |
-| Player search, profiles and help discovery | ![0%](progress/percent/0.svg) | No complete lookup/profile flow or discovery of friends and players needing help. |
-| Player reports and social moderation | ![25%](progress/percent/25.svg) | Neighborhood player/public-notice reports persist with duplicate detection and result replies. Review, sanctions and broader moderation remain absent. |
+| Neighborhood chat and requests | ![80%](progress/percent/80.svg) | Chat and notices persist and are pushed as history. Item requests, donation reservations, durable receipt echoes, collection and trading statistics are implemented. The real-client flows remain unverified. |
+| Derby | ![65%](progress/percent/65.svg) | Regular weekly races have a task board, table-backed tasks, successful-action progress, standings, logs and saved rewards. Bingo and other event variants, and real-client validation of race and reward transitions, remain open. |
+| Gifts and gift cards | ![75%](progress/percent/75.svg) | Thanks for an eligible boat crate or revived tree create durable letters. The mailbox sends stable delivered states and credits collected gift cards. Real-client delivery and checksum behavior remain unverified. |
+| Leaderboards and player statistics | ![70%](progress/percent/70.svg) | The server ranks friends and all farms by boat and boat-help points, serves Derby rankings and returns like and follower counts. Previous ranks and broader profiles remain open. |
+| Player search, profiles and help discovery | ![50%](progress/percent/50.svg) | Tag lookup returns account identities, and the name cache and farm statistics queries return saved values. Help discovery and complete profiles remain open. |
+| Player reports and social moderation | ![55%](progress/percent/55.svg) | Neighborhood player and public-notice reports persist, reject duplicates and enforce a daily limit. Staff review and sanctions remain open. |
 
 ## Events and special rewards
 
@@ -196,7 +196,7 @@ Research: the effect of **107** command types is known with high certainty and *
 | --- | :---: | --- |
 | Embeddable Rust server API | ![100%](progress/percent/100.svg) | Options, start/stop, bound addresses, public key and connection/activity status are exposed to host apps. |
 | Admin HTTP API | ![45%](progress/percent/45.svg) | Lists accounts, reads recent turns and replaces validated farms; broader account management is absent. |
-| Admin API authentication and access control | ![0%](progress/percent/0.svg) | API is loopback-only by default; remote opt-in has no authentication. |
+| Admin API authentication and access control | ![25%](progress/percent/25.svg) | All admin routes require a single configured bearer token; issuance, scoped access and revocation are pending. |
 | Admin Web UI | ![0%](progress/percent/0.svg) | No account or server management interface. |
 | Account management and moderation | ![5%](progress/percent/5.svg) | No complete admin create/delete, ban or session-disconnect workflow. |
 | Development controls | ![100%](progress/percent/100.svg) | Opt-in synthetic friends reset farms, grant resources, skip tutorials and skip timers. |
@@ -235,7 +235,7 @@ Research: the effect of **107** command types is known with high certainty and *
 | Service installation and upgrade lifecycle | ![70%](progress/percent/70.svg) | Systemd, deb and rpm packaging preserve configuration and define startup/upgrade behavior; complete upgrade/rollback and failure-recovery verification remains open. |
 | Network input limits and resource protection | ![35%](progress/percent/35.svg) | Frame/body/header limits, HTTP timeouts and game idle timeouts exist; connection limits, request rate limiting and aggregate memory/CPU backpressure are absent. |
 | Secret handling and account data protection | ![40%](progress/percent/40.svg) | Key/account file permissions are restricted; comprehensive credential redaction, capture retention and protected administrative transport remain incomplete. |
-| Log/capture retention and disk exhaustion | ![0%](progress/percent/0.svg) | Captures and turn logs grow without a supported rotation/retention policy; low-disk handling and bounded storage are incomplete. |
+| Log/capture retention and disk exhaustion | ![0%](progress/percent/0.svg) | Captures can be split by size (`dump_rotate_mb`), but captures and turn logs have no retention policy; low-disk handling and bounded storage are incomplete. |
 | Runtime resource compatibility and updates | ![45%](progress/percent/45.svg) | External runtime tables are checked at startup; managed client manifests, custom asset overrides, HTTP delivery and generated visitor disabling are implemented. Runtime table compatibility, atomic runtime resource updates and recovery need a complete workflow. |
 | Automated integration and compatibility coverage | ![25%](progress/percent/25.svg) | Unit tests, resource-backed tests and library lifecycle integration tests exist; systematic protocol/gameplay/save-upgrade coverage for all target platforms is incomplete. |
 | Real-client end-to-end regression coverage | ![15%](progress/percent/15.svg) | Early-farm gameplay has documented live checks; complete reconnect/offline coverage across farming, fishing, town, social, events and Valley is absent. |

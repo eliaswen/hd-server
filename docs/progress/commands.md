@@ -7,15 +7,15 @@ Replay status of every command type the client sends in
 
 Percentages estimate replay implementation; ➖ means never sent (excluded). Research certainty is separate from implementation progress.
 
-🟩🟩🟨🟨🟨🟨⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ **33%** of 292 command types (✅ 30 · 🟡 87 · ❌ 175 · ➖ 12)
+🟩🟩🟨🟨🟨🟨🟨🟨⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ **38%** of 292 command types (✅ 30 · 🟡 107 · ❌ 155 · ➖ 12)
 
 ## By research certainty
 
 | Certainty | Progress | | ✅ | 🟡 | ❌ |
 | --- | --- | ---: | :---: | :---: | :---: |
-| High (107) | 🟩🟩🟩🟨🟨🟨🟨🟨🟨⬜ | **84%** | 27 | 68 | 1 |
-| Medium (75) | 🟨🟨⬜⬜⬜⬜⬜⬜⬜⬜ | **19%** | 3 | 18 | 53 |
-| Low (122) | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **0%** | 0 | 1 | 121 |
+| High (127) | 🟩🟩🟨🟨🟨🟨🟨🟨⬜⬜ | **84%** | 27 | 89 | 0 |
+| Medium (69) | 🟨🟨⬜⬜⬜⬜⬜⬜⬜⬜ | **20%** | 3 | 17 | 48 |
+| Low (108) | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **0%** | 0 | 1 | 107 |
 
 ## All commands
 
@@ -83,7 +83,7 @@ Percentages estimate replay implementation; ➖ means never sent (excluded). Res
 | 60 | start dead tree removal or nectar bush action | ![75%](percent/75.svg) | High | Exhaustion validated and removal tool consumed; gatherer support remains partial. |
 | 61 | remove dead tree | ![90%](percent/90.svg) | High | Exhaustion, tool charge, base XP and forest bonus-drop rule persist; XP booster support and nectar bush removal pending. |
 | 62 | pick one fruit from tree/bush | ![100%](percent/100.svg) | High | Silo room, ripe slot, XP, counters, all three phases and automatic regrowth replay. |
-| 63 | help another player revive a dead tree | ![0%](percent/0.svg) | High | Visitor-only action identified; own-farm mutation rejected. Cross-account visit replay pending. |
+| 63 | Revive another player’s tree or bush | ![75%](percent/75.svg) | High | Validates the visited tree and credits helper XP and the revival count. The owner’s tree begins growing after command 66. |
 | 64 | start mining (mine) | ![85%](percent/85.svg) | High | Private persisted seed, tool and surplus validation, level-weighted ore and diamond rolls, and production queue implemented. Active booster storage and live parity unresolved. |
 | 65 | request fruit-tree help | ![80%](percent/80.svg) | High | Persistent RState and HID; social request delivery pending. |
 | 66 | accept fruit-tree help | ![80%](percent/80.svg) | High | Accepts saved helper, starts final growth and gift timer; helper notification delivery pending. |
@@ -122,8 +122,8 @@ Percentages estimate replay implementation; ➖ means never sent (excluded). Res
 | 99 | Spawn Tom’s farewell balloon | ![80%](percent/80.svg) | High | Replays one world RNG draw when Tom spawns a balloon. Live checksum parity remains unverified. |
 | 100 | Buy coin pack | ![5%](percent/5.svg) | Medium | Recognized; amount unresolved |
 | 101 | Save leaderboard hash | ![15%](percent/15.svg) | Medium | Signed hashes kept in replay metadata only |
-| 102 | Send gift | ![0%](percent/0.svg) | Medium | |
-| 103 | Gift card action | ![0%](percent/0.svg) | Low | |
+| 102 | Thank a helper | ![75%](percent/75.svg) | High | Type 1 thanks a boat crate helper and type 2 thanks a tree or bush helper. Records the thanks and queues one letter. |
+| 103 | Collect gift cards | ![75%](percent/75.svg) | High | Clears delivered letters and credits a card for every state-3 letter when the current balance is below 40. |
 | 104 | Buy gift | ![0%](percent/0.svg) | Medium | SmallPresent costs 10 gift cards. Gift object persistence and reward generation remain unresolved. |
 | 105 | — | ![0%](percent/0.svg) | Low | |
 | 106 | Set postman route | ![0%](percent/0.svg) | Medium | |
@@ -151,7 +151,7 @@ Percentages estimate replay implementation; ➖ means never sent (excluded). Res
 | 128 | Set timer (speed-up, likely) | ![0%](percent/0.svg) | Medium | |
 | 129 | Exchange resources (likely) (generic helper only) | ![0%](percent/0.svg) | Low | |
 | 130 | — | ![0%](percent/0.svg) | Low | |
-| 131 | Toggle settings/notification bit | ![50%](percent/50.svg) | High | Sent by a real client |
+| 131 | Toggle settings or notification bit | ![75%](percent/75.svg) | High | Derby setting 12000002 saves next-race opt-in in addition to the local settings bit. |
 | 132 | Pause Tom's promotion | ![90%](percent/90.svg) | Medium | Stops the promotion timer in the RNG prediction |
 | 133 | Add resource (likely) (generic helper only) | ![0%](percent/0.svg) | Low | |
 | 134 | Join neighborhood (server command) | ![85%](percent/85.svg) | High | Sends ID, name, badge and creation flag. The echo preserves the current farm replay. |
@@ -187,19 +187,19 @@ Percentages estimate replay implementation; ➖ means never sent (excluded). Res
 | 164 | Neighborhood-related action (likely) | ![0%](percent/0.svg) | Low | |
 | 165 | — | ![0%](percent/0.svg) | Low | |
 | 166 | — | ![0%](percent/0.svg) | Low | |
-| 167 | Derby-related action (likely) | ![0%](percent/0.svg) | Low | |
-| 168 | Derby: create references | ![0%](percent/0.svg) | Medium | |
-| 169 | Derby-related action (likely) | ![0%](percent/0.svg) | Low | |
-| 170 | Derby reference-related action (likely) | ![0%](percent/0.svg) | Low | |
-| 171 | Derby-related action (likely) | ![0%](percent/0.svg) | Low | |
-| 172 | — | ![0%](percent/0.svg) | Low | |
-| 173 | Derby claim reward | ![0%](percent/0.svg) | Medium | |
-| 174 | Derby-related action (likely) | ![0%](percent/0.svg) | Low | |
-| 175 | Derby reward-related action (likely) | ![0%](percent/0.svg) | Low | |
-| 176 | Derby entry-state action (likely) | ![0%](percent/0.svg) | Low | |
-| 177 | Derby-related action (likely) | ![0%](percent/0.svg) | Low | |
+| 167 | Start Derby | ![75%](percent/75.svg) | High | Initializes participants’ current regular Derby. |
+| 168 | Finish Derby | ![75%](percent/75.svg) | High | Moves scores and placement to the previous race and sets the upcoming league. |
+| 169 | Acknowledge Derby task | ![75%](percent/75.svg) | High | Mode 2 clears a completed matching task and starts its slot cooldown. |
+| 170 | Derby task taken | ![75%](percent/75.svg) | High | Resolves a regular task assignment. |
+| 171 | Derby task trashed or expired | ![75%](percent/75.svg) | High | Notifies members of a task removal or expiry. |
+| 172 | Reroll Derby rewards | ![75%](percent/75.svg) | High | Rerolls chosen regular options using the saved private seed for a flat five diamonds. |
+| 173 | Claim Derby threshold rewards | ![75%](percent/75.svg) | High | Credits one selected option per reached regular tier and settles the threshold rewards. |
+| 174 | Update Derby scores | ![75%](percent/75.svg) | High | Synchronizes current totals and precedes Derby finish. |
+| 175 | Claim Derby placement rewards | ![75%](percent/75.svg) | High | Credits the stored placement for an eligible player and marks it settled. |
+| 176 | Acknowledge expired Derby task | ![75%](percent/75.svg) | High | The clear flag drops a matching expired task. |
+| 177 | Clear stale Derby task | ![75%](percent/75.svg) | High | Clears a stale expired regular task. |
 | 178 | — | ![0%](percent/0.svg) | Low | |
-| 179 | Neighborhood/derby-related action (likely) | ![0%](percent/0.svg) | Low | |
+| 179 | Credit Derby help | ![75%](percent/75.svg) | High | Echo of an issued help credit advances a matching task once. |
 | 180 | Privacy notice displayed | ![100%](percent/100.svg) | High | Automatically increments NoticeDialogToSPrivacyPolicyDisplayed (1900150) when the notice appears. |
 | 181 | Derby-related action (likely) | ![0%](percent/0.svg) | Low | |
 | 182 | Neighborhood-related action (likely) | ![0%](percent/0.svg) | Low | |
@@ -217,11 +217,11 @@ Percentages estimate replay implementation; ➖ means never sent (excluded). Res
 | 194 | — | ![0%](percent/0.svg) | Low | |
 | 195 | Layout-related action (likely) | ![0%](percent/0.svg) | Low | |
 | 196 | Layout-related action (likely) | ![0%](percent/0.svg) | Low | |
-| 197 | Neighborhood donation-related action (likely) | ![0%](percent/0.svg) | Low | |
-| 198 | Neighborhood donation received | ![0%](percent/0.svg) | Medium | |
-| 199 | — | ![0%](percent/0.svg) | Low | |
+| 197 | Donate neighborhood goods | ![75%](percent/75.svg) | High | The validated donor echo debits stock and credits XP, counters and the donation cooldown. |
+| 198 | Receive neighborhood goods | ![75%](percent/75.svg) | High | A known echo adds the goods once to the own-farm donations area. Deferred receipts are restored at login. |
+| 199 | Post neighborhood item request | ![75%](percent/75.svg) | High | Posts or replaces one item request and starts or updates the request counter. The second post in the window costs five diamonds. |
 | 200 | Neighborhood-related action (likely) | ![0%](percent/0.svg) | Low | |
-| 201 | Neighborhood donation-related action (likely) | ![0%](percent/0.svg) | Low | |
+| 201 | Collect neighborhood donation | ![75%](percent/75.svg) | High | Moves the first stored entry into the barn or silo if there is space. |
 | 202 | — | ![0%](percent/0.svg) | Low | |
 | 203 | Lumberjack action | ![0%](percent/0.svg) | Medium | |
 | 204 | Hire farm helper | ![80%](percent/80.svg) | High | Trial and paid hires start a working timer. Work, post-hire offers and free-hire cooldowns persist. |
@@ -231,7 +231,7 @@ Percentages estimate replay implementation; ➖ means never sent (excluded). Res
 | 208 | Set Caretaker mode | ![85%](percent/85.svg) | High | Sets the Caretaker's work mode. |
 | 209 | Decline a farm helper offer | ![85%](percent/85.svg) | High | Marks the current helper offer declined. |
 | 210 | Grant resource (addResource) (likely) (generic helper only) | ![0%](percent/0.svg) | Low | |
-| 211 | Neighborhood derby opt-in bit | ![10%](percent/10.svg) | Medium | Saved in replay metadata only |
+| 211 | Set member Derby opt-in | ![75%](percent/75.svg) | High | Notifies only the member whose next-Derby setting changed. |
 | 212 | Activate booster | ![65%](percent/65.svg) | High | Validates storage, cost and competing boosts, then activates and applies the modeled effects. |
 | 213 | Discard stored or active booster | ![70%](percent/70.svg) | High | Discards an active or stored entry and reverts modeled active effects. |
 | 214 | Swap a pending booster into storage | ![85%](percent/85.svg) | High | Exchanges a stored entry for a pending entry. |
@@ -259,7 +259,7 @@ Percentages estimate replay implementation; ➖ means never sent (excluded). Res
 | 236 | — | ![0%](percent/0.svg) | Low | |
 | 237 | — | ![0%](percent/0.svg) | Low | |
 | 238 | Grant resource (addResource) (likely) (generic helper only) | ![0%](percent/0.svg) | Low | |
-| 239 | Derby event command (likely) | ![0%](percent/0.svg) | Medium | |
+| 239 | Discard ineligible Derby rewards | ![75%](percent/75.svg) | High | Clears regular threshold rewards if the player is below the eligibility minimum. |
 | 240 | — | ![0%](percent/0.svg) | Low | |
 | 241 | — | ![0%](percent/0.svg) | Low | |
 | 242 | Request a roadside purchase | ![80%](percent/80.svg) | High | Validates and reserves the current stack during a visit. Sends 243 and the purchase result. |

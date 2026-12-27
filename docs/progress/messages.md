@@ -7,67 +7,67 @@ and research notes are in [messages](../technical/messages.md).
 
 Percentages estimate server support; ➖ means not needed (excluded). A builder alone has lower progress than a complete request/reply flow.
 
-🟩🟩🟨🟨🟨🟨⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ **30%** of 206 message types (✅ 17 · 🟡 69 · ❌ 120 · ➖ 30)
+🟩🟨🟨🟨🟨🟨🟨🟨🟨🟨⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ **50%** of 208 message types (✅ 15 · 🟡 124 · ❌ 69 · ➖ 30)
 
 ## By direction
 
 | Direction | Progress | | ✅ | 🟡 | ❌ |
 | --- | --- | ---: | :---: | :---: | :---: |
 | Connection layer | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **0%** | 0 | 0 | 1 |
-| C→S | 🟩🟨🟨⬜⬜⬜⬜⬜⬜⬜ | **29%** | 9 | 32 | 56 |
-| S→C | 🟩🟨🟨⬜⬜⬜⬜⬜⬜⬜ | **30%** | 8 | 37 | 63 |
+| C→S | 🟩🟨🟨🟨🟨🟨⬜⬜⬜⬜ | **55%** | 8 | 64 | 26 |
+| S→C | 🟩🟨🟨🟨🟨⬜⬜⬜⬜⬜ | **47%** | 7 | 60 | 42 |
 
 ## All messages
 
 | Type | Name | Direction | Progress | Notes |
 | ---: | --- | --- | :---: | --- |
-| 10066 | RemoveFollower | C→S | ![0%](percent/0.svg) | |
+| 10066 | RemoveFollower | C→S | ![75%](percent/75.svg) | Removes the directed follow from the selected follower to the signed-in account. |
 | 10067 | — | C→S | ➖ | Never sent: ctor only called by the message factory; empty body |
 | 10099 | DecryptFailure | C→S | ![100%](percent/100.svg) | |
 | 10101 | Login | C→S | ![100%](percent/100.svg) | |
 | 10102 | — | C→S | ➖ | No sender found: ctors have no direct callers, no factory arm |
 | 10108 | PurchaseTransactionStarted | C→S | ![0%](percent/0.svg) | An empty notification emitted when purchase or transaction processing is initiated; its server-side effect is unknown; not handled |
-| 10141 | ReserveDerbyTask | C→S | ![0%](percent/0.svg) | |
-| 10166 | NeighborhoodDerbyOptOutMember | C→S | ![0%](percent/0.svg) | Derby opt-out button of a member popup (leader); bool false + member id; Derby opt-out handling is outside the implemented membership flow |
+| 10141 | TakeDerbyTask | C→S | ![75%](percent/75.svg) | Reads slot, resend flag, neighborhood ID and player ID. Replies with command 170. |
+| 10166 | NeighborhoodDerbyOptOutMember | C→S | ![75%](percent/75.svg) | The leader opts a member out of the next Derby. The member gets command 211 and member lists receive 24285. |
 | 10213 | RequestHelpers | C→S | ![0%](percent/0.svg) | Requests helper-bar data when the relevant tab is selected, subject to client state and manager gates; not handled |
 | 10219 | NewspaperDataRequest | C→S | ![85%](percent/85.svg) | Accepts the layout, level, slot capacity and language, and responds with 28054. |
 | 10256 | — | C→S | ➖ | Never sent: no code outside the message factory constructs it |
 | 10268 | — | C→S | ➖ | Never sent: no code outside the message factory constructs it |
 | 10366 | PostLoginReady | C→S | ![100%](percent/100.svg) | |
-| 10520 | ReportPlayerOrMessage | C→S | ![60%](percent/60.svg) | Valid neighborhood reports persist with duplicate detection; result semantics provisional. |
+| 10520 | ReportPlayerOrMessage | C→S | ![75%](percent/75.svg) | Records valid neighborhood reports, detects repeats and enforces a daily quota. |
 | 10543 | — | C→S | ➖ | Body empty, never sent |
 | 10556 | AcceptNeighborhoodInvitation | C→S | ![85%](percent/85.svg) | Accepts an owned pending invitation and persists membership. |
 | 10705 | FacebookDisconnect | C→S | ![0%](percent/0.svg) | Empty; sent by the Facebook logout method; no reply expected; not handled |
 | 10860 | DeleteNeighborhoodPublicMessage | C→S | ![70%](percent/70.svg) | Permission-checked stored notice deletion; live removal notification unresolved. |
 | 10901 | — | C→S | ➖ | Never sent: no code outside the message factory constructs it |
 | 10987 | ChangeLayoutNamesMessage | C→S | ![0%](percent/0.svg) | |
-| 10993 | GetFarmLikeStatus | C→S | ![0%](percent/0.svg) | Queries farm-like status for two IDs before enabling the farm-like flow; exact ID roles remain unknown; not handled |
+| 10993 | GetFarmLikeStatus | C→S | ![75%](percent/75.svg) | Reads farm ID and own account ID. Replies with 20316. |
 | 11023 | ChatToNeighborhoodStreamMessage | C→S | ![90%](percent/90.svg) | Persists chat and broadcasts it via 27554 to all online members. |
 | 11124 | — | C→S | ➖ | Never sent: no code outside the message factory constructs it |
 | 11282 | BindAmazonAccountMessage | C→S | ![0%](percent/0.svg) | |
 | 11292 | EndClientTurn | C→S | ![100%](percent/100.svg) | |
-| 11316 | DerbyBuyTask | C→S | ![0%](percent/0.svg) | Derby task-screen purchase action sends a payload-free request; not handled |
+| 11316 | DerbyBuyTask | C→S | ![75%](percent/75.svg) | An empty request to buy one additional task for ten diamonds. Replies with 27466. |
 | 11362 | ChangeNeighborhoodSettingsMessage | C→S | ![75%](percent/75.svg) | Persists tags and editor settings. Changed badges are sent as command 136. Editor acknowledgement remains provisional. |
 | 11415 | — | C→S | ![25%](percent/25.svg) | Returns current group; pending flag clearer unresolved. |
 | 11489 | ChangeHomeNameMessage | C→S | ![100%](percent/100.svg) | |
-| 11747 | AcceptFriendRequest | C→S | ![0%](percent/0.svg) | Accepts a pending friend request associated with the selected item ID; not handled |
+| 11747 | AcceptFriendRequest | C→S | ![75%](percent/75.svg) | Accepts an incoming request. Both accounts receive 29281, or the actor receives 29258 on refusal. |
 | 11833 | EnterAiTown | C→S | ![10%](percent/10.svg) | Mode switch handled; no town data is ever sent |
 | 11923 | OpenLayoutSlots | C→S | ![0%](percent/0.svg) | The client sends its current context mode while constructing the layout-slots interface; not handled |
 | 12041 | — | C→S | ➖ | Never sent: no code outside the message factory constructs it |
 | 12215 | GregPurchaseRequest | C→S | ![85%](percent/85.svg) | Decoded, listing matched and sold state saved atomically; duplicate request ignored. One real-client request was recorded and answered with 26837. |
 | 12281 | FillBoatCrate | C→S | ![75%](percent/75.svg) | Validates the shared crate, calculates the diamond shortfall and sends a reserved fill command. |
-| 12328 | SpeedUpDerbyTask | C→S | ![0%](percent/0.svg) | Requests a Derby task speed-up after pressing BtnSpeedUp; not handled |
+| 12328 | SpeedUpDerbyTask | C→S | ![75%](percent/75.svg) | Reads slot, price, neighborhood ID and player ID. Replies with 29506. |
 | 12392 | SearchNeighborhoodMessage | C→S | ![75%](percent/75.svg) | Filters names, join type, language and all selected tags. Groups have no modeled derby league. |
-| 12453 | HideFriend | C→S | ![0%](percent/0.svg) | Requests hiding the selected friend from the friend-book UI; not handled |
-| 12575 | RequestLetters | C→S | ![0%](percent/0.svg) | Requests or refreshes data associated with the letters screen; flag distinguishes an additional context whose meaning remains unknown; not handled |
+| 12453 | HideFriend | C→S | ![75%](percent/75.svg) | Persists the hidden entry and replies with state 7 in 29281. |
+| 12575 | RequestLetters | C→S | ![75%](percent/75.svg) | Both request contexts return the complete delivered thank-you mailbox in 28328. |
 | 12651 | InvitePlayerToNeighborhood | C→S | ![80%](percent/80.svg) | Permission-checked invitation, persisted inbox and success/failure messages. |
-| 12688 | RequestNeighborhoodTradingStats | C→S | ![10%](percent/10.svg) | Decoded and logged; statistics reply unresolved. |
-| 12771 | DiscardNeighborhoodTask | C→S | ![0%](percent/0.svg) | Confirming the discard of a neighbourhood task (discard popup 0x65d44c, handler 0x625ea2) sends task fields, two context ids and a flag; type-1 tasks send 18167 instead; not handled |
+| 12688 | RequestNeighborhoodTradingStats | C→S | ![75%](percent/75.svg) | Replies with 22533 for the signed-in member’s neighborhood. |
+| 12771 | TrashOwnDerbyTask | C→S | ![75%](percent/75.svg) | Reads slot, task status, neighborhood ID, player ID and a bool. Replies with command 171. |
 | 12793 | CreateNeighborhoodMessage | C→S | ![85%](percent/85.svg) | Persists the selected tags and charges 500 coins. The creation command sets the client membership and applies the client charge. |
 | 12857 | PostNeighborhoodNotificationStreamMessage | C→S | ![75%](percent/75.svg) | Permission-checked public notices and five-entry limit; subtype UI unverified. |
-| 12867 | RequestFollowerBar | C→S | ![0%](percent/0.svg) | A one-shot empty request is sent in follower-bar initialization; the exact requested dataset remains unknown; not handled |
-| 12886 | DonateNeighborhoodOrder | C→S | ![10%](percent/10.svg) | Decoded, returns empty board; donation settlement unresolved. |
-| 13038 | — | C→S | ![0%](percent/0.svg) | Purpose not established; body: LogicLong own id (msg+0x38 = clone of mgr+0, written first); LogicLong instance id (msg+0x34 = clone of mgr+0x48c) |
+| 12867 | RequestFollowers | C→S | ![75%](percent/75.svg) | Empty request for the next page of followers, answered by 22011. |
+| 12886 | DonateNeighborhoodOrder | C→S | ![75%](percent/75.svg) | Reads item, quantity, neighborhood, donor and requester. A validated donation reserves command 197. |
+| 13038 | RequestDerbyBoard | C→S | ![75%](percent/75.svg) | Reads own account and neighborhood IDs. Replies with 29637. |
 | 13198 | VisitGreg | C→S | ![75%](percent/75.svg) | Missing selector meaning, otherwise fully handled. |
 | 13280 | BindGamecenterAccountMessage | C→S | ![0%](percent/0.svg) | |
 | 13388 | — | C→S | ➖ | Never sent: no code outside the message factory constructs it |
@@ -76,50 +76,51 @@ Percentages estimate server support; ➖ means not needed (excluded). A builder 
 | 13765 | ChangeNeighborhoodMemberRole | C→S | ![85%](percent/85.svg) | Validated role changes and leadership transfer with events. |
 | 13864 | LoadingStateReady | C→S | ![0%](percent/0.svg) | |
 | 13902 | JoinNeighborhood (descriptive) | C→S | ![90%](percent/90.svg) | Validates direct join, persists membership, sends 28057 and injected command. |
-| 13974 | ConfirmLostFarmRecovery | C→S | ![0%](percent/0.svg) | Sent on Confirm of popup mode 12 'Enter recovery code' (Recover lost farm); the LogicLong is the popup target ID [popup+0x9c] or, if zero, the own-player ID; the typed code is not read on this path; not handled |
+| 13974 | SendFriendRequest | C→S | ![75%](percent/75.svg) | Reads the target account ID. Success sends 29281 to both accounts and failure sends 25045. |
 | 14004 | ClientCapabilitiesMessage | C→S | ![0%](percent/0.svg) | |
 | 14102 | UnusedEndClientTurn | C→S | ➖ | |
 | 14144 | — | C→S | ![0%](percent/0.svg) | Purpose not established; body: empty |
 | 14183 | — | C→S | ➖ | Never sent: no code outside the message factory constructs it |
-| 14275 | NeighborhoodRequestBoardRefresh | C→S | ![50%](percent/50.svg) | Responds with valid empty request-board list; item requests absent. |
+| 14275 | NeighborhoodRequestBoardRefresh | C→S | ![75%](percent/75.svg) | Replies with the current 29318 board for the signed-in member. |
 | 14435 | SendPersonalTrain | C→S | ![0%](percent/0.svg) | Send the personal train to pick up selected eligible neighbourhood visitors; not handled |
-| 14497 | PlayerFollowerCountRequest | C→S | ![0%](percent/0.svg) | Asks the server for the follower count of the current farm; sent when the follower count is unknown (manager value -1) and on game-state refresh; not handled |
+| 14497 | PlayerFollowerCountRequest | C→S | ![75%](percent/75.svg) | Reads the farm ID and replies with 20247. |
 | 14543 | DeclineNeighborhoodInvitation | C→S | ![85%](percent/85.svg) | Declines a stored invitation owned by the account. |
 | 14581 | EnterOtherTown | C→S | ![10%](percent/10.svg) | Mode switch handled; no town data is ever sent |
+| 14635 | FarmNamesRequest | C→S | ![75%](percent/75.svg) | Reads a VInt count and account IDs. Replies with known farm names in 21136. |
 | 14690 | NeighborhoodDefaultSearch | C→S | ![80%](percent/80.svg) | Friend/language recommendations; native search ordering and spinner unverified. |
 | 14796 | — | C→S | ➖ | Never sent: no code outside the message factory constructs it |
-| 14821 | — | C→S | ![25%](percent/25.svg) | Returns current group; exact reply remains unresolved. |
+| 14821 | RequestDerbyTaskLog | C→S | ![75%](percent/75.svg) | Reads own account and neighborhood IDs. Replies with 23594. |
 | 15174 | NeighborhoodRequestResponse | C→S | ![85%](percent/85.svg) | Permission-checked pending acceptance or decline; updates membership and streams. |
 | 15203 | NewspaperDynamicAdAction | C→S | ![0%](percent/0.svg) | Sent when the player acts on a newspaper dynamic-ad story (story types 0x14 'Pda' dynamic_ad and 0x16 'Pdaw' dynamic_ad_2col): the sender queues the message, broadcasts it, and removes the local entry; not handled |
-| 15568 | RemoveFriendOrRequest | C→S | ![0%](percent/0.svg) | The client sends a target player ID to decline an incoming request, cancel an outgoing request, or remove a friend; not handled |
-| 15840 | RequestDerbyLeagueLeaderboard | C→S | ![0%](percent/0.svg) | Opening the Derby league leaderboard sends a request with an optional context identifier; not handled |
-| 16026 | UnblockFriend | C→S | ![0%](percent/0.svg) | The blocked-friends UI sends the selected player identifier when Unblock is pressed; not handled |
-| 16063 | BoatLeaderboardGlobalTabRequest | C→S | ![0%](percent/0.svg) | Requests the non-friends boat leaderboard with an optional player identifier; not handled |
+| 15568 | RemoveFriendOrRequest | C→S | ![75%](percent/75.svg) | Declines, cancels or removes the relationship. Both accounts receive state 8. |
+| 15840 | RequestDerbyLeagueLeaderboard | C→S | ![75%](percent/75.svg) | An optional neighborhood ID followed by a reply in 28708. |
+| 16026 | UnblockFriend | C→S | ![75%](percent/75.svg) | Removes the stored block and replies with state 9 in 29281. |
+| 16063 | BoatLeaderboardGlobalTabRequest | C→S | ![75%](percent/75.svg) | An optional account ID followed by the global boat ranking in 25886. |
 | 16368 | AvatarHomeIdentityReport | C→S | ![100%](percent/100.svg) | |
-| 16389 | FollowPlayer (descriptive) | C→S | ![0%](percent/0.svg) | |
+| 16389 | FollowPlayer | C→S | ![75%](percent/75.svg) | Adds a following edge and replies with operation 1 in 28885. |
 | 16449 | GhostAccount | C→S | ![0%](percent/0.svg) | Requests an account ghosting operation from either automatic or user-confirmed account-transition paths; not handled |
-| 16487 | LikeFarm (descriptive) | C→S | ![0%](percent/0.svg) | |
+| 16487 | LikeFarm | C→S | ![75%](percent/75.svg) | Persists at most one like per player and farm. |
 | 16560 | — | C→S | ![0%](percent/0.svg) | Purpose not established; body: BE32 signed length + opaque bytes (-1 = null) |
 | 16627 | — | C→S | ➖ | Never sent: no code outside the message factory constructs it |
 | 16707 | — | C→S | ➖ | Never sent: no code outside the message factory constructs it |
 | 16843 | VerifyBillingReceiptMessage | C→S | ![0%](percent/0.svg) | |
-| 16858 | Unfollow | C→S | ![0%](percent/0.svg) | |
+| 16858 | Unfollow | C→S | ![75%](percent/75.svg) | Removes the following edge and replies with operation 2 in 28885. |
 | 16986 | EnterOtherFishing | C→S | ![10%](percent/10.svg) | Mode switch handled; no fishing home data is ever sent |
 | 16990 | UnlockAccountMessage | C→S | ![0%](percent/0.svg) | |
 | 17096 | LeaveNeighborhood (descriptive) | C→S | ![90%](percent/90.svg) | Persists leave, transfers vacant leadership, sends 135 and member updates. |
-| 17263 | FriendBookRefresh (descriptive) | C→S | ![0%](percent/0.svg) | |
+| 17263 | FriendBookRefresh | C→S | ![75%](percent/75.svg) | An empty request for the full book, answered by 20890. |
 | 17274 | OptionalIds | C→S | ![0%](percent/0.svg) | |
 | 17337 | — | C→S | ![0%](percent/0.svg) | Purpose not established; body: BE32 signed length + opaque bytes (-1 null) |
 | 17462 | NewsInboxRequest (descriptive) | C→S | ![0%](percent/0.svg) | |
 | 17534 | EnterOwnFishing | C→S | ![10%](percent/10.svg) | Mode switch handled; no fishing home data is ever sent |
 | 17556 | — | C→S | ➖ | Body one LogicLong; never sent |
 | 17776 | — | C→S | ➖ | Body empty, never sent |
-| 17887 | BoatLeaderboardFriendTabRequest | C→S | ![0%](percent/0.svg) | body contains friend count, friend account IDs and an optional extra account ID; not handled |
+| 17887 | BoatLeaderboardFriendTabRequest | C→S | ![75%](percent/75.svg) | Returns the signed-in player and their friends in 23917. |
 | 17914 | — | C→S | ➖ | Body empty, never sent |
-| 17920 | Block | C→S | ![0%](percent/0.svg) | |
-| 17970 | FacebookLikesCountRequest | C→S | ![0%](percent/0.svg) | Asks the server for the own player's Facebook likes count (stat TotalLikes, shown as 'Likes Count:' in the Facebook-gated row of the profile statistics UI), sent only while that row's value is still unknown (-1); not handled |
+| 17920 | BlockPlayer | C→S | ![75%](percent/75.svg) | Persists a dated block and removes requests, friendship and follows between the accounts. Pushes 29281. |
+| 17970 | FarmLikesCountRequest | C→S | ![75%](percent/75.svg) | Reads the displayed farm ID. Replies with 29545. |
 | 18132 | RequestJoinNeighborhoodMessage | C→S | ![85%](percent/85.svg) | Persists join requests and acknowledges or reports failure. |
-| 18167 | DiscardNeighborhoodTaskType1 | C→S | ![0%](percent/0.svg) | Confirming the discard of a type-1 neighbourhood task (discard popup 0x65d44c, handler 0x625ea2) sends two ids and a task value; the other task types send 12771; not handled |
+| 18167 | TrashUntakenDerbyTask | C→S | ![75%](percent/75.svg) | Reads neighborhood ID, player ID and slot. The neighborhood role must permit trashing an untaken task. |
 | 18322 | — | C→S | ➖ | Never sent: no code outside the message factory constructs it |
 | 18485 | VisitPlayer | C→S | ![80%](percent/80.svg) | Sends the target farm in 29950, or reloads the requester's farm when the target is unavailable. |
 | 18569 | — | C→S | ![0%](percent/0.svg) | Purpose not established; body: byte array A (BE32 len + bytes, -1 null) then byte array B (same) |
@@ -127,17 +128,17 @@ Percentages estimate server support; ➖ means not needed (excluded). A builder 
 | 19080 | ChangeAccountSettingsMessage | C→S | ![0%](percent/0.svg) | |
 | 19126 | BindFacebookAccountMessage | C→S | ![0%](percent/0.svg) | |
 | 19214 | EnterOwnTown | C→S | ![10%](percent/10.svg) | Mode switch handled; no town data is ever sent |
-| 19249 | SetReceiveFriendRequests | C→S | ![0%](percent/0.svg) | The friend-book receive-requests switch sends its new on/off setting with an ID; not handled |
+| 19249 | SetReceiveFriendRequests | C→S | ![75%](percent/75.svg) | Reads own account ID and a bool and persists the setting. |
 | 19336 | PhaseFourPing | C→S | ![100%](percent/100.svg) | |
 | 19440 | AnalyticEventMessage | C→S | ![0%](percent/0.svg) | Reports an analytics event and its JSON properties, including but not limited to ad-status events; not handled |
-| 19445 | — | C→S | ![0%](percent/0.svg) | Purpose not established; body: bool hasId (bit-packed, always 1 on the wire); LogicLong id (only if hasId) = clone of Derby-object G+0x60 or G+0x68, or a manager-derived id (0x6bea5e / 0x1691d2) |
+| 19445 | RequestDerbyStandings | C→S | ![75%](percent/75.svg) | Read optional Derby instance ID and reply with 25491. |
 | 19446 | — | C→S | ➖ | Never sent: no code outside the message factory constructs it |
-| 19471 | FriendTagSearch | C→S | ![0%](percent/0.svg) | Friend Book: user types '#tag' in the SearchField and the client sends the parsed player id to look up that player; not handled |
-| 19543 | UnhideFriend | C→S | ![0%](percent/0.svg) | Requests unhiding the selected friend from the friend-book UI; not handled |
+| 19471 | FriendTagSearch | C→S | ![75%](percent/75.svg) | The client converts the player tag into an account ID. The server looks up that ID and replies with 25067. |
+| 19543 | UnhideFriend | C→S | ![75%](percent/75.svg) | Clears the stored hidden entry and replies with state 10 in 29281. |
 | 19597 | BindGoogleServiceAccountMessage | C→S | ![0%](percent/0.svg) | |
 | 19611 | — | C→S | ➖ | Never sent: no code outside the message factory constructs it |
 | 19797 | EditPetNameMessage | C→S | ![0%](percent/0.svg) | |
-| 19838 | FriendListRequest | C→S | ![100%](percent/100.svg) | |
+| 19838 | FollowingListRequest | C→S | ![75%](percent/75.svg) | An empty request for farms the account follows, answered by 26656. |
 | 20000 | — | Connection layer | ![0%](percent/0.svg) | Purpose not established; body: BE32 signed length + raw bytes (-1 null) |
 | 20062 | OptionalIdsReply | S→C | ![25%](percent/25.svg) | Builder only; never sent automatically |
 | 20069 | GamecenterAccountBoundMessage | S→C | ![0%](percent/0.svg) | Reports a Game Center account-binding result, with named timeout, authentication mismatch, and token-validation errors; not sent |
@@ -146,33 +147,34 @@ Percentages estimate server support; ➖ means not needed (excluded). A builder 
 | 20108 | — | S→C | ➖ | empty (0 bytes); dropped by the client's game switch; never needs sending |
 | 20162 | NeighborhoodJoinFailed | S→C | ![65%](percent/65.svg) | Sent for request-to-join failures; reason mapping provisional. |
 | 20214 | AvatarDataMessage | S→C | ![0%](percent/0.svg) | |
-| 20227 | ReceiveFriendRequestsState | S→C | ![0%](percent/0.svg) | Server state push for the local 'receive friend requests' setting: the bool is stored to SoilSocialManager+0xe7, which the Friends Book settings row renders as On/Off; the VInt is stored to hub+0x108 and its meaning is still unknown; not sent |
-| 20247 | PlayerFollowerCountResponse | S→C | ![0%](percent/0.svg) | Returns a follower-related count for a farm in response to a player-ID request; not sent |
-| 20316 | FarmLikeStatusResponse | S→C | ![0%](percent/0.svg) | Answers farm-like status request 10993, resolving the HUD like state when both IDs match; not sent |
+| 20227 | ReceiveFriendRequestsState | S→C | ![75%](percent/75.svg) | A bool and reserved VInt zero synchronize the Friend Book preference. |
+| 20247 | PlayerFollowerCountResponse | S→C | ![75%](percent/75.svg) | Returns the farm account ID and follower count as a VInt. |
+| 20316 | FarmLikeStatusResponse | S→C | ![75%](percent/75.svg) | Returns farm ID, own account ID and whether that account already liked the farm. |
 | 20360 | NeighborhoodInvitationFailed | S→C | ![65%](percent/65.svg) | Sent for invitation eligibility failures; client reason mapping unverified. |
 | 20415 | MaintenanceWarning (descriptive) | S→C | ![0%](percent/0.svg) | |
 | 20599 | BoatLeftReset | S→C | ![75%](percent/75.svg) | Clears the boat-help view of active visitors on departure. |
-| 20890 | FriendListByKind | S→C | ![0%](percent/0.svg) | Delivers a kind-tagged list of friend entries to friend-manager listeners, with kind 3 also updating an internal filtered list; not sent |
+| 20890 | FriendBookList | S→C | ![75%](percent/75.svg) | VInt kind 3, VInt count and FriendEntry records. This replaces the book. |
 | 20982 | AvatarStreamEntryFlagUpdate | S→C | ![0%](percent/0.svg) | Sets a flag on a matching avatar-stream game-log entry and recalculates the manager count; not sent |
 | 21086 | NeighborhoodHudMessage | S→C | ![0%](percent/0.svg) | A nonzero value causes a gated neighborhood HUD or popup to receive the message type and value; not sent |
+| 21136 | FarmNamesResponse | S→C | ![75%](percent/75.svg) | VInt count, then account ID, nullable Facebook ID, farm name and nullable Game Center ID per row. |
 | 21309 | GamecenterAccountAlreadyBoundMessage | S→C | ![0%](percent/0.svg) | |
 | 21395 | FriendMetas | S→C | ![0%](percent/0.svg) | Delivers friend metadata for application to matching social and neighborhood records; not sent |
 | 21404 | FacebookAccountBoundMessage | S→C | ![0%](percent/0.svg) | Reports a Facebook account-binding result, with code 0 invoking a client object and codes 1 through 3 logging specific errors; not sent |
-| 21444 | ReportPlayerOrMessageResult | S→C | ![65%](percent/65.svg) | Report result emitted; client result mapping unverified. |
+| 21444 | ReportPlayerOrMessageResult | S→C | ![75%](percent/75.svg) | VInt zero and result code 1 through 5 for accepted or duplicate player/notice reports and the daily limit. |
 | 21608 | ChangeHomeNameResponseMessage | S→C | ![100%](percent/100.svg) | |
 | 21738 | OutOfSyncNotification | S→C | ![0%](percent/0.svg) | Signals an out-of-sync debugger event and sets a singleton flag; not sent |
-| 21817 | FruitTreeRevived | S→C | ![30%](percent/30.svg) | Typed codec; visitor notification locates the exhausted requested tree by HID, records helper, starts growth. Not sent automatically. |
+| 21817 | FruitTreeRevived | S→C | ![75%](percent/75.svg) | HID, helper ID and owner ID. Notifies other visitors on the farm. |
 | 21823 | — | S→C | ![0%](percent/0.svg) | Purpose not established; body: VInt count; count x (VInt flagsA; VInt fieldB; LogicLong homeId); count -1 or >10000 = null |
 | 21876 | NeighborhoodEditFailure | S→C | ![35%](percent/35.svg) | Code zero sent after successful edit as provisional editor acknowledgement. |
 | 21895 | NeighborhoodRecommendations | S→C | ![80%](percent/80.svg) | Non-null recommendation headers sent; UI pairing unverified. |
 | 21901 | RoadsideStandRefill | S→C | ![85%](percent/85.svg) | Refreshes a changed stack or restores the buyer's view after a failed purchase. |
-| 22011 | FriendRelatedList | S→C | ![0%](percent/0.svg) | Updates a social manager with a list of FriendEntry records and a boolean flag; not sent |
+| 22011 | FollowersPage | S→C | ![75%](percent/75.svg) | More-pages bool, VInt count and up to 50 follower entries. |
 | 22151 | PingReply | S→C | ![100%](percent/100.svg) | |
 | 22220 | ChatSilenceNotice (descriptive) | S→C | ![0%](percent/0.svg) | |
 | 22242 | SecureConnectionOKMessage | S→C | ![0%](percent/0.svg) | |
 | 22326 | ProductListMessage | S→C | ![0%](percent/0.svg) | |
 | 22362 | — | S→C | ➖ | empty; the client has no handler for it (logs an unknown message); never needs sending |
-| 22533 | NeighborhoodRequestBoardUpdate | S→C | ![0%](percent/0.svg) | Delivers the neighbourhood request board's entry list plus a cooldown (an int, kept as a float) to the request-board manager (global 0x39a384), which forwards it to its observers; not sent |
+| 22533 | NeighborhoodTradingStatistics | S→C | ![75%](percent/75.svg) | Member rows contain ID, name, level, title and three pairs of requested and donated quantities. Ends with seconds to the next update. |
 | 22542 | UnlockAccountOkMessage | S→C | ![0%](percent/0.svg) | |
 | 22666 | BoatSharedCrateCompleted | S→C | ![75%](percent/75.svg) | Notifies the online owner after the committed helper echo. |
 | 22756 | HelperList | S→C | ![0%](percent/0.svg) | Installs a FriendEntry list used by the helper bar and marks its request state complete; not sent |
@@ -182,29 +184,29 @@ Percentages estimate server support; ➖ means not needed (excluded). A builder 
 | 23173 | RandomFarmVisitList | S→C | ![0%](percent/0.svg) | Selects one supplied ID randomly and initiates an OtherHome visit; not sent |
 | 23460 | RecoverLostFarmError | S→C | ![0%](percent/0.svg) | Status 4 displays a lost-farm recovery error when the associated UI exists; other statuses are ignored here; not sent |
 | 23549 | HomeSync | S→C | ![100%](percent/100.svg) | |
-| 23591 | FruitTreeReviveStarted | S→C | ![30%](percent/30.svg) | Typed codec; owner notification identifies tree by HID, records helper; growth waits for command 66. Not sent automatically. |
-| 23594 | DerbyTaskLog | S→C | ![0%](percent/0.svg) | Populates the neighbourhood derby task-log UI with two sections of entries and two additional scalar values; not sent |
+| 23591 | FruitTreeReviveStarted | S→C | ![75%](percent/75.svg) | HID, owner ID and helper ID. The owner accepts the revival with command 66. |
+| 23594 | DerbyTaskLog | S→C | ![75%](percent/75.svg) | Regular Derby member rows, empty bingo rows, league and number of trashed tasks. |
 | 23597 | — | S→C | ➖ | BE32 unknown; bit-packed bool unknown; dropped by the client's game switch; never needs sending |
 | 23631 | LayoutNameListMessage | S→C | ![0%](percent/0.svg) | |
 | 23698 | AvatarStreamEntryAdded | S→C | ![80%](percent/80.svg) | Delivers persisted family-A inbox events to connected accounts. |
 | 23809 | OwnStandSold | S→C | ![60%](percent/60.svg) | Typed codec and configurable fallback sale reply; client rendering unverified. |
 | 23899 | AvatarInfoResponseMessage | S→C | ![0%](percent/0.svg) | |
-| 23917 | BoatFriendsLeaderboard | S→C | ![0%](percent/0.svg) | Provides the boat friends leaderboard list to the active game's leaderboard manager; not sent |
+| 23917 | BoatFriendsLeaderboard | S→C | ![75%](percent/75.svg) | Rows sorted by descending boat and boat-help points, including the requester. |
 | 23933 | NeighborhoodListMessage | S→C | ![75%](percent/75.svg) | Returns header list and trailing string for name search. |
-| 24285 | NeighborhoodMemberDerbyOptStatus | S→C | ![0%](percent/0.svg) | Sets a member's next-Derby opt-in flag in the member list; opt-out floater when the actor is the player; probably the result of 10166; not sent |
+| 24285 | NeighborhoodMemberDerbyOptStatus | S→C | ![75%](percent/75.svg) | A bool, member ID and acting leader ID update the next-Derby setting on neighborhood screens. |
 | 24315 | NeighborhoodJoinRequestSent | S→C | ![90%](percent/90.svg) | Empty reply after join request is saved. |
 | 24728 | — | S→C | ➖ | VInt kind (1 or 2) + string; the client has no handler for it (logs an unknown message); never needs sending |
 | 24855 | — | S→C | ➖ | 2x VInt; dropped by the client's game switch; never needs sending |
 | 24878 | — | S→C | ➖ | empty; dropped by the client's game switch; never needs sending |
 | 24979 | NeighborhoodPassengerDelivered | S→C | ![0%](percent/0.svg) | When the neighbourhood popup is open, calls LogicAvatarChangeListener::passengerDelivered(1) (listener slot +0xdc). 25362 reaches the same callback unconditionally; not sent |
-| 25045 | — | S→C | ![0%](percent/0.svg) | Purpose not established; body: LogicLong id; VInt value (id consumed by base decode, only VInt reaches observers) |
-| 25067 | — | S→C | ![0%](percent/0.svg) | Purpose not established; body: bool present; if present: LogicLong id; string name; string facebookId; string gamecenterId; VInt f0; VInt f4; VInt f1c; VInt f20 |
+| 25045 | FriendRequestFailed | S→C | ![75%](percent/75.svg) | Target account ID and the reason code for a refused friend request. |
+| 25067 | FriendTagSearchResult | S→C | ![75%](percent/75.svg) | Found bool, followed by a FriendEntry on success. |
 | 25282 | AvatarStreamEntryFlagged | S→C | ![0%](percent/0.svg) | GameLogManager finds the avatar stream entry by id, sets its +0x18 flag, and recomputes an eligible-entry count; not sent |
 | 25362 | PassengerDelivered | S→C | ![0%](percent/0.svg) | Calls LogicAvatarChangeListener::passengerDelivered(1) (listener slot +0xdc) without reading its id. 24979 reaches the same callback only while the neighbourhood popup is open; not sent |
-| 25491 | EntityBatch | S→C | ![25%](percent/25.svg) | Builder only; never sent automatically |
+| 25491 | DerbyRaceStandings | S→C | ![75%](percent/75.svg) | Seconds left, league and ranked neighborhood rows for the current or previous race. |
 | 25492 | — | S→C | ➖ | VInt scalar; VInt count (unsigned 0..1000 accepted, otherwise null); repeat count times {three times [bool and, if true, LogicLong]; bytes; bool and, if true, three VInts; LogicLong; VInt; VInt}; the client has no handler for it (logs an unknown message); never needs sending |
 | 25733 | AvatarStreamPostResult | S→C | ![75%](percent/75.svg) | Public notice result and limit feedback sent. |
-| 25886 | BoatGlobalLeaderboard | S→C | ![0%](percent/0.svg) | Updates the global boat leaderboard ranking list; not sent |
+| 25886 | BoatGlobalLeaderboard | S→C | ![75%](percent/75.svg) | Rank, points, previous rank, account ID, name, level and home ID per row. |
 | 25892 | OtherDeviceConnected | S→C | ![30%](percent/30.svg) | Builder only; never sent automatically |
 | 25985 | MailList | S→C | ![0%](percent/0.svg) | |
 | 26008 | NewsInboxEntries | S→C | ![0%](percent/0.svg) | Replaces the cached list of news inbox entries and refreshes the open inbox UI; not sent |
@@ -216,7 +218,7 @@ Percentages estimate server support; ➖ means not needed (excluded). A builder 
 | 26359 | OtherTrainStationDataMessage | S→C | ![0%](percent/0.svg) | |
 | 26513 | NewsInboxBadgeCount | S→C | ![0%](percent/0.svg) | Sets the manager count used for the news inbox badge and resets the request flag when positive; not sent |
 | 26650 | TrainStationDataMessage | S→C | ![0%](percent/0.svg) | |
-| 26656 | FriendListReply | S→C | ![100%](percent/100.svg) | |
+| 26656 | FollowingList | S→C | ![75%](percent/75.svg) | VInt count followed by FriendEntry records for the farms the player follows. |
 | 26697 | SetUnbotifyEnabled | S→C | ![0%](percent/0.svg) | Forwards a server-provided boolean to the Unbotify Java manager enable method; not sent |
 | 26742 | NotifyOnBoatHelpRequestedMessage | S→C | ![75%](percent/75.svg) | Publishes a new shared crate to current visitors. |
 | 26837 | RoadsideStandSold | S→C | ![85%](percent/85.svg) | Sends Greg sales and committed player sales to relevant sessions. |
@@ -227,33 +229,33 @@ Percentages estimate server support; ➖ means not needed (excluded). A builder 
 | 27105 | ReceiptVerificationMessage | S→C | ![0%](percent/0.svg) | |
 | 27171 | NeighborhoodStreamEntries | S→C | ![85%](percent/85.svg) | Delivers public notices to the Notifications tab, including stored history. |
 | 27458 | SCIDLogoutAllDevicesResultMessage | S→C | ![0%](percent/0.svg) | |
-| 27466 | — | S→C | ![0%](percent/0.svg) | Purpose not established; body: VInt resultOrKind; VInt value |
+| 27466 | DerbyBuyTaskResult | S→C | ![75%](percent/75.svg) | Result code and the number of diamonds the client should deduct. |
 | 27491 | NotifyVisitorsOnBoatHelpReceivedMessage | S→C | ![75%](percent/75.svg) | Updates the shared crate when a helper or the owner fills it. |
 | 27508 | PickUpPassengerResponseMessage | S→C | ![0%](percent/0.svg) | Reports a passenger-pickup outcome; code 1 displays an already-picked warning; not sent |
 | 27554 | AvatarStreamEntries | S→C | ![85%](percent/85.svg) | Delivers chat, join requests and membership events, including stored history. Local TCP coverage includes unsolicited chat. |
 | 27626 | FacebookAccountAlreadyBoundMessage | S→C | ![0%](percent/0.svg) | |
-| 27996 | HomeEntityUpdate | S→C | ![0%](percent/0.svg) | Server sends one home/farm entity update: the client finds the existing entity in the home entity list by identity and replaces it (or removes it when absent), then notifies listeners; not sent |
+| 27996 | DerbyRaceStandingUpdate | S→C | ![75%](percent/75.svg) | Updates one existing neighborhood row in the same standings cohort. |
 | 28004 | HelpWithBoatOrderResponseMessage | S→C | ![75%](percent/75.svg) | Sends the status of the shared-crate request and computed amounts. |
 | 28054 | NewspaperData | S→C | ![85%](percent/85.svg) | Sends advertised, unexpired, unsold stands from other accounts, bounded by the requested slot count. |
 | 28057 | JoinNeighborhoodResponse | S→C | ![85%](percent/85.svg) | Direct join success and failure bodies sent; client join behavior unverified. |
 | 28185 | OtherFishingHomeDataMessage | S→C | ![0%](percent/0.svg) | |
-| 28328 | MailListUpdate | S→C | ![0%](percent/0.svg) | Delivers mail entries into the client's mail manager and refreshes an open popup; not sent |
+| 28328 | ThankYouLetters | S→C | ![75%](percent/75.svg) | Replaces category-6 mail with the complete set of delivered letters in state 2 or 3. |
 | 28383 | AiHomeData | S→C | ![100%](percent/100.svg) | |
 | 28430 | ServerCommand | S→C | ![85%](percent/85.svg) | Sends neighborhood join, leave, badge and role commands, roadside purchase and boat or truck help commands. |
 | 28439 | ReturnToHomeMode | S→C | ![0%](percent/0.svg) | Triggers a mode-manager transition, selecting mode 3 for selector 1 and mode 1 otherwise; not sent |
 | 28557 | AITownDataMessage | S→C | ![0%](percent/0.svg) | |
 | 28630 | NeighborhoodInvitationSent | S→C | ![90%](percent/90.svg) | Empty acknowledgment for stored invitation. |
-| 28708 | RankingList | S→C | ![0%](percent/0.svg) | Delivers a ranking-entry list to registered ranking listeners and changes listener state; not sent |
+| 28708 | DerbyLeagueLeaderboard | S→C | ![75%](percent/75.svg) | Ranked neighborhoods with rating, name and three emblem fields. |
 | 28882 | GoogleServiceAccountAlreadyBoundMessage | S→C | ![0%](percent/0.svg) | |
-| 28885 | FriendOperationResult | S→C | ![0%](percent/0.svg) | A friend-related operation result conditionally adds or forwards a FriendEntry through the social manager; not sent |
-| 29258 | — | S→C | ![0%](percent/0.svg) | Purpose not established; body: LogicLong id (consumed, not passed); VInt value |
-| 29281 | FriendEntryUpdated | S→C | ![0%](percent/0.svg) | A FriendEntry update is routed to the social manager, where entry subtype selects collection or state changes and observers receive the entry; not sent |
-| 29318 | NeighborhoodRequestBoardList | S→C | ![50%](percent/50.svg) | Empty non-null list sent to clear the request board; item orders not implemented. |
+| 28885 | FollowOperationResult | S→C | ![75%](percent/75.svg) | Result, operation, presence bool and other account’s FriendEntry. |
+| 29258 | AcceptFriendFailed | S→C | ![75%](percent/75.svg) | Target account ID and the result code for a refused acceptance. |
+| 29281 | FriendEntryUpdated | S→C | ![75%](percent/75.svg) | Pushes the changed relationship as a FriendEntry describing the other account. |
+| 29318 | NeighborhoodRequestBoardList | S→C | ![75%](percent/75.svg) | VInt count and the current request entries. Each entry identifies the requester, item, quantities and request ID. |
 | 29365 | — | S→C | ➖ | LogicLong; string(BE32 len); VInt x5; bool x4 (bit-packed); VInt; dropped by the client's game switch; never needs sending |
 | 29501 | LoginOk | S→C | ![100%](percent/100.svg) | |
-| 29506 | — | S→C | ![0%](percent/0.svg) | Purpose not established; body: LogicLong X; LogicLong Y; VInt A; VInt B; VInt C |
-| 29545 | FarmLikesCountUpdate | S→C | ![0%](percent/0.svg) | When the LogicLong matches the farm id from the shared farm-id getter 0x62694c, stores the VInt at the open popup's +0xf0 and refreshes the UI (texts: 'Farm Liked! Total Likes: <NUMBER>'), i.e. the farm's total-likes count; not a reply to 17970; not sent |
-| 29637 | AccountSummary | S→C | ![25%](percent/25.svg) | Builder only; never sent automatically |
+| 29506 | DerbyTaskSpeedUpResult | S→C | ![75%](percent/75.svg) | Neighborhood ID, player ID, slot, diamonds charged and result code. |
+| 29545 | FarmLikesCountUpdate | S→C | ![75%](percent/75.svg) | Farm ID and total likes as a VInt. Answers 17970. |
+| 29637 | DerbyTaskBoard | S→C | ![75%](percent/75.svg) | Task quotas, race times and IDs, participation flags, task rows and own points. |
 | 29748 | SCIDAccountAlreadyBound | S→C | ![0%](percent/0.svg) | Server notice that the Supercell ID account is already bound: the handler ignores the body and calls WVSCIDManager slot +0x50, which relays to Java SupercellId.accountAlreadyBound(); not sent |
 | 29950 | OtherHomeData | S→C | ![80%](percent/80.svg) | Sends separate owner and visitor avatars, the owner's clock and farm documents. |
 | 29997 | SessionReady | S→C | ![25%](percent/25.svg) | Builder only; never sent automatically |
