@@ -140,6 +140,7 @@ admin_enabled = true
 admin_listen = "127.0.0.1:18081"
 admin_token = "test-admin-token"
 dump_enabled = false
+dump_rotate_mb = 50
 level = 5
 xp = 30
 "#,
@@ -164,6 +165,7 @@ xp = 30
     assert!(args.admin_token.is_some());
     assert!(!format!("{args:?}").contains("test-admin-token"));
     assert!(args.no_dump);
+    assert_eq!(args.dump_rotate_mb, 50);
     assert_eq!(args.storage_backend, Some(storage::BackendKind::File));
     assert_eq!(args.accounts_file, PathBuf::from("data/test-accounts.json"));
     assert_eq!(args.sqlite_file, PathBuf::from("data/test-accounts.sqlite3"));
@@ -191,10 +193,13 @@ xp = 30
             "--xp",
             "0",
             "--no-admin",
+            "--dump-rotate-mb",
+            "-1",
         ])
         .unwrap();
     let mut args = Options::from_arg_matches(&matches).unwrap();
     args.apply_config(&matches).unwrap();
+    assert_eq!(args.dump_rotate_mb, -1);
     assert_eq!(args.http_listen, "127.0.0.1:8080");
     assert_eq!(args.game_host.as_deref(), Some("cli-host"));
     assert_eq!((args.level, args.xp), (Some(1), Some(0)));

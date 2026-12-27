@@ -179,6 +179,10 @@ pub struct Options {
     /// with every session and are only useful for protocol research.
     #[arg(long)]
     pub no_dump: bool,
+    /// Continue a connection's capture in new files once one of them reaches
+    /// this many megabytes. 0 or -1 never rotates. Old files are kept.
+    #[arg(long, default_value_t = 0, allow_negative_numbers = true)]
+    pub dump_rotate_mb: i64,
     /// Whether `asset_url` came from the command line, which makes it replace
     /// the `assetUrlList` of an `env_settings` override.
     #[arg(skip)]
@@ -261,6 +265,7 @@ impl Options {
         {
             self.no_dump = !enabled;
         }
+        merge!(dump_rotate_mb, file.dump_rotate_mb);
         if !explicit("storage_backend") {
             self.storage_backend = file.storage_backend;
         }

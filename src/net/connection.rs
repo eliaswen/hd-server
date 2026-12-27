@@ -2,11 +2,12 @@
 //!
 //! Per connection three files are written under the dump directory:
 //! `-c2s.bin` / `-s2c.bin` (exact raw bytes, preserved even when framing
-//! fails) and `-plain.jsonl` (one decrypted message per line).
+//! fails) and `-plain.jsonl` (one decrypted message per line). With a rotation
+//! size set, a capture continues in `-part2-*`, `-part3-*`, ... files.
 
 use std::{
     collections::VecDeque,
-    path::Path,
+    path::{Path, PathBuf},
     sync::{Arc, Mutex},
     time::{Duration, SystemTime},
 };
@@ -78,35 +79,98 @@ pub struct Dumps {
     files: Option<Files>,
     start: Instant,
     scenario: String,
+    /// Start new files once one of them holds this many bytes.
+    rotate_bytes: Option<u64>,
 }
 
 struct Files {
-    c2s: File,
-    s2c: File,
-    plain: File,
+    /// Path prefix of the first part.
+    stem: PathBuf,
+    part: u32,
+    c2s: Capture,
+    s2c: Capture,
+    plain: Capture,
+}
+
+/// A capture file and the number of bytes written to it.
+struct Capture {
+    file: File,
+    len: u64,
+}
+
+impl Capture {
+    async fn create(stem: &Path, suffix: &str) -> std::io::Result<Self> {
+        let mut name = stem.as_os_str().to_owned();
+        name.push(suffix);
+        let file = tokio::fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(name)
+            .await?;
+        Ok(Self { file, len: 0 })
+    }
+
+    async fn write(&mut self, bytes: &[u8]) -> std::io::Result<()> {
+        self.file.write_all(bytes).await?;
+        self.len += bytes.len() as u64;
+        Ok(())
+    }
+}
+
+impl Files {
+    async fn create(stem: &Path, part: u32) -> std::io::Result<Self> {
+        let mut prefix = stem.as_os_str().to_owned();
+        if part > 1 {
+            prefix.push(format!("-part{part}"));
+        }
+        let prefix = Path::new(&prefix);
+        Ok(Self {
+            stem: stem.into(),
+            part,
+            c2s: Capture::create(prefix, "-c2s.bin").await?,
+            s2c: Capture::create(prefix, "-s2c.bin").await?,
+            plain: Capture::create(prefix, "-plain.jsonl").await?,
+        })
+    }
+
+    async fn flush(&mut self) -> std::io::Result<()> {
+        self.c2s.file.flush().await?;
+        self.s2c.file.flush().await?;
+        self.plain.file.flush().await
+    }
 }
 
 impl Dumps {
     /// `stem` is the path prefix; suffixes are appended.
     pub async fn create(stem: &Path, scenario: &str) -> Result<Self> {
-        async fn open(stem: &Path, suffix: &str) -> std::io::Result<File> {
-            let mut name = stem.as_os_str().to_owned();
-            name.push(suffix);
-            tokio::fs::OpenOptions::new()
-                .write(true)
-                .create_new(true)
-                .open(name)
-                .await
-        }
         Ok(Self {
-            files: Some(Files {
-                c2s: open(stem, "-c2s.bin").await?,
-                s2c: open(stem, "-s2c.bin").await?,
-                plain: open(stem, "-plain.jsonl").await?,
-            }),
+            files: Some(Files::create(stem, 1).await?),
             start: Instant::now(),
             scenario: scenario.into(),
+            rotate_bytes: None,
         })
+    }
+
+    /// Continue in a new set of files once one reaches `megabytes`; zero or
+    /// less never rotates.
+    pub fn rotate_after(mut self, megabytes: i64) -> Self {
+        self.rotate_bytes = u64::try_from(megabytes)
+            .ok()
+            .filter(|&mb| mb > 0)
+            .map(|mb| mb.saturating_mul(1_000_000));
+        self
+    }
+
+    /// Start the next part when the current one is full. Called only before
+    /// a read or a sent message is captured, so neither is split over parts.
+    async fn rotate_if_full(&mut self) -> Result<()> {
+        if let (Some(files), Some(limit)) = (&mut self.files, self.rotate_bytes)
+            && files.c2s.len.max(files.s2c.len).max(files.plain.len) >= limit
+        {
+            files.flush().await?;
+            *files = Files::create(&files.stem, files.part + 1).await?;
+        }
+        Ok(())
     }
 
     /// Record nothing.
@@ -115,12 +179,14 @@ impl Dumps {
             files: None,
             start: Instant::now(),
             scenario: String::new(),
+            rotate_bytes: None,
         }
     }
 
     async fn capture_c2s(&mut self, bytes: &[u8]) -> Result<()> {
+        self.rotate_if_full().await?;
         if let Some(files) = &mut self.files {
-            files.c2s.write_all(bytes).await?;
+            files.c2s.write(bytes).await?;
         }
         Ok(())
     }
@@ -134,7 +200,7 @@ impl Dumps {
         value["scenario"] = json!(self.scenario);
         files
             .plain
-            .write_all(format!("{value}\n").as_bytes())
+            .write(format!("{value}\n").as_bytes())
             .await?;
         Ok(())
     }
@@ -163,8 +229,9 @@ impl Dumps {
 
     async fn send(&mut self, stream: &mut TcpStream, record: &Record, frame: &Frame) -> Result<()> {
         let wire = frame.to_wire();
+        self.rotate_if_full().await?;
         if let Some(files) = &mut self.files {
-            files.s2c.write_all(&wire).await?;
+            files.s2c.write(&wire).await?;
         }
         stream.write_all(&wire).await?;
         tracing::debug!(direction="s2c",label=%catalogue::label(frame.msg_type),wire_bytes=wire.len(),body_bytes=record.body.len(),"server message written to TCP socket and capture");
@@ -173,9 +240,7 @@ impl Dumps {
 
     async fn flush(&mut self) -> Result<()> {
         if let Some(files) = &mut self.files {
-            files.c2s.flush().await?;
-            files.s2c.flush().await?;
-            files.plain.flush().await?;
+            files.flush().await?;
         }
         Ok(())
     }
@@ -822,6 +887,37 @@ mod tests {
         assert!(noticed.elapsed() >= CLOSE_DELAY - Duration::from_millis(500));
         server.await.unwrap();
         tokio::fs::remove_dir_all(dir).await.unwrap();
+    }
+
+    #[tokio::test]
+    async fn captures_rotate_after_the_set_size() {
+        let chunk = [7u8; 400_000];
+        let path = stem("rotate");
+        let mut dumps = Dumps::create(&path, "test").await.unwrap().rotate_after(1);
+        dumps.event("start", json!({})).await.unwrap();
+        // The third chunk reaches 1 MB; the fourth starts the next part.
+        for _ in 0..4 {
+            dumps.capture_c2s(&chunk).await.unwrap();
+        }
+        dumps.event("close", json!({})).await.unwrap();
+        dumps.flush().await.unwrap();
+        let (first, _, first_plain) = cleanup(&path).await;
+        let mut second_path = path.into_os_string();
+        second_path.push("-part2");
+        let (second, _, second_plain) = cleanup(Path::new(&second_path)).await;
+        assert_eq!((first.len(), second.len()), (1_200_000, 400_000));
+        assert!(first_plain.contains("start") && !first_plain.contains("close"));
+        assert!(second_plain.contains("close"));
+
+        for disabled in [0, -1] {
+            let path = stem("no-rotate");
+            let mut dumps = Dumps::create(&path, "test").await.unwrap().rotate_after(disabled);
+            for _ in 0..4 {
+                dumps.capture_c2s(&chunk).await.unwrap();
+            }
+            dumps.flush().await.unwrap();
+            assert_eq!(cleanup(&path).await.0.len(), 1_600_000);
+        }
     }
 
     #[tokio::test]

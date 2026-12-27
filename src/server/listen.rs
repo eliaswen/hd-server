@@ -22,12 +22,13 @@ pub(super) struct Listeners {
     /// Start time, the first part of every connection ID.
     pub(super) run: u128,
     pub(super) dump_dir: Option<PathBuf>,
+    pub(super) dump_rotate_mb: i64,
     pub(super) activity: Arc<ConnectionActivity>,
 }
 
 impl Listeners {
     pub(super) async fn serve(self, mut stopped: tokio::sync::watch::Receiver<bool>) -> Result<()> {
-        let Self { admin, http, game, store, bootstrap, config, config_summary, run, dump_dir, activity } = self;
+        let Self { admin, http, game, store, bootstrap, config, config_summary, run, dump_dir, dump_rotate_mb, activity } = self;
         let mut session = 0u64;
         // Every connection task, so stopping closes them too.
         let mut connections = tokio::task::JoinSet::new();
@@ -72,7 +73,9 @@ impl Listeners {
                         tracing::info!(%peer, dump = ?stem, scenario = %config.scenario, "game connection accepted");
                         let result = async {
                             let mut dumps = match &stem {
-                                Some(stem) => net::connection::Dumps::create(stem, &config.scenario).await?,
+                                Some(stem) => net::connection::Dumps::create(stem, &config.scenario)
+                                    .await?
+                                    .rotate_after(dump_rotate_mb),
                                 None => net::connection::Dumps::disabled(),
                             };
                             dumps.event("start", serde_json::json!({ "peer": peer.to_string(), "config": summary })).await?;

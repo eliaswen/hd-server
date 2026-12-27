@@ -175,6 +175,7 @@ impl Server {
             config_summary,
             run,
             dump_dir,
+            dump_rotate_mb: args.dump_rotate_mb,
             activity: activity.clone(),
         };
         let task = tokio::spawn(listeners.serve(stopped));

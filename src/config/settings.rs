@@ -18,6 +18,8 @@ pub struct FileConfig {
     pub dump_dir: Option<PathBuf>,
     /// `false` records no connection captures (`--no-dump`).
     pub dump_enabled: Option<bool>,
+    /// Capture rotation size in megabytes; zero or less never rotates.
+    pub dump_rotate_mb: Option<i64>,
     pub login_ok_tail: Option<String>,
     #[serde(alias = "home_delay_ms")]
     pub after_ready_delay_ms: Option<u64>,
