@@ -44,7 +44,7 @@ impl Transaction<'_> {
         if let Some((reason, detail)) =
             join_error(&self.state, self.player, group, self.actor.level, self.now, Some(0))
         {
-            self.direct.push(wire::join(None, reason, detail));
+            self.direct.push(wire::join(None, &self.state.player_social.derby, reason, detail));
         } else {
             add_member(
                 &mut self.state,
@@ -55,7 +55,7 @@ impl Transaction<'_> {
                 false,
                 &mut self.deliveries,
             )?;
-            self.direct.push(wire::join(Some(&self.state.groups[&group]), 7, 0));
+            self.direct.push(wire::join(Some(&self.state.groups[&group]), &self.state.player_social.derby, 7, 0));
         }
         Ok(())
     }
@@ -218,7 +218,7 @@ impl Transaction<'_> {
         ensure!(manager.manage(), "no permission to edit");
         let n = self.state.groups.get_mut(&group).unwrap();
         n.settings = settings;
-        notify_group(&mut self.deliveries, n);
+        notify_group(&mut self.deliveries, n, &self.state.player_social.derby);
         self.direct.push(wire::value(21876, 0));
         let members: Vec<_> = n
             .members
@@ -292,7 +292,7 @@ impl Transaction<'_> {
                 None
             };
             let n = &self.state.groups[&group];
-            notify_group(&mut self.deliveries, n);
+            notify_group(&mut self.deliveries, n, &self.state.player_social.derby);
             notify_entry(&mut self.deliveries, n, &e);
             if let Some(e) = transfer {
                 notify_entry(&mut self.deliveries, n, &e);

@@ -211,6 +211,7 @@ impl HomeData {
             roadside_stands: self.roadside_stands.clone(),
             neighborhood: None,
             letters: crate::replay::gifts::inbox(self).into_iter().filter(|letter| letter.state != 0).collect(),
+            derby: None,
             fields_unlocked: crate::game::progression::fields_unlocked(level),
             tutorial_words: self.tutorial_words,
             farm_name: self.farm_name.clone(),

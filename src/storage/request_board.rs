@@ -117,6 +117,7 @@ impl Store {
         request_board::receive(&mut capacity_check, request.item, request.qty)?;
         let notice = wire::donation_command(198, *request, &entry, reservations.command_id());
         drop(reservations);
+        let derby_help = self.queue_derby_help(&next, &mut donor, request.donor)?;
         let mut hub = self.neighborhood_hub.lock().unwrap();
         let online = hub.farm_owner_is_home(request.requester);
         if online {
@@ -133,6 +134,9 @@ impl Store {
         )?;
         if online {
             hub.send_farm_owner(request.requester, notice);
+        }
+        if let Some(out) = derby_help {
+            hub.send(request.donor, out);
         }
         drop(hub);
         self.reservations.lock().unwrap().donations.remove(&donation.key);

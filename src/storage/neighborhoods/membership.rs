@@ -53,9 +53,9 @@ pub(super) fn command_id(id: u64) -> u32 {
 
 pub(super) type Deliveries = Vec<(u64, Outgoing)>;
 
-pub(super) fn notify_group(out: &mut Deliveries, n: &Neighborhood) {
+pub(super) fn notify_group(out: &mut Deliveries, n: &Neighborhood, derby: &crate::game::derby::State) {
     for &id in n.members.keys() {
-        out.push((id, wire::update(n)));
+        out.push((id, wire::update(n, derby)));
     }
 }
 
@@ -223,7 +223,7 @@ pub(super) fn add_member(
         out.push((player, wire::role_command(&membership, command_id(state.allocate()?))));
     }
     let n = &state.groups[&group];
-    notify_group(out, n);
+    notify_group(out, n, &state.player_social.derby);
     // Joining sessions receive the recent history as well as future messages.
     out.extend(visible_history(n, player).map(|message| (player, message)));
     for &id in n.members.keys().filter(|&&id| id != player) {
@@ -291,7 +291,7 @@ pub(super) fn leave_member(
             entries.retain(|i| i.neighborhood != group || i.kind != InboxKind::Invitation);
         }
     } else {
-        notify_group(out, n);
+        notify_group(out, n, &state.player_social.derby);
         notify_entry(out, n, &e);
     }
     // Local policy: repeated short stays escalate through the documented delay

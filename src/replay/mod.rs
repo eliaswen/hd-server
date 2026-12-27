@@ -17,6 +17,8 @@ pub(crate) mod boosters;
 mod checksum;
 mod clock;
 mod crops;
+pub(crate) mod derby;
+mod derby_rewards;
 mod execute;
 mod extended;
 mod farm_objects;
@@ -93,6 +95,8 @@ pub(crate) enum ChecksumCheck {
 pub struct Replay {
     pub(crate) in_neighborhood: bool,
     pub(crate) board_posts: Vec<(u32, u32)>,
+    pub(crate) derby_events: Vec<crate::game::derby::Event>,
+    pub(crate) derby_claims: Vec<derby::Claim>,
     pub(crate) reserved_stands: BTreeSet<usize>,
     pub(crate) away_mode: u32,
     greg_visit: Option<greg_shop::Visit>,
@@ -138,6 +142,8 @@ impl Replay {
         let mut replay = Self {
             in_neighborhood: false,
             board_posts: Vec::new(),
+            derby_events: Vec::new(),
+            derby_claims: Vec::new(),
             reserved_stands: BTreeSet::new(),
             away_mode: 1,
             greg_visit: None,
@@ -260,7 +266,7 @@ impl Replay {
         let shop = market::shop(home).cloned();
         let mut extra = self.extra.clone();
         for key in [gifts::INBOX, gifts::OUTBOX, gifts::SEQUENCE, request_board::RECEIPTS,
-                    request_board::COOLDOWNS[0], request_board::COOLDOWNS[1]] {
+                    request_board::COOLDOWNS[0], request_board::COOLDOWNS[1], "DerbyHelpCommands"] {
             if let Some(value) = home.replay_state.get(key) {
                 extra[key] = value.clone();
             } else if let Some(metadata) = extra.as_object_mut() {

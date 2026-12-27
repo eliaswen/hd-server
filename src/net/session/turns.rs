@@ -23,6 +23,13 @@ impl Session<'_> {
                 tracing::warn!(account_id, %error, "donation settlement rejected");
             }
         }
+        if self.config.account_home && let Some(turn) = &turn {
+            for command in &turn.decoded {
+                if let TurnCommand::Schema { command_type: 179, raw, .. } = command {
+                    store.settle_derby_help(account_id, raw)?;
+                }
+            }
+        }
         let mismatch = if !self.config.account_home {
             store.capture_turn_log_only(account_id, body)?
         } else {

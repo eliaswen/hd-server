@@ -348,6 +348,17 @@ impl Backend for PostgresBackend {
         })
     }
 
+    fn save_farm_and_social(&mut self, id: u64, farm: &Farm, (previous, next): super::SocialChange<'_>) -> Result<()> {
+        let (farm, previous, next) = (farm.clone(), previous.clone(), next.clone());
+        self.run(move |client| {
+            let mut tx = client.transaction()?;
+            farms::save(&mut tx, db_id(id), &farm)?;
+            social::save(&mut tx, &previous, &next)?;
+            tx.commit()?;
+            Ok(())
+        })
+    }
+
     fn save_farm_pair_with_social(&mut self, first: (u64, &Farm), second: (u64, &Farm), state: Option<super::SocialChange<'_>>) -> Result<()> {
         let first = (first.0, first.1.clone());
         let second = (second.0, second.1.clone());

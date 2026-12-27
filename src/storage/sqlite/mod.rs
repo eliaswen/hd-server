@@ -330,6 +330,14 @@ impl Backend for SqliteBackend {
         Ok(())
     }
 
+    fn save_farm_and_social(&mut self, id: u64, farm: &Farm, (previous, next): super::SocialChange<'_>) -> Result<()> {
+        let tx = self.db.transaction()?;
+        farms::save(&tx, db_id(id), farm)?;
+        social::save(&tx, previous, next)?;
+        tx.commit()?;
+        Ok(())
+    }
+
     fn save_farm_pair_with_social(&mut self, first: (u64, &Farm), second: (u64, &Farm), state: Option<super::SocialChange<'_>>) -> Result<()> {
         let tx = self.db.transaction()?;
         farms::save(&tx, db_id(first.0), first.1)?;

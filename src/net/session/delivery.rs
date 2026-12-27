@@ -15,6 +15,7 @@ impl Session<'_> {
         message.second_id = message.account_id;
         message.neighborhood = store.neighborhood_avatar(account_id)?;
         message.letters = store.deliver_letters(account_id)?;
+        store.derby_home(account_id, &mut message)?;
         self.delivered_neighborhood = message.neighborhood.clone();
         Ok(message)
     }
@@ -33,7 +34,7 @@ impl Session<'_> {
     ) -> Result<Option<Replay>> {
         if (home.command_replay || self.config.replay_commands)
             && message.avatar_stats == home.avatar_stats
-            && message.blobs == home.blobs()
+            && self.config.progress.apply(home.message())?.blobs == home.blobs()
         {
             self.own_replay(home, account_id).map(Some)
         } else {

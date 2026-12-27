@@ -39,7 +39,7 @@ impl Store {
             let n = &state.groups[&group];
             let mut hub = self.neighborhood_hub.lock().unwrap();
             for &id in n.members.keys() {
-                hub.send(id, wire::update(n));
+                hub.send(id, wire::update(n, &state.player_social.derby));
             }
         }
         Ok(())
@@ -56,6 +56,7 @@ impl Store {
     ) -> Result<Subscription> {
         // Refresh stored member names and level from the authoritative account.
         self.refresh_neighborhood_profile(player)?;
+        let derby_help = self.pending_derby_help(player)?;
         let mut backend = self.lock()?;
         let state = backend.load_neighborhoods()?;
         let mut hub = self.neighborhood_hub.lock().unwrap();
@@ -93,7 +94,7 @@ impl Store {
             backend.save_neighborhoods(&state, &updated)?;
         }
         if let Some(n) = state.membership(player) {
-            sender.try_send(wire::update(n))?;
+            sender.try_send(wire::update(n, &state.player_social.derby))?;
             for history in visible_history(n, player) {
                 sender.try_send(history)?;
             }
@@ -102,6 +103,9 @@ impl Store {
             if !entries.is_empty() {
                 sender.try_send(wire::inbox(entries))?;
             }
+        }
+        for out in derby_help {
+            sender.try_send(out)?;
         }
         hub.sessions
             .entry(player)

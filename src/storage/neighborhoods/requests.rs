@@ -48,7 +48,7 @@ impl Transaction<'_> {
             Request::Report(target, entry, reason) => self.report(target, entry, reason),
             Request::Refresh(id) => {
                 if let Some(n) = self.state.groups.get(&id) {
-                    self.direct.push(wire::update(n));
+                    self.direct.push(wire::update(n, &self.state.player_social.derby));
                 }
                 Ok(())
             }
@@ -89,6 +89,7 @@ impl Store {
         transaction.run(request)?;
         let Transaction { mut state, direct, mut deliveries, creation, .. } = transaction;
         state.player_social.boards.retain(|group, _| state.groups.contains_key(group));
+        state.player_social.derby.groups.retain(|group, _| state.groups.contains_key(group));
         let mut avatar_updates = Vec::new();
         for n in state.groups.values() {
             if let Some(old) = previous.groups.get(&n.id).filter(|old| {

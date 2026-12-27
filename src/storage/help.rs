@@ -202,10 +202,33 @@ impl Store {
                 })
             }
         };
+        drop(reservations);
+        let previous = backend.load_neighborhoods()?;
+        let mut next = previous.clone();
+        let now = replay::now_ms() / 1000;
+        let mut derby_help = None;
+        let mut derby_update = None;
+        if notifications.is_some() {
+            if matches!(pending.fill, Fill::Boat { .. }) {
+                derby_help = self.queue_derby_help(&next, &mut helper, pending.helper)?;
+            } else if next.membership(pending.helper).is_some() {
+                derby_update = Some(self.derby_turn(&**backend, &mut next, pending.helper, &mut helper,
+                    vec![crate::game::derby::Event::Progress { kind: 9, item: None, count: 1 }], Vec::new(), now)?);
+            }
+        }
         helper.validate()?;
         owner.validate()?;
-        backend.save_farm_pair((pending.helper, &Farm::from_home(helper)?), (pending.owner, &Farm::from_home(owner)?))?;
-        reservations.help.remove(&pending.key);
+        let social = (next != previous).then_some((&previous, &next));
+        backend.save_farm_pair_with_social(
+            (pending.helper, &Farm::from_home(helper)?), (pending.owner, &Farm::from_home(owner)?), social,
+        )?;
+        self.reservations.lock().unwrap().help.remove(&pending.key);
+        if let Some(out) = derby_help {
+            self.neighborhood_hub.lock().unwrap().send(pending.helper, out);
+        }
+        if let Some(update) = derby_update {
+            self.deliver_derby(&next, update, now);
+        }
         if let Some((own, visit, except)) = notifications {
             let mut hub = self.neighborhood_hub.lock().unwrap();
             hub.send_farm_owner(pending.owner, own);

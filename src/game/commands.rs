@@ -34,6 +34,12 @@ fn schema() -> &'static BTreeMap<String, Vec<Field>> {
         ]"#).expect("truck fill schema");
         fields.insert("261".into(), fill.clone());
         fields.insert("262".into(), fill);
+        for kind in ["167", "170", "174"] {
+            let donation = fields.get_mut(kind).expect("donation command schema");
+            donation.extend(serde_json::from_str::<Vec<Field>>(r#"[
+                {"t":"vint","role":"id"}, {"t":"vint","role":"tick"}
+            ]"#).expect("donation command trailer"));
+        }
         fields.insert("263".into(), serde_json::from_str(r#"[
             {"t":"pair"},
             {"t":"list","count":"vint","elem":[
@@ -68,6 +74,14 @@ fn schema() -> &'static BTreeMap<String, Vec<Field>> {
             ]"#).expect("donation command trailer"));
             fields.insert(kind.into(), donation);
         }
+        fields.insert("168".into(), serde_json::from_str(r#"[
+            {"t":"vint"},{"t":"vint"},{"t":"vint"},{"t":"vint"},{"t":"opt_pair"},{"t":"bool"},
+            {"t":"vint","role":"id"},{"t":"vint","role":"tick"}
+        ]"#).expect("regular Derby finish schema"));
+        fields.insert("171".into(), serde_json::from_str(r#"[
+            {"t":"pair"},{"t":"pair"},{"t":"vint"},{"t":"vint"},{"t":"bool"},{"t":"vint"},{"t":"bool"},
+            {"t":"vint","role":"id"},{"t":"vint","role":"tick"}
+        ]"#).expect("regular Derby trash schema"));
         fields
     })
 }
@@ -187,7 +201,7 @@ pub fn decode(input: &mut &[u8]) -> Option<(u32, Vec<Value>, Vec<u8>)> {
     let kind = u32::try_from(r.number("vint")?).ok()?;
     let fields = fields_for(kind)?;
     // Empty schemas are invalid or special handlers, not zero-byte commands.
-    if fields.is_empty() {
+    if fields.is_empty() && kind != 177 {
         return None;
     }
     let values = r.fields(fields, 0)?;
@@ -316,6 +330,8 @@ mod tests {
             .map(|i| u8::from_str_radix(&hex[i * 2..i * 2 + 2], 16).unwrap()).collect::<Vec<_>>();
         // Recorded live: the server's command, then the client's echo.
         let pairs = [
+            // Derby help credit.
+            ("b30200000000000000010000000000000015010300", "b302000000000000000100000000000000150103b270"),
             // Donation given.
             ("85030000000000000001000000000000001000000000000000150101000000000000001585ea30010a1000000200",
              "85030000000000000001000000000000001000000000000000150101000000000000001585ea30010a100001ffffffffffffffff02a70c"),
@@ -340,6 +356,6 @@ mod tests {
             }
         }
         // Another quantity is another command.
-        assert!(!same_command(&bytes(pairs[3].0), &bytes(&pairs[3].1.replace("0000000a", "0000000b"))));
+        assert!(!same_command(&bytes(pairs[4].0), &bytes(&pairs[4].1.replace("0000000a", "0000000b"))));
     }
 }

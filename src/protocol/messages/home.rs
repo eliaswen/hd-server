@@ -70,6 +70,7 @@ pub struct OwnHomeData {
     pub roadside_stands: Vec<RoadsideStand>,
     pub neighborhood: Option<crate::protocol::neighborhood::AvatarNeighborhood>,
     pub letters: Vec<crate::protocol::letters::Letter>,
+    pub derby: Option<DerbyAvatar>,
     /// Row unlock bitmap for fields.csv data type 4.
     pub fields_unlocked: u32,
     /// Six fixed-width BE32 words for tutorial data type 36.
@@ -95,6 +96,7 @@ impl Default for OwnHomeData {
             roadside_stands: Vec::new(),
             neighborhood: None,
             letters: Vec::new(),
+            derby: None,
             fields_unlocked: 3,
             tutorial_words: [0; 6],
             farm_name: None,
@@ -109,6 +111,57 @@ impl Default for OwnHomeData {
                 }),
             ],
         }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DerbyAvatar {
+    pub current: Option<u64>,
+    pub previous: Option<u64>,
+    pub values: [i32; 14],
+    pub extra: [i32; 4],
+}
+
+impl DerbyAvatar {
+    pub(crate) fn new(league: i32) -> Self {
+        Self {
+            current: None, previous: None,
+            values: [0, 0, 0, 0, 0, 0, 0, 0, 0, -1, -1, 0, -1, league],
+            extra: [0; 4],
+        }
+    }
+
+    fn encode(&self, w: &mut Writer, tail: &[u8]) {
+        w.u8(tail[0]);
+        if let Some(id) = self.current {
+            w.bool(true).long(id).bool(self.previous.is_some());
+        } else {
+            w.u8(u8::from(self.previous.is_some()) << 1);
+        }
+        if let Some(id) = self.previous { w.long(id); }
+        for value in self.values { w.signed_vint(value); }
+        w.raw(&tail[16..27]);
+        for value in self.extra { w.signed_vint(value); }
+        w.raw(&tail[31..]);
+    }
+
+    fn decode(r: &mut Reader<'_>, tail: &[u8]) -> Result<Option<Self>> {
+        ensure!(r.u8()? == tail[0], "unsupported avatar list");
+        let flags = r.u8()?;
+        let (current, previous) = if flags & 1 != 0 {
+            let current = r.long()?;
+            (Some(current), if r.bool()? { Some(r.long()?) } else { None })
+        } else {
+            (None, if flags & 2 != 0 { Some(r.long()?) } else { None })
+        };
+        let mut values = [0; 14];
+        for value in &mut values { *value = r.signed_vint()?; }
+        ensure!(r.raw(11)? == &tail[16..27], "unexpected avatar prefix event block");
+        let mut extra = [0; 4];
+        for value in &mut extra { *value = r.signed_vint()?; }
+        ensure!(r.raw(tail.len() - 31)? == &tail[31..], "unexpected avatar prefix trailer");
+        Ok((current.is_some() || previous.is_some() || values != [0; 14] || extra != [0; 4])
+            .then_some(Self { current, previous, values, extra }))
     }
 }
 
@@ -164,7 +217,12 @@ impl OwnHomeData {
             w.signed_vint(hid).vint(scope).bool(flag);
         }
         if player {
-            w.raw(&prefix[OWN_HOME_TRUCK_HELP+1..]);
+            let tail = &prefix[OWN_HOME_TRUCK_HELP + 1..];
+            if let Some(derby) = &self.derby {
+                derby.encode(w, tail);
+            } else {
+                w.raw(tail);
+            }
         } else {
             w.raw(&[0; OWN_HOME_PREFIX.len() - OWN_HOME_TRUCK_HELP - 3]);
         }
@@ -237,11 +295,12 @@ impl OwnHomeData {
             truck_help.push((helper, r.signed_vint()?, r.vint()?, r.bool()?));
         }
         let tail = &OWN_HOME_PREFIX[OWN_HOME_TRUCK_HELP+1..];
-        if player {
-            ensure!(r.raw(tail.len())? == tail, "unexpected player avatar prefix trailer");
+        let derby = if player {
+            DerbyAvatar::decode(r, tail)?
         } else {
             ensure!(r.raw(tail.len() - 2)?.iter().all(|&b| b == 0), "unexpected owner avatar trailer");
-        }
+            None
+        };
         Ok(Self {
             clock: 0,
             account_id,
@@ -252,6 +311,7 @@ impl OwnHomeData {
             roadside_stands,
             neighborhood,
             letters,
+            derby,
             fields_unlocked,
             tutorial_words,
             farm_name,

@@ -56,6 +56,10 @@ impl Replay {
             active.push(json!({"ID": id, "Timer": timers::new(u32::from(index == 0))}));
         }
         mine["RandomSeed"] = json!(rng.state);
+        let ores = base.saturating_add(extra);
+        if ores > 0 {
+            self.derby_events.push(crate::game::derby::Event::Progress { kind: 6, item: None, count: ores });
+        }
         Ok(())
     }
 }

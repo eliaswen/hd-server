@@ -93,6 +93,23 @@ impl Session<'_> {
             }
             return Ok(true);
         }
+        match crate::protocol::derby::Request::decode(kind, body) {
+            Ok(Some(request)) => {
+                let request = request.with_identity(self.client_account_id(account), account);
+                match store.derby_request(account, request) {
+                    Ok(replies) => {
+                        for out in replies { self.reply(step, &out)?; }
+                    }
+                    Err(error) => tracing::debug!(kind, account, %error, "Derby request rejected"),
+                }
+                return Ok(true);
+            }
+            Ok(None) => {}
+            Err(error) => {
+                tracing::warn!(kind, %error, "malformed Derby request");
+                return Ok(true);
+            }
+        }
         let request = match Request::decode(kind, body) {
             Ok(Some(request)) => request,
             Ok(None) => return Ok(false),

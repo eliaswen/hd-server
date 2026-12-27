@@ -11,3 +11,4 @@ pub use messages::Message;
 pub(crate) mod neighborhood;
 pub mod letters;
 pub(crate) mod player_social;
+pub(crate) mod derby;

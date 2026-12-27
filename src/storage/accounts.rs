@@ -233,8 +233,25 @@ impl Store {
             .any(|o| o["ID"] == 5800000 && o["boat_order"].is_object());
         if has_order(&prepared) && (!has_order(&previous) || prepared.avatar_stats != previous.avatar_stats) {
             prepared.timer_saved_at_ms.get_or_insert(now);
+            let boats = crate::replay::derby::boat_count(&prepared)
+                .saturating_sub(crate::replay::derby::boat_count(&previous));
+            let derby = if boats > 0 {
+                let original = backend.load_neighborhoods()?;
+                if original.membership(id).is_some() {
+                    let mut next = original.clone();
+                    let update = self.derby_turn(&**backend, &mut next, id, &mut prepared,
+                        vec![crate::game::derby::Event::Progress { kind: 4, item: None, count: boats }],
+                        Vec::new(), now / 1000)?;
+                    Some((original, next, update))
+                } else { None }
+            } else { None };
             prepared.validate()?;
-            backend.save_home(id, &prepared)?;
+            if let Some((original, next, update)) = derby {
+                backend.save_farm_and_social(id, &Farm::from_home(prepared.clone())?, (&original, &next))?;
+                self.deliver_derby(&next, update, now / 1000);
+            } else {
+                backend.save_home(id, &prepared)?;
+            }
         }
         Ok(prepared)
     }
@@ -458,6 +475,8 @@ impl Store {
         let mut candidate = None;
         let mut social_change = None;
         let mut board_change = None;
+        let mut derby_update = None;
+        let now = crate::replay::now_ms() / 1000;
         let receipt_echo = persist_tutorials && turn.as_ref().is_some_and(|turn| {
             turn.decoded.iter().any(|command| command.command_type() == 198)
         });
@@ -494,12 +513,22 @@ impl Store {
             }
             if let Some(state) = candidate.as_mut()
                 && !market_only && replay_notes != ["duplicate turn ignored"]
-                && !state.board_posts.is_empty()
+                && (!state.board_posts.is_empty() || home.avatar_stats.get(&1900002).copied().unwrap_or(1) >= 18)
             {
                 let previous = backend.load_neighborhoods()?;
                 let mut next = previous.clone();
-                board_change = Some(super::request_board::post(&mut next, id, std::mem::take(&mut state.board_posts))?);
-                social_change = Some((previous, next));
+                if !state.board_posts.is_empty() {
+                    board_change = Some(super::request_board::post(&mut next, id, std::mem::take(&mut state.board_posts))?);
+                }
+                if next.membership(id).is_some() {
+                    derby_update = Some(self.derby_turn(
+                        &**backend, &mut next, id, &mut home, std::mem::take(&mut state.derby_events),
+                        std::mem::take(&mut state.derby_claims), now,
+                    )?);
+                }
+                if next != previous {
+                    social_change = Some((previous, next));
+                }
             }
             home.validate()?;
             if !market_only && replay_notes != ["duplicate turn ignored"] {
@@ -566,6 +595,9 @@ impl Store {
         if let Some((_, next)) = social_change {
             if let Some(group) = board_change {
                 self.broadcast_board(&next, group);
+            }
+            if let Some(update) = derby_update {
+                self.deliver_derby(&next, update, now);
             }
         }
         if has_pending_gifts && !market_only

@@ -110,7 +110,7 @@ pub(crate) fn value(msg_type: u16, value: u32) -> Outgoing {
     outgoing(msg_type, w)
 }
 
-fn header(w: &mut Writer, n: &Neighborhood) {
+fn header(w: &mut Writer, n: &Neighborhood, league: i32) {
     let s = &n.settings;
     w.vint(s.kind)
         .vint(n.members.len() as u32)
@@ -124,7 +124,7 @@ fn header(w: &mut Writer, n: &Neighborhood) {
         .long(s.tags)
         .bool(false);
     zeroes(w, 3 + 18);
-    w.signed_vint(-1); // No derby league is published.
+    w.signed_vint(league);
     zeroes(w, 2);
     w.bool(false)
         .vint(0)
@@ -135,28 +135,32 @@ fn header(w: &mut Writer, n: &Neighborhood) {
         .vint(0)
         .u8(0);
 }
-fn full(w: &mut Writer, n: &Neighborhood) {
+fn full(w: &mut Writer, n: &Neighborhood, derby: &crate::game::derby::State) {
     w.string(&n.settings.description);
-    header(w, n);
+    let status = derby.groups.get(&n.id);
+    header(w, n, status.map_or(-1, |group| group.league as i32));
     w.vint(n.members.len() as u32);
     for (&id, member) in &n.members {
         w.long(id).string(&member.name);
         w.vint(member.role).vint(member.level);
         zeroes(w, 3);
-        w.u8(0).vint(0);
+        let racing = status.and_then(|group| group.active.as_ref())
+            .is_some_and(|race| race.players.contains_key(&id) && member.joined_at / 1000 <= race.id);
+        let opted_in = member.level >= 18 && !derby.opted_out.contains(&id);
+        w.u8((u8::from(racing) << 2) | (u8::from(opted_in) << 3)).vint(0);
     }
     w.vint(0);
 }
-pub(crate) fn update(n: &Neighborhood) -> Outgoing {
+pub(crate) fn update(n: &Neighborhood, derby: &crate::game::derby::State) -> Outgoing {
     let mut w = Writer::new();
-    full(&mut w, n);
+    full(&mut w, n, derby);
     outgoing(26968, w)
 }
-pub(crate) fn join(n: Option<&Neighborhood>, reason: u32, detail: u32) -> Outgoing {
+pub(crate) fn join(n: Option<&Neighborhood>, derby: &crate::game::derby::State, reason: u32, detail: u32) -> Outgoing {
     let mut w = Writer::new();
     w.bool(n.is_some());
     if let Some(n) = n {
-        full(&mut w, n);
+        full(&mut w, n, derby);
     }
     w.vint(reason).vint(detail);
     outgoing(28057, w)
@@ -166,11 +170,11 @@ pub(crate) fn join_failed(reason: u32, detail: u32) -> Outgoing {
     w.vint(detail).vint(reason);
     outgoing(20162, w)
 }
-pub(crate) fn search(groups: &[&Neighborhood], default: bool) -> Outgoing {
+pub(crate) fn search(groups: &[&Neighborhood], derby: &crate::game::derby::State, default: bool) -> Outgoing {
     let mut w = Writer::new();
     w.vint(groups.len() as u32);
     for n in groups {
-        header(&mut w, n);
+        header(&mut w, n, derby.groups.get(&n.id).map_or(-1, |group| group.league as i32));
     }
     if !default {
         w.string("");
@@ -636,11 +640,11 @@ mod tests {
             stream: vec![],
             requests: BTreeMap::new(),
         };
-        assert_eq!(search(&[], false).body, vec![0; 5]);
-        assert_eq!(search(&[], true).body, vec![0]);
-        let full = update(&group);
+        assert_eq!(search(&[], &Default::default(), false).body, vec![0; 5]);
+        assert_eq!(search(&[], &Default::default(), true).body, vec![0]);
+        let full = update(&group, &Default::default());
         let mut header_bytes = Writer::new();
-        header(&mut header_bytes, &group);
+        header(&mut header_bytes, &group, -1);
         let header_bytes = header_bytes.into_bytes();
         let mut header_reader = Reader::new(&header_bytes);
         for expected in [0, 1, 10] {
@@ -662,7 +666,7 @@ mod tests {
         assert_eq!(text(&mut full_reader).unwrap(), "Farmer");
         assert_eq!(full_reader.vint().unwrap(), MEMBER);
         assert_eq!(full_reader.vint().unwrap(), 10);
-        let reply = join(Some(&group), 7, 0);
+        let reply = join(Some(&group), &Default::default(), 7, 0);
         assert_eq!(&reply.body[1..reply.body.len() - 2], &full.body);
     }
 }

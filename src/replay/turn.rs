@@ -27,6 +27,9 @@ impl Replay {
         self.sync_donations(home);
         request_board::age(home, now_ms());
         self.board_posts.clear();
+        self.derby_events.clear();
+        self.derby_claims.clear();
+        let boat_before = derby::boat_count(home);
         achievements::refresh(home);
         for world in &mut self.worlds {
             world.update_home(&home.avatar_stats, &self.extra["Bits"]);
@@ -86,6 +89,9 @@ impl Replay {
                         stats_changes=?stat_changes(&home.avatar_stats,&next_home.avatar_stats),
                         objects_before=self.objects.len(),objects_after=candidate.objects.len(),
                         "replayed command into candidate home; account store will commit the snapshot");
+                    if !market_only {
+                        candidate.note_derby_command(home, &next_home, command);
+                    }
                     *self = candidate;
                     achievements::refresh(&mut next_home);
                     *home = next_home;
@@ -127,6 +133,7 @@ impl Replay {
                 Err(error) => notes.push(format!("order board generation skipped: {error:#}")),
             }
         }
+        self.note_derby_boat(boat_before, derby::boat_count(home));
         self.save_objects(home);
         if home.roadside_saved_at_ms.is_some() {
             home.roadside_saved_at_ms = Some(now_ms());

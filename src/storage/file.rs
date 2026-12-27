@@ -452,6 +452,14 @@ impl Backend for FileBackend {
         self.write_farm(id, &DiskFarm::from_farm(farm))
     }
 
+    fn save_farm_and_social(&mut self, id: u64, farm: &Farm, (_, next): super::SocialChange<'_>) -> Result<()> {
+        self.transaction(Pending::CreateNeighborhood {
+            id,
+            farm: Box::new(DiskFarm::from_farm(farm)),
+            state: next.clone(),
+        })
+    }
+
     fn save_farm_pair_with_social(&mut self, first: (u64, &Farm), second: (u64, &Farm), state: Option<super::SocialChange<'_>>) -> Result<()> {
         self.transaction(Pending::FarmPair {
             first: (first.0, Box::new(DiskFarm::from_farm(first.1))),

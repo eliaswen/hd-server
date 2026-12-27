@@ -13,13 +13,14 @@ impl Transaction<'_> {
                 let s = &n.settings;
                 s.name.to_lowercase().contains(&query)
                     && (filters.kind == -1 || filters.kind == s.kind as i32)
-                    && filters.league == -1 // Groups have no modeled derby league.
+                    && (filters.league == -1 || self.state.player_social.derby.groups.get(&n.id)
+                        .map_or(-1, |derby| derby.league as i32) == filters.league)
                     && (filters.language == -1 || filters.language == crate::replay::neighborhood_language(&s.language))
                     && s.tags & filters.tags == filters.tags
             })
             .take(100)
             .collect();
-        self.direct.push(wire::search(&groups, false));
+        self.direct.push(wire::search(&groups, &self.state.player_social.derby, false));
         Ok(())
     }
 
@@ -45,7 +46,7 @@ impl Transaction<'_> {
             )
         });
         groups.truncate(100);
-        self.direct.push(wire::search(&groups, true));
+        self.direct.push(wire::search(&groups, &self.state.player_social.derby, true));
         Ok(())
     }
 

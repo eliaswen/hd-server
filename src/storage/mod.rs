@@ -11,6 +11,7 @@ mod neighborhoods;
 mod player_social;
 pub(crate) mod request_board;
 mod gifts;
+mod derby;
 mod postgres;
 mod sqlite;
 #[cfg(test)]
@@ -72,6 +73,7 @@ trait Backend: Send {
     fn save_account(&mut self, account: &Account, initial: &Farm) -> Result<()>;
     fn load_farm(&self, id: u64) -> Result<Farm>;
     fn save_farm(&mut self, id: u64, farm: &Farm) -> Result<()>;
+    fn save_farm_and_social(&mut self, id: u64, farm: &Farm, state: SocialChange<'_>) -> Result<()>;
     fn save_farm_pair(&mut self, first: (u64, &Farm), second: (u64, &Farm)) -> Result<()> {
         self.save_farm_pair_with_social(first, second, None)
     }

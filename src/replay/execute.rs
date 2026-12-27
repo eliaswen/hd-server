@@ -81,6 +81,23 @@ impl Replay {
             93 => self.store_decoration(home, int(0)?)?,
             102 => self.thank_helper(home, fields)?,
             103 => gifts::collect(home)?,
+            131 if int(0)? == 12000002 && int(1)? == 120 => {
+                let enabled = fields.get(2).and_then(Value::as_bool).context("invalid Derby opt-in setting")?;
+                self.derby_events.push(crate::game::derby::Event::OptIn(enabled));
+                self.extended_command(home, command_type, fields)?;
+            }
+            167 | 168 | 170 | 171 | 174 | 179 => return Ok(false),
+            169 => self.derby_events.push(crate::game::derby::Event::Acknowledge {
+                slot: usize::try_from(int(0)?)?, id: u32::try_from(int(1)?)?, mode: u32::try_from(int(2)?)?,
+            }),
+            176 if fields.get(1).and_then(Value::as_u64) == Some(1) => {
+                self.derby_events.push(crate::game::derby::Event::ClearExpired);
+            }
+            177 => self.derby_events.push(crate::game::derby::Event::ClearExpired),
+            172 | 173 | 175 | 239 => {
+                self.derby_claims.push(derby::decode_claim(command_type, fields)?);
+                return Ok(false);
+            }
             197 | 198 => return Ok(false), // Settled by the account store.
             199 => self.post_neighborhood_request(home, u32::try_from(int(0)?)?, u32::try_from(int(1)?)?)?,
             201 => self.collect_neighborhood_donation(home)?,
