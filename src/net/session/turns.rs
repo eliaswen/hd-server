@@ -119,7 +119,7 @@ impl Session<'_> {
             }
             TurnCommand::Schema { command_type: 243, raw, .. } => {
                 if let Some(index) = self.pending_purchases.iter()
-                    .position(|purchase| purchase.command.body == *raw)
+                    .position(|purchase| crate::game::commands::same_command(&purchase.command.body, raw))
                 {
                     let purchase = self.pending_purchases.remove(index);
                     replies.extend(store.complete_purchase(&purchase)?);
@@ -140,7 +140,7 @@ impl Session<'_> {
             }
             TurnCommand::Schema { command_type: 262 | 304, raw, .. } => {
                 if let Some(index) = self.pending_help.iter()
-                    .position(|pending| pending.command.body == *raw)
+                    .position(|pending| crate::game::commands::same_command(&pending.command.body, raw))
                 {
                     let pending = self.pending_help.remove(index);
                     store.complete_help(&pending)?;

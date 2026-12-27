@@ -133,7 +133,8 @@ impl Reader<'_> {
                 }
                 "nested" => json!(self.fields(&f.fields, depth + 1)?),
                 "list" => {
-                    let n = self.number(&f.count)?;
+                    // The client writes a null list as -1.
+                    let n = match self.number(&f.count)? { -1 => 0, n => n };
                     if !(0..=10000).contains(&n) {
                         return None;
                     }
@@ -172,6 +173,25 @@ pub fn decode(input: &mut &[u8]) -> Option<(u32, Vec<Value>, Vec<u8>)> {
     let raw = original[..r.pos].to_vec();
     *input = &original[r.pos..];
     Some((kind, values, raw))
+}
+/// Whether an echoed server command is the one that was sent. The client fills in the
+/// execution tick and writes an absent optional pair as -1.
+pub fn same_command(sent: &[u8], echo: &[u8]) -> bool {
+    fn clean(value: &mut Value) {
+        let Value::Array(items) = value else { return };
+        if items.len() == 2 && items.iter().all(|item| item.as_u64() == Some(0xffff_ffff)) {
+            *value = Value::Null;
+        } else {
+            items.iter_mut().for_each(clean);
+        }
+    }
+    let normal = |mut bytes: &[u8]| {
+        let (kind, mut values, _) = decode(&mut bytes)?;
+        values.pop();
+        values.iter_mut().for_each(clean);
+        Some((kind, values))
+    };
+    normal(sent).is_some_and(|sent| normal(echo) == Some(sent))
 }
 /// Read the tick at the location identified by the command's wire schema.
 pub fn tick(kind: u32, values: &[Value]) -> Option<u32> {
@@ -267,5 +287,30 @@ mod tests {
             assert!(decode(&mut input).is_none());
             assert_eq!(input, bytes);
         }
+    }
+
+    #[test]
+    fn captured_echoes_match_the_commands_that_were_sent() {
+        let bytes = |hex: &str| (0..hex.len() / 2)
+            .map(|i| u8::from_str_radix(&hex[i * 2..i * 2 + 2], 16).unwrap()).collect::<Vec<_>>();
+        // Recorded live: the server's command, then the client's echo.
+        let pairs = [
+            // Roadside purchase.
+            ("b3030000000000000015000000000000001000061a82000000040000000a000000140600",
+             "b3030000000000000015000000000000001000061a82000000040000000a0000001406a903"),
+            // Boat and truck help.
+            ("860400000000000000100000000000000015eecdcdd67604a1cbc9020287ea300281ea3002a28db7010202a3f9e7013ba3f7e701b2020500",
+             "860400000000000000100000000000000015eecdcdd60604a1cbc9020287ea300281ea3002a28db7010202a3f9e7013ba3f7e701b20205950b"),
+            ("b004010000000000000015010000000000000010a18db7010901be01b50100000000000000",
+             "b004010000000000000015010000000000000010a18db7010901be01b5010000000000008e08"),
+        ];
+        for (i, (sent, echo)) in pairs.iter().enumerate() {
+            assert!(same_command(&bytes(sent), &bytes(echo)), "pair {i}");
+            for (j, (_, other)) in pairs.iter().enumerate().filter(|&(j, _)| j != i) {
+                assert!(!same_command(&bytes(sent), &bytes(other)), "pairs {i} and {j}");
+            }
+        }
+        // Another quantity is another command.
+        assert!(!same_command(&bytes(pairs[0].0), &bytes(&pairs[0].1.replace("0000000a", "0000000b"))));
     }
 }
