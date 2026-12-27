@@ -20,8 +20,15 @@ impl Session<'_> {
     }
 
     pub(crate) fn seal_social(&mut self, out: &Outgoing) -> Result<(Record, Frame)> {
-        if let Some((_, home, _)) = &mut self.player_visit {
+        if let Some((owner, home, replay)) = &mut self.player_visit {
             update_visit_stand(home, out);
+            use crate::protocol::messages::FruitTreeRevived;
+            if out.msg_type == FruitTreeRevived::TYPE {
+                let revival = FruitTreeRevived::from_bytes(&out.body)?;
+                if revival.owner == *owner {
+                    replay.revive_visited_tree(revival.help_id, revival.helper)?;
+                }
+            }
         }
         match &mut self.state {
             State::Established { tx, sent, .. } => {

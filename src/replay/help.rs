@@ -158,6 +158,7 @@ pub(crate) fn truck_publish(owner: u64, home: &HomeData, id: u32) -> Writer {
 
 impl Replay {
     pub(super) fn sync_help(&mut self, home: &HomeData) {
+        self.sync_tree_help(home);
         if let Some(saved) = object(home, 5800000)
             && let Some(boat) = self.objects.iter_mut().find(|o| o.value["ID"] == 5800000)
             && boat.value["boat_order"]["RandomSeed"] == saved["boat_order"]["RandomSeed"]

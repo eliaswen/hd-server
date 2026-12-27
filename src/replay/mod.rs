@@ -20,7 +20,7 @@ mod crops;
 mod execute;
 mod extended;
 mod farm_objects;
-mod fruit_trees;
+pub(crate) mod fruit_trees;
 pub(crate) mod greg_shop;
 pub(crate) mod help;
 mod helpers;

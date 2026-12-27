@@ -214,6 +214,28 @@ impl Store {
         Ok(())
     }
 
+    pub(crate) fn revive_tree(&self, owner: u64, helper: u64, hid: i32) -> Result<bool> {
+        use crate::protocol::messages::{FruitTreeReviveStarted, FruitTreeRevived};
+
+        if owner == helper {
+            return Ok(false);
+        }
+        let mut backend = self.lock()?;
+        let mut owner_home = backend.load_home(owner)?;
+        let mut helper_home = backend.load_home(helper)?;
+        if !replay::fruit_trees::revive_saved_tree(&mut owner_home, &mut helper_home, hid, helper)? {
+            return Ok(false);
+        }
+        backend.save_farm_pair(
+            (owner, &Farm::from_home(owner_home)?),
+            (helper, &Farm::from_home(helper_home)?),
+        )?;
+        let mut hub = self.neighborhood_hub.lock().unwrap();
+        hub.send_farm_owner(owner, Outgoing::new(&FruitTreeReviveStarted { help_id: hid, owner, helper }));
+        hub.send_to_farm(owner, true, helper, Outgoing::new(&FruitTreeRevived { help_id: hid, helper, owner }));
+        Ok(true)
+    }
+
     pub(super) fn publish_help_changes(&self, owner: u64, before: &crate::game::home::HomeData, after: &crate::game::home::HomeData) {
         use serde_json::Value;
         let mut notices = Vec::new();

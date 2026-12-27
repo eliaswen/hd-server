@@ -198,3 +198,69 @@ pub(super) fn advance(value: &mut Value, elapsed: u64) {
         }
     }
 }
+
+fn can_be_helped(tree: &Value) -> Result<bool> {
+    Ok(is_tree(tree) && tree["RState"] == 1 && tree["DestructionStarted"] != true
+        && exhausted(tree)?)
+}
+
+fn set_reviver(tree: &mut Value, helper: u64) {
+    tree["RState"] = json!(2);
+    tree["RH"] = json!((helper >> 32) as i32);
+    tree["RL"] = json!(helper as i32);
+}
+
+pub(crate) fn revive_saved_tree(owner: &mut HomeData, helper: &mut HomeData, hid: i32, id: u64) -> Result<bool> {
+    if !feature_enabled("FruitTreeReviving", helper)? {
+        return Ok(false);
+    }
+    let Some(tree) = owner.c["Objects"].as_array_mut().into_iter().flatten()
+        .find(|tree| is_tree(tree) && tree["HID"] == hid)
+    else {
+        return Ok(false);
+    };
+    if !can_be_helped(tree)? {
+        return Ok(false);
+    }
+    award_home_xp(helper, number(fruit_row(data_id(tree))?, "ExpCollect")?)?;
+    add(&mut helper.avatar_stats, 1900040, 1)?;
+    set_reviver(tree, id);
+    Ok(true)
+}
+
+impl Replay {
+    pub(crate) fn revival_target(&self, instance: i32) -> Result<Option<i32>> {
+        let Ok(position) = self.position(instance) else {
+            return Ok(None);
+        };
+        let tree = &self.objects[position].value;
+        Ok(if can_be_helped(tree)? { tree["HID"].as_i64().map(|hid| hid as i32) } else { None })
+    }
+
+    pub(crate) fn revive_visited_tree(&mut self, hid: i32, helper: u64) -> Result<()> {
+        if let Some(tree) = self.objects.iter_mut().map(|object| &mut object.value)
+            .find(|tree| is_tree(tree) && tree["HID"] == hid)
+            && can_be_helped(tree)?
+        {
+            set_reviver(tree, helper);
+            start_growth(tree)?;
+        }
+        Ok(())
+    }
+
+    pub(super) fn sync_tree_help(&mut self, home: &HomeData) {
+        let helped: BTreeMap<_, _> = home.c["Objects"].as_array().into_iter().flatten()
+            .filter(|tree| is_tree(tree) && tree["RState"] == 2)
+            .filter_map(|tree| Some((tree["HID"].as_i64()?, tree)))
+            .collect();
+        for tree in self.objects.iter_mut().map(|object| &mut object.value)
+            .filter(|tree| is_tree(tree) && tree["RState"] == 1)
+        {
+            if let Some(saved) = tree["HID"].as_i64().and_then(|hid| helped.get(&hid)) {
+                for key in ["RState", "RH", "RL"] {
+                    tree[key] = saved[key].clone();
+                }
+            }
+        }
+    }
+}

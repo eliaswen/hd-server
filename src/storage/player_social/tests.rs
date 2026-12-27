@@ -80,3 +80,39 @@ fn boat_ranking_puts_points_before_previous_rank_and_includes_requester() {
     drop(store);
     std::fs::remove_dir_all(root).unwrap();
 }
+
+#[test]
+fn visited_tree_revival_saves_the_helper_and_owner_only_once() {
+    let (store, root) = super::super::test_store("tree-revival");
+    let owner = account(&store);
+    let helper = account(&store);
+    let observer = account(&store);
+    use serde_json::json;
+    let mut home = crate::game::starter::new_home().unwrap();
+    home.avatar_stats.insert(1900002, 20);
+    store.replace_home(helper, home.clone()).unwrap();
+    home.c["Objects"].as_array_mut().unwrap().push(json!({
+        "ID":6200000,"X":1,"Y":1,"Phase":2,"RState":1,"HID":-17,"Fruits":[true,true,true,true]
+    }));
+    store.replace_home(owner, home.clone()).unwrap();
+    let mut owner_socket = store.subscribe_neighborhood(owner, None).unwrap();
+    owner_socket.watch_farm(Some(owner));
+    let mut visitor_socket = store.subscribe_neighborhood(observer, None).unwrap();
+    visitor_socket.watch_farm(Some(owner));
+    assert!(store.revive_tree(owner, helper, -17).unwrap());
+    assert!(!store.revive_tree(owner, helper, -17).unwrap());
+    let owner_push = owner_socket.receiver.try_recv().unwrap();
+    let visitor_push = visitor_socket.receiver.try_recv().unwrap();
+    assert_eq!(owner_push.msg_type, 23591);
+    assert_eq!(visitor_push.msg_type, 21817);
+    let saved = store.home(owner).unwrap();
+    let tree = crate::replay::help::object(&saved, 6200000).unwrap();
+    assert_eq!(tree["RState"], 2);
+    assert_eq!(tree["RL"], helper);
+    assert!(tree["GrowTimer"].is_null());
+    assert_eq!(store.home(helper).unwrap().avatar_stats[&1900040], 1);
+    drop(owner_socket);
+    drop(visitor_socket);
+    drop(store);
+    std::fs::remove_dir_all(root).unwrap();
+}

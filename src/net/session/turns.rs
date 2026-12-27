@@ -96,11 +96,20 @@ impl Session<'_> {
         &mut self,
         store: &Store,
         account_id: u64,
-        (seller, home, _): &mut PlayerVisit,
+        (seller, home, replay): &mut PlayerVisit,
         command: &TurnCommand,
     ) -> Result<Vec<Outgoing>> {
         let mut replies = Vec::new();
         match command {
+            TurnCommand::Schema { command_type: 63, fields, .. } => {
+                if let Some(instance) = fields.first().and_then(serde_json::Value::as_i64)
+                    && let Some(hid) = replay.revival_target(i32::try_from(instance)?)?
+                    && store.revive_tree(*seller, account_id, hid)?
+                {
+                    replay.revive_visited_tree(hid, self.client_account_id(account_id))?;
+                    home.avatar_stats = store.home(account_id)?.avatar_stats;
+                }
+            }
             TurnCommand::Schema { command_type: 242, fields, .. } => {
                 if let (Some(item), Some(index)) = (
                     fields.first().and_then(serde_json::Value::as_u64),
