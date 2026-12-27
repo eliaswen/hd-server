@@ -7,14 +7,13 @@ invitations, join requests, chat, public notices, history, reports and online
 notifications. The protocol is derived from static analysis of the x86 client
 native library. Local storage, encrypted-session and two-client TCP tests
 cover creation, joining, chat, kicking, persistence and avatar updates.
-Real-client validation of the revised avatar updates and streams is still outstanding. Item
-request posting, donation settlement and collection still lack complete wire
-and replay specifications.
+The server also implements the item request board and the regular weekly Derby.
+These flows, the revised avatar updates and streams still need real-client validation.
 
 The avatar block, event-kind table, role and membership-type labels, and
 command class strings were checked against the native binary. Addresses are
 ELF virtual addresses. Confidence labels are H (high), M (medium), and L (low).
-Derby gameplay is outside the scope of this specification.
+The protocol tables below identify the neighborhood messages directly used by Derby.
 
 ## Server implementation
 
@@ -63,17 +62,31 @@ Join delays use the shipped delay table, escalating after short stays and
 resetting after the configured stay duration. Name search matches substrings;
 default recommendations prefer neighborhoods with friends and the requested
 language. Advanced search matches type, language and all selected tags.
-Groups have no modeled derby league. The header displays the description
+Groups with Derby state publish their league. The header displays the description
 from the motto field, and the full entry displays the extra info from the
 description field. Recent history retains 100 ordinary chats/events separately
 from pending requests and the maximum of five pinned notices.
 
-The board returns an empty 29318 list while posting, collection and donation
-semantics remain unresolved. Donation requests do not debit goods. Trading
-statistics requests are decoded and logged. Reports are persisted and return
-a provisional outcome; there is no moderation workflow yet. Deleting a public
-notice removes it from stored history, but a live removal notification for
-other clients has not been identified.
+The request board returns the full 29318 list. Command 199 posts or replaces a
+member’s request and charges five diamonds for the second post during an
+eight-hour window. A 12886 message reserves command 197. Its matching echo
+debits the donor, grants XP and advances the board. A requester on the own
+farm receives command 198. Receipts survive a disconnect before the echo and
+are included in the next own-home snapshot. A requester away or offline
+receives the items in the saved donations area. Command 201 collects the first
+entry that fits. The 22533 statistics reply uses rolling seven-day, 30-day and
+lifetime totals with title zero. Reports persist with duplicate checking and a
+local limit of ten accepted reports per UTC day. Deleting a public notice
+removes it from stored history. A live deletion notification remains unknown.
+
+Regular Derby runs from Tuesday 08:00 UTC for six days. Race cohorts use
+league and participant count. Placement determines local league movement
+when there are at least four neighborhoods in the cohort. The server offers
+table-backed crop, animal product, truck, boat, mining, production, feeding
+and help tasks. The task board and race IDs are saved with the group. Points
+come from replayed successful actions and trusted server-command echoes.
+Tier options and placements are saved with a private reward seed. Bingo,
+hot potato and other event-specific boards and rewards remain open.
 
 ## 0. Overview
 
@@ -84,8 +97,7 @@ other clients has not been identified.
    with 26968, and returned with 28057 on join. Search results (23933, 21895) carry header records only. (H wire, M meanings)
 3. **Chat and events are server-authoritative.** The client never inserts its own chat line. Every chat message and every
    membership event must come back as a 27554 stream entry with a unique id; duplicate ids are dropped silently. (H)
-4. **Request board**: refresh 14275 → list 29318. Donations 12886. Posting a request and collecting donations are still
-   unidentified (§7). (M)
+4. **Request board**: refresh 14275 → 29318, post 199, donate through 12886 → 197/198 and collect 201. (H)
 5. Many fire-and-forget requests have no reply in the client (kick, leave, role change, accept/decline invitation).
    The server applies them and pushes the resulting state (26968 + 27554 + 135/134).
 
@@ -256,7 +268,7 @@ unknown fields are proposed for minimal test payloads.
 | 10520 ReportPlayerOrMessage | LL, LL, VInt reason | 21444 `VInt ?, VInt result 1..5` | `0001` | M |
 | 14821 (unnamed: pivot refresh) / 11415 (unnamed: neighborhood refresh) | LL own, LL neighborhood / LL neighborhood | reply unknown. 26968 is the obvious answer; 11415 sets a pending flag (+0x44) whose clearer is unidentified | — | L |
 | 14275 NeighborhoodRequestBoardRefresh | LL, LL | 29318 list (clears pending `[mgr+0x14]`) | `00` | M-H |
-| 12886 DonateNeighborhoodOrder | VInt, VInt, LL, LL, LL | unknown. Refresh 29318 | — | L |
+| 12886 DonateNeighborhoodOrder | VInt item, VInt quantity, LL neighborhood, LL donor, LL requester | 197 to donor, 198 to an on-farm requester, 29318 board update | — | H |
 | 12688 RequestNeighborhoodTradingStats | LL, LL | unknown | — | L |
 
 Unsolicited S→C:
@@ -269,7 +281,7 @@ Unsolicited S→C:
 | 27171 | public notices | VInt n + family-S subtype-8 entries |
 | 20982 / 25282 | entry flag set | LogicLong |
 | 22220 | chat silence | VInt kind, **1 only** |
-| 22533 | request board update | list + cooldown VInt |
+| 22533 | trading statistics | member rows and VInt seconds to the next update |
 
 ## 4. Server flows
 
@@ -315,11 +327,9 @@ Unsolicited S→C:
 
 ## 7. Open questions and validation
 
-1. **Item request post and collect:** commands 197 (donor donation, M), 200 and 201 are candidates; the post command is unknown.
-   Live: capture 11292 while posting and collecting.
+1. **Item requests:** post, donate and collect across two accounts. Repeat with the requester disconnected, then compare both balances after reconnect.
 2. **Avatar updates:** Live-test join, create and leave, then verify the name, badge and role, plus the next turn checksum.
-3. **Replies to 14821 / 11415** (pending +0x44), create 12793, search spinner (obj+0xb0), donation 12886 and stats 12688:
-   send 26968 / 23933 and watch the spinner/flags.
+3. **Derby:** load the board with an active regular race, take and complete a task, compare standings and claim the saved placement before tier rewards.
 4. **Remaining header and member fields:** observe the client when toggling undocumented fields.
 5. **Header +0x10 as COUNT vs MAX in the chat header:** send +0x10 = 5.
 6. **Settings editor:** decoder 0x604078 allocates the trailing object using 0x6539a0 and reads two BE32 words through 0x6bb7f0. Encoder 0x41dc40 writes the same two words. The words form the tag mask. Verify the editor-release reply in the client.
@@ -332,7 +342,7 @@ Unsolicited S→C:
 2. Encoders: avatar block (2.1), header (2.3), FullEntry (2.4), member (2.5), family-S stream entry (2.6), 28057, 26968,
    23933, 27554, 27171, 28430 commands 134–137.
 3. Handlers: 13902, 18132, 15174, 12651, 10556/14543, 12793, 11362, 13765, 17096, cmd 138, 11023, 13568, 12392/14690.
-   Decode and log the rest.
+   Item requests and donations use 14275/12886/12688 and Derby uses its own board and ranking handlers.
 4. Replay: accept 134–137 echoes in 11292, and command 138.
 5. Login push: avatar block, 26968, 27554 chat history, 27171 notices, 26973.
 6. Remaining live tests in this order: login with a pre-made neighborhood (avatar block + 26968) → chat echo → join/leave via 134/135 →

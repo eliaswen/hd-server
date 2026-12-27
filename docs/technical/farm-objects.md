@@ -98,11 +98,11 @@ leaving growth to command 66. Message 21817 sets the same state and starts
 growth in other visitors' copies. Both look up the tree by HID. Command 66
 accepts a saved helper, sets RState 3, clears HID and starts the last growth
 again. The tree can therefore supply up to 13 fruits with help. Gifting
-opens a thank-you timer when unlocked. The two notification codecs exist;
-player-farm visit delivery, cross-account revival and thank-you sending
-remain pending. Active booster storage and activation are also pending;
-the client applies growth reduction at growth start and XP modifiers for
-revival and removal.
+opens a thank-you timer when unlocked. The server persists cross-account revival
+and sends the matching notification to the owner or other visitors. Command
+102 marks the tree thanked and creates a letter for the helper. Revival
+includes the modeled XP booster. The real-client revival and mail paths
+remain unverified.
 
 Older server saves used inverted fruit slots and a private `Timer` and
 `RefillFruits` in `ObjectStates`. On load the server converts that metadata
@@ -641,8 +641,9 @@ Commands 91 and 259 use scope 1 for general requests and 2 for neighborhood
 requests. The avatar carries boat and truck requests in lists 12 and 17.
 BoatHelp metadata stores crate and scope until the next order. The first
 wire value is provisionally zero. Truck orders store HID and HRD and the
-board tracks daily usage. The truck goods eligibility predicate and
-cross-account fulfillment remain unresolved.
+board tracks daily usage. The server settles validated boat and truck help
+on the helper’s matching echo. The remaining truck goods eligibility
+rules need real-client validation.
 
 Command 97 uses stats 1900069–1900071. The server models the timer at 30 Hz,
 chooses among the least-stocked eligible tools in table order, rerolls once
