@@ -35,6 +35,7 @@ fn defaults_and_in_dir() {
     assert_eq!(defaults.dump_rotate_mb, 0);
     assert!(defaults.eject_on_checksum_mismatch);
     assert_eq!(defaults.storage_backend, None);
+    assert_eq!(defaults.pinned_patcher_version, None);
     let rooted = Options::in_dir("/srv/hd");
     assert_eq!(rooted.resources_dir, PathBuf::from("/srv/hd/resources"));
     assert_eq!(rooted.accounts_file, PathBuf::from("/srv/hd/data/accounts.json"));
@@ -220,4 +221,25 @@ fn walk(dir: &std::path::Path) -> Vec<PathBuf> {
         }
     }
     out
+}
+
+#[tokio::test]
+async fn out_of_range_patcher_pin_is_refused() {
+    let resources = std::env::var_os("HD_RESOURCES").map(PathBuf::from)
+        .unwrap_or_else(|| PathBuf::from("resources"));
+    if !resources.join("command-schema.json").is_file() {
+        eprintln!("generated resources unavailable; skipping");
+        return;
+    }
+    let dir = scratch("pin");
+    let mut opts = options(&dir);
+    opts.resources_dir = resources;
+    opts.no_dump = true;
+    opts.hd_mobile = true;
+    opts.pinned_patcher_version = Some((0, 64, 0));
+    let error = Server::start(opts.clone()).await.err().expect("start must fail");
+    assert!(error.to_string().contains("out of range"), "{error:#}");
+    opts.pinned_patcher_version = Some((0, 5, 0));
+    Server::start(opts).await.unwrap().stop().await.unwrap();
+    std::fs::remove_dir_all(dir).unwrap();
 }

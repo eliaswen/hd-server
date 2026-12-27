@@ -108,6 +108,12 @@ pub struct Options {
     /// and token it presents. Left out of --help and config.toml.example.
     #[arg(long, hide = true)]
     pub hd_mobile: bool,
+    /// Library only: accept clients from exactly this hd-patcher version
+    /// (major, minor, patch), and never look up the latest release. For apps
+    /// that patch the client themselves. Used only with `hd_mobile`; ignored
+    /// otherwise. Untagged clients are not affected.
+    #[arg(skip)]
+    pub pinned_patcher_version: Option<(u32, u32, u32)>,
     /// Disconnect the client when its turn checksum differs from the server's,
     /// and explain why at its next login. Only farms with command replay are
     /// checked. On by default; pass --eject-on-checksum-mismatch=false to turn
@@ -240,6 +246,23 @@ impl Options {
         data::resource_data::configure(self.resources_dir.clone())?;
         parse_resources(&self.resources_dir)?;
         storage.migrate_from_file(source)
+    }
+
+    /// The patcher version to pin, or `None` to accept the whole sweep.
+    pub(super) fn pinned_patcher_version(&self) -> Result<Option<(u32, u32, u32)>> {
+        let Some((major, minor, patch)) = self.pinned_patcher_version else {
+            return Ok(None);
+        };
+        // The client tag has 4 bits for major and 6 each for minor and patch.
+        ensure!(
+            major <= 0xf && minor <= 0x3f && patch <= 0x3f,
+            "pinned_patcher_version {major}.{minor}.{patch} is out of range (at most 15.63.63)"
+        );
+        if !self.hd_mobile {
+            tracing::warn!("pinned_patcher_version is ignored without hd_mobile");
+            return Ok(None);
+        }
+        Ok(self.pinned_patcher_version)
     }
 
     /// Fill in settings from the TOML file named by `config`, for every

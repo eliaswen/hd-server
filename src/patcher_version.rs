@@ -39,13 +39,12 @@ struct Inner {
 /// Shared, lazily-refreshed version-sweep ceiling.
 pub struct BoundsCache {
     inner: Mutex<Inner>,
-    /// `None` disables network lookups entirely (tests and fixed deployments).
+    /// `None` disables network lookups entirely (tests and pinned versions).
     ttl: Option<Duration>,
 }
 
 impl BoundsCache {
     /// A cache that never hits the network and always returns `bounds`.
-    #[cfg(test)]
     pub fn fixed(bounds: VersionBounds) -> Self {
         Self {
             inner: Mutex::new(Inner { bounds, last_fetch: Some(Instant::now()) }),

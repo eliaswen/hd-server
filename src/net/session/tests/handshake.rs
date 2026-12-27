@@ -343,3 +343,30 @@ fn extended_integration_admits_a_tagged_client() {
     assert_eq!(step.replies[0].msg_type, LoginOk::TYPE);
     assert!(matches!(session.state, State::Established { .. }));
 }
+
+#[test]
+fn pinned_patcher_version_admits_only_that_version_in_hd_mobile_mode() {
+    use crate::protocol::{client_tag, crypto};
+    let tag = |minor: u32| (minor << 22) | (client_tag::REVISION << 8) | (1 << 4);
+    let admitted = |config: &Config, tag: u32| {
+        let mut session = Session::new(config);
+        let client = TestClient::new(&config.secret);
+        let nonce_key = client_tag::transform(&client.server_public, tag);
+        let hello = session.handle(&TestClient::hello()).unwrap().replies.remove(0);
+        let challenge = ServerHello::from_bytes(&hello.payload).unwrap().challenge;
+        let public = x25519_dalek::x25519(client.secret, x25519_dalek::X25519_BASEPOINT_BYTES);
+        let shared = crypto::shared(&client.secret, &client.server_public).unwrap();
+        let mut login = challenge.to_vec();
+        login.extend_from_slice(&client.nonce);
+        login.extend_from_slice(&[0u8; 12]);
+        let mut payload = public.to_vec();
+        payload.extend(crypto::seal(&shared, &crypto::nonce(&[&public, &nonce_key]), &login));
+        session.handle(&Frame { msg_type: 10101, version: 44182, payload }).is_ok()
+    };
+    let pinned = Config { hd_mobile: true, pinned_patcher_version: Some((0, 5, 0)), ..config() };
+    assert!(admitted(&pinned, tag(5)));
+    assert!(!admitted(&pinned, tag(4)));
+    // Without hd-mobile the pin is ignored.
+    let ignored = Config { hd_mobile: false, ..pinned };
+    assert!(admitted(&ignored, tag(4)));
+}

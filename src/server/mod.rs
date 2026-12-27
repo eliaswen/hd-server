@@ -59,6 +59,7 @@ impl Server {
         data::resource_data::configure(args.resources_dir.clone())?;
         parse_resources(&args.resources_dir)?;
         let progress = args.progress()?;
+        let pinned_patcher_version = args.pinned_patcher_version()?;
         let game_host = args.game_host.clone().context("game_host is required")?;
         let updates = args.updates.as_ref()
             .map(crate::content_update::ContentUpdate::load)
@@ -107,8 +108,12 @@ impl Server {
         let secret = load_key(&args.key_file)?;
         let public = x25519_dalek::x25519(secret, x25519_dalek::X25519_BASEPOINT_BYTES);
         tracing::info!(public_key = %net::connection::hex(&public), "server public key; use with hd-patcher --server-public-key");
-        let patcher_version_bounds =
-            crate::patcher_version::BoundsCache::fetching(crate::patcher_version::DEFAULT_TTL);
+        let patcher_version_bounds = if pinned_patcher_version.is_some() {
+            // The pin replaces the sweep, so its ceiling is never needed.
+            crate::patcher_version::BoundsCache::fixed(Default::default())
+        } else {
+            crate::patcher_version::BoundsCache::fetching(crate::patcher_version::DEFAULT_TTL)
+        };
         // Prime it once at startup; later logins refresh it when the TTL lapses.
         patcher_version_bounds.refresh_if_stale().await;
         let config = Arc::new(Config {
@@ -147,8 +152,7 @@ impl Server {
             extended_client_integration: args.extended_client_integration,
             hd_mobile: args.hd_mobile,
             patcher_version_bounds,
-            // Lib-only; the binary never pins a single patcher version.
-            pinned_patcher_version: None,
+            pinned_patcher_version,
         });
         let config_summary = config_summary(&args, &config);
         tracing::info!(after_ready = ?config.after_ready.iter().map(|o| catalogue::label(o.msg_type)).collect::<Vec<_>>(),

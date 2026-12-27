@@ -53,7 +53,7 @@ pub struct Config {
     /// Upper bound of the accepted patcher-version sweep, derived from the
     /// latest hd-patcher release and refreshed at login once its TTL lapses.
     pub patcher_version_bounds: crate::patcher_version::BoundsCache,
-    /// Lib-only (no CLI/TOML): accept exactly one patcher version instead of
+    /// Set through `Options` only (no CLI/TOML): accept exactly one patcher version instead of
     /// the whole sweep. Honored only in hd-mobile mode; ignored otherwise.
     pub pinned_patcher_version: Option<(u32, u32, u32)>,
 }
