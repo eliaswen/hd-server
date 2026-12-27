@@ -260,6 +260,9 @@ curl -H "Authorization: Bearer ${ADMIN_TOKEN}" http://127.0.0.1:8081/accounts
 Errors are JSON `{"error": "..."}`. Missing or invalid credentials yield
 `401 Unauthorized` with a `WWW-Authenticate: Bearer` header.
 
+The [proposed admin API](admin-api-proposal.md) describes the versioned
+management interface for the future web UI.
+
 ## Development friends
 
 With `dev_friends = true`, the friends bar gets extra entries. Visiting one
