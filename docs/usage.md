@@ -132,7 +132,10 @@ Run `hd-server --help` for the complete list.
 `--after-login` accepts the same message specs as `--after-ready`. For example,
 `--after-login 'notice:9:Login test'` sends StatusNotice (20103) as the login
 response, and `--after-login 20103@notice.bin` reads its body from a file.
-Client handling of custom handshake responses is experimental.
+Custom notice text includes the hd-server version and the hd-mobile version
+when supplied by the embedding app. With extended client integration enabled,
+the notice also reports the patcher version from the client's login tag, when
+available. Client handling of custom handshake responses is experimental.
 
 ### Maintenance, chat, and area messages
 
@@ -162,7 +165,8 @@ kind 17 warning value (default 60); `--tail2` selects kind 18's branch (default
 variants and fields. The tool uses `config.toml` by default; pass `--config`
 or put extra server options after `--`. The explicit `--test-status-notice`
 server option used by the tool replaces the normal after-ready messages with
-the supplied raw notice body for that run.
+the supplied notice body for that run. The server appends the version footer
+to any decoded custom reason text.
 
 ## Bootstrap
 

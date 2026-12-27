@@ -14,7 +14,7 @@ keystream at file offset `0xBC5E31`. Text keys (`TID_*`) resolve against
 
 | Goal | Possible? | How |
 | --- | --- | --- |
-| Show custom text | Yes, but it ends the session | StatusNotice (20103) kind 10 as the Login reply; kind 9 can erase the saved login |
+| Show custom text | Yes, but it ends the session | StatusNotice (20103) kind 10 on the loading screen; kind 9 can erase the saved login |
 | Show a fixed built-in error dialog | Yes | StatusNotice (20103), other kinds |
 | Show custom text in game without disconnecting | Unconfirmed | Mail (25985), or neighbourhood news entry (26279); neither showed anything when sent unprompted |
 | Custom popup with several choices reported back | Not found | Only feature-specific requests exist |
@@ -67,7 +67,7 @@ ends the session. It then switches on kind:
 | 7 | Content update: the fingerprint field is a new file manifest; the client downloads changed files and reconnects. Must be the Login reply. Live-tested, see [content-update.md](content-update.md) |
 | 8 | "Login failed" path in the startup code, given the reason text. Whether the text is shown is not verified. Uses the same function as kind 10, so do not send it during a game. |
 | 9 | **"Connection failed" dialog. If the reason text is non-empty it is the message; otherwise the stock "Unable to establish connection with the server. Please try again later."** If the bool is true, the banned dialog with Contact Support / Cancel is used instead. OK can erase the saved login, see below. |
-| 10 | **"Server offline" dialog with the reason text and the buttons Retry login and Info.** Also given the extra int. Login reply only: during a game it crashes the client. Live-tested |
+| 10 | **"Server offline" dialog with the reason text and the buttons Retry login and Info.** Also given the extra int. Use on the loading screen. The login reply was live-tested; sending during a game crashes the client |
 | 11 | "Resource update done" path; no dialog |
 | 12, 13, 14 | Login-failed dialog with "Error code 12/13/14" |
 | 15, 16 | Calls a global object; no dialog. Purpose unknown. |
@@ -83,13 +83,25 @@ which no longer exists, and the client crashes at `0x70e14d`.
 
 To show text for a kick, hd-server closes the connection without a notice. The
 client shows its own "Connection lost" dialog, and the server answers the
-account's next login with kind 10 once. The login after that works.
+account's next login with a one-time notice. The login after that works.
+
+The server sends kind 10 directly in response to unsupported Town and Fishing
+transitions, when the client has opened the loading screen. An explicit reply
+rule for the corresponding mode-entry message overrides this behavior. A
+Valley join begins in a farm popup and uses command 298 in EndClientTurn. The
+server disconnects and shows a one-time kind 10 notice on the next login.
+
+Custom reason text in outgoing status notices gets a version footer. It
+includes hd-server, any hd-mobile version supplied via `Options`, and the
+patcher version from the client's tag when extended client integration is enabled.
 
 Kind 9 works during a game but **can erase the saved login**. Its OK button runs
 the Supercell ID logout (`0x500f8f`), which restores a stored guest login or, if
 there is none, clears the account ID and token. The next login then creates a
 new account. Clients that never logged in with Supercell ID enabled have no
-guest login. hd-server does not send kind 9 on its own.
+guest login. For automatic login refusals, hd-server uses kind 9 only when
+extended client integration is enabled and the client tag indicates the
+keep-login-on-kick patch.
 
 For kind 9, the bool is false (or omitted) and the message goes in the reason
 text field. The dialog has one button and reports nothing back. User live test on
