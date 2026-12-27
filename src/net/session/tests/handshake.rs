@@ -307,18 +307,20 @@ fn login_notice_kind_is_safe_unless_the_client_keeps_login_on_kick() {
 
 #[test]
 fn extended_integration_turns_untagged_clients_away() {
-    let config = Config { extended_client_integration: true, ..config() };
-    let mut session = Session::new(&config);
-    let client = TestClient::new(&config.secret);
-    let hello = session.handle(&TestClient::hello()).unwrap().replies.remove(0);
-    // A stock (untagged) client authenticates with the real key, tag 0.
-    let step = session.handle(&client.login(&hello)).unwrap();
-    assert_eq!(step.replies.len(), 1);
-    assert_eq!(step.replies[0].msg_type, StatusNotice::TYPE);
-    let notice = StatusNotice::from_bytes(&step.records.last().unwrap().body).unwrap();
-    assert_eq!(notice.kind, 10, "untagged clients are kicked with kind 10 (loading menu, no logout)");
-    assert_eq!(notice.message.as_deref(), Some(EXTENDED_REQUIRED_TEXT));
-    assert!(matches!(session.state, State::LoginRejected));
+    for (hd_mobile, text) in [(false, EXTENDED_REQUIRED_TEXT), (true, HD_MOBILE_REPATCH_TEXT)] {
+        let config = Config { extended_client_integration: true, hd_mobile, ..config() };
+        let mut session = Session::new(&config);
+        let client = TestClient::new(&config.secret);
+        let hello = session.handle(&TestClient::hello()).unwrap().replies.remove(0);
+        // A stock (untagged) client authenticates with the real key, tag 0.
+        let step = session.handle(&client.login(&hello)).unwrap();
+        assert_eq!(step.replies.len(), 1);
+        assert_eq!(step.replies[0].msg_type, StatusNotice::TYPE);
+        let notice = StatusNotice::from_bytes(&step.records.last().unwrap().body).unwrap();
+        assert_eq!(notice.kind, 10, "untagged clients are kicked with kind 10 (loading menu, no logout)");
+        assert_eq!(notice.message.as_deref(), Some(text));
+        assert!(matches!(session.state, State::LoginRejected));
+    }
 }
 
 #[test]

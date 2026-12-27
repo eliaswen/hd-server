@@ -1,4 +1,4 @@
-use super::{handshake::BAD_CREDENTIALS_TEXT, handshake::EXTENDED_REQUIRED_TEXT, replies::prepare_own_home, turns::CHECKSUM_MISMATCH_TEXT, *};
+use super::{handshake::BAD_CREDENTIALS_TEXT, handshake::EXTENDED_REQUIRED_TEXT, handshake::HD_MOBILE_REPATCH_TEXT, replies::prepare_own_home, turns::CHECKSUM_MISMATCH_TEXT, *};
 use crate::protocol::messages::{
     HomeSync, LoginOkTail, PingReply, RoadsidePurchaseResult, SessionReady,
 };

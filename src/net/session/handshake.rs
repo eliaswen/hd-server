@@ -6,6 +6,9 @@ pub(super) const BAD_CREDENTIALS_TEXT: &str = &concat!("Login failed! Your accou
 /// Shown when extended client integration turns an untagged client away.
 pub(super) const EXTENDED_REQUIRED_TEXT: &str = &concat!("This server requires a client patched with hd-patcher > 0.4.0. Please reinstall the build provided by the server operator. If this is unexpected, please open an issue on GitHub.\nhd-server v", env!("CARGO_PKG_VERSION"));
 
+/// [`EXTENDED_REQUIRED_TEXT`] in hd-mobile mode, where the app patches the client.
+pub(super) const HD_MOBILE_REPATCH_TEXT: &str = &concat!("Your game needs to be patched again. Please open hd-mobile, patch the game again and reinstall it. If this happens repeatedly, please open an issue on GitHub.\nhd-server v", env!("CARGO_PKG_VERSION"));
+
 impl Session<'_> {
     pub(super) fn hello(&mut self, frame: &Frame, step: &mut Step) -> Result<()> {
         ensure!(
@@ -91,7 +94,7 @@ impl Session<'_> {
         // any tagged client is accepted and only tag 0 is refused.
         let mut refusal = if self.config.extended_client_integration && tag == 0 {
             tracing::warn!("untagged client turned away (extended client integration)");
-            Some(EXTENDED_REQUIRED_TEXT)
+            Some(if self.config.hd_mobile { HD_MOBILE_REPATCH_TEXT } else { EXTENDED_REQUIRED_TEXT })
         } else {
             None
         };
