@@ -125,7 +125,7 @@ pub(crate) fn config() -> Config {
         accounts: None,
         account_home: false,
         replay_commands: false,
-        eject_on_checksum_mismatch: false,
+        eject_on_checksum_mismatch: true,
         updates: None,
         dev_friends: false,
         progress: crate::game::progression::Overrides::default(),
