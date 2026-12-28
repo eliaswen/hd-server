@@ -59,6 +59,7 @@ pub(super) fn record_in(frame: &Frame, body: Vec<u8>, encrypted: bool) -> Record
     if frame.msg_type != 10101 {
         tracing::trace!(direction="c2s",label=%catalogue::label(frame.msg_type),body=%crate::net::connection::hex(&body),"client plaintext body");
     }
+    crate::telemetry::received(frame.msg_type, &body);
     Record {
         direction: Direction::ClientToServer,
         msg_type: frame.msg_type,

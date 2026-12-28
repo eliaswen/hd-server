@@ -4,11 +4,11 @@ use super::*;
 impl Replay {
     /// Work on candidates; the account store commits this session state only
     /// after its matching home replacement is durable.
-    pub fn apply(&mut self, home: &mut HomeData, turn: &EndClientTurn, body: &[u8]) -> Vec<String> {
+    pub fn apply(&mut self, home: &mut HomeData, turn: &EndClientTurn, body: &[u8]) -> Vec<ReplayNote> {
         self.apply_own(home, turn, body, false)
     }
 
-    pub(crate) fn apply_market_turn(&mut self, home: &mut HomeData, turn: &EndClientTurn, body: &[u8]) -> Vec<String> {
+    pub(crate) fn apply_market_turn(&mut self, home: &mut HomeData, turn: &EndClientTurn, body: &[u8]) -> Vec<ReplayNote> {
         if self.is_lake() {
             self.apply_lake(home, turn, body)
         } else {
@@ -16,7 +16,7 @@ impl Replay {
         }
     }
 
-    fn apply_own(&mut self, home: &mut HomeData, turn: &EndClientTurn, body: &[u8], market_only: bool) -> Vec<String> {
+    fn apply_own(&mut self, home: &mut HomeData, turn: &EndClientTurn, body: &[u8], market_only: bool) -> Vec<ReplayNote> {
         if self.greg_visit.is_some() {
             return self.apply_greg(home, turn, body);
         }
@@ -25,7 +25,7 @@ impl Replay {
                 turn_tick = turn.a,
                 "duplicate turn ignored; no commands applied twice"
             );
-            return vec!["duplicate turn ignored".into()];
+            return vec![ReplayNote::duplicate()];
         }
         self.sync_help(home);
         self.sync_donations(home);
@@ -53,7 +53,7 @@ impl Replay {
                 }
             }
             if market_only && !matches!(command.command_type(), 30..=32 | 36 | 37 | 52 | 212..=216) {
-                notes.push(format!("command_index={command_index} type={}: unsupported in own away area", command.command_type()));
+                notes.push(ReplayNote::command(NoteKind::Unsupported, command_index, command, "unsupported in own away area"));
                 continue;
             }
             // Saved animals that have left the farm in every world are gone.
@@ -86,8 +86,8 @@ impl Replay {
                         }
                         world.update_home(&next_home.avatar_stats, &candidate.extra["Bits"]);
                     }
-                    for warning in candidate.warnings.drain(..) {
-                        notes.push(format!("command_index={command_index} type={} ({}): {warning}; known effects applied, replay continues",command.command_type(),command.meaning()));
+                    for (kind, warning) in candidate.warnings.drain(..) {
+                        notes.push(ReplayNote::command(kind, command_index, command, format!("{warning}; known effects applied, replay continues")));
                     }
                     tracing::debug!(turn_tick=turn.a,command_index,command_type=command.command_type(),meaning=command.meaning(),
                         stats_changes=?stat_changes(&home.avatar_stats,&next_home.avatar_stats),
@@ -108,18 +108,14 @@ impl Replay {
                             world.update_objects(&self.objects, &self.objects, command, from_storage);
                         }
                     }
-                    let reason = format!(
-                        "command_index={command_index} type={} ({}): {error:#}",
-                        command.command_type(),
-                        command.meaning()
-                    );
-                    tracing::debug!(turn_tick=turn.a,command_index,command_type=command.command_type(),%reason,"command effects rolled back; skipping only this command and continuing replay");
-                    notes.push(reason);
+                    let note = ReplayNote::failed(command_index, command, &error);
+                    tracing::debug!(turn_tick=turn.a,command_index,command_type=command.command_type(),reason=%note,"command effects rolled back; skipping only this command and continuing replay");
+                    notes.push(note);
                 }
             }
         }
         if turn.decoded.len() != turn.n as usize || !turn.raw_remainder.is_empty() {
-            notes.push("unknown/truncated command or optional tail retained raw; replay continues on the next packet".into());
+            notes.push(ReplayNote::turn(NoteKind::Undecodable, "unknown/truncated command or optional tail retained raw; replay continues on the next packet"));
         }
         achievements::advance_timed(home, self.clock_tick, turn.a);
         let elapsed = self.advance_farm(home, turn.a, &mut notes);

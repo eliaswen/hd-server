@@ -33,7 +33,7 @@ fn apply(
     home: &mut HomeData,
     a: u32,
     commands: &[Vec<u32>],
-) -> Vec<String> {
+) -> Vec<ReplayNote> {
     let bytes = turn(a, commands);
     let t = EndClientTurn::parse(&bytes).unwrap();
     assert_eq!(t.decoded.len(), commands.len());

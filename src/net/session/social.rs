@@ -108,13 +108,17 @@ impl Session<'_> {
                     Ok(replies) => {
                         for out in replies { self.reply(step, &out)?; }
                     }
-                    Err(error) => tracing::debug!(kind, account, %error, "Derby request rejected"),
+                    Err(error) => {
+                        tracing::debug!(kind, account, %error, "Derby request rejected");
+                        telemetry::message_failed("rejected", format_args!("{error:#}"));
+                    }
                 }
                 return Ok(true);
             }
             Ok(None) => {}
             Err(error) => {
                 tracing::warn!(kind, %error, "malformed Derby request");
+                telemetry::message_failed("malformed", format_args!("{error:#}"));
                 return Ok(true);
             }
         }
@@ -123,6 +127,7 @@ impl Session<'_> {
             Ok(None) => return Ok(false),
             Err(error) => {
                 tracing::warn!(kind, %error, "malformed player social request");
+                telemetry::message_failed("malformed", format_args!("{error:#}"));
                 return Ok(true);
             }
         };
@@ -141,7 +146,10 @@ impl Session<'_> {
                     self.reply(step, &out)?;
                 }
             }
-            Err(error) => tracing::warn!(kind, account, %error, "player social request failed"),
+            Err(error) => {
+                tracing::warn!(kind, account, %error, "player social request failed");
+                telemetry::message_failed("rejected", format_args!("{error:#}"));
+            }
         }
         Ok(true)
     }
@@ -177,13 +185,17 @@ impl Session<'_> {
                 }
                 Err(error) => {
                     tracing::warn!(account_id, %error, "neighborhood request rejected");
+                    telemetry::message_failed("rejected", format_args!("{error:#}"));
                     if kind == 11362 {
                         self.reply(step, &neighborhood::value(21876, 1))?;
                     }
                 }
             },
             Ok(None) => return Ok(false),
-            Err(error) => tracing::warn!(%error, "malformed neighborhood request"),
+            Err(error) => {
+                tracing::warn!(%error, "malformed neighborhood request");
+                telemetry::message_failed("malformed", format_args!("{error:#}"));
+            }
         }
         Ok(true)
     }
@@ -206,7 +218,10 @@ impl Session<'_> {
             Ok(DonationStart::WaitingForStock) if allow_defer => self.deferred_donation = Some(request),
             Ok(DonationStart::WaitingForStock) => {}
             Ok(DonationStart::AlreadyReserved) => {}
-            Err(error) => tracing::debug!(account, %error, "donation rejected"),
+            Err(error) => {
+                tracing::debug!(account, %error, "donation rejected");
+                telemetry::message_failed("rejected", format_args!("{error:#}"));
+            }
         }
         Ok(())
     }
@@ -237,6 +252,7 @@ impl Session<'_> {
                 let target = (high << 32) | low;
                 if let Err(error) = store.neighborhood_request(account_id, Request::Kick(target)) {
                     tracing::warn!(%error, "neighborhood kick rejected");
+                    telemetry::turn_failed(Some(138), "rejected", format_args!("{error:#}"), body);
                 }
             }
         }

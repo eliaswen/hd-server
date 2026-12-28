@@ -34,7 +34,7 @@ fn apply(
     home: &mut HomeData,
     tick: u32,
     commands: &[Vec<u32>],
-) -> Vec<String> {
+) -> Vec<ReplayNote> {
     let bytes = crate::replay::tests::turn(tick, commands);
     let turn = EndClientTurn::parse(&bytes).unwrap();
     assert_eq!(turn.decoded.len(), commands.len());

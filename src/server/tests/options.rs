@@ -58,11 +58,11 @@ fn library_only_options_are_refused_on_the_command_line_and_in_the_config() {
     assert!(!defaults.hd_mobile);
     assert_eq!(defaults.hd_mobile_version, None);
     assert_eq!(defaults.pinned_patcher_version, None);
-    for flag in ["--hd-mobile", "--hd-mobile-version=1.2.3", "--pinned-patcher-version=0.5.0"] {
+    for flag in ["--hd-mobile", "--hd-mobile-version=1.2.3", "--pinned-patcher-version=0.5.0", "--no-telemetry"] {
         assert!(Options::try_parse_from(["hd-server", flag]).is_err(), "{flag}");
     }
     let path = std::env::temp_dir().join(format!("library-only-{}.toml", std::process::id()));
-    for line in ["hd_mobile = true\n", "hd_mobile_version = \"1.2.3\"\n", "pinned_patcher_version = [0, 5, 0]\n"] {
+    for line in ["hd_mobile = true\n", "hd_mobile_version = \"1.2.3\"\n", "pinned_patcher_version = [0, 5, 0]\n", "no_telemetry = true\n"] {
         std::fs::write(&path, line).unwrap();
         let matches = Options::command()
             .try_get_matches_from(["hd-server", "--config", path.to_str().unwrap()])
@@ -420,4 +420,48 @@ fn progress_rejects_explicit_after_ready_including_config_defaults() {
     args.apply_config(&matches).unwrap();
     assert!(args.progress().is_err());
     std::fs::remove_file(path).unwrap();
+}
+
+#[test]
+fn telemetry_configuration_has_no_secrets_addresses_or_paths() {
+    let mut options = Options::in_dir("/secret-dir");
+    options.admin_token = Some(crate::AdminToken::new(&"5ecret".repeat(8)).unwrap());
+    options.game_host = Some("secret-host.example".into());
+    options.asset_url = Some("http://secret-host.example/".into());
+    options.postgres_connection_file = Some("/secret-dir/postgres".into());
+    options.home_json = Some("/secret-dir/home.json".into());
+    options.updates = Some(crate::ContentUpdateOptions {
+        assets_dir: "/secret-dir/assets".into(),
+        files: [("data/a.csv".into(), "/secret-dir/a.csv".into())].into(),
+        ..Default::default()
+    });
+    let text = crate::server::telemetry_configuration(&options).to_string();
+    for secret in ["secret", "5ecret", "127.0.0.1"] {
+        assert!(!text.contains(secret), "{text}");
+    }
+    assert!(text.contains("data/a.csv") && text.contains("\"custom_starter_home\":true"), "{text}");
+}
+
+#[test]
+fn turning_telemetry_off_in_the_config_needs_a_confirmation() {
+    let path = std::env::temp_dir().join(format!("hd-telemetry-config-{}.toml", std::process::id()));
+    let load = |text: &str, extra: &[&str]| {
+        std::fs::write(&path, text).unwrap();
+        let mut argv = vec!["hd-server", "--config", path.to_str().unwrap()];
+        argv.extend(extra);
+        let matches = Options::command().try_get_matches_from(argv).unwrap();
+        let mut args = Options::from_arg_matches(&matches).unwrap();
+        args.apply_config(&matches).unwrap();
+        args
+    };
+    let off = "[telemetry]\nenabled = false\n";
+    let mut args = load(off, &[]);
+    let error = args.check_telemetry().unwrap_err().to_string();
+    assert!(error.contains("--yes-disable-telemetry") && error.contains("very useful"), "{error}");
+    args.no_telemetry = true;
+    args.check_telemetry().unwrap();
+    load(off, &["--yes-disable-telemetry"]).check_telemetry().unwrap();
+    load("", &[]).check_telemetry().unwrap();
+    std::fs::remove_file(&path).unwrap();
+    assert!(!Options::command().render_long_help().to_string().contains("disable-telemetry"));
 }

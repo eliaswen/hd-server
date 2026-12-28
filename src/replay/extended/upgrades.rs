@@ -262,7 +262,7 @@ mod tests {
         run(&mut replay, &mut home, 11, vec![json!(600000), json!(1), json!(2)]);
         assert_eq!(home.c, before.c);
         assert_eq!(home.avatar_stats, before.avatar_stats);
-        assert!(replay.warnings.iter().any(|n| n.contains("not a slot purchase")));
+        assert!(replay.warnings.iter().any(|(_, n)| n.contains("not a slot purchase")));
         assert_eq!(replay.objects[replay.position(600000).unwrap()].value["Rank"], 2);
     }
 

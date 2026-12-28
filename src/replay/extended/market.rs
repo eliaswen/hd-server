@@ -488,7 +488,7 @@ mod tests {
             .u8(u8::from(advertise) | (u8::from(regular) << 1)).vint(tick);
         w.into_bytes()
     }
-    fn turn(replay: &mut Replay, home: &mut HomeData, tick: u32, commands: &[Vec<u8>]) -> Vec<String> {
+    fn turn(replay: &mut Replay, home: &mut HomeData, tick: u32, commands: &[Vec<u8>]) -> Vec<ReplayNote> {
         let mut w = Writer::new();
         w.vint(tick).vint(0).vint(commands.len() as u32);
         for command in commands { w.raw(command); }

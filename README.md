@@ -47,7 +47,6 @@ before using it.
 
 Overall weighting: features 50, turn commands 30, messages 20. Each part uses the mean of its applicable item percentages. Feature rows cover gameplay and server release functionality; categories group rows and do not carry separate weights.
 
-
 Statuses describe implementation, not a live-test pass rate or release certification. Percentages are approximate implementation estimates: small values can represent scaffolding, while high values indicate mostly implemented behavior with remaining gaps. Notes identify verification limits. Changing checklist scope can change the percentage without changing the server.
 
 Research: the effect of **132** command types is known with high certainty and **78** with medium certainty; **197** of 238 message types are named.
@@ -139,6 +138,7 @@ Windows is not supported.
 | `src/game/` | Home model, starter farm, progression, command schema, development friends |
 | `src/replay/` | Replay of client commands into the saved farm |
 | `src/storage/` | Account store |
+| `src/telemetry/` | Reports on failures and usage |
 | `src/data/` | Runtime resource loader |
 
 ## Build and test

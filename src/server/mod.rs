@@ -25,6 +25,7 @@ use crate::{
         session::{Config, Outgoing},
     },
     protocol::catalogue,
+    telemetry::Telemetry,
 };
 use listen::Listeners;
 use replies::{configured_after_ready, configured_replies, parse_outgoing_specs};
@@ -47,6 +48,7 @@ impl Server {
     /// the listeners and start serving on the current Tokio runtime.
     pub async fn start(options: Options) -> Result<Self> {
         let args = options;
+        args.check_telemetry()?;
         let storage = args.storage_config()?;
         let admin = if args.admin && !args.no_admin {
             let token = args.admin_token.clone().context("admin API requires admin_token in the config")?;
@@ -156,6 +158,12 @@ impl Server {
             pinned_patcher_version,
         });
         let config_summary = config_summary(&args, &config);
+        let telemetry = if args.no_telemetry {
+            None
+        } else {
+            let id_file = args.key_file.with_file_name("telemetry-id");
+            Telemetry::new(&args.telemetry, telemetry_configuration(&args), store.clone(), &id_file)?
+        };
         tracing::info!(after_ready = ?config.after_ready.iter().map(|o| catalogue::label(o.msg_type)).collect::<Vec<_>>(),
             "post-login messages");
         let bootstrap = Arc::new(net::http::Bootstrap {
@@ -191,8 +199,19 @@ impl Server {
             dump_dir,
             dump_rotate_mb: args.dump_rotate_mb,
             activity: activity.clone(),
+            telemetry: telemetry.clone(),
         };
-        let task = tokio::spawn(listeners.serve(stopped));
+        let task = tokio::spawn(async move {
+            let Some(telemetry) = telemetry else {
+                return listeners.serve(stopped).await;
+            };
+            let result = tokio::select! {
+                result = listeners.serve(stopped) => result,
+                never = telemetry.run() => match never {},
+            };
+            telemetry.finish().await;
+            result
+        });
         Ok(Self {
             public_key: public,
             http_addr,
@@ -236,10 +255,12 @@ impl Server {
 
     /// Run until [`Self::stop`] is called elsewhere or a listener fails.
     pub async fn wait(&mut self) -> Result<()> {
-        match self.task.take() {
-            Some(task) => task.await.context("server task panicked")?,
-            None => Ok(()),
-        }
+        // Keep the handle until the task is done: this call may be cancelled,
+        // and `stop` must still be able to wait.
+        let Some(task) = &mut self.task else { return Ok(()) };
+        let result = task.await;
+        self.task = None;
+        result.context("server task panicked")?
     }
 
     /// Close the listeners and every open connection, and wait until they
@@ -249,6 +270,58 @@ impl Server {
         let _ = self.stop.send(true);
         self.wait().await
     }
+}
+
+/// The settings reported by telemetry. Tokens, connection strings, host names,
+/// addresses and paths are left out: add a setting here only if it is none of
+/// these.
+fn telemetry_configuration(args: &Options) -> serde_json::Value {
+    let updates = args.updates.as_ref().map(|updates| serde_json::json!({
+        "disable_visitors": updates.disable_visitors,
+        "replaced_files": updates.files.keys().collect::<Vec<_>>(),
+        "recommended_patches": {
+            "enabled": updates.recommended_patches.enabled,
+            "disable_supercell_id": updates.recommended_patches.disable_supercell_id,
+            "show_server_version_tip": updates.recommended_patches.show_server_version_tip,
+            "remove_default_community_links": updates.recommended_patches.remove_default_community_links,
+            "disable_social_integrations": updates.recommended_patches.disable_social_integrations,
+        },
+    }));
+    serde_json::json!({
+        "storage_backend": args.storage_backend.as_ref().map(|backend| format!("{backend:?}").to_lowercase()),
+        "log_level": args.log_level,
+        "admin": args.admin && !args.no_admin,
+        "dump_enabled": !args.no_dump,
+        "dump_rotate_mb": args.dump_rotate_mb,
+        "after_ready_delay_ms": args.after_ready_delay_ms,
+        "after_ready_once": args.after_ready_once,
+        "idle_secs": args.idle_secs,
+        "replay_commands": args.replay_commands,
+        "recover_accounts": args.recover_accounts,
+        "eject_on_checksum_mismatch": args.eject_on_checksum_mismatch,
+        "extended_client_integration": args.extended_client_integration,
+        "dev_friends": args.dev_friends,
+        "hd_mobile": args.hd_mobile,
+        "hd_mobile_version": args.hd_mobile_version,
+        "pinned_patcher_version": args.pinned_patcher_version,
+        "login_ok_tail": format!("{:?}", args.login_ok_tail).to_lowercase(),
+        "s2c_nonce_steps": args.s2c_nonce_steps,
+        "cash": args.cash,
+        "diamonds": args.diamonds,
+        "stats": args.stats,
+        "xp": args.xp,
+        "level": args.level,
+        "tutorial": args.tutorial.map(|mode| format!("{mode:?}").to_lowercase()),
+        "tutorial_done": args.tutorial_done,
+        "custom_replies": args.replies.len() + args.replies_every.len(),
+        "custom_after_login": !args.after_login.is_empty(),
+        "custom_after_ready": !args.after_ready.is_empty(),
+        "default_replies": !args.no_default_replies,
+        "custom_starter_home": args.home_json.is_some(),
+        "custom_friends": args.friends_file.is_some(),
+        "custom_env_settings": args.env_settings.is_some(),
+        "updates": updates,
+    })
 }
 
 /// The effective session configuration, recorded with every capture.

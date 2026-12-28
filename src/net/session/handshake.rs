@@ -98,6 +98,7 @@ impl Session<'_> {
         self.in_game_notices = default_kind == EXTENDED_TEXT_NOTICE;
         let mut refusal = if self.config.extended_client_integration && tag == 0 {
             tracing::warn!("untagged client turned away (extended client integration)");
+            telemetry::message_failed("rejected", "untagged client");
             let text = if self.config.hd_mobile { HD_MOBILE_REPATCH_TEXT } else { EXTENDED_REQUIRED_TEXT };
             Some((text, default_kind))
         } else {
@@ -110,12 +111,14 @@ impl Session<'_> {
                     refusal = Some((text, kind.unwrap_or(default_kind)));
                 }
                 Ok(account) => {
+                    telemetry::signed_in(account.id, self.patcher_version);
                     self.account = Some(account);
                     self.displaced = store.claim_hd_mobile_session();
                     self.client_identity = store.hd_mobile_identity(&plain[48..]);
                 }
                 Err(error) if error.is::<BadCredentials>() => {
                     tracing::warn!(%error, "login rejected");
+                    telemetry::message_failed("rejected", &error);
                     refusal = Some((BAD_CREDENTIALS_TEXT, default_kind));
                 }
                 Err(error) => return Err(error),

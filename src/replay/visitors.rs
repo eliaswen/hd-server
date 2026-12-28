@@ -96,7 +96,7 @@ mod tests {
         assert_eq!(home.avatar_stats[&1900000], before + wheat.price() * 50 * 140 / 100);
         assert_eq!(home.avatar_stats[&1900003], 5);
         assert_eq!(home.avatar_stats[&1900025], 1);
-        assert!(replay.warnings.iter().any(|s| s.contains("approximated")));
+        assert!(replay.warnings.iter().any(|(_, s)| s.contains("approximated")));
     }
 
     #[test]

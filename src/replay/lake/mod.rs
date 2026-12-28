@@ -255,7 +255,7 @@ impl Replay {
 
     fn lake_command(&mut self, home: &mut HomeData, command: &TurnCommand) -> Result<()> {
         let TurnCommand::Schema { command_type, fields, .. } = command else {
-            anyhow::bail!("command unsupported at the lake");
+            anyhow::bail!(Unsupported("command unsupported at the lake"));
         };
         let value = |i| int(fields, i);
         let flag = |i: usize| fields.get(i).and_then(Value::as_bool).context("expected command boolean");
@@ -286,7 +286,7 @@ impl Replay {
             125 => self.finish_lake_upgrade(home, value(0)?)?,
             126 => self.claim_lake_upgrade(home, value(0)?, usize::try_from(value(1)?)?)?,
             212..=216 => self.booster_command(home, *command_type, fields, 4)?,
-            _ => anyhow::bail!("command unsupported at the lake"),
+            _ => anyhow::bail!(Unsupported("command unsupported at the lake")),
         }
         Ok(())
     }
@@ -306,9 +306,9 @@ impl Replay {
         self.advance_bites(tick)
     }
 
-    pub(super) fn apply_lake(&mut self, home: &mut HomeData, turn: &EndClientTurn, body: &[u8]) -> Vec<String> {
+    pub(super) fn apply_lake(&mut self, home: &mut HomeData, turn: &EndClientTurn, body: &[u8]) -> Vec<ReplayNote> {
         if self.seen.contains(body) || self.last_turn.is_some_and(|previous| turn.a < previous) {
-            return vec!["duplicate turn ignored".into()];
+            return vec![ReplayNote::duplicate()];
         }
         let now = now_ms();
         *home = clock::elapsed_farm(std::mem::take(home), now);
@@ -318,30 +318,30 @@ impl Replay {
         for (index, command) in turn.decoded.iter().enumerate() {
             let tick = command.tick().unwrap_or(turn.a);
             if tick < self.clock_tick || tick > turn.a {
-                notes.push(format!("command_index={index}: lake command tick outside turn"));
+                notes.push(ReplayNote::command(NoteKind::Rejected, index, command, "lake command tick outside turn"));
                 continue;
             }
             if let Err(error) = self.advance_lake(home, tick) {
-                notes.push(format!("lake bite advancement failed: {error:#}"));
+                notes.push(ReplayNote::simulation(format!("lake bite advancement failed: {error:#}")));
             }
             let mut candidate = self.clone();
             let mut snapshot = home.clone();
             match candidate.lake_command(&mut snapshot, command) {
                 Ok(()) => {
-                    notes.append(&mut candidate.warnings);
+                    notes.extend(candidate.warnings.drain(..).map(|(kind, warning)| ReplayNote::command(kind, index, command, warning)));
                     candidate.note_derby_command(home, &snapshot, command);
                     *self = candidate;
                     achievements::refresh(&mut snapshot);
                     *home = snapshot;
                 }
-                Err(error) => notes.push(format!("command_index={index} type={} ({}): {error:#}", command.command_type(), command.meaning())),
+                Err(error) => notes.push(ReplayNote::failed(index, command, &error)),
             }
         }
         if let Err(error) = self.advance_lake(home, turn.a) {
-            notes.push(format!("lake bite advancement failed: {error:#}"));
+            notes.push(ReplayNote::simulation(format!("lake bite advancement failed: {error:#}")));
         }
         if turn.decoded.len() != turn.n as usize || !turn.raw_remainder.is_empty() {
-            notes.push("unknown/truncated command or optional tail retained raw".into());
+            notes.push(ReplayNote::turn(NoteKind::Undecodable, "unknown/truncated command or optional tail retained raw"));
         }
         home.replay_state[DOCUMENT]["Objects"] = json!(self.objects.iter().map(|object| {
             let mut value = object.value.clone();
@@ -391,7 +391,7 @@ mod tests {
         home
     }
 
-    fn run(replay: &mut Replay, home: &mut HomeData, tick: u32, commands: &[Vec<u32>]) -> Vec<String> {
+    fn run(replay: &mut Replay, home: &mut HomeData, tick: u32, commands: &[Vec<u32>]) -> Vec<ReplayNote> {
         let body = crate::replay::tests::turn(tick, commands);
         replay.apply_market_turn(home, &EndClientTurn::parse(&body).unwrap(), &body)
     }

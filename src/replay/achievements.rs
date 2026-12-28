@@ -287,7 +287,7 @@ mod tests {
         home: &mut HomeData,
         tick: u32,
         commands: &[Vec<u32>],
-    ) -> Vec<String> {
+    ) -> Vec<ReplayNote> {
         let body = super::super::tests::turn(tick, commands);
         let turn = EndClientTurn::parse(&body).unwrap();
         replay.apply(home, &turn, &body)

@@ -76,8 +76,13 @@ pub(super) fn continuation_rows(
 }
 
 impl Replay {
+    /// Notes that some effects of the running command are not known.
     pub(super) fn unknown(&mut self, detail: impl Into<String>) {
-        self.warnings.push(detail.into());
+        self.warnings.push((NoteKind::Partial, detail.into()));
+    }
+    /// Notes that the running command is not implemented.
+    pub(super) fn unsupported(&mut self, detail: impl Into<String>) {
+        self.warnings.push((NoteKind::Unsupported, detail.into()));
     }
     fn spend_tool(&mut self, home: &mut HomeData, row: &Row, key: &str) -> Result<()> {
         if let Some(name) = row.get(key).filter(|name| !name.is_empty()) {

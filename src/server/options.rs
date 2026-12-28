@@ -214,6 +214,17 @@ pub struct Options {
     /// Managed content updates (TOML or library configuration).
     #[arg(skip)]
     pub updates: Option<crate::ContentUpdateOptions>,
+    /// Library only: send no telemetry, whatever `telemetry` says, and start
+    /// without `yes_disable_telemetry`.
+    #[arg(skip)]
+    pub no_telemetry: bool,
+    /// Confirm that telemetry is turned off in the settings. Hidden: the error
+    /// for a missing confirmation names it.
+    #[arg(long, hide = true)]
+    pub yes_disable_telemetry: bool,
+    /// Telemetry settings (TOML or library configuration).
+    #[arg(skip)]
+    pub telemetry: crate::TelemetryOptions,
 }
 
 impl Options {
@@ -249,6 +260,25 @@ impl Options {
         data::resource_data::configure(self.resources_dir.clone())?;
         parse_resources(&self.resources_dir)?;
         storage.migrate_from_file(source)
+    }
+
+    /// Refuse settings that turn telemetry off without a confirmation.
+    pub(super) fn check_telemetry(&self) -> Result<()> {
+        if self.no_telemetry {
+            return Ok(());
+        }
+        let disabled = self.telemetry.disabled();
+        ensure!(
+            !disabled || self.yes_disable_telemetry,
+            "telemetry is disabled in the config. Telemetry is very useful to development: its \
+             reports show which turns and messages the server fails on, so that they can be fixed. \
+             Please consider leaving it on. \
+             To start without telemetry anyway, pass --yes-disable-telemetry"
+        );
+        if self.yes_disable_telemetry && !disabled {
+            tracing::trace!("CLI arg ignored");
+        }
+        Ok(())
     }
 
     /// The patcher version to pin, or `None` to accept the whole sweep.
@@ -299,6 +329,7 @@ impl Options {
             self.asset_url = file.asset_url;
         }
         self.updates = file.updates;
+        self.telemetry = file.telemetry.unwrap_or_default();
         merge!(key_file, file.key_file);
         merge!(dump_dir, file.dump_dir);
         if !explicit("no_dump")

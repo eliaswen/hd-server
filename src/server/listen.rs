@@ -8,6 +8,7 @@ use tracing::Instrument;
 use crate::{
     net::{self, connection::ConnectionActivity, session::Config},
     storage,
+    telemetry::{self, Telemetry},
 };
 
 pub(super) struct Listeners {
@@ -24,11 +25,12 @@ pub(super) struct Listeners {
     pub(super) dump_dir: Option<PathBuf>,
     pub(super) dump_rotate_mb: i64,
     pub(super) activity: Arc<ConnectionActivity>,
+    pub(super) telemetry: Option<Arc<Telemetry>>,
 }
 
 impl Listeners {
     pub(super) async fn serve(self, mut stopped: tokio::sync::watch::Receiver<bool>) -> Result<()> {
-        let Self { admin, http, game, store, bootstrap, config, config_summary, run, dump_dir, dump_rotate_mb, activity } = self;
+        let Self { admin, http, game, store, bootstrap, config, config_summary, run, dump_dir, dump_rotate_mb, activity, telemetry } = self;
         let mut session = 0u64;
         // Every connection task, so stopping closes them too.
         let mut connections = tokio::task::JoinSet::new();
@@ -68,10 +70,11 @@ impl Listeners {
                     session += 1;
                     let config = config.clone();
                     let summary = config_summary.clone();
+                    let telemetry = telemetry.clone();
                     let span=tracing::info_span!("game_connection",peer=%peer,connection_id=%id,scenario=%config.scenario);
                     connections.spawn(async move {
                         tracing::info!(%peer, dump = ?stem, scenario = %config.scenario, "game connection accepted");
-                        let result = async {
+                        let result = telemetry::observe(telemetry, async {
                             let mut dumps = match &stem {
                                 Some(stem) => net::connection::Dumps::create(stem, &config.scenario)
                                     .await?
@@ -80,7 +83,7 @@ impl Listeners {
                             };
                             dumps.event("start", serde_json::json!({ "peer": peer.to_string(), "config": summary })).await?;
                             net::connection::serve(stream, dumps, &config, &connection).await
-                        }.await;
+                        }).await;
                         if let Err(error) = result {
                             tracing::warn!(%peer, error = format!("{error:#}"), "game connection ended");
                         }

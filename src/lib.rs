@@ -35,6 +35,7 @@ mod protocol;
 mod replay;
 mod server;
 mod storage;
+mod telemetry;
 mod tls;
 
 pub use content_update::{ContentUpdateOptions, RecommendedPatches};
@@ -43,4 +44,5 @@ pub use net::connection::ServerStatus;
 pub use protocol::messages::LoginOkTail;
 pub use server::{Options, Server, TutorialMode, console_filter, public_key};
 pub use game::home::HomeData;
+pub use telemetry::TelemetryOptions;
 pub use storage::{BackendKind, Balance, PlayerProgress, StorageConfig, Store};

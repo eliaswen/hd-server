@@ -217,6 +217,20 @@ impl Store {
         ))
     }
 
+    /// The number of accounts, and the creation time and level of each of
+    /// `ids` that exists. Unlocks in between, so that players are not held up.
+    pub(crate) fn user_details(&self, ids: &[u64]) -> Result<(usize, Vec<(u64, String, u32)>)> {
+        let count = self.lock()?.accounts()?.len();
+        let mut details = Vec::new();
+        for &id in ids {
+            let backend = self.lock()?;
+            if let Some(account) = backend.account(id)? {
+                details.push((id, account.created_at, backend.player_identity(id)?.1));
+            }
+        }
+        Ok((count, details))
+    }
+
     pub fn contains(&self, id: u64) -> Result<bool> {
         Ok(self.lock()?.account(id)?.is_some())
     }
@@ -507,6 +521,7 @@ impl Store {
             Vec::new()
         };
         let mut replay_notes = Vec::new();
+        let mut duplicate = false;
         let mut server_checksum = None;
         let mut lake_mismatch = false;
         let mut rng_recovery = Value::Null;
@@ -544,6 +559,7 @@ impl Store {
                 } else {
                     state.apply(&mut home, turn, body)
                 };
+                duplicate = replay_notes.iter().any(|note| note.kind == crate::replay::NoteKind::Duplicate);
             }
             for row in completed {
                 tracing::debug!(
@@ -555,7 +571,7 @@ impl Store {
                 home.tutorial_words[(row >> 5) as usize] |= 1 << (row & 31);
             }
             if let Some(state) = candidate.as_mut()
-                && (!market_only || lake_replay) && replay_notes != ["duplicate turn ignored"]
+                && (!market_only || lake_replay) && !duplicate
                 && (!state.board_posts.is_empty() || home.avatar_stats.get(&1900002).copied().unwrap_or(1) >= 18)
             {
                 let previous = backend.load_neighborhoods()?;
@@ -574,7 +590,7 @@ impl Store {
                 }
             }
             home.validate()?;
-            if lake_replay && replay_notes != ["duplicate turn ignored"]
+            if lake_replay && !duplicate
                 && let Some((state, turn)) = candidate.as_mut().zip(turn.as_ref())
             {
                 match state.check_lake_checksum(&home, turn) {
@@ -591,7 +607,7 @@ impl Store {
                     Err(error) => tracing::warn!(account_id=id, %error, "could not check the fishing area checksum"),
                 }
             }
-            if !market_only && replay_notes != ["duplicate turn ignored"] {
+            if !market_only && !duplicate {
                 if let Some((state, turn)) = candidate.as_mut().zip(turn.as_ref()) {
                     use crate::replay::ChecksumCheck;
                     let check = state.check_checksum(&home, turn.a, turn.b);
@@ -641,16 +657,26 @@ impl Store {
                 tracing::debug!(account_id=id,turn_tick=?turn.as_ref().map(|t|t.a),"turn produced no saved-state change; home snapshot left untouched");
             }
         }
-        if !replay_notes.is_empty() && replay_notes != ["duplicate turn ignored"] {
+        if turn.is_none() {
+            crate::telemetry::turn_failed(None, "undecodable", "the turn does not parse", body);
+        }
+        if !duplicate {
+            for note in &replay_notes {
+                crate::telemetry::turn_note(note, body);
+            }
+        }
+        let note_kinds: Vec<_> = replay_notes.iter().map(|note| note.kind).collect();
+        let replay_notes: Vec<_> = replay_notes.iter().map(ToString::to_string).collect();
+        if !replay_notes.is_empty() && !duplicate {
             tracing::warn!(account_id=id,message_type=11292,turn_tick=?turn.as_ref().map(|t|t.a),
                 checksum=?turn.as_ref().map(|t|t.b),command_count=?turn.as_ref().map(|t|t.n),
                 decoded_commands=?turn.as_ref().map(|t|t.decoded.iter().map(|c|(c.command_type(),c.meaning())).collect::<Vec<_>>()),
-                body=%crate::net::connection::hex(body),notes=?replay_notes,
+                body=%crate::net::connection::hex(body),notes=?replay_notes,kinds=?note_kinds,
                 "command replay has partial or rejected effects; known effects applied where possible; replay continues with later commands and turns");
         }
         tracing::debug!(account_id=id,turn_tick=?turn.as_ref().map(|t|t.a),replay_context=replay.is_some(),
             persist_tutorials,notes=?replay_notes,"recording client turn and replay outcome in account corpus");
-        let row = json!({"time":chrono::Utc::now().to_rfc3339(),"a":turn.as_ref().map(|t|t.a),"b":turn.as_ref().map(|t|t.b),"server_checksum":server_checksum,"rng_recovery":rng_recovery,"n":turn.as_ref().map(|t|t.n),"first_command_type":turn.as_ref().and_then(|t|t.first_command_type),"commands":turn.as_ref().map(|t|crate::net::connection::hex(&t.commands)),"decoded_commands":turn.as_ref().map(|t| &t.decoded),"raw_remainder":turn.as_ref().map(|t|crate::net::connection::hex(&t.raw_remainder)),"decoded_count":turn.as_ref().map(|t|t.decoded.len()),"body":crate::net::connection::hex(body),"parsed":turn.is_some(),"replay_notes":replay_notes,"replay_active":replay.is_some()});
+        let row = json!({"time":chrono::Utc::now().to_rfc3339(),"a":turn.as_ref().map(|t|t.a),"b":turn.as_ref().map(|t|t.b),"server_checksum":server_checksum,"rng_recovery":&rng_recovery,"n":turn.as_ref().map(|t|t.n),"first_command_type":turn.as_ref().and_then(|t|t.first_command_type),"commands":turn.as_ref().map(|t|crate::net::connection::hex(&t.commands)),"decoded_commands":turn.as_ref().map(|t| &t.decoded),"raw_remainder":turn.as_ref().map(|t|crate::net::connection::hex(&t.raw_remainder)),"decoded_count":turn.as_ref().map(|t|t.decoded.len()),"body":crate::net::connection::hex(body),"parsed":turn.is_some(),"replay_notes":replay_notes,"replay_active":replay.is_some()});
         let social = social_change.as_ref().map(|(previous, next)| (previous, next));
         backend.commit_turn(id, saved_farm.as_ref(), &TurnRecord(row), social)?;
         if let Some((_, next)) = social_change {
@@ -674,7 +700,11 @@ impl Store {
         }
         // `server_checksum` is the prediction made before any RNG recovery, so a
         // recovered turn differs too. That is expected while a helper is hired.
-        Ok(lake_mismatch || !helper_walks && server_checksum.zip(turn).is_some_and(|(server, turn)| server != turn.b))
+        let mismatch = lake_mismatch || !helper_walks && server_checksum.zip(turn).is_some_and(|(server, turn)| server != turn.b);
+        if mismatch {
+            crate::telemetry::turn_failed(None, "checksum_mismatch", &rng_recovery, body);
+        }
+        Ok(mismatch)
     }
 
     pub fn turns(&self, id: u64) -> Result<Value> {

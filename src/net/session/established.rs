@@ -92,6 +92,7 @@ impl Session<'_> {
                 // client keeps asking for the area until it is restarted, and
                 // crashes when it gets its farm instead.
                 tracing::info!(mode, "refusing unsupported mode");
+                telemetry::message_failed("unsupported", text);
                 if let (Some(store), Some(account)) = (&self.config.accounts, &self.account) {
                     store.set_kick_notice(account.id, text, Some(LOGIN_TEXT_NOTICE));
                 }
@@ -112,6 +113,8 @@ impl Session<'_> {
                 mode,
             );
         }
+        // These end up in the arms for unknown messages, but were handled above.
+        let handled = kind == ChangeHomeName::TYPE || announced_mode(kind).is_some();
         match kind {
             PostLoginReady::TYPE => {
                 if frame.msg_type == PostLoginReady::TYPE {
@@ -126,6 +129,9 @@ impl Session<'_> {
                 let rejected = <[u8; 4]>::try_from(body.as_slice())
                     .map(u32::from_be_bytes)
                     .ok();
+                telemetry::message_failed("undecryptable", format_args!(
+                    "client could not decrypt {}", rejected.map_or_else(|| "a message".into(), |t| catalogue::label(t as u16))
+                ));
                 tracing::error!(
                     rejected = ?rejected.map(|t| catalogue::label(t as u16)),
                     "client failed to decrypt a server message (10099); it will reset the connection"
@@ -151,18 +157,22 @@ impl Session<'_> {
                 "client turn handling finished; capture/replay needs no default reply"
             ),
             other if count > 1 => {
+                if !handled { telemetry::message_failed("unhandled", "no handler"); }
                 if count.is_power_of_two() {
                     tracing::info!(label = %catalogue::label(other), count, "repeated client message");
                 }
             }
-            other => tracing::info!(
-                label = %catalogue::label(other),
-                decoder = ?catalogue::classes(other)
-                    .map(|c| format!("{:#x}@{:#x}", c.decoder, c.vtable))
-                    .collect::<Vec<_>>(),
-                len = body.len(),
-                "unhandled client message"
-            ),
+            other => {
+                if !handled { telemetry::message_failed("unhandled", "no handler"); }
+                tracing::info!(
+                    label = %catalogue::label(other),
+                    decoder = ?catalogue::classes(other)
+                        .map(|c| format!("{:#x}@{:#x}", c.decoder, c.vtable))
+                        .collect::<Vec<_>>(),
+                    len = body.len(),
+                    "unhandled client message"
+                );
+            }
         }
         Ok(())
     }
@@ -194,6 +204,7 @@ impl Session<'_> {
             }
             Err(error) => {
                 tracing::warn!(account_id, %error, "Greg purchase rejected");
+                telemetry::message_failed("rejected", format_args!("{error:#}"));
             }
         }
         Ok(true)
@@ -228,6 +239,7 @@ impl Session<'_> {
             },
             Err(error) => {
                 tracing::warn!(%error, "rejecting malformed farm name request");
+                telemetry::message_failed("malformed", format_args!("{error:#}"));
                 ChangeHomeNameResponse::Failed
             }
         };
@@ -268,7 +280,10 @@ impl Session<'_> {
                 let paper = store.newspaper(account_id, request.capacity as usize)?;
                 self.reply(step, &Outgoing::new(&paper))?;
             }
-            Err(error) => tracing::debug!(%error, "invalid newspaper request"),
+            Err(error) => {
+                tracing::debug!(%error, "invalid newspaper request");
+                telemetry::message_failed("malformed", format_args!("{error:#}"));
+            }
         }
         Ok(true)
     }
@@ -296,7 +311,8 @@ fn log_friend_report(kind: u16, body: &[u8]) {
             );
         }
         Err(error) => {
-            tracing::debug!(%error, "friend ID report differs from captured layout")
+            tracing::debug!(%error, "friend ID report differs from captured layout");
+            telemetry::message_failed("malformed", format_args!("{error:#}"));
         }
     }
 }

@@ -46,6 +46,7 @@ use crate::{
     },
     replay::Replay,
     storage::{BadCredentials, Store},
+    telemetry,
 };
 use cipher::{Cipher, seal};
 use delivery::log_home_delivery;

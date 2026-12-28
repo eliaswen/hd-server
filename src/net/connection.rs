@@ -24,6 +24,7 @@ use tokio::{
 use crate::protocol::scframe::Frame;
 use crate::{
     protocol::{catalogue, messages::OtherDeviceConnected},
+    telemetry,
     net::session::{Config, Direction, Outgoing, Push, Record, Session},
 };
 
@@ -233,6 +234,7 @@ impl Dumps {
         if let Some(files) = &mut self.files {
             files.s2c.write(&wire).await?;
         }
+        telemetry::sent(record.msg_type, &record.body);
         stream.write_all(&wire).await?;
         tracing::debug!(direction="s2c",label=%catalogue::label(frame.msg_type),wire_bytes=wire.len(),body_bytes=record.body.len(),"server message written to TCP socket and capture");
         self.record(record).await
@@ -355,7 +357,9 @@ pub async fn serve(
                             if frame.msg_type == crate::protocol::messages::ids::LOGIN {
                                 config.patcher_version_bounds.refresh_if_stale().await;
                             }
-                            let step = session.handle(&frame)?;
+                            telemetry::frame(frame.msg_type);
+                            let step = session.handle(&frame)
+                                .inspect_err(|error| telemetry::message_failed("error", format_args!("{error:#}")))?;
                             if step.clear_deferred {
                                 scheduled.clear();
                             }
@@ -383,6 +387,7 @@ pub async fn serve(
                         Ok(None) => break,
                         Err(error) => {
                             tracing::warn!(%error, "unrecognized framing; preserving raw capture");
+                            telemetry::framing_failed(&error);
                             framing = false;
                             pending.clear();
                             break;

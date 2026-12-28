@@ -109,7 +109,7 @@ impl Replay {
             261 | 263 => {} // The server already persisted the notified help state.
             _ => {
                 if !self.extended_command(home, command_type, fields)? {
-                    self.unknown(format!(
+                    self.unsupported(format!(
                         "command {command_type} has no established effect specification"
                     ));
                 }

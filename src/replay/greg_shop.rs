@@ -2,7 +2,7 @@
 //!
 //! Goods, quantities and DumbValue prices use external tables. Daily refresh
 //! uses a server policy of UTC Unix days, not a traced official-server epoch.
-use super::{Row, rng::LogicRandom as Random, tables};
+use super::{NoteKind, ReplayNote, Row, rng::LogicRandom as Random, tables};
 use crate::{game::home::HomeData, protocol::messages::OwnHomeData};
 use anyhow::{Context, Result, ensure};
 use std::collections::BTreeMap;
@@ -125,9 +125,9 @@ impl super::Replay {
         home: &mut HomeData,
         turn: &crate::protocol::messages::EndClientTurn,
         body: &[u8],
-    ) -> Vec<String> {
+    ) -> Vec<ReplayNote> {
         if self.seen.contains(body) {
-            return vec!["duplicate turn ignored".into()];
+            return vec![ReplayNote::duplicate()];
         }
         let mut notes = Vec::new();
         for (index, command) in turn.decoded.iter().enumerate() {
@@ -142,7 +142,7 @@ impl super::Replay {
             }
             let kind = command.command_type();
             if !matches!(kind, 39 | 47 | 97) {
-                notes.push(format!("command_index={index} type={kind}: unsupported during Greg visit; home objects preserved"));
+                notes.push(ReplayNote::command(NoteKind::Unsupported, index, command, "unsupported during Greg visit; home objects preserved"));
                 continue;
             }
             let mut candidate = home.clone();
@@ -170,18 +170,18 @@ impl super::Replay {
                     .unwrap()
                     .purchase(&mut candidate, usize::try_from(stand)?)
             })();
-            notes.extend(self.warnings.drain(..).map(|note| format!("command_index={index} type={kind}: {note}")));
+            notes.extend(self.warnings.drain(..).map(|(kind, warning)| ReplayNote::command(kind, index, command, warning)));
             match result {
                 Ok(()) => {
                     super::achievements::refresh(&mut candidate);
                     *home = candidate;
                 }
-                Err(error) => notes.push(format!("command_index={index} type={kind}: {error:#}")),
+                Err(error) => notes.push(ReplayNote::failed(index, command, &error)),
             }
         }
         self.advance_visit(turn.a);
         if turn.decoded.len() != turn.n as usize || !turn.raw_remainder.is_empty() {
-            notes.push("unknown/truncated Greg command retained raw".into());
+            notes.push(ReplayNote::turn(NoteKind::Undecodable, "unknown/truncated Greg command retained raw"));
         }
         self.seen.insert(body.to_vec());
         if self.seen.len() > 256 {
@@ -401,7 +401,7 @@ mod tests {
         home: &mut HomeData,
         tick: u32,
         stands: &[u32],
-    ) -> Vec<String> {
+    ) -> Vec<ReplayNote> {
         let commands: Vec<_> = stands.iter().map(|&stand| vec![47, stand, tick]).collect();
         let body = super::super::tests::turn(tick, &commands);
         let turn = crate::protocol::messages::EndClientTurn::parse(&body).unwrap();
@@ -487,7 +487,7 @@ mod tests {
         }
     }
 
-    fn apply_hex(replay: &mut super::super::Replay, home: &mut HomeData, hex: &str) -> Vec<String> {
+    fn apply_hex(replay: &mut super::super::Replay, home: &mut HomeData, hex: &str) -> Vec<ReplayNote> {
         let body: Vec<u8> = (0..hex.len()).step_by(2).map(|i| u8::from_str_radix(&hex[i..i + 2], 16).unwrap()).collect();
         let turn = crate::protocol::messages::EndClientTurn::parse(&body).unwrap();
         assert_eq!(turn.decoded.len(), turn.n as usize);

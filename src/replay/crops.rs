@@ -16,7 +16,7 @@ impl Replay {
         if left > 0 {
             // Client and server clocks can drift; the client is authoritative
             // for the harvest itself, so credit it and only report the gap.
-            self.warnings.push(format!(
+            self.unknown(format!(
                 "harvested field {field} with {left} server ticks of growth left"
             ));
         }
@@ -72,7 +72,7 @@ impl Replay {
             "crop speed-up requires a growing crop"
         );
         if timers::remaining(&o.value["Timer"]) == 0 {
-            self.warnings.push(format!(
+            self.unknown(format!(
                 "crop speed-up on field {field} that the server already counts as ripe; no diamonds charged"
             ));
             return Ok(());

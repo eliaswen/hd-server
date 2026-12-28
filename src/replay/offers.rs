@@ -112,7 +112,7 @@ impl Replay {
         Ok(())
     }
 
-    pub(super) fn advance_farm(&mut self, home: &mut HomeData, tick: u32, notes: &mut Vec<String>) -> u64 {
+    pub(super) fn advance_farm(&mut self, home: &mut HomeData, tick: u32, notes: &mut Vec<ReplayNote>) -> u64 {
         let enabled = feature_enabled("ToolOffers", home).unwrap_or(false);
         let mut elapsed = 0;
         let mut rotations = 0;
@@ -146,35 +146,35 @@ impl Replay {
                     Ok(slots) => (*self, *home, vouchers) = (candidate, next_home, slots),
                     Err(error) => {
                         refills = false;
-                        notes.push(format!("order board generation skipped: {error:#}"));
+                        notes.push(ReplayNote::simulation(format!("order board generation skipped: {error:#}")));
                     }
                 }
             }
             if let Err(error) = self.advance_boat(home, end) {
-                notes.push(format!("boat timer: {error:#}"));
+                notes.push(ReplayNote::simulation(format!("boat timer: {error:#}")));
             }
             elapsed += self.advance_to(end);
             if let Err(error) = self.add_vouchers(home, &vouchers) {
-                notes.push(format!("order voucher: {error:#}"));
+                notes.push(ReplayNote::simulation(format!("order voucher: {error:#}")));
             }
             boosters::age_manager_in_mode(home, u64::from(units), self.away_mode);
             if self.away_mode == 1 && helper_steps < 720 {
                 self.run_helpers(home, units, notes);
                 if helper_boundary == Some(end) {
                     helper_steps += 1;
-                    if helper_steps == 720 && end < tick { notes.push("farm helper work limit exceeded".into()); }
+                    if helper_steps == 720 && end < tick { notes.push(ReplayNote::simulation("farm helper work limit exceeded")); }
                 }
             }
             if enabled && (units > 0 || left > 0) {
                 home.avatar_stats.insert(LEFT, left.saturating_sub(units));
                 if end >= boundary {
                     if rotations == 64 {
-                        notes.push("tool offer catch-up limit exceeded".into());
+                        notes.push(ReplayNote::simulation("tool offer catch-up limit exceeded"));
                         break;
                     }
                     rotations += 1;
                     if let Err(error) = self.rotate_offer(home) {
-                        notes.push(format!("tool offer rotation: {error:#}"));
+                        notes.push(ReplayNote::simulation(format!("tool offer rotation: {error:#}")));
                         home.avatar_stats.extend([(OFFER, 0), (LEFT, RETRY_UNITS), (STATE, 0)]);
                     }
                 }

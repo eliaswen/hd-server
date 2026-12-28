@@ -29,6 +29,7 @@ pub(crate) mod helpers;
 pub(crate) mod gifts;
 pub(crate) mod lake;
 mod mystery;
+mod note;
 mod offers;
 pub(crate) mod orders;
 mod placement;
@@ -46,6 +47,8 @@ mod visitors;
 mod world_rng;
 
 use balance::*;
+pub(crate) use note::{NoteKind, ReplayNote};
+use note::Unsupported;
 pub use balance::award_xp;
 pub(crate) use balance::spend;
 pub use clock::{elapsed_home, finish_timers, now_ms};
@@ -106,7 +109,7 @@ pub struct Replay {
     lake: Option<lake::Run>,
     mystery: mystery::Mystery,
     extra: Value,
-    warnings: Vec<String>,
+    warnings: Vec<(NoteKind, String)>,
     order_board_unlocked: bool,
     predefined_orders: u32,
     special_order_slots: BTreeSet<usize>,

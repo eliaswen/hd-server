@@ -18,6 +18,8 @@ fn scratch(name: &str) -> PathBuf {
 
 fn options(dir: &std::path::Path) -> Options {
     let mut options = Options::in_dir(dir);
+    // Tests must not report to the real telemetry server.
+    options.no_telemetry = true;
     options.storage_backend = Some(BackendKind::File);
     options.game_host = Some("127.0.0.1".into());
     options.asset_url = Some("http://assets.invalid/".into());

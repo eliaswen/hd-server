@@ -24,6 +24,7 @@ impl Session<'_> {
             let pending = self.pending_donation.take().unwrap();
             if let Err(error) = store.settle_donation(&pending) {
                 tracing::warn!(account_id, %error, "donation settlement rejected");
+                telemetry::turn_failed(Some(197), "rejected", format_args!("{error:#}"), body);
             }
         }
         if self.config.account_home && let Some(turn) = &turn {
@@ -42,7 +43,7 @@ impl Session<'_> {
                     if let Some(turn) = &turn
                         && let Some(mut visit) = self.player_visit.take()
                     {
-                        let result = self.visit_turn(store, account_id, &mut visit, turn, step);
+                        let result = self.visit_turn(store, account_id, &mut visit, turn, body, step);
                         self.player_visit = Some(visit);
                         result?;
                     }
@@ -54,7 +55,7 @@ impl Session<'_> {
                 Some(mode @ (4 | 6)) => {
                     if let Some(replay) = &mut self.away_replay { replay.away_mode = u32::from(mode); }
                     store.capture_market_turn(account_id, body, self.away_replay.as_mut())?
-                        || turn.as_ref().is_some_and(|turn| self.lake_mismatch(account_id, turn))
+                        || turn.as_ref().is_some_and(|turn| self.lake_mismatch(account_id, turn, body))
                 }
                 _ => store.capture_turn_with_replay(account_id, body, self.replay.as_mut())?,
             }
@@ -98,7 +99,7 @@ impl Session<'_> {
 
     /// Whether a turn in the fishing area has a checksum that no reachable
     /// client state explains.
-    fn lake_mismatch(&mut self, account_id: u64, turn: &EndClientTurn) -> bool {
+    fn lake_mismatch(&mut self, account_id: u64, turn: &EndClientTurn, body: &[u8]) -> bool {
         let Some(lake) = &mut self.lake_checksum else { return false };
         match lake.check(turn.a, turn.b) {
             Ok(Some(draws)) => {
@@ -108,6 +109,7 @@ impl Session<'_> {
             Ok(None) => {
                 tracing::warn!(account_id, turn_tick = turn.a, client_checksum = turn.b,
                     "no reachable state explains the fishing area checksum");
+                telemetry::turn_failed(None, "checksum_mismatch", "fishing area without replay", body);
                 true
             }
             Err(error) => {
@@ -144,11 +146,12 @@ impl Session<'_> {
         account_id: u64,
         visit: &mut PlayerVisit,
         turn: &EndClientTurn,
+        body: &[u8],
         step: &mut Step,
     ) -> Result<()> {
         for command in &turn.decoded {
             visit.2.advance_visit(command.tick().unwrap_or(turn.a));
-            for out in self.visit_command(store, account_id, visit, command)? {
+            for out in self.visit_command(store, account_id, visit, command, body)? {
                 update_visit_stand(&mut visit.1, &out);
                 self.reply(step, &out)?;
             }
@@ -170,6 +173,7 @@ impl Session<'_> {
         account_id: u64,
         (seller, home, replay): &mut PlayerVisit,
         command: &TurnCommand,
+        body: &[u8],
     ) -> Result<Vec<Outgoing>> {
         let mut replies = Vec::new();
         match command {
@@ -235,7 +239,7 @@ impl Session<'_> {
                     home.avatar_stats = store.home(account_id)?.avatar_stats;
                 }
             }
-            _ => {}
+            _ => telemetry::turn_failed(Some(command.command_type()), "unsupported_on_visit", command.meaning(), body),
         }
         Ok(replies)
     }

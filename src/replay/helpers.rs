@@ -176,7 +176,7 @@ impl Replay {
             .map(|(index, _)| self.helper_work[index].max(1)).min()
     }
 
-    pub(super) fn run_helpers(&mut self, home: &mut HomeData, elapsed: u32, notes: &mut Vec<String>) {
+    pub(super) fn run_helpers(&mut self, home: &mut HomeData, elapsed: u32, notes: &mut Vec<ReplayNote>) {
         if elapsed == 0 { return; }
         let Some(house) = self.objects.iter().find(|o| o.value["ID"] == HOUSE).map(|o| o.value.clone()) else { return; };
         for (index, name) in NAMES.into_iter().enumerate() {
@@ -195,7 +195,7 @@ impl Replay {
             } else {
                 self.miller(home, &mut demand)
             };
-            if let Err(error) = result { notes.push(format!("farm helper {name}: {error:#}")); }
+            if let Err(error) = result { notes.push(ReplayNote::simulation(format!("farm helper {name}: {error:#}"))); }
         }
     }
 
