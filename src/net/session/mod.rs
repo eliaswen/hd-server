@@ -153,6 +153,11 @@ pub struct Session<'a> {
     client_identity: Option<(u64, String)>,
     /// Version reported by this client's login tag, when available.
     patcher_version: Option<(u32, u32, u32)>,
+    /// Whether this client takes a kind-9 notice during a game without losing
+    /// its saved login. Set at login, see [`login_notice_kind`].
+    in_game_notices: bool,
+    /// The out-of-sync notice was already sent on this connection.
+    desync_notified: bool,
     /// Resolves when another game signs in; hd-mobile mode only.
     displaced: Option<tokio::sync::oneshot::Receiver<()>>,
 }
@@ -181,6 +186,8 @@ impl<'a> Session<'a> {
             neighborhood_kicks: Default::default(),
             client_identity: None,
             patcher_version: None,
+            in_game_notices: false,
+            desync_notified: false,
             displaced: None,
         }
     }

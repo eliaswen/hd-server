@@ -434,6 +434,44 @@ fn checksum_mismatch_ejects_only_when_enabled() {
 }
 
 #[test]
+fn checksum_mismatch_notifies_a_patched_client_once_without_disconnecting() {
+    let (store, dir) = crate::storage::test_store("checksum-notice");
+    let cfg = Config {
+        accounts: Some(store.clone()),
+        account_home: true,
+        replay_commands: true,
+        eject_on_checksum_mismatch: true,
+        after_ready: Config::default_after_ready(),
+        ..config()
+    };
+    let client = TestClient::new(&cfg.secret);
+    let mut session = Session::new(&cfg);
+    let hello = session.handle(&TestClient::hello()).unwrap().replies.remove(0);
+    let login = session.handle(&client.login(&hello)).unwrap();
+    let (account, mut ciphers) = client.login_ok(&login.replies[0]);
+    // The test client is untagged; stand in for a keep-login-on-kick patch.
+    session.in_game_notices = true;
+    let own = session.handle(&ciphers.send(10366, &[])).unwrap();
+    ciphers.receive(&own.replies[0]);
+    // The test turns carry checksum 0, which no farm state produces.
+    let step = session.handle(&ciphers.send(11292, &crate::replay::tests::turn(304, &[]))).unwrap();
+    assert!(!step.close);
+    assert_eq!(step.replies.len(), 1);
+    assert_eq!(step.replies[0].msg_type, StatusNotice::TYPE);
+    let notice = StatusNotice::from_bytes(&step.records.last().unwrap().body).unwrap();
+    assert_eq!(notice.kind, 9);
+    assert_eq!(
+        notice.message.unwrap(),
+        format!("{IN_GAME_MISMATCH_TEXT}\nhd-server v{}", env!("CARGO_PKG_VERSION")),
+    );
+    let step = session.handle(&ciphers.send(11292, &crate::replay::tests::turn(608, &[]))).unwrap();
+    assert!(!step.close);
+    assert!(step.replies.is_empty());
+    assert!(store.take_kick_notice(account.account_id).is_none());
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
 fn fishing_area_checksum_mismatch_ejects_only_when_enabled() {
     for eject in [false, true] {
         let (store, dir) = crate::storage::test_store("fishing-checksum");

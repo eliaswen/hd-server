@@ -5,6 +5,7 @@ const REQUEST_JOIN_VALLEY: u32 = 298;
 const UNSUPPORTED_VALLEY_TEXT: &str = "This server does not support the Valley.";
 
 pub(super) const CHECKSUM_MISMATCH_TEXT: &str = "You were disconnected because your farm was out of sync with the server. You can log in again now. If this happens repeatedly, please open an issue on GitHub.";
+pub(super) const IN_GAME_MISMATCH_TEXT: &str = "Your farm is out of sync with the server. Please close the game completely and open it again. If this happens repeatedly, please open an issue on GitHub.";
 
 impl Session<'_> {
     /// Captures and replays a turn. Returns whether the session should end.
@@ -74,9 +75,20 @@ impl Session<'_> {
             self.try_donation(store, account_id, request, false, step)?;
         }
         if mismatch && self.config.eject_on_checksum_mismatch && matches!(self.mode, Some(1 | 4)) {
+            if self.in_game_notices {
+                // Later turns of a diverged farm mismatch too: say it once.
+                if !self.desync_notified {
+                    tracing::warn!(account_id, "turn checksum mismatch; notifying client");
+                    let notice = StatusNotice::new(EXTENDED_TEXT_NOTICE, IN_GAME_MISMATCH_TEXT);
+                    self.reply(step, &Outgoing::new(&notice))?;
+                    self.desync_notified = true;
+                }
+                return Ok(false);
+            }
             tracing::warn!(account_id, "turn checksum mismatch; ejecting client");
-            // No notice can show this text during a game without risking the
-            // saved login or a crash, so the next login shows it.
+            // Without the keep-login-on-kick patch, no notice can show this text
+            // during a game without risking the saved login or a crash, so the
+            // next login shows it.
             store.set_kick_notice(account_id, CHECKSUM_MISMATCH_TEXT, None);
             step.close = true;
             return Ok(true);

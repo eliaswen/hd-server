@@ -95,6 +95,7 @@ impl Session<'_> {
         // future hd-patcher (> 0.4.0) supplies the kind-9 logout fix, so for now
         // any tagged client is accepted and only tag 0 is refused.
         let default_kind = login_notice_kind(self.config.extended_client_integration, tag);
+        self.in_game_notices = default_kind == EXTENDED_TEXT_NOTICE;
         let mut refusal = if self.config.extended_client_integration && tag == 0 {
             tracing::warn!("untagged client turned away (extended client integration)");
             let text = if self.config.hd_mobile { HD_MOBILE_REPATCH_TEXT } else { EXTENDED_REQUIRED_TEXT };
