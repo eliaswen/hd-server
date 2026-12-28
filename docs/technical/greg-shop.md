@@ -67,6 +67,12 @@ home before advancing the replay context. Repeated turns and repeated purchases
 cannot award an item twice; a failed command rolls back while later commands
 continue.
 
+The player can also spend diamonds during the visit. Command 39 buys missing
+coins (context −8, followed by command 47 for the stand) or other goods, and
+command 97 buys the current tool offer. Both follow the same rules as on the
+player's own farm, with the same rollback. Command 39 is refused for contexts
+−24, −38 and −45, which refer to objects on the player's own farm.
+
 Greg replay never writes his farm objects into the player's saved home. Other
 visit commands are captured with warnings and left unapplied. The player's home
 replay is suspended separately and resumes on return without a new snapshot.

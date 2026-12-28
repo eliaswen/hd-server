@@ -316,6 +316,15 @@ Building rows are the levels of the named item (for example `LobsterPool`, not
 Recorded turns on both sides of two barn upgrades confirm the barn mapping
 (High); the other tables are inferred from matching values (Medium).
 
+#### Land tools in the checksum
+
+On the own farm the checksum ends with a list of land areas for which tools were
+bought with diamonds (command 39, context −38) since the farm was loaded: the
+number of areas, then for each its data ID and one bit per paid tool, in the order
+of the area's `CollectionTool` rows. Unlocking the area (command 90) sets its bits
+to 0 and leaves the entry. Two recorded turns that bought and unlocked land match
+with this list and did not match with an empty one.
+
 #### Command-driven animation
 
 These commands draw from the shared RNG or change what later ticks draw. The
