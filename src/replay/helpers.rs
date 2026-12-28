@@ -6,6 +6,14 @@ const AREA: u32 = 18200000;
 const NAMES: [&str; 2] = ["Caretaker", "Miller"];
 const WORK_UNITS: u32 = 5000 / 66;
 
+/// Whether a hired helper walks around the farm. Their walks draw from the world
+/// RNG and are not simulated, so its predictions are wrong meanwhile.
+pub(crate) fn hired(home: &HomeData) -> bool {
+    home.c["Objects"].as_array().into_iter().flatten()
+        .filter(|object| object["ID"] == HOUSE)
+        .any(|house| NAMES.iter().any(|name| house[*name]["State"] == 2))
+}
+
 fn helper_row(index: usize) -> &'static Row {
     tables()["helpers"].iter().find(|row| row["Name"] == NAMES[index]).expect("farm helper row")
 }
@@ -355,6 +363,18 @@ impl Replay {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_a_helper_on_duty_counts_as_hired() {
+        let mut home = crate::game::starter::new_home().unwrap();
+        assert!(!hired(&home));
+        for (caretaker, miller, expected) in [(0, 0, false), (2, 0, true), (3, 4, false), (3, 2, true)] {
+            let objects = home.c["Objects"].as_array_mut().unwrap();
+            objects.retain(|object| object["ID"] != HOUSE);
+            objects.push(json!({"ID": HOUSE, "Caretaker": {"State": caretaker}, "Miller": {"State": miller}}));
+            assert_eq!(hired(&home), expected);
+        }
+    }
 
     #[test]
     fn caretaker_works_on_first_odd_tick_and_keeps_goods_after_hire() {

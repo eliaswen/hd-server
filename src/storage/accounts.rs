@@ -510,6 +510,7 @@ impl Store {
         let mut saved_farm = None;
         let mut has_pending_gifts = false;
         let mut help_changes = None;
+        let mut helper_walks = false;
         let mut candidate = None;
         let mut social_change = None;
         let mut board_change = None;
@@ -608,6 +609,7 @@ impl Store {
                             server_checksum = Some(estimate);
                             rng_recovery = json!({"status":"recovered","predicted_state":predicted,"state":state,
                                 "checksum":checksum,"draws":draws,"total_draws":total_draws,"synchronized":false});
+                            helper_walks = crate::replay::helpers::hired(&previous) || crate::replay::helpers::hired(&home);
                             tracing::warn!(account_id=id, turn_tick=turn.a, client_checksum=turn.b, server_checksum=estimate,
                                 predicted_rng_state=predicted, recovered_rng_state=state, draws, total_draws,
                                 "turn checksum mismatch; recovered client RNG state for future turns; replay continues");
@@ -668,8 +670,8 @@ impl Store {
             **state = next;
         }
         // `server_checksum` is the prediction made before any RNG recovery, so a
-        // recovered turn differs too.
-        Ok(lake_mismatch || server_checksum.zip(turn).is_some_and(|(server, turn)| server != turn.b))
+        // recovered turn differs too. That is expected while a helper is hired.
+        Ok(lake_mismatch || !helper_walks && server_checksum.zip(turn).is_some_and(|(server, turn)| server != turn.b))
     }
 
     pub fn turns(&self, id: u64) -> Result<Value> {

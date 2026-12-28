@@ -25,7 +25,7 @@ mod farm_objects;
 pub(crate) mod fruit_trees;
 pub(crate) mod greg_shop;
 pub(crate) mod help;
-mod helpers;
+pub(crate) mod helpers;
 pub(crate) mod gifts;
 pub(crate) mod lake;
 mod mystery;
