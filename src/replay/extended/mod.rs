@@ -332,6 +332,7 @@ impl Replay {
                         self.spend_tool(home, row, "LimitedCollectionTool")?;
                     }
                     self.bits(kind, row, true)?;
+                    if let Some(entry) = self.land_tools.iter_mut().find(|entry| entry.0 == id) { entry.1 = 0; }
                 }
             }
             92 | 95 => {

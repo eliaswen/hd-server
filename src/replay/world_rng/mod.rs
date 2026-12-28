@@ -791,7 +791,7 @@ mod external_command_check {
                 let client = match turn["state"].as_u64() {
                     Some(state) => {
                         let visitors = replay.worlds[0].checksum(&replay.objects);
-                        crate::replay::checksum::estimate_for(&home, home.clock, parsed.a, state as u32 as i32, &visitors, data["account_id"].as_u64().unwrap()).unwrap()
+                        crate::replay::checksum::estimate_for(&home, home.clock, parsed.a, state as u32 as i32, &visitors, &replay.land_tools, data["account_id"].as_u64().unwrap()).unwrap()
                     }
                     None => parsed.b,
                 };

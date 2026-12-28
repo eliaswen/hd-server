@@ -48,11 +48,39 @@ impl Replay {
         if context == -45 {
             return self.buy_missing_spot_tools(home, items, u32::try_from(int(f, 2)?)?, int(f, 3)?);
         }
+        if context == -38 {
+            self.note_land_tools(items, u32::try_from(int(f, 2)?)?)?;
+        }
         for item in items {
             add(&mut home.avatar_stats, item[0].as_u64().unwrap() as u32, item[1].as_u64().unwrap() as u32)?;
         }
-        if [-65, -64, -63, -62, -61, -60, -59, -46, -38].contains(&context) {
+        if [-65, -64, -63, -62, -61, -60, -59, -46].contains(&context) {
             self.unknown("special diamond-purchase delivery context unknown; goods credited to storage instead");
+        }
+        Ok(())
+    }
+
+    /// Command 39, context -38: "buy missing" when unlocking land. The client
+    /// marks each tool as paid for this area and sets the player's stock of it
+    /// to 0 (0x4d04b3). It forgets the marks when the farm is reloaded, so the
+    /// server puts the tools into storage, where command 90 takes them.
+    fn note_land_tools(&mut self, items: &[Value], area: u32) -> Result<()> {
+        ensure!(matches!(area / 100000, 80 | 133), "land tool purchase target is not a land area");
+        let base = definition(area)?;
+        let table = &tables()[&type_tables()[&(area / 100000)]];
+        let mut tools = Vec::new();
+        for row in std::iter::once(base).chain(continuation_rows(table, base)?) {
+            if let Some(name) = row.get("CollectionTool").filter(|name| !name.is_empty()) {
+                tools.push(crate::game::starter::resolve(name)?.0);
+            }
+        }
+        for item in items {
+            let slot = tools.iter().position(|tool| item[0] == *tool).context("tool does not unlock this land area")?;
+            let index = self.land_tools.iter().position(|entry| entry.0 == area).unwrap_or_else(|| {
+                self.land_tools.push((area, 0));
+                self.land_tools.len() - 1
+            });
+            self.land_tools[index].1 |= 1 << slot;
         }
         Ok(())
     }
@@ -133,6 +161,26 @@ mod tests {
         run(&mut state, &mut home, 39, vec![json!([[1900000, 21359]]), json!(-22), json!(-1), json!(-1), json!(1)]);
         assert_eq!(home.avatar_stats[&1900000], 22000);
         assert_eq!(home.avatar_stats[&1900001], 18);
+    }
+
+    #[test]
+    fn land_tools_are_remembered_until_the_land_is_unlocked() {
+        let mut home = crate::game::starter::new_home().unwrap();
+        home.avatar_stats.extend([(1900000, 1_000_000), (1900001, 10_000), (1900002, 30)]);
+        let mut state = Replay::new(&home).unwrap();
+        // As recorded live: each kind of tool is its own purchase.
+        for (tool, paid) in [(3800006, 1), (3800008, 5), (3800007, 7)] {
+            run(&mut state, &mut home, 39, vec![json!([[tool, 5]]), json!(-38), json!(8000007), json!(-1), json!(1)]);
+            assert_eq!(state.land_tools, [(8000007, paid)]);
+        }
+        // The client keeps the entry, without its marks.
+        run(&mut state, &mut home, 90, vec![json!(8000007), json!(1)]);
+        assert_eq!(state.land_tools, [(8000007, 0)]);
+        for tool in [3800006, 3800007, 3800008] {
+            assert_eq!(home.avatar_stats.get(&tool).copied().unwrap_or(0), 0);
+        }
+        // Wheat does not unlock land.
+        assert!(state.note_land_tools(&[json!([400001, 1])], 8000007).is_err());
     }
 
     #[test]

@@ -49,15 +49,15 @@ fn capacities(home: &HomeData) -> Result<[u32; 7]> {
 
 #[cfg(test)]
 pub(super) fn estimate(home: &HomeData, clock: u32, tick: u32, rng_state: i32, visitors: &[Step]) -> Result<u32> {
-    estimate_for(home, clock, tick, rng_state, visitors, 0)
+    estimate_for(home, clock, tick, rng_state, visitors, &[], 0)
 }
 
-pub(crate) fn estimate_for(home: &HomeData, clock: u32, tick: u32, rng_state: i32, visitors: &[Step], account: u64) -> Result<u32> {
-    Ok(farm(clock, tick, rng_state, capacities(home)?, visitors, account, 1))
+pub(crate) fn estimate_for(home: &HomeData, clock: u32, tick: u32, rng_state: i32, visitors: &[Step], land: &[LandTools], account: u64) -> Result<u32> {
+    Ok(farm(clock, tick, rng_state, capacities(home)?, visitors, land, account, 1))
 }
 
 pub(super) fn estimate_visit(home: &HomeData, clock: u32, tick: u32, rng_state: i32, objects: &[Step], account: u64) -> Result<u32> {
-    Ok(farm(clock, tick, rng_state, capacities(home)?, objects, account, 2))
+    Ok(farm(clock, tick, rng_state, capacities(home)?, objects, &[], account, 2))
 }
 
 /// Accumulator before the RNG word is hashed.
@@ -75,6 +75,10 @@ fn before_rng(clock: u32, tick: u32, mode: u32) -> Accumulator {
     acc
 }
 
+/// A land area and the tools of it that were bought with diamonds, one bit per
+/// tool. The client keeps the entry, without bits, after unlocking the area.
+pub(super) type LandTools = (u32, u32);
+
 #[derive(Clone, Copy, Debug)]
 pub(super) enum Step {
     Int(u32),
@@ -85,7 +89,7 @@ pub(super) enum Step {
 
 /// Everything hashed after the RNG word, in order. Each step is invertible,
 /// so the same list calculates a checksum and recovers the RNG from one.
-fn after_rng(capacity: [u32; 7], visitors: &[Step], account: u64, mode: u32) -> Vec<Step> {
+fn after_rng(capacity: [u32; 7], visitors: &[Step], land: &[LandTools], account: u64, mode: u32) -> Vec<Step> {
     use Step::*;
     let [silo, barn, tackle, lobster, duck, caretaker, miller] = capacity;
     let (high, low) = ((account >> 32) as u32, account as u32);
@@ -102,7 +106,9 @@ fn after_rng(capacity: [u32; 7], visitors: &[Step], account: u64, mode: u32) -> 
     steps.push(Repeat);
     // The client also checks mode 4 here, but its fishing area has no list.
     if matches!(mode, 1 | 6) {
-        steps.extend([Int(0), Repeat]); // Empty mode-dependent list.
+        steps.push(Int(land.len() as u32));
+        steps.extend(land.iter().flat_map(|&(area, paid)| [Int(area), Int(paid)]));
+        steps.push(Repeat);
     }
     steps.push(Int(0xb));
     steps
@@ -110,13 +116,13 @@ fn after_rng(capacity: [u32; 7], visitors: &[Step], account: u64, mode: u32) -> 
 
 #[cfg(test)]
 fn own_farm(clock: u32, tick: u32, rng_state: i32, capacity: [u32; 7], visitors: &[Step]) -> u32 {
-    farm(clock, tick, rng_state, capacity, visitors, 0, 1)
+    farm(clock, tick, rng_state, capacity, visitors, &[], 0, 1)
 }
 
-fn farm(clock: u32, tick: u32, rng_state: i32, capacity: [u32; 7], visitors: &[Step], account: u64, mode: u32) -> u32 {
+fn farm(clock: u32, tick: u32, rng_state: i32, capacity: [u32; 7], visitors: &[Step], land: &[LandTools], account: u64, mode: u32) -> u32 {
     let mut acc = before_rng(clock, tick, mode);
     acc.add(rng_state as u32, 9);
-    for step in after_rng(capacity, visitors, account, mode) {
+    for step in after_rng(capacity, visitors, land, account, mode) {
         match step {
             Step::Int(value) => acc.int(value),
             Step::Bool(value) => acc.add(0, bool_offset(value)),
@@ -140,12 +146,12 @@ fn before_repeat(after: u32) -> impl Iterator<Item = u32> {
 }
 
 /// RNG words for which an area with these visitors has this checksum.
-fn rng_candidates(clock: u32, tick: u32, checksum: u32, capacity: [u32; 7], visitors: &[Step], account: u64, mode: u32) -> Vec<i32> {
+fn rng_candidates(clock: u32, tick: u32, checksum: u32, capacity: [u32; 7], visitors: &[Step], land: &[LandTools], account: u64, mode: u32) -> Vec<i32> {
     let undo = |after: u32, value: u32, offset: u32| {
         after.wrapping_sub(value).wrapping_sub(offset).rotate_right(1)
     };
     let mut states = vec![checksum];
-    for step in after_rng(capacity, visitors, account, mode).into_iter().rev() {
+    for step in after_rng(capacity, visitors, land, account, mode).into_iter().rev() {
         states = match step {
             Step::Bool(value) => states.into_iter().map(|s| undo(s, 0, bool_offset(value))).collect(),
             Step::Int(value) => states.into_iter().map(|s| undo(s, value, 0x21)).collect(),
@@ -175,10 +181,11 @@ pub(super) fn recover_for(
     from: LogicRandom,
     elapsed: u32,
     visitors: &[Step],
+    land: &[LandTools],
     account: u64,
     mode: u32,
 ) -> Result<Option<(LogicRandom, u32)>> {
-    let candidates = rng_candidates(clock, tick, checksum, capacities(home)?, visitors, account, mode);
+    let candidates = rng_candidates(clock, tick, checksum, capacities(home)?, visitors, land, account, mode);
     if candidates.is_empty() {
         return Ok(None);
     }
@@ -196,6 +203,18 @@ pub(super) fn recover_for(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn land_tools_change_only_the_own_farm_checksum() {
+        let capacity = [50, 50, 0, 0, 0, 0, 0];
+        let hash = |land: &[LandTools], mode| farm(100, 305, 7, capacity, &[], land, 9, mode);
+        let lists: [&[LandTools]; 4] = [&[], &[(8000007, 0)], &[(8000007, 5)], &[(8000007, 0), (8000008, 7)]];
+        for (i, land) in lists.iter().enumerate() {
+            assert!(rng_candidates(100, 305, hash(land, 1), capacity, &[], land, 9, 1).contains(&7));
+            assert!(lists[..i].iter().all(|other| hash(other, 1) != hash(land, 1)));
+            assert_eq!(hash(land, 4), hash(&[], 4));
+        }
+    }
 
     #[test]
     fn matches_captured_visitor_free_checksum() {
@@ -220,9 +239,9 @@ mod tests {
             (1_798_329_600, 302, 0x9abc_def1, 3_811_156_434),
             (0, 9091, 7, 559_074_930),
         ] {
-            assert_eq!(farm(clock, tick, word as i32, capacity, &[], 0, 4), client);
-            assert!(rng_candidates(clock, tick, client, capacity, &[], 0, 4).contains(&(word as i32)));
-            assert_ne!(farm(clock, tick, word as i32, capacity, &[], 0, 1), client);
+            assert_eq!(farm(clock, tick, word as i32, capacity, &[], &[], 0, 4), client);
+            assert!(rng_candidates(clock, tick, client, capacity, &[], &[], 0, 4).contains(&(word as i32)));
+            assert_ne!(farm(clock, tick, word as i32, capacity, &[], &[], 0, 1), client);
         }
     }
 
@@ -233,7 +252,7 @@ mod tests {
         let (clock, account) = (1_798_329_600, (3 << 32) | 9);
         let message = OwnHomeData { clock, account_id: account, ..home.message() };
         let at = |tick, rng: LogicRandom, mode| {
-            farm(clock, tick, rng.state, capacities(&home).unwrap(), &[], account, mode)
+            farm(clock, tick, rng.state, capacities(&home).unwrap(), &[], &[], account, mode)
         };
         let mut lake = LakeChecksum::new(&message);
         let mut rng = LogicRandom::new(clock as i32);

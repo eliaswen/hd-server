@@ -129,6 +129,8 @@ pub struct Replay {
     clock_tick: u32,
     clock_fraction: u64,
     helper_work: [u32; 2],
+    // Land tools bought with diamonds since the farm was loaded, in order.
+    land_tools: Vec<checksum::LandTools>,
     // Farm clock at tick 0, as sent to the client.
     clock: u32,
 }
@@ -182,6 +184,7 @@ impl Replay {
             clock_tick: 0,
             clock_fraction: 0,
             helper_work: [0; 2],
+            land_tools: Vec::new(),
             clock: home.clock,
         };
         // Older saves kept Tom's commands here; he is a farm object now.
