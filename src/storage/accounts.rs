@@ -266,6 +266,9 @@ impl Store {
             backend.save_home(id, &home)?;
         }
         let mut prepared = crate::replay::orders::prepare(crate::replay::elapsed_home(home, now))?;
+        // The message carries refreshed stats, and turns are only replayed when
+        // they equal the ones prepared here.
+        crate::replay::achievements::refresh(&mut prepared);
         let has_order = |h: &HomeData| h.c["Objects"].as_array().into_iter().flatten()
             .any(|o| o["ID"] == 5800000 && o["boat_order"].is_object());
         if has_order(&prepared) && (!has_order(&previous) || prepared.avatar_stats != previous.avatar_stats) {
@@ -507,10 +510,10 @@ impl Store {
         let mut server_checksum = None;
         let mut lake_mismatch = false;
         let mut rng_recovery = Value::Null;
+        let mut helper_walks = false;
         let mut saved_farm = None;
         let mut has_pending_gifts = false;
         let mut help_changes = None;
-        let mut helper_walks = false;
         let mut candidate = None;
         let mut social_change = None;
         let mut board_change = None;
@@ -606,10 +609,10 @@ impl Store {
                                 "predicted world RNG checksum matches client");
                         }
                         Ok(Some(ChecksumCheck::Recovered { checksum, estimate, predicted, state, draws, total_draws })) => {
+                            helper_walks = crate::replay::helpers::hired(&previous) || crate::replay::helpers::hired(&home);
                             server_checksum = Some(estimate);
                             rng_recovery = json!({"status":"recovered","predicted_state":predicted,"state":state,
                                 "checksum":checksum,"draws":draws,"total_draws":total_draws,"synchronized":false});
-                            helper_walks = crate::replay::helpers::hired(&previous) || crate::replay::helpers::hired(&home);
                             tracing::warn!(account_id=id, turn_tick=turn.a, client_checksum=turn.b, server_checksum=estimate,
                                 predicted_rng_state=predicted, recovered_rng_state=state, draws, total_draws,
                                 "turn checksum mismatch; recovered client RNG state for future turns; replay continues");

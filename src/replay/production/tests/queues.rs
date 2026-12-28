@@ -79,6 +79,7 @@ fn finished_production_has_a_separate_surplus_limit() {
         "FinishedProductions": vec![finished; limit]
     });
     state.save_objects(&mut home);
+    crate::replay::achievements::refresh(&mut home);
     let before = home.avatar_stats.clone();
     let notes = apply(&mut state, &mut home, 0, &[vec![10, 2400000, 600000, 0]]);
     assert_eq!(notes.len(), 1);

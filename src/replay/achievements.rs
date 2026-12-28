@@ -3,6 +3,7 @@
 use super::*;
 
 pub(crate) const FB_SCORE: u32 = 1900004;
+const BUILDINGS_CONSTRUCTED: u32 = 1900029;
 
 fn counter(action: &str) -> Option<(u32, u32)> {
     Some((
@@ -188,6 +189,13 @@ pub(crate) fn refresh(home: &mut HomeData) {
             }
         }
     }
+    // On loading a farm the client raises this counter to the number of
+    // production buildings, which includes those it starts with (0x12d4ac).
+    let built = objects(home, 6).count() as u32;
+    let counted = home.avatar_stats.get(&BUILDINGS_CONSTRUCTED).copied().unwrap_or(0);
+    if built > counted {
+        home.avatar_stats.insert(BUILDINGS_CONSTRUCTED, built);
+    }
     let rows = &tables()["achievements"];
     for (index, row) in rows
         .iter()
@@ -307,6 +315,20 @@ mod tests {
         let wire = OwnHomeData::from_bytes(&saved.message().to_bytes()).unwrap();
         assert_eq!(wire.avatar_stats[&5900000], 2);
         assert_eq!(wire.avatar_stats[&FB_SCORE], 30);
+    }
+
+    #[test]
+    fn existing_production_buildings_count_as_built() {
+        let mut home = crate::game::starter::new_home().unwrap();
+        home.c["Objects"] = json!(vec![json!({"ID": 600000, "X": 20, "Y": 20}); 10]);
+        home.avatar_stats.insert(BUILDINGS_CONSTRUCTED, 7);
+        refresh(&mut home);
+        assert_eq!(home.avatar_stats[&BUILDINGS_CONSTRUCTED], 10);
+        assert_eq!(home.avatar_stats[&5900021], 1);
+        // Buildings that are gone still count.
+        home.c["Objects"] = json!([]);
+        refresh(&mut home);
+        assert_eq!(home.avatar_stats[&BUILDINGS_CONSTRUCTED], 10);
     }
 
     #[test]
