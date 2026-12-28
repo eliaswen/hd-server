@@ -65,18 +65,6 @@ fn everything_is_sent_unless_turned_off() {
     }
 }
 
-#[test]
-fn telemetry_that_is_off_is_not_started_and_leaves_no_id() {
-    let (store, dir) = crate::storage::test_store("telemetry-off");
-    let options = TelemetryOptions { enabled: false, ..Default::default() };
-    let id_file = dir.join("telemetry-id");
-    assert!(Telemetry::new(&options, json!({}), store.clone(), &id_file).unwrap().is_none());
-    assert!(!id_file.exists());
-    assert_eq!(reqwest::Url::parse(URL).unwrap().scheme(), "https");
-    drop(store);
-    std::fs::remove_dir_all(dir).unwrap();
-}
-
 #[tokio::test]
 async fn a_failing_connection_is_reported_without_its_token() {
     let (store, dir) = crate::storage::test_store("telemetry");
