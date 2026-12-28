@@ -151,7 +151,7 @@ impl Store {
                 (FREE_CASH, order_rewards.coins.saturating_add(order_rewards.coin_bonus)),
                 (1900003, order_rewards.xp.saturating_add(order_rewards.xp_bonus)),
             ];
-            if amount("Voucher") != 0 { rewards.push((amount("Voucher"), 1)); }
+            if let Some(voucher) = replay::orders::voucher_item(amount("Voucher")) { rewards.push((voucher, 1)); }
             if order["BonusRewardEnabled"] == true { rewards.push((amount("BonusGlobalID"), amount("BonusCount"))); }
             rewards.retain(|&(item, count)| item > 0 && count > 0);
             if goods.iter().all(|&(item, _)| replay::market::item_unlocked(&helper_home, item).is_ok())

@@ -117,6 +117,7 @@ impl Replay {
         let mut elapsed = 0;
         let mut rotations = 0;
         let mut helper_steps = 0;
+        let mut refills = self.away_mode == 1;
         while self.clock_tick < tick {
             // Simulation processes ticks in [clock_tick, end). Only odd ticks
             // consume a unit, so a missing timer first expires at tick 1.
@@ -128,6 +129,9 @@ impl Replay {
             } else { None };
             let end = if enabled && rotations < 64 { tick.min(boundary) } else { tick };
             let end = end.min(helper_boundary.unwrap_or(tick));
+            let refill = self.next_order_refill(home).filter(|_| refills)
+                .map(|units| first.saturating_add((units - 1).saturating_mul(2)).saturating_add(1));
+            let end = end.min(refill.unwrap_or(tick));
             let units = end / 2 - self.clock_tick / 2;
             let before_board = end == 2 && ((enabled && boundary == 2) || helper_boundary == Some(2));
             if before_board {
@@ -135,10 +139,24 @@ impl Replay {
                     world.defer_board();
                 }
             }
+            let mut vouchers = Vec::new();
+            if refill == Some(end) {
+                let (mut candidate, mut next_home) = (self.clone(), home.clone());
+                match candidate.refill_orders_at(&mut next_home, end - 1, units) {
+                    Ok(slots) => (*self, *home, vouchers) = (candidate, next_home, slots),
+                    Err(error) => {
+                        refills = false;
+                        notes.push(format!("order board generation skipped: {error:#}"));
+                    }
+                }
+            }
             if let Err(error) = self.advance_boat(home, end) {
                 notes.push(format!("boat timer: {error:#}"));
             }
             elapsed += self.advance_to(end);
+            if let Err(error) = self.add_vouchers(home, &vouchers) {
+                notes.push(format!("order voucher: {error:#}"));
+            }
             boosters::age_manager_in_mode(home, u64::from(units), self.away_mode);
             if self.away_mode == 1 && helper_steps < 720 {
                 self.run_helpers(home, units, notes);

@@ -1,7 +1,7 @@
 //! Reference order generator. Base payouts are credited at command 28;
 //! command 41 never duplicates them. Immediate completion refills the order
-//! board, while trash and skip timers are modeled. Event/voucher bonuses are
-//! zero without events;
+//! board, while trash and skip timers are modeled. Special orders carry a
+//! voucher. Event bonuses are zero without events;
 //! mastery persistence and non-board unlock targets remain unmodeled.
 use super::*;
 
@@ -85,15 +85,104 @@ pub(crate) fn prepare(mut home: HomeData) -> Result<HomeData> {
     Ok(home)
 }
 
+/// Vouchers in table order: ID and weight of those unlocked at this level.
+fn vouchers(level: u32) -> Result<Vec<(u32, u32)>> {
+    let mut unlocked = Vec::new();
+    for (index, row) in named_data_rows(&tables()["vouchers"]).enumerate() {
+        if number(row, "UnlockLevel")? <= level {
+            unlocked.push((index as u32, number(row, "Probability")?));
+        }
+    }
+    Ok(unlocked)
+}
+
+/// Bound of the world draw that picks a voucher (0x4baad8). Zero: no draw.
+pub(super) fn voucher_weight(level: u32) -> Result<i32> {
+    Ok(i32::try_from(vouchers(level)?.iter().map(|(_, weight)| weight).sum::<u32>())?)
+}
+
+/// Row of the voucher for that draw.
+pub(super) fn pick_voucher(level: u32, draw: u32) -> Result<u32> {
+    let mut sum = 0;
+    vouchers(level)?.into_iter()
+        .find(|(_, weight)| { sum += weight; draw < sum })
+        .map(|(row, _)| row).context("no voucher for this draw")
+}
+
+/// Orders and the truck store a voucher as its type, from 1.
+pub(crate) fn voucher_item(kind: u32) -> Option<u32> {
+    (1..=100).contains(&kind).then(|| 7_700_000 + kind - 1)
+}
+
 impl Replay {
+    /// Refills the board during a command. The client draws the vouchers of
+    /// special orders at once.
     pub(super) fn fill_orders(&mut self, home: &mut HomeData) -> Result<()> {
+        let special = self.generate_orders(home)?;
+        let level = home.avatar_stats.get(&1900002).copied().unwrap_or(1).max(1);
+        let bound = voucher_weight(level)?;
+        if bound > 0 {
+            for slot in special {
+                let draw = self.shared_draw(bound)?;
+                self.set_voucher(level, slot, draw)?;
+            }
+        }
+        Ok(())
+    }
+
+    fn set_voucher(&mut self, level: u32, slot: usize, draw: u32) -> Result<()> {
+        let (board, slot) = self.order_slot(i32::try_from(slot)?)?;
+        self.objects[board].value["Orders"][slot]["Voucher"] = json!(pick_voucher(level, draw)? + 1);
+        Ok(())
+    }
+
+    /// Odd ticks until the board refills a slot by itself (0x6b85b2). A slot
+    /// that is ready already waits for the next one.
+    pub(super) fn next_order_refill(&self, home: &HomeData) -> Option<u32> {
+        let board = self.objects.iter().find(|o| o.value["ID"] == 3200000)?;
+        let level = home.avatar_stats.get(&1900002).copied().unwrap_or(1).max(1);
+        let limit = number(level_row(level).ok()?, "MaxOrderCount").ok()? as usize;
+        let slots = board.value["Orders"].as_array()?;
+        slots.iter().take(limit.min(9)).filter(|slot| !active(slot))
+            .map(|slot| u32::try_from(timers::remaining(&slot["Timer"])).unwrap_or(u32::MAX).max(1)).min()
+    }
+
+    /// Refills the slots whose timers end in the odd pass of `tick`, `units`
+    /// odd ticks from now. Returns the slots that still need their voucher:
+    /// the world draws it on that tick, between the draws of other objects.
+    pub(super) fn refill_orders_at(&mut self, home: &mut HomeData, tick: u32, units: u32) -> Result<Vec<usize>> {
+        let (board, _) = self.order_slot(0)?;
+        for slot in self.objects[board].value["Orders"].as_array_mut().into_iter().flatten() {
+            if !active(slot) && timers::remaining(&slot["Timer"]) <= u64::from(units) {
+                slot["Timer"] = json!({});
+            }
+        }
+        let special = self.generate_orders(home)?;
+        let bound = voucher_weight(home.avatar_stats.get(&1900002).copied().unwrap_or(1).max(1))?;
+        if bound == 0 || special.is_empty() { return Ok(Vec::new()) }
+        for world in &mut self.worlds { world.roll_vouchers(tick, bound, special.len()); }
+        Ok(special)
+    }
+
+    /// Adds the vouchers once the world has passed the tick of the refill.
+    pub(super) fn add_vouchers(&mut self, home: &HomeData, slots: &[usize]) -> Result<()> {
+        let level = home.avatar_stats.get(&1900002).copied().unwrap_or(1).max(1);
+        let draws = self.worlds.first().map(|world| world.vouchers.clone()).unwrap_or_default();
+        for (index, &slot) in slots.iter().enumerate() {
+            self.set_voucher(level, slot, draws.get(index).map_or(0, |draw| draw.unsigned_abs()))?;
+        }
+        Ok(())
+    }
+
+    /// Fills every ready slot and returns those with a special order.
+    fn generate_orders(&mut self, home: &mut HomeData) -> Result<Vec<usize>> {
         // Snapshot preparation may generate without writing the stored home.
         // Preserve its bitset/classification when the first turn is committed.
         home.predefined_orders = self.predefined_orders;
         home.special_order_slots = self.special_order_slots.clone();
         home.order_board_unlocked = self.order_board_unlocked;
         let Some(index) = self.objects.iter().position(|o| o.value["ID"] == 3200000) else {
-            return Ok(());
+            return Ok(Vec::new());
         };
         let level = home.avatar_stats.get(&1900002).copied().unwrap_or(1).max(1);
         let limit = (number(level_row(level)?, "MaxOrderCount")? as usize).min(9);
@@ -115,6 +204,7 @@ impl Replay {
             "order seed outside 32 bits"
         );
         let mut rng = LogicRandom(seed as i32);
+        let mut new_special = Vec::new();
         for i in 0..limit {
             if active(&slots[i]) || timers::remaining(&slots[i]["Timer"]) != 0 {
                 continue;
@@ -139,6 +229,7 @@ impl Replay {
             slots[i] = order;
             if special {
                 home.special_order_slots.insert(i);
+                new_special.push(i);
             } else {
                 home.special_order_slots.remove(&i);
             }
@@ -148,7 +239,7 @@ impl Replay {
         board["Seed"] = json!(rng.0);
         self.predefined_orders = home.predefined_orders;
         self.special_order_slots = home.special_order_slots.clone();
-        Ok(())
+        Ok(new_special)
     }
 
     pub(super) fn mark_orders_seen(&mut self, home: &mut HomeData, board_id: i32) -> Result<()> {
@@ -275,7 +366,7 @@ impl Replay {
         let reward = if help::account_id(&order["ReviverAvatarId"]).is_some() {
             json!({"Cash":0,"Exp":0,"HelperAvatarID":order["ReviverAvatarId"]})
         } else {
-            for key in ["Voucher", "BonusRewardEnabled", "BonusCount"] {
+            for key in ["BonusRewardEnabled", "BonusCount"] {
                 if !(order[key].is_null() || order[key] == false || order[key] == 0) {
                     self.unknown(format!("order {key} bonus effect unknown; applying base completion"));
                 }
@@ -287,7 +378,7 @@ impl Replay {
             achievements::count_timed(home, achievements::Timed::CarOrders);
             let base = order["Cash"].as_u64().unwrap_or(0) as u32;
             let coins = base.saturating_add(boosters::bonus(base, boosters::percentage(home, "MoreCash", None)?));
-            json!({"Cash":coins,"Exp":order["Exp"]})
+            json!({"Cash":coins,"Exp":order["Exp"],"ItemGlobalID":order["Voucher"].as_u64().unwrap_or(0)})
         };
         self.extra["OrderReward"] = reward;
         self.extra["TruckTravel"] = json!(FULL_TRAVEL);
@@ -316,6 +407,9 @@ impl Replay {
                 home,
                 reward["Exp"].as_u64().unwrap_or(0).try_into()?,
             )?;
+            if let Some(voucher) = reward["ItemGlobalID"].as_u64().and_then(|kind| voucher_item(kind as u32)) {
+                add(&mut home.avatar_stats, voucher, 1)?;
+            }
             self.extra.as_object_mut().unwrap().remove("OrderReward");
             self.sync_truck()?;
         }

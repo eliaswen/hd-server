@@ -124,18 +124,11 @@ impl Replay {
         achievements::advance_timed(home, self.clock_tick, turn.a);
         let elapsed = self.advance_farm(home, turn.a, &mut notes);
         market::advance(home, elapsed, false);
-        // A timer-only turn can make an empty order slot ready too.
         if !market_only {
-            let mut board_candidate = self.clone();
-            let mut board_home = home.clone();
-            match board_candidate.fill_orders(&mut board_home) {
-                Ok(()) => {
-                    notes.append(&mut board_candidate.warnings);
-                    *self = board_candidate;
-                    *home = board_home;
-                }
-                Err(error) => notes.push(format!("order board generation skipped: {error:#}")),
-            }
+            // The delivered home may hold orders the stored one does not.
+            home.predefined_orders = self.predefined_orders;
+            home.special_order_slots = self.special_order_slots.clone();
+            home.order_board_unlocked = self.order_board_unlocked;
         }
         self.note_derby_boat(boat_before, derby::boat_count(home));
         self.save_objects(home);

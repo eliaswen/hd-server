@@ -148,6 +148,9 @@ pub(super) struct World {
     pub rng: LogicRandom,
     pub board_draws: u32,
     defer_board: bool,
+    /// Tick, bound and number of the next truck order voucher draws.
+    voucher_rolls: Option<(u32, i32, usize)>,
+    pub(super) vouchers: Vec<i32>,
     /// Farm clock at tick 0, which is also the seed of the world RNG.
     clock: u32,
     tick: u32,
@@ -203,7 +206,7 @@ impl World {
         // The load draws initialize animation state. The stream is then reset.
         let pets = pets::Area::load(objects, &bits["80"], &mut rng, own_farm);
         let mut world = Self {
-            rng: LogicRandom::new(clock as i32), clock, board_draws, defer_board: false, tick: 0,
+            rng: LogicRandom::new(clock as i32), clock, board_draws, defer_board: false, voucher_rolls: None, vouchers: Vec::new(), tick: 0,
             pets, pet_land: bits["80"].clone(), habitats, farm, ambient, next_ambient: 4500000, landmarks: landmarks(objects),
             spawner: spawner::Spawner::default(), has_box_spawner, mystery,
             boat_blocks_fish: boat_blocks_fish(objects),
@@ -464,6 +467,12 @@ impl World {
         super::feature_unlocked("SpinWheelCar", &BTreeMap::from([(1900002, self.wheel_player.level)])).unwrap_or(false)
     }
 
+    /// Draws for the vouchers of truck orders made in the odd pass of `tick`.
+    pub(super) fn roll_vouchers(&mut self, tick: u32, bound: i32, count: usize) {
+        self.voucher_rolls = Some((tick, bound, count));
+        self.vouchers.clear();
+    }
+
     pub(super) fn defer_board(&mut self) {
         self.defer_board = self.tick < 2;
     }
@@ -526,6 +535,9 @@ impl World {
                 if let Some(habitat) = self.habitats.iter_mut().find(|h| h.instance == animal.habitat) {
                     animal.odd(habitat, &mut self.rng);
                 }
+            }
+            if let Some((_, bound, count)) = self.voucher_rolls.take_if(|roll| roll.0 == self.tick) {
+                self.vouchers = (0..count).map(|_| self.rng.draw(bound)).collect();
             }
             if let Some(tom) = &mut self.tom { tom.tick(&mut self.rng); }
             self.pets.step(true, &mut self.rng);

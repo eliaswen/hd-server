@@ -2,7 +2,8 @@
 use super::*;
 
 /// The client keeps the uncollected truck reward on the truck (object
-/// 200000), in `Cash`/`Exp` (native save/load 0x71ba3a / 0xe206e).
+/// 200000), in `Cash`/`Exp` and, for a voucher, `ItemGlobalID` (native
+/// save/load 0x71ba3a / 0xe206e).
 /// Movement is applied separately; collecting a reward does not stop the truck.
 pub(super) fn set_truck_reward(objects: &mut Vec<Value>, reward: Option<&Value>) {
     // Stored farms usually lack the truck: the client creates it at load at
@@ -22,6 +23,11 @@ pub(super) fn set_truck_reward(objects: &mut Vec<Value>, reward: Option<&Value>)
                     truck.remove("BonusGlobalID");
                 } else {
                     truck.remove("HelperAvatarID");
+                    truck.remove("ItemGlobalID");
+                    if r["ItemGlobalID"].as_u64().unwrap_or(0) > 0 {
+                        truck.insert("ItemGlobalID".into(), r["ItemGlobalID"].clone());
+                        truck.insert("VoucherCount".into(), json!(1));
+                    }
                 }
                 truck.insert("Cash".into(), r["Cash"].clone());
                 truck.insert("Exp".into(), r["Exp"].clone());
@@ -29,6 +35,7 @@ pub(super) fn set_truck_reward(objects: &mut Vec<Value>, reward: Option<&Value>)
             None => {
                 truck.remove("Cash");
                 truck.remove("Exp");
+                truck.remove("ItemGlobalID");
                 truck.remove("HelperAvatarID");
             }
         }

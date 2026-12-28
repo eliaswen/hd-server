@@ -222,9 +222,10 @@ impl Replay {
         let mut b = json!({"ID":5800000,"X":-10,"Y":-10,"State":3,"StateTimer":0,"StayTime":stay,
             "Eta":eta.saturating_sub(eta*faster/100),"SpeededUp":false,"create_order_next_tick":false,
             "RewardPuzzlePiece":false,"boat_order":order});
-        if level >= 20 {
-            let voucher = match self.shared_draw(22)? { 0..=11 => 0, 12..=17 => 1, 18..=20 => 2, _ => 3 };
-            b["VoucherRewardGlobalID"] = json!(7700000+voucher);
+        let bound = orders::voucher_weight(level)?;
+        if bound > 0 {
+            let draw = self.shared_draw(bound)?;
+            b["VoucherRewardGlobalID"] = json!(7700000 + orders::pick_voucher(level, draw)?);
         }
         let stats = &mut home.avatar_stats;
         stats.insert(stat("BoatOrderCrateCount")?,order["crate_array"].as_array().unwrap().len() as u32);

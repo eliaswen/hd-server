@@ -162,14 +162,14 @@ fn mark_orders_seen_includes_order_ready_at_command_tick() {
     // Compare an ordinary timer-only refill with opening the board at expiry.
     let mut expected = home.clone();
     let mut expected_replay = replay.clone();
-    assert!(apply(&mut expected_replay, &mut expected, 12600, &[]).is_empty());
+    assert!(apply(&mut expected_replay, &mut expected, 12726, &[]).is_empty());
     assert_eq!(board(&expected)["Orders"][0]["New"], true);
     let mut expected_board = board(&expected).clone();
     for order in expected_board["Orders"].as_array_mut().unwrap() {
         order.as_object_mut().unwrap().remove("New");
     }
 
-    assert!(apply(&mut replay, &mut home, 12600, &[vec![26, 3200000, 12600]]).is_empty());
+    assert!(apply(&mut replay, &mut home, 12726, &[vec![26, 3200000, 12726]]).is_empty());
     assert_eq!(board(&home), &expected_board);
     assert_eq!(home.avatar_stats, expected.avatar_stats);
     assert_eq!(home.predefined_orders, expected.predefined_orders);
@@ -194,14 +194,14 @@ fn _trash_uses_order_level_and_preserves_seed_until_timer_finishes() {
     let saved = home.clone();
     let offline = elapsed_home(saved.clone(), saved.timer_saved_at_ms.unwrap() + 420_000);
     assert!(active(&board(&prepare(offline).unwrap())["Orders"][0]));
-    assert!(apply(&mut replay, &mut home, 12597, &[]).is_empty());
+    assert!(apply(&mut replay, &mut home, 12725, &[]).is_empty());
     assert!(!active(&board(&home)["Orders"][0]));
     assert_eq!(board(&home)["Seed"], seed);
-    assert!(apply(&mut replay, &mut home, 12600, &[]).is_empty());
+    assert!(apply(&mut replay, &mut home, 12726, &[]).is_empty());
     assert!(active(&board(&home)["Orders"][0]));
     assert_eq!(board(&home)["Orders"][0]["Lvl"], 11);
     assert_ne!(board(&home)["Seed"], seed);
-    stats.insert(1900070, 18000 - 12600 / 2);
+    stats.insert(1900070, 18000 - 12726 / 2);
     assert_eq!(home.avatar_stats, stats);
 }
 
@@ -455,4 +455,77 @@ fn complete_refill_persist_and_collect_never_pay_twice() {
         .is_empty());
     assert_eq!(home.avatar_stats, before.avatar_stats);
     assert_eq!(home.c, before.c);
+}
+
+/// A level 30 farm whose slot 0 is empty and will receive a special order.
+fn special_farm(units: u32) -> HomeData {
+    let mut home = crate::game::starter::new_home().unwrap();
+    home.avatar_stats.insert(1900002, 30);
+    home.predefined_orders = 127;
+    let mut home = prepare(home).unwrap();
+    home.special_order_slots.clear();
+    let seed = (1..10_000).find(|&seed| {
+        let slots = board(&home)["Orders"].as_array().unwrap();
+        let mut rng = LogicRandom(seed);
+        let mut slots = slots.clone();
+        slots[0] = empty_slot(30);
+        generate(&mut rng, 30, &slots, &mut 127, 0).unwrap().1
+    }).unwrap();
+    let board = home.c["Objects"].as_array_mut().unwrap().iter_mut().find(|o| o["ID"] == 3200000).unwrap();
+    board["Orders"][0] = json!({"Lvl":30,"Timer":{"StartSeconds":1800,"TicksLeft":units}});
+    board["Seed"] = json!(seed);
+    home
+}
+
+#[test]
+fn special_order_draws_its_voucher_on_the_tick_of_the_refill() {
+    // 20 units end in the odd pass of tick 39.
+    let mut home = special_farm(20);
+    let mut replay = Replay::new(&home).unwrap();
+    let mut ordinary = replay.clone();
+    ordinary.objects.iter_mut().find(|o| o.value["ID"] == 3200000).unwrap().value["Orders"][0]["Timer"]["TicksLeft"] = json!(9000);
+    let mut other_home = home.clone();
+    let draws = |replay: &Replay| replay.worlds[0].rng.draws;
+
+    apply(&mut replay, &mut home, 39, &[]);
+    apply(&mut ordinary, &mut other_home, 39, &[]);
+    assert!(!active(&board(&home)["Orders"][0]));
+    assert_eq!(draws(&replay), draws(&ordinary));
+
+    apply(&mut replay, &mut home, 40, &[]);
+    apply(&mut ordinary, &mut other_home, 40, &[]);
+    assert_eq!(draws(&replay), draws(&ordinary) + 1);
+    assert!(active(&board(&home)["Orders"][0]));
+    assert!((1..=4).contains(&board(&home)["Orders"][0]["Voucher"].as_u64().unwrap()));
+}
+
+#[test]
+fn special_order_pays_its_voucher_once() {
+    let mut home = special_farm(1);
+    let mut replay = Replay::new(&home).unwrap();
+    apply(&mut replay, &mut home, 10, &[]);
+    let order = board(&home)["Orders"][0].clone();
+    let kind = order["Voucher"].as_u64().unwrap() as u32;
+    let voucher = voucher_item(kind).unwrap();
+    for (id, amount) in help::order_goods(&order).unwrap() {
+        home.avatar_stats.insert(id, amount);
+    }
+    apply(&mut replay, &mut home, 11, &[vec![28, 0, 11]]);
+    let truck = |home: &HomeData| home.c["Objects"].as_array().unwrap().iter().find(|o| o["ID"] == 200000).unwrap().clone();
+    assert_eq!(truck(&home)["ItemGlobalID"], kind);
+    assert_eq!(home.avatar_stats.get(&voucher).copied().unwrap_or(0), 0);
+    apply(&mut replay, &mut home, 12, &[vec![41, 12]]);
+    apply(&mut replay, &mut home, 13, &[vec![41, 13]]);
+    assert_eq!(home.avatar_stats[&voucher], 1);
+    assert!(truck(&home).get("ItemGlobalID").is_none());
+}
+
+#[test]
+fn vouchers_are_picked_by_weight() {
+    assert_eq!(voucher_weight(19).unwrap(), 0);
+    assert_eq!(voucher_weight(20).unwrap(), 22);
+    let picks: Vec<_> = [0, 11, 12, 17, 18, 20, 21].map(|draw| pick_voucher(20, draw).unwrap()).into();
+    assert_eq!(picks, [0, 0, 1, 1, 2, 2, 3]);
+    assert!(pick_voucher(20, 22).is_err());
+    assert_eq!([voucher_item(0), voucher_item(1), voucher_item(4)], [None, Some(7700000), Some(7700003)]);
 }

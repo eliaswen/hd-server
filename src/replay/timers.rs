@@ -67,7 +67,7 @@ pub(super) fn advance_object_with_odd(value: &mut Value, elapsed: u64, odd_units
         if let Some(orders) = value.get_mut("Orders").and_then(Value::as_array_mut) {
             for order in orders.iter_mut() {
                 if let Some(timer) = order.get_mut("Timer") {
-                    decrement(timer, elapsed);
+                    decrement(timer, odd_units);
                 }
             }
             // An expired order timer must stay an object, never null.
