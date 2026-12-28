@@ -448,6 +448,22 @@ mod tests {
     }
 
     #[test]
+    fn barn_can_be_upgraded_from_the_lake() {
+        let mut home = home_with_lake();
+        let tools = ["Bolt", "Plank", "Duct Tape"].map(|name| crate::game::starter::resolve(name).unwrap().0);
+        home.avatar_stats.extend(tools.map(|id| (id, 3)));
+        let rank = extended::stat("WarehouseRank").unwrap();
+        home.avatar_stats.insert(rank, 2);
+        let mut replay = Replay::new_lake(&home, &home.message()).unwrap();
+        assert!(run(&mut replay, &mut home, 2, &[vec![11, 1400000, 0, 1]]).is_empty());
+        assert_eq!(home.avatar_stats[&rank], 3);
+        assert_eq!(tools.map(|id| home.avatar_stats[&id]), [1, 1, 1]);
+        let barn = home.c["Objects"].as_array().unwrap().iter()
+            .find(|o| o["ID"].as_u64().is_some_and(|id| id / 100000 == 14));
+        assert_eq!(barn.unwrap()["Rank"], 3);
+    }
+
+    #[test]
     fn lake_timers_and_drops_survive_reload_and_age_offline() {
         let mut home = home_with_lake();
         let mut replay = Replay::new_lake(&home, &home.message()).unwrap();

@@ -49,7 +49,11 @@ impl StorageUpgrade {
 
 impl Replay {
     pub(super) fn upgrade(&mut self, home: &mut HomeData, f: &[Value]) -> Result<()> {
-        let i = self.position(int(f, 0)?)?;
+        let instance = int(f, 0)?;
+        if self.is_lake() && matches!(instance / 100000, 14 | 18) {
+            return self.upgrade_farm_storage(home, instance / 100000);
+        }
+        let i = self.position(instance)?;
         let data = self.objects[i].value["ID"].as_u64().unwrap() as u32;
         if matches!(data / 100000, 6 | 100 | 106) {
             if int(f, 1)? != 0 {
@@ -100,6 +104,28 @@ impl Replay {
             self.unknown("service upgrade counter saved in replay metadata; client JSON keys unresolved");
             return Ok(());
         }
+        if let Some(rank) = self.upgrade_storage(home, data)? {
+            self.objects[i].value["Rank"] = json!(rank);
+        }
+        Ok(())
+    }
+
+    /// The "barn full" dialog also upgrades the barn from the lake, whose
+    /// object list has no silo or barn: use the ones on the saved farm.
+    fn upgrade_farm_storage(&mut self, home: &mut HomeData, class: i32) -> Result<()> {
+        let class = u64::try_from(class)?;
+        let index = home.c["Objects"].as_array().into_iter().flatten()
+            .position(|o| o["ID"].as_u64().is_some_and(|id| id / 100000 == class))
+            .context("farm storage building not found")?;
+        let data = u32::try_from(home.c["Objects"][index]["ID"].as_u64().unwrap())?;
+        if let Some(rank) = self.upgrade_storage(home, data)? {
+            home.c["Objects"][index]["Rank"] = json!(rank);
+        }
+        Ok(())
+    }
+
+    /// Charge a storage upgrade and return the new rank.
+    fn upgrade_storage(&mut self, home: &mut HomeData, data: u32) -> Result<Option<u32>> {
         // Storage-style upgrades (0xdeae2). The rank lives in an
         // avatar stat, read as max(1, rank) by 0x65d2fe: a missing rank is
         // level 1. Each of the base row's CollectionTool1..3 costs that
@@ -109,7 +135,7 @@ impl Replay {
         // or 2 from a missing rank.
         let Some(upgrade) = StorageUpgrade::of(data) else {
             self.unknown("upgrade target cost/state unknown");
-            return Ok(());
+            return Ok(None);
         };
         let rank_id = stat(upgrade.rank)?;
         let rank = home.avatar_stats.get(&rank_id).copied().unwrap_or(0).max(1);
@@ -133,8 +159,7 @@ impl Replay {
         }
         let next = rank.checked_add(1).context("upgrade rank overflow")?;
         home.avatar_stats.insert(rank_id, next);
-        self.objects[i].value["Rank"] = json!(next);
-        Ok(())
+        Ok(Some(next))
     }
 
     /// Command 39, context -24: "buy missing" on the upgrade screen
