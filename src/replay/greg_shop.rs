@@ -140,8 +140,9 @@ impl super::Replay {
                 }
                 continue;
             }
-            if command.command_type() != 47 {
-                notes.push(format!("command_index={index} type={}: unsupported during Greg visit; home objects preserved", command.command_type()));
+            let kind = command.command_type();
+            if !matches!(kind, 39 | 47 | 97) {
+                notes.push(format!("command_index={index} type={kind}: unsupported during Greg visit; home objects preserved"));
                 continue;
             }
             let mut candidate = home.clone();
@@ -150,6 +151,16 @@ impl super::Replay {
                 let crate::protocol::messages::TurnCommand::Schema { fields, .. } = command else {
                     anyhow::bail!("Greg purchase fields unavailable");
                 };
+                if kind != 47 {
+                    // Diamond purchases need no farm object, except for these
+                    // contexts: this replay holds Greg's objects, not the player's.
+                    ensure!(
+                        kind != 39 || !matches!(super::extended::int(fields, 1)?, -24 | -38 | -45),
+                        "purchase context belongs to the player's own farm"
+                    );
+                    self.extended_command(&mut candidate, kind, fields)?;
+                    return Ok(());
+                }
                 let stand = fields
                     .first()
                     .and_then(serde_json::Value::as_u64)
@@ -159,12 +170,13 @@ impl super::Replay {
                     .unwrap()
                     .purchase(&mut candidate, usize::try_from(stand)?)
             })();
+            notes.extend(self.warnings.drain(..).map(|note| format!("command_index={index} type={kind}: {note}")));
             match result {
                 Ok(()) => {
                     super::achievements::refresh(&mut candidate);
                     *home = candidate;
                 }
-                Err(error) => notes.push(format!("command_index={index} type=47: {error:#}")),
+                Err(error) => notes.push(format!("command_index={index} type={kind}: {error:#}")),
             }
         }
         self.advance_visit(turn.a);
@@ -473,6 +485,54 @@ mod tests {
             assert!(!purchase_turn(&mut replay, &mut home, 1, &[0]).is_empty());
             assert_eq!(home, before, "{failure} must roll back cash and mask");
         }
+    }
+
+    fn apply_hex(replay: &mut super::super::Replay, home: &mut HomeData, hex: &str) -> Vec<String> {
+        let body: Vec<u8> = (0..hex.len()).step_by(2).map(|i| u8::from_str_radix(&hex[i..i + 2], 16).unwrap()).collect();
+        let turn = crate::protocol::messages::EndClientTurn::parse(&body).unwrap();
+        assert_eq!(turn.decoded.len(), turn.n as usize);
+        replay.apply(home, &turn, &body)
+    }
+
+    // Recorded turns: missing coins, then the stand they pay for; the tool offer.
+    const COINS_THEN_STAND_1: &str = "8903a9ebf9ab08022701a0f7e7011ef87f7fb6012f01b601";
+    const TOOL_OFFER: &str = "9e0593fdca9e0e01a101ac04";
+
+    #[test]
+    fn missing_coins_pay_for_a_stand() {
+        let (mut home, mut replay) = purchase_fixture();
+        // 30 coins cost 2 diamonds at level 30; the stand costs 35.
+        home.avatar_stats.extend([(crate::game::home::CASH, 5), (1_900_001, 2), (1_900_015, 0), (1_900_131, 0), (1_900_002, 30)]);
+        replay.greg_visit.as_mut().unwrap().stands[1].as_mut().unwrap().price = 35;
+        let mut poor = home.clone();
+        poor.avatar_stats.insert(1_900_001, 1);
+        let before = poor.clone();
+        let notes = apply_hex(&mut replay.clone(), &mut poor, COINS_THEN_STAND_1);
+        assert!(notes.len() == 2 && notes[0].contains("insufficient diamonds") && notes[1].contains("insufficient cash"), "{notes:?}");
+        assert_eq!(poor, before);
+
+        let notes = apply_hex(&mut replay, &mut home, COINS_THEN_STAND_1);
+        assert!(notes.is_empty(), "{notes:?}");
+        assert_eq!(home.avatar_stats[&crate::game::home::CASH], 0);
+        assert_eq!(home.avatar_stats[&1_900_001], 0);
+        assert_eq!(home.avatar_stats[&1600000], 5);
+        assert_eq!(home.avatar_stats[&PURCHASED_BITS], 2);
+    }
+
+    #[test]
+    fn tool_offer_is_sold_once_during_a_visit() {
+        let (mut home, mut replay) = purchase_fixture();
+        home.avatar_stats.extend([(1_900_001, 1000), (1_900_002, 30), (1_900_069, 8_500_000), (1_900_070, 100), (1_900_071, 0)]);
+        let row = super::super::definition(8_500_000).unwrap();
+        let tool = crate::game::starter::resolve(&row["Tool"]).unwrap().0;
+        assert!(apply_hex(&mut replay, &mut home, TOOL_OFFER).is_empty());
+        assert_eq!(home.avatar_stats[&tool], row["Amount"].parse::<u32>().unwrap());
+        assert_eq!(home.avatar_stats[&1_900_001], 1000 - row["DiscountPrice"].parse::<u32>().unwrap());
+        let bought = home.clone();
+        let body = super::super::tests::turn(700, &[vec![97, 700]]);
+        let turn = crate::protocol::messages::EndClientTurn::parse(&body).unwrap();
+        assert!(replay.apply(&mut home, &turn, &body)[0].contains("inactive tool offer"));
+        assert_eq!(home, bought);
     }
 
     #[test]
