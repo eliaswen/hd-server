@@ -14,7 +14,7 @@ Percentages estimate server support; ➖ means not needed (excluded). A builder 
 | Direction | Progress | | ✅ | 🟡 | ❌ |
 | --- | --- | ---: | :---: | :---: | :---: |
 | Connection layer | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **0%** | 0 | 0 | 1 |
-| C→S | 🟩🟨🟨🟨🟨🟨⬜⬜⬜⬜ | **56%** | 8 | 65 | 25 |
+| C→S | 🟩🟨🟨🟨🟨🟨⬜⬜⬜⬜ | **57%** | 8 | 65 | 25 |
 | S→C | 🟩🟨🟨🟨🟨⬜⬜⬜⬜⬜ | **48%** | 7 | 61 | 41 |
 
 ## All messages
@@ -51,7 +51,7 @@ Percentages estimate server support; ➖ means not needed (excluded). A builder 
 | 11415 | — | C→S | ![25%](percent/25.svg) | Returns current group; pending flag clearer unresolved. |
 | 11489 | ChangeHomeNameMessage | C→S | ![100%](percent/100.svg) | |
 | 11747 | AcceptFriendRequest | C→S | ![75%](percent/75.svg) | Accepts an incoming request. Both accounts receive 29281, or the actor receives 29258 on refusal. |
-| 11833 | EnterAiTown | C→S | ![10%](percent/10.svg) | Default reply is a kind 10 unsupported-area notice |
+| 11833 | EnterAiTown | C→S | ![10%](percent/10.svg) | Unsupported: the server disconnects and explains at the next login |
 | 11923 | OpenLayoutSlots | C→S | ![0%](percent/0.svg) | The client sends its current context mode while constructing the layout-slots interface; not handled |
 | 12041 | — | C→S | ➖ | Never sent: no code outside the message factory constructs it |
 | 12215 | GregPurchaseRequest | C→S | ![85%](percent/85.svg) | Decoded, listing matched and sold state saved atomically; duplicate request ignored. One real-client request was recorded and answered with 26837. |
@@ -60,7 +60,7 @@ Percentages estimate server support; ➖ means not needed (excluded). A builder 
 | 12392 | SearchNeighborhoodMessage | C→S | ![75%](percent/75.svg) | Filters names, join type, language and all selected tags. Groups have no modeled derby league. |
 | 12453 | HideFriend | C→S | ![75%](percent/75.svg) | Persists the hidden entry and replies with state 7 in 29281. |
 | 12575 | RequestLetters | C→S | ![75%](percent/75.svg) | Both request contexts return the complete delivered thank-you mailbox in 28328. |
-| 12651 | InvitePlayerToNeighborhood | C→S | ![80%](percent/80.svg) | Permission-checked invitation, persisted inbox and success/failure messages. |
+| 12651 | InvitePlayerToNeighborhood | C→S | ![80%](percent/80.svg) | Permission-checked invitation, persisted inbox and success/failure messages. Live-tested (2026-12-28). |
 | 12688 | RequestNeighborhoodTradingStats | C→S | ![75%](percent/75.svg) | Replies with 22533 for the signed-in member’s neighborhood. |
 | 12771 | TrashOwnDerbyTask | C→S | ![75%](percent/75.svg) | Reads slot, task status, neighborhood ID, player ID and a bool. Replies with command 171. |
 | 12793 | CreateNeighborhoodMessage | C→S | ![85%](percent/85.svg) | Persists the selected tags and charges 500 coins. The creation command sets the client membership and applies the client charge. |
@@ -85,7 +85,7 @@ Percentages estimate server support; ➖ means not needed (excluded). A builder 
 | 14435 | SendPersonalTrain | C→S | ![0%](percent/0.svg) | Send the personal train to pick up selected eligible neighbourhood visitors; not handled |
 | 14497 | PlayerFollowerCountRequest | C→S | ![75%](percent/75.svg) | Reads the farm ID and replies with 20247. |
 | 14543 | DeclineNeighborhoodInvitation | C→S | ![85%](percent/85.svg) | Declines a stored invitation owned by the account. |
-| 14581 | EnterOtherTown | C→S | ![10%](percent/10.svg) | Default reply is a kind 10 unsupported-area notice |
+| 14581 | EnterOtherTown | C→S | ![10%](percent/10.svg) | Unsupported: the server disconnects and explains at the next login |
 | 14635 | FarmNamesRequest | C→S | ![75%](percent/75.svg) | Reads a VInt count and account IDs. Replies with known farm names in 21136. |
 | 14690 | NeighborhoodDefaultSearch | C→S | ![80%](percent/80.svg) | Friend/language recommendations; native search ordering and spinner unverified. |
 | 14796 | — | C→S | ➖ | Never sent: no code outside the message factory constructs it |
@@ -105,7 +105,7 @@ Percentages estimate server support; ➖ means not needed (excluded). A builder 
 | 16707 | — | C→S | ➖ | Never sent: no code outside the message factory constructs it |
 | 16843 | VerifyBillingReceiptMessage | C→S | ![0%](percent/0.svg) | |
 | 16858 | Unfollow | C→S | ![75%](percent/75.svg) | Removes the following edge and replies with operation 2 in 28885. |
-| 16986 | EnterOtherFishing | C→S | ![10%](percent/10.svg) | Default reply is a kind 10 unsupported-area notice |
+| 16986 | EnterOtherFishing | C→S | ![10%](percent/10.svg) | Unsupported: the server disconnects and explains at the next login |
 | 16990 | UnlockAccountMessage | C→S | ![0%](percent/0.svg) | |
 | 17096 | LeaveNeighborhood (descriptive) | C→S | ![90%](percent/90.svg) | Persists leave, transfers vacant leadership, sends 135 and member updates. |
 | 17263 | FriendBookRefresh | C→S | ![75%](percent/75.svg) | An empty request for the full book, answered by 20890. |
@@ -127,7 +127,7 @@ Percentages estimate server support; ➖ means not needed (excluded). A builder 
 | 18785 | AskForAddableFriendsMessage | C→S | ![0%](percent/0.svg) | |
 | 19080 | ChangeAccountSettingsMessage | C→S | ![0%](percent/0.svg) | |
 | 19126 | BindFacebookAccountMessage | C→S | ![0%](percent/0.svg) | |
-| 19214 | EnterOwnTown | C→S | ![10%](percent/10.svg) | Default reply is a kind 10 unsupported-area notice |
+| 19214 | EnterOwnTown | C→S | ![10%](percent/10.svg) | Unsupported: the server disconnects and explains at the next login |
 | 19249 | SetReceiveFriendRequests | C→S | ![75%](percent/75.svg) | Reads own account ID and a bool and persists the setting. |
 | 19336 | PhaseFourPing | C→S | ![100%](percent/100.svg) | |
 | 19440 | AnalyticEventMessage | C→S | ![0%](percent/0.svg) | Reports an analytics event and its JSON properties, including but not limited to ad-status events; not handled |
@@ -137,13 +137,13 @@ Percentages estimate server support; ➖ means not needed (excluded). A builder 
 | 19543 | UnhideFriend | C→S | ![75%](percent/75.svg) | Clears the stored hidden entry and replies with state 10 in 29281. |
 | 19597 | BindGoogleServiceAccountMessage | C→S | ![0%](percent/0.svg) | |
 | 19611 | — | C→S | ➖ | Never sent: no code outside the message factory constructs it |
-| 19797 | EditPetNameMessage | C→S | ![80%](percent/80.svg) | Validates the name and answers with command 245; not live-tested. |
-| 19838 | FollowingListRequest | C→S | ![75%](percent/75.svg) | An empty request for farms the account follows, answered by 26656. |
+| 19797 | EditPetNameMessage | C→S | ![90%](percent/90.svg) | Validates the name and answers with command 245; live-tested (2026-12-28). |
+| 19838 | FollowingListRequest | C→S | ![75%](percent/75.svg) | An empty request for farms the account follows, answered by 26656. Players with friends also get the Friend Book, which fills the friends bar. |
 | 20000 | — | Connection layer | ![0%](percent/0.svg) | Purpose not established; body: BE32 signed length + raw bytes (-1 null) |
 | 20062 | OptionalIdsReply | S→C | ![25%](percent/25.svg) | Builder only; never sent automatically |
 | 20069 | GamecenterAccountBoundMessage | S→C | ![0%](percent/0.svg) | Reports a Game Center account-binding result, with named timeout, authentication mismatch, and token-validation errors; not sent |
 | 20100 | ServerHello | S→C | ![100%](percent/100.svg) | |
-| 20103 | StatusNotice | S→C | ![60%](percent/60.svg) | Kind 7 content update on login; versioned custom notices for login refusals and unsupported modes |
+| 20103 | StatusNotice | S→C | ![65%](percent/65.svg) | Kind 7 content update on login; versioned custom notices for login refusals and unsupported modes. Patched clients also get an out-of-sync notice during the game |
 | 20108 | — | S→C | ➖ | empty (0 bytes); dropped by the client's game switch; never needs sending |
 | 20162 | NeighborhoodJoinFailed | S→C | ![65%](percent/65.svg) | Sent for request-to-join failures; reason mapping provisional. |
 | 20214 | AvatarDataMessage | S→C | ![0%](percent/0.svg) | |
@@ -188,7 +188,7 @@ Percentages estimate server support; ➖ means not needed (excluded). A builder 
 | 23594 | DerbyTaskLog | S→C | ![75%](percent/75.svg) | Regular Derby member rows, empty bingo rows, league and number of trashed tasks. |
 | 23597 | — | S→C | ➖ | BE32 unknown; bit-packed bool unknown; dropped by the client's game switch; never needs sending |
 | 23631 | LayoutNameListMessage | S→C | ![0%](percent/0.svg) | |
-| 23698 | AvatarStreamEntryAdded | S→C | ![80%](percent/80.svg) | Delivers persisted family-A inbox events to connected accounts. |
+| 23698 | AvatarStreamEntryAdded | S→C | ![85%](percent/85.svg) | Delivers persisted family-A inbox events to connected accounts. Entries show as unseen; invitations and kicks are live-tested (2026-12-28). |
 | 23809 | OwnStandSold | S→C | ![60%](percent/60.svg) | Typed codec and configurable fallback sale reply; client rendering unverified. |
 | 23899 | AvatarInfoResponseMessage | S→C | ![0%](percent/0.svg) | |
 | 23917 | BoatFriendsLeaderboard | S→C | ![75%](percent/75.svg) | Rows sorted by descending boat and boat-help points, including the requester. |

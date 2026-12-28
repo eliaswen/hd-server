@@ -27,7 +27,7 @@ note = "New IDs receive a starter farm; saved farms load on reconnect and return
 [[section.feature]]
 name = "Account authentication and ownership"
 progress = 70
-note = "Login rejects a wrong token or an unknown ID, unless account recovery is enabled. Tokens are stored unhashed, and the rejection notice is not live-tested."
+note = "Login rejects a wrong token or an unknown ID, unless account recovery is enabled. Tokens are stored unhashed, and the rejection of a wrong token is live-tested (2026-12-28)."
 
 [[section.feature]]
 name = "Account recovery and device linking"
@@ -89,13 +89,13 @@ note = "Level-up goods are granted; acknowledgement and reward parity remain inc
 
 [[section.feature]]
 name = "Buying missing goods with diamonds"
-progress = 85
-note = "Crop seed and ordinary production ingredient purchases persist; special delivery contexts are incomplete."
+progress = 90
+note = "Crop seed, production ingredient, missing coin and land tool purchases persist; goods and coins can also be bought on Greg's farm; special delivery contexts are incomplete."
 
 [[section.feature]]
 name = "Achievements and farm score"
 progress = 90
-note = "Known counter/object objectives become claimable in map 0; tier claims and XP/diamond rewards persist with duplicate protection. FBScore retains earned XP score; claimed cells drive client house rank. Animal product, ore and bar objectives count collections, and timed objectives follow the client's window. Boat score, sanctuary, wheel and ore objectives need their features; special rewards remain incomplete."
+note = "Known counter/object objectives become claimable in map 0; tier claims and XP/diamond rewards persist with duplicate protection. FBScore retains earned XP score; claimed cells drive client house rank. Animal product, ore and bar objectives count collections, and timed objectives follow the client's window. Boat score, sanctuary, wheel and ore objectives need their features; special rewards remain incomplete. The building objective counts buildings that already stand, like the client."
 
 [[section.feature]]
 name = "Random tools and bonus drops"
@@ -104,8 +104,8 @@ note = "Harvest, animal, product, obstacle and dead-tree drops use the client's 
 
 [[section.feature]]
 name = "Vouchers, boosters and puzzle rewards"
-progress = 55
-note = "Ordinary vouchers and wheel or mystery-box boosters can be granted. Puzzle-piece inventory remains open."
+progress = 60
+note = "Vouchers from special truck orders, boats and boxes, and wheel or mystery-box boosters, can be granted. Puzzle-piece inventory remains open."
 
 [[section.feature]]
 name = "Threshold rewards and reward limits"
@@ -152,8 +152,8 @@ note = "Feeding, production timers, collection and diamond acceleration are impl
 
 [[section.feature]]
 name = "Pets"
-progress = 85
-note = "Buying, bowls, movement, sleep, waking rewards and names are replayed and saved, matching the client's own code offline. Not live-tested; the diamond purchase of missing vouchers is unknown."
+progress = 90
+note = "Buying, bowls, movement, sleep, waking rewards and names are replayed and saved, matching the client's own code offline. Live-tested (2026-12-28), including names and buying missing vouchers with diamonds; tapping an awake pet was not."
 
 [[section.feature]]
 name = "Sanctuary animals"
@@ -196,7 +196,7 @@ note = "Avatar ranks and the client’s exact silo/barn type lists drive product
 [[section.feature]]
 name = "Barn and silo upgrades"
 progress = 95
-note = "Rank (missing = 1), per-rank tool cost and buying missing tools with diamonds follow the client; upgrades persist across reconnect. Tools from purchase offers are not modeled."
+note = "Rank (missing = 1), per-rank tool cost and buying missing tools with diamonds follow the client; upgrades persist across reconnect. Tools from purchase offers are not modeled. The barn can also be upgraded from the fishing area."
 
 [[section.feature]]
 name = "Service-building upgrades"
@@ -214,7 +214,7 @@ title = "Mining and gathering"
 [[section.feature]]
 name = "Mining tools and ore yields"
 progress = 85
-note = "Mine repair and claim, private persisted RNG, base tool yields, level-weighted ores, diamond rewards, surplus limit and collection implemented. Mining boosters use the mine’s private stream for extra ores. Live parity remains unresolved."
+note = "Mine repair and claim, private persisted RNG, base tool yields, level-weighted ores, diamond rewards, surplus limit and collection implemented. Mining boosters use the mine’s private stream for extra ores. A pickaxe with an ore booster matched the live client (2026-12-28)."
 
 [[section.feature]]
 name = "Smelting and jewelry economy"
@@ -261,8 +261,8 @@ note = "Works as expected for rocks, trees and swamps."
 
 [[section.feature]]
 name = "Land expansion"
-progress = 40
-note = "Expansion bits and table-driven ordinary/limited tool costs are replayed; full area restrictions, permit entitlement and reconnect behavior remain unverified."
+progress = 50
+note = "Expansion bits and table-driven ordinary/limited tool costs are replayed; buying land with diamond-bought tools matches the client's checksum. Full area restrictions and permit entitlement remain unverified."
 
 [[section.feature]]
 name = "Farm layouts"
@@ -280,7 +280,7 @@ title = "Helpers and building customization"
 [[section.feature]]
 name = "Farm helpers"
 progress = 65
-note = "Trial and paid hires, order editing, collection, work and expiry transitions persist. Walking character draws and live parity remain open."
+note = "Trial and paid hires, order editing, collection, work and expiry transitions persist. Their work matched the live client (2026-12-28). Their walks are not simulated, so recoverable checksum mismatches are ignored while one is hired."
 
 [[section.feature]]
 name = "Lumberjack service"
@@ -298,12 +298,12 @@ title = "Orders and trading"
 [[section.feature]]
 name = "Truck order generation and replacement"
 progress = 100
-note = "Ordinary orders, trash waits and diamond replacement work; generation matches the client. New-order flags are generated and cleared by command 26, which is live-tested (user confirmation, 2026-12-19)."
+note = "Ordinary orders, trash waits and diamond replacement work; generation matches the client. New-order flags are generated and cleared by command 26, which is live-tested (user confirmation, 2026-12-19). Special orders draw their voucher from the shared RNG on the tick of the refill."
 
 [[section.feature]]
 name = "Truck delivery and payout"
-progress = 90
-note = "Ordinary delivery and single collection persist. Helped orders ship without consuming the owner's goods or paying the owner."
+progress = 95
+note = "Ordinary delivery and single collection persist, and special orders pay their voucher. Helped orders ship without consuming the owner's goods or paying the owner."
 
 [[section.feature]]
 name = "Truck travel and offline return"
@@ -328,7 +328,7 @@ note = "Starter count, friend-gate cap, diamond price progression, single-token 
 [[section.feature]]
 name = "Buying from Greg's shop"
 progress = 85
-note = "Deterministic stock and DumbValue prices drive transactional command-47 purchases with cash, item and mask persistence. UTC Unix-day refresh on visits is a local policy, not verified official timing. Repeat visits and return-home isolation tested through encrypted sessions; live-client stock and purchase behavior remain unverified."
+note = "Deterministic stock and DumbValue prices drive transactional command-47 purchases with cash, item and mask persistence. UTC Unix-day refresh on visits is a local policy, not verified official timing. Repeat visits and return-home isolation tested through encrypted sessions; live-client stock and purchase behavior remain unverified. Missing coins and the tool offer can be bought with diamonds during the visit."
 
 [[section.feature]]
 name = "Player-to-player shop purchases and discovery"
@@ -355,8 +355,8 @@ note = "The claimed boat enters the persistent lake, which replays tool purchase
 
 [[section.feature]]
 name = "Lure fishing and fishing-book rewards"
-progress = 85
-note = "Signed RNG seeds reproduce client-oracle catches. Persists cooldowns, personal bests, trophy rewards and Derby weight progress. Fishing events remain unmodeled."
+progress = 90
+note = "Signed RNG seeds reproduce client-oracle catches. Persists cooldowns, personal bests, trophy rewards and Derby weight progress. Fishing events remain unmodeled. Catches and trophies matched the live client (2026-12-28)."
 
 [[section.feature]]
 name = "Net fishing"
@@ -366,7 +366,7 @@ note = "Placement saves deterministic drops and collection enforces shared stora
 [[section.feature]]
 name = "Lobster and duck production"
 progress = 85
-note = "Traps fill habitat slots. Animal growth, harvesting, removal, timed upgrades and their charges persist."
+note = "Traps fill habitat slots. Animal growth, harvesting, removal, timed upgrades and their charges persist. Live-tested (2026-12-28), except the duck salon upgrade."
 
 [[section.feature]]
 name = "Town visitors and service buildings"
@@ -383,18 +383,18 @@ title = "Social and cooperative play"
 
 [[section.feature]]
 name = "Friends, followers and blocking"
-progress = 80
-note = "Persistent friend requests, acceptance, removal, blocks, hidden entries and receiving preferences. Following and paginated followers have their own lists. Real-client Friend Book behavior remains unverified."
+progress = 85
+note = "Persistent friend requests, acceptance, removal, blocks, hidden entries and receiving preferences. Following and paginated followers have their own lists. Friends appear in the friends bar after login. Requests, acceptance and blocking are live-tested (2026-12-28); following is not."
 
 [[section.feature]]
 name = "Visiting Greg's farm"
-progress = 65
-note = "Farm loads with the current player's avatar and persisted visit-day/mask. Greg purchases use a separate replay context; returning resumes home object identities. Encrypted session tests pass; live HUD/shop parity awaits client validation."
+progress = 70
+note = "Farm loads with the current player's avatar and persisted visit-day/mask. Greg purchases use a separate replay context; returning resumes home object identities. Encrypted session tests pass; live HUD/shop parity awaits client validation. Diamond purchases of goods, missing coins and tool offers are replayed."
 
 [[section.feature]]
 name = "Visiting other players"
 progress = 80
-note = "Player visits send both account avatars and the target farm. Visit replay uses a transient world; returning reloads the account farm. The live client visit and refusal paths remain unverified."
+note = "Player visits send both account avatars and the target farm. Visit replay uses a transient world; returning reloads the account farm. Visiting a friend is live-tested (2026-12-28); the refusal path is not."
 
 [[section.feature]]
 name = "Farm help and revives"
@@ -403,18 +403,18 @@ note = "Boat and truck help settle on matching echoes. Visitor tree revival save
 
 [[section.feature]]
 name = "Neighborhood membership and roles"
-progress = 80
-note = "200-coin neighborhood building repair with construction and claim; persistent creation with tags, filtered search and recommendations, membership, invitations, roles, leadership, settings and local join-delay policy. Membership, role and badge changes update the client avatar during the current farm replay. Updated client UI behavior remains unverified."
+progress = 85
+note = "200-coin neighborhood building repair with construction and claim; persistent creation with tags, filtered search and recommendations, membership, invitations, roles, leadership, settings and local join-delay policy. Membership, role and badge changes update the client avatar during the current farm replay. Creation, invitations and kicks are live-tested (2026-12-28)."
 
 [[section.feature]]
 name = "Neighborhood chat and requests"
-progress = 80
-note = "Chat and notices persist and are pushed as history. Item requests, donation reservations, durable receipt echoes, collection and trading statistics are implemented. The real-client flows remain unverified."
+progress = 85
+note = "Chat and notices persist and are pushed as history. Item requests, donation reservations, durable receipt echoes, collection and trading statistics are implemented. Fruit and lures can be requested. Requests, donations and collection are live-tested (2026-12-28)."
 
 [[section.feature]]
 name = "Derby"
 progress = 65
-note = "Regular weekly races have a task board, table-backed tasks, successful-action progress, standings, logs and saved rewards. Bingo and other event variants, and real-client validation of race and reward transitions, remain open."
+note = "Regular weekly races have a task board, table-backed tasks, successful-action progress, standings, logs and saved rewards. Bingo and other event variants, and real-client validation of race and reward transitions, remain open. Fishing tasks count in pounds."
 
 [[section.feature]]
 name = "Gifts and gift cards"
@@ -451,8 +451,8 @@ note = "Friend/town collection flows are unresolved."
 
 [[section.feature]]
 name = "Wheel of Fortune"
-progress = 80
-note = "Daily visit, prizes, free and bought spins, jackpots and payouts follow the client's code and persist. Not yet tried with a live client. Boosters are kept only in metadata, and event wheels are missing."
+progress = 85
+note = "Daily visit, prizes, free and bought spins, jackpots and payouts follow the client's code and persist. Spins and payouts matched a live client's checksums (2026-12-28). Boosters are kept only in metadata, and event wheels are missing."
 
 [[section.feature]]
 name = "Timed events and event rewards"
@@ -581,7 +581,7 @@ note = "Load-time catch-up covers ordinary timers; unsupported systems remain ap
 [[section.feature]]
 name = "Replay validation and recovery"
 progress = 60
-note = "Candidate state is validated and unsupported effects warn; own-farm checksum prediction and forward RNG recovery warn on mismatches and continue replay. Complete action validation and recovery of earlier game-state divergence are absent."
+note = "Candidate state is validated and unsupported effects warn; own-farm checksum prediction and forward RNG recovery warn on mismatches and continue replay. By default a mismatch is also shown to the player. Complete action validation and recovery of earlier game-state divergence are absent."
 
 [[section.feature]]
 name = "Deterministic generated content and RNG parity"

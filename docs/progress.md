@@ -8,27 +8,27 @@ Circular indicators show each item's estimated implementation percentage, colore
 
 ## Overview
 
-[![Overall progress: 52% (features 57%, turn commands 45%, messages 52%)](progress/overall.svg)](progress.md)
+[![Overall progress: 53% (features 57%, turn commands 46%, messages 52%)](progress/overall.svg)](progress.md)
 
 | Area | Progress | | ✅ | 🟡 | ❌ |
 | --- | --- | ---: | :---: | :---: | :---: |
 | [Connection and accounts](progress.md#connection-and-accounts) | 🟩🟩🟩🟨🟨⬜⬜⬜⬜⬜ | **46%** | 3 | 3 | 4 |
-| [Progression and economy](progress.md#progression-and-economy) | 🟨🟨🟨🟨🟨🟨⬜⬜⬜⬜ | **57%** | 0 | 9 | 1 |
-| [Crops and animals](progress.md#crops-and-animals) | 🟩🟩🟩🟩🟩🟨🟨🟨⬜⬜ | **78%** | 4 | 4 | 1 |
+| [Progression and economy](progress.md#progression-and-economy) | 🟨🟨🟨🟨🟨🟨⬜⬜⬜⬜ | **58%** | 0 | 9 | 1 |
+| [Crops and animals](progress.md#crops-and-animals) | 🟩🟩🟩🟩🟩🟨🟨🟨⬜⬜ | **79%** | 4 | 4 | 1 |
 | [Production and storage](progress.md#production-and-storage) | 🟩🟩🟨🟨🟨🟨🟨⬜⬜⬜ | **72%** | 2 | 5 | 1 |
 | [Mining and gathering](progress.md#mining-and-gathering) | 🟨🟨🟨🟨⬜⬜⬜⬜⬜⬜ | **35%** | 0 | 2 | 1 |
-| [Farm building and customization](progress.md#farm-building-and-customization) | 🟩🟩🟩🟩🟨🟨🟨⬜⬜⬜ | **73%** | 4 | 4 | 1 |
+| [Farm building and customization](progress.md#farm-building-and-customization) | 🟩🟩🟩🟩🟨🟨🟨⬜⬜⬜ | **74%** | 4 | 4 | 1 |
 | [Helpers and building customization](progress.md#helpers-and-building-customization) | 🟨🟨⬜⬜⬜⬜⬜⬜⬜⬜ | **22%** | 0 | 1 | 2 |
 | [Orders and trading](progress.md#orders-and-trading) | 🟩🟨🟨🟨🟨🟨🟨🟨🟨⬜ | **86%** | 1 | 9 | 0 |
-| [Fishing and town](progress.md#fishing-and-town) | 🟨🟨🟨🟨🟨🟨⬜⬜⬜⬜ | **57%** | 0 | 4 | 2 |
-| [Social and cooperative play](progress.md#social-and-cooperative-play) | 🟨🟨🟨🟨🟨🟨🟨⬜⬜⬜ | **71%** | 0 | 11 | 0 |
-| [Events and special rewards](progress.md#events-and-special-rewards) | 🟨🟨⬜⬜⬜⬜⬜⬜⬜⬜ | **21%** | 0 | 3 | 4 |
+| [Fishing and town](progress.md#fishing-and-town) | 🟨🟨🟨🟨🟨🟨⬜⬜⬜⬜ | **58%** | 0 | 4 | 2 |
+| [Social and cooperative play](progress.md#social-and-cooperative-play) | 🟨🟨🟨🟨🟨🟨🟨⬜⬜⬜ | **73%** | 0 | 11 | 0 |
+| [Events and special rewards](progress.md#events-and-special-rewards) | 🟨🟨⬜⬜⬜⬜⬜⬜⬜⬜ | **22%** | 0 | 3 | 4 |
 | [Valley and map gameplay](progress.md#valley-and-map-gameplay) | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **0%** | 0 | 0 | 4 |
 | [Server API and administration](progress.md#server-api-and-administration) | 🟩🟩🟨🟨⬜⬜⬜⬜⬜⬜ | **39%** | 2 | 6 | 1 |
 | [Persistence and reliability](progress.md#persistence-and-reliability) | 🟩🟩🟩🟩🟨🟨🟨⬜⬜⬜ | **66%** | 4 | 7 | 0 |
 | [Deployment and operations](progress.md#deployment-and-operations) | 🟩🟩🟩🟨🟨⬜⬜⬜⬜⬜ | **50%** | 4 | 9 | 3 |
 | **[All features](progress.md)** | 🟩🟩🟨🟨🟨🟨⬜⬜⬜⬜ | **57%** | 24 | 77 | 25 |
-| **[Turn commands](progress/commands.md)** (292 types) | 🟩🟨🟨🟨⬜⬜⬜⬜⬜⬜ | **45%** | 33 | 125 | 134 |
+| **[Turn commands](progress/commands.md)** (292 types) | 🟩🟨🟨🟨⬜⬜⬜⬜⬜⬜ | **46%** | 35 | 125 | 132 |
 | **[Messages](progress/messages.md)** (208 types) | 🟩🟨🟨🟨🟨⬜⬜⬜⬜⬜ | **52%** | 15 | 126 | 67 |
 
 ✅ 100% · 🟡 1–99% · ❌ 0% · ➖ not applicable (excluded). Every item has an editable percentage. Bars show credited completion: 🟩 completed items · 🟨 work on partial items · ⬜ remaining work.
@@ -38,7 +38,7 @@ Overall weighting: features 50, turn commands 30, messages 20. Each part uses th
 
 Statuses describe implementation, not a live-test pass rate or release certification. Percentages are approximate implementation estimates: small values can represent scaffolding, while high values indicate mostly implemented behavior with remaining gaps. Notes identify verification limits. Changing checklist scope can change the percentage without changing the server.
 
-Research: the effect of **132** command types is known with high certainty and **76** with medium certainty; **197** of 238 message types are named.
+Research: the effect of **132** command types is known with high certainty and **78** with medium certainty; **197** of 238 message types are named.
 
 ## Connection and accounts
 
@@ -46,7 +46,7 @@ Research: the effect of **132** command types is known with high certainty and *
 | --- | :---: | --- |
 | Bootstrap and encrypted game sessions | ![100%](progress/percent/100.svg) | Bootstrap, version check, key exchange, login and bidirectional encryption work for the supported client. |
 | Account creation and farm reconnect | ![100%](progress/percent/100.svg) | New IDs receive a starter farm; saved farms load on reconnect and return from visits. |
-| Account authentication and ownership | ![70%](progress/percent/70.svg) | Login rejects a wrong token or an unknown ID, unless account recovery is enabled. Tokens are stored unhashed, and the rejection notice is not live-tested. |
+| Account authentication and ownership | ![70%](progress/percent/70.svg) | Login rejects a wrong token or an unknown ID, unless account recovery is enabled. Tokens are stored unhashed, and the rejection of a wrong token is live-tested (2026-12-28). |
 | Account recovery and device linking | ![0%](progress/percent/0.svg) | No supported way to recover or link the same account on another device. |
 | Concurrent sessions for one farm | ![0%](progress/percent/0.svg) | No enforced session replacement or another-device disconnect flow. |
 | Farm naming | ![100%](progress/percent/100.svg) | Names persist and receive a server response; invalid-name rejection is unverified. |
@@ -63,10 +63,10 @@ Research: the effect of **132** command types is known with high certainty and *
 | XP rewards | ![75%](progress/percent/75.svg) | Ordinary crop, production and animal collection, fruit picking, obstacle clearing, building claims, truck orders, visitors and achievements credit XP. Rewards for unsupported systems and complete parity remain incomplete. |
 | Coins and diamonds | ![35%](progress/percent/35.svg) | Supported actions update saved balances; many incomplete purchase and reward paths can still diverge from the client. |
 | Level-up rewards | ![75%](progress/percent/75.svg) | Level-up goods are granted; acknowledgement and reward parity remain incomplete. |
-| Buying missing goods with diamonds | ![85%](progress/percent/85.svg) | Crop seed and ordinary production ingredient purchases persist; special delivery contexts are incomplete. |
-| Achievements and farm score | ![90%](progress/percent/90.svg) | Known counter/object objectives become claimable in map 0; tier claims and XP/diamond rewards persist with duplicate protection. FBScore retains earned XP score; claimed cells drive client house rank. Animal product, ore and bar objectives count collections, and timed objectives follow the client's window. Boat score, sanctuary, wheel and ore objectives need their features; special rewards remain incomplete. |
+| Buying missing goods with diamonds | ![90%](progress/percent/90.svg) | Crop seed, production ingredient, missing coin and land tool purchases persist; goods and coins can also be bought on Greg's farm; special delivery contexts are incomplete. |
+| Achievements and farm score | ![90%](progress/percent/90.svg) | Known counter/object objectives become claimable in map 0; tier claims and XP/diamond rewards persist with duplicate protection. FBScore retains earned XP score; claimed cells drive client house rank. Animal product, ore and bar objectives count collections, and timed objectives follow the client's window. Boat score, sanctuary, wheel and ore objectives need their features; special rewards remain incomplete. The building objective counts buildings that already stand, like the client. |
 | Random tools and bonus drops | ![55%](progress/percent/55.svg) | Harvest, animal, product, obstacle and dead-tree drops use the client's counters, weights and world RNG draw, and are credited when the turn checksum confirms the prediction. Pet and sanctuary drops, threshold rewards and full RNG parity are incomplete. |
-| Vouchers, boosters and puzzle rewards | ![55%](progress/percent/55.svg) | Ordinary vouchers and wheel or mystery-box boosters can be granted. Puzzle-piece inventory remains open. |
+| Vouchers, boosters and puzzle rewards | ![60%](progress/percent/60.svg) | Vouchers from special truck orders, boats and boxes, and wheel or mystery-box boosters, can be granted. Puzzle-piece inventory remains open. |
 | Threshold rewards and reward limits | ![0%](progress/percent/0.svg) | Level-up threshold reward sets and per-source eligibility/claim limits need complete accounting; ordinary level-up rewards are tracked separately. |
 | In-game offers and resource packages | ![5%](progress/percent/5.svg) | Tool offers rotate against an odd-tick timer using item stock and farm demand. Coin packages, other timed offers and resource package entitlements remain open. |
 
@@ -80,7 +80,7 @@ Research: the effect of **132** command types is known with high certainty and *
 | Boosters and duration modifiers | ![65%](progress/percent/65.svg) | Storage, pending slots, activation, discard, timer ageing and the modeled crop, production, tree, boat, helper and mining effects are implemented. Area-specific effects and live checks remain open. |
 | Fruit trees and bushes | ![80%](progress/percent/80.svg) | Growth, harvest, removal and cross-account revival persist. The owner accepts help before growth resumes. Real-client revival and thank-you behavior remain unverified. |
 | Farm animal feeding and collection | ![100%](progress/percent/100.svg) | Feeding, production timers, collection and diamond acceleration are implemented. |
-| Pets | ![85%](progress/percent/85.svg) | Buying, bowls, movement, sleep, waking rewards and names are replayed and saved, matching the client's own code offline. Not live-tested; the diamond purchase of missing vouchers is unknown. |
+| Pets | ![90%](progress/percent/90.svg) | Buying, bowls, movement, sleep, waking rewards and names are replayed and saved, matching the client's own code offline. Live-tested (2026-12-28), including names and buying missing vouchers with diamonds; tapping an awake pet was not. |
 | Sanctuary animals | ![0%](progress/percent/0.svg) | No complete puzzle collection/unlocks, habitat ownership, feeding/collection, sanctuary events or town-visitor interaction loop. |
 | Ambient animals | ![75%](progress/percent/75.svg) | Spawning, goals, movement and truck avoidance are simulated for the RNG prediction. Animals spawned by the simulation are not saved. |
 
@@ -93,7 +93,7 @@ Research: the effect of **132** command types is known with high certainty and *
 | Extra production queue slots | ![95%](progress/percent/95.svg) | Type-0 purchases charge table diamond prices and persist building Rank; command 10 enforces purchased capacity. The CSV row-count maximum and any separate nine-slot command cap remain unresolved. |
 | Production mastery and bonuses | ![0%](progress/percent/0.svg) | Mastery progression and its bonuses are not modeled. |
 | Barn and silo capacity | ![90%](progress/percent/90.svg) | Avatar ranks and the client’s exact silo/barn type lists drive production, animal collection, Greg purchase and mystery-box space checks. Additional action-specific overflow rules and special storage remain incomplete. |
-| Barn and silo upgrades | ![95%](progress/percent/95.svg) | Rank (missing = 1), per-rank tool cost and buying missing tools with diamonds follow the client; upgrades persist across reconnect. Tools from purchase offers are not modeled. |
+| Barn and silo upgrades | ![95%](progress/percent/95.svg) | Rank (missing = 1), per-rank tool cost and buying missing tools with diamonds follow the client; upgrades persist across reconnect. Tools from purchase offers are not modeled. The barn can also be upgraded from the fishing area. |
 | Service-building upgrades | ![10%](progress/percent/10.svg) | Upgrade counters are recorded in replay metadata; client state and effective service bonuses are unresolved. |
 | Fishing tackle production and storage | ![85%](progress/percent/85.svg) | Bait and net queues, vouchers and diamond ingredients, slot purchases and tackle capacity replay in the saved lake. |
 
@@ -101,7 +101,7 @@ Research: the effect of **132** command types is known with high certainty and *
 
 | Feature | Progress | Notes |
 | --- | :---: | --- |
-| Mining tools and ore yields | ![85%](progress/percent/85.svg) | Mine repair and claim, private persisted RNG, base tool yields, level-weighted ores, diamond rewards, surplus limit and collection implemented. Mining boosters use the mine’s private stream for extra ores. Live parity remains unresolved. |
+| Mining tools and ore yields | ![85%](progress/percent/85.svg) | Mine repair and claim, private persisted RNG, base tool yields, level-weighted ores, diamond rewards, surplus limit and collection implemented. Mining boosters use the mine’s private stream for extra ores. A pickaxe with an ore booster matched the live client (2026-12-28). |
 | Smelting and jewelry economy | ![20%](progress/percent/20.svg) | Generic production supports recipes and mining supplies ores; the complete ore-to-bars-to-jewelry loop and special orders remain unverified. |
 | Bees, nectar bushes and honeycomb | ![0%](progress/percent/0.svg) | No complete gatherer habitat, flight/nectar cycle, bush depletion, hive upgrades or honeycomb collection model. |
 
@@ -115,7 +115,7 @@ Research: the effect of **132** command types is known with high certainty and *
 | Building painting | ![100%](progress/percent/100.svg) | Painting changes are replayed into the farm. |
 | Storing and restoring decorations | ![95%](progress/percent/95.svg) | All three decoration classes persist in avatar stock and restore via command 4 without payment or XP; decoration storage is live-tested (user confirmation, 2026-12-19). Client validator error 3 remains unresolved. |
 | Obstacle clearing | ![80%](progress/percent/80.svg) | Works as expected for rocks, trees and swamps. |
-| Land expansion | ![40%](progress/percent/40.svg) | Expansion bits and table-driven ordinary/limited tool costs are replayed; full area restrictions, permit entitlement and reconnect behavior remain unverified. |
+| Land expansion | ![50%](progress/percent/50.svg) | Expansion bits and table-driven ordinary/limited tool costs are replayed; buying land with diamond-bought tools matches the client's checksum. Full area restrictions and permit entitlement remain unverified. |
 | Farm layouts | ![0%](progress/percent/0.svg) | Saving, editing and activating alternate layouts are not implemented. |
 | Placement validation and object limits | ![40%](progress/percent/40.svg) | Some building/field limits are enforced; collision, footprints, habitat compatibility, area boundaries and all level limits are not fully validated. |
 
@@ -123,7 +123,7 @@ Research: the effect of **132** command types is known with high certainty and *
 
 | Feature | Progress | Notes |
 | --- | :---: | --- |
-| Farm helpers | ![65%](progress/percent/65.svg) | Trial and paid hires, order editing, collection, work and expiry transitions persist. Walking character draws and live parity remain open. |
+| Farm helpers | ![65%](progress/percent/65.svg) | Trial and paid hires, order editing, collection, work and expiry transitions persist. Their work matched the live client (2026-12-28). Their walks are not simulated, so recoverable checksum mismatches are ignored while one is hired. |
 | Lumberjack service | ![0%](progress/percent/0.svg) | No complete eligibility, hiring, payment, tree-selection or clearing workflow. |
 | Builder visits and customization catalog | ![0%](progress/percent/0.svg) | No complete builder scheduling, house/truck/shop style purchases, catalog/history or style persistence workflow. |
 
@@ -131,13 +131,13 @@ Research: the effect of **132** command types is known with high certainty and *
 
 | Feature | Progress | Notes |
 | --- | :---: | --- |
-| Truck order generation and replacement | ![100%](progress/percent/100.svg) | Ordinary orders, trash waits and diamond replacement work; generation matches the client. New-order flags are generated and cleared by command 26, which is live-tested (user confirmation, 2026-12-19). |
-| Truck delivery and payout | ![90%](progress/percent/90.svg) | Ordinary delivery and single collection persist. Helped orders ship without consuming the owner's goods or paying the owner. |
+| Truck order generation and replacement | ![100%](progress/percent/100.svg) | Ordinary orders, trash waits and diamond replacement work; generation matches the client. New-order flags are generated and cleared by command 26, which is live-tested (user confirmation, 2026-12-19). Special orders draw their voucher from the shared RNG on the tick of the refill. |
+| Truck delivery and payout | ![95%](progress/percent/95.svg) | Ordinary delivery and single collection persist, and special orders pay their voucher. Helped orders ship without consuming the owner's goods or paying the owner. |
 | Truck travel and offline return | ![85%](progress/percent/85.svg) | Standard-farm travel and catch-up are implemented; live verification and other layout path lengths remain open. |
 | Farm visitor offers | ![85%](progress/percent/85.svg) | Generated visitors, their goods and payouts are predicted with the client's RNG and confirmed by turn checksums. Tutorial offers are supported. Offline catch-up and event visitors are not. Managed content updates can disable generated visitors on both client and server. |
 | Roadside listings and sales | ![85%](progress/percent/85.svg) | Own stands, normal/helper stock, validation, daily counters, binary avatar snapshots, Greg request sales, spendable sale proceeds and offline catch-up are implemented and covered by local replay and encrypted-session tests. Client rendering and unknown sellability/advertisement gates remain unverified. |
 | Roadside shop expansion and advertising | ![75%](progress/percent/75.svg) | Starter count, friend-gate cap, diamond price progression, single-token diamond purchases, listing advertisements, free cooldown and advert expiry are modeled. Running free-ad timer format, modifier and standalone advertising/discard behavior still need live confirmation. |
-| Buying from Greg's shop | ![85%](progress/percent/85.svg) | Deterministic stock and DumbValue prices drive transactional command-47 purchases with cash, item and mask persistence. UTC Unix-day refresh on visits is a local policy, not verified official timing. Repeat visits and return-home isolation tested through encrypted sessions; live-client stock and purchase behavior remain unverified. |
+| Buying from Greg's shop | ![85%](progress/percent/85.svg) | Deterministic stock and DumbValue prices drive transactional command-47 purchases with cash, item and mask persistence. UTC Unix-day refresh on visits is a local policy, not verified official timing. Repeat visits and return-home isolation tested through encrypted sessions; live-client stock and purchase behavior remain unverified. Missing coins and the tool offer can be bought with diamonds during the visit. |
 | Player-to-player shop purchases and discovery | ![80%](progress/percent/80.svg) | Player snapshots, newspaper requests and atomic purchase settlement on command echo are implemented. The live client echo path remains unverified. |
 | Boat orders and rewards | ![80%](progress/percent/80.svg) | Own-farm generation, crate payments, departure, speed-up, offline expiry, streaks, vouchers and shared-crate fills are modeled. Calendar events, sanctuary inventory and live timing remain open. |
 | Tom hiring, search and goods delivery | ![90%](progress/percent/90.svg) | Hiring, searches, offers, purchases, delivery, cooldowns and promotions follow the client and continue while the player is away. Offers match the client's own code. A live free hire, search, purchase and collection matched the client after a replay; paid hires, rejection and promotions are not live-tested. Boosters that shorten his rest are not modeled. |
@@ -147,9 +147,9 @@ Research: the effect of **132** command types is known with high certainty and *
 | Feature | Progress | Notes |
 | --- | :---: | --- |
 | Fishing area unlocks and expansion | ![85%](progress/percent/85.svg) | The claimed boat enters the persistent lake, which replays tool purchases and spot unlocks. Returning sends a fresh farm. |
-| Lure fishing and fishing-book rewards | ![85%](progress/percent/85.svg) | Signed RNG seeds reproduce client-oracle catches. Persists cooldowns, personal bests, trophy rewards and Derby weight progress. Fishing events remain unmodeled. |
+| Lure fishing and fishing-book rewards | ![90%](progress/percent/90.svg) | Signed RNG seeds reproduce client-oracle catches. Persists cooldowns, personal bests, trophy rewards and Derby weight progress. Fishing events remain unmodeled. Catches and trophies matched the live client (2026-12-28). |
 | Net fishing | ![85%](progress/percent/85.svg) | Placement saves deterministic drops and collection enforces shared storage capacity. Ordered drops match the supplied client-oracle vectors. |
-| Lobster and duck production | ![85%](progress/percent/85.svg) | Traps fill habitat slots. Animal growth, harvesting, removal, timed upgrades and their charges persist. |
+| Lobster and duck production | ![85%](progress/percent/85.svg) | Traps fill habitat slots. Animal growth, harvesting, removal, timed upgrades and their charges persist. Live-tested (2026-12-28), except the duck salon upgrade. |
 | Town visitors and service buildings | ![0%](progress/percent/0.svg) | Arrival/spawning, building capacity and service, collection, reputation/levels, visitor bonuses, town requests and sanctuary interactions lack a complete persistent loop. |
 | Town trains | ![0%](progress/percent/0.svg) | Public/personal train capacity, upgrades, timers, pickup/send-away and cross-player visitor transfer are not implemented end to end. |
 
@@ -157,13 +157,13 @@ Research: the effect of **132** command types is known with high certainty and *
 
 | Feature | Progress | Notes |
 | --- | :---: | --- |
-| Friends, followers and blocking | ![80%](progress/percent/80.svg) | Persistent friend requests, acceptance, removal, blocks, hidden entries and receiving preferences. Following and paginated followers have their own lists. Real-client Friend Book behavior remains unverified. |
-| Visiting Greg's farm | ![65%](progress/percent/65.svg) | Farm loads with the current player's avatar and persisted visit-day/mask. Greg purchases use a separate replay context; returning resumes home object identities. Encrypted session tests pass; live HUD/shop parity awaits client validation. |
-| Visiting other players | ![80%](progress/percent/80.svg) | Player visits send both account avatars and the target farm. Visit replay uses a transient world; returning reloads the account farm. The live client visit and refusal paths remain unverified. |
+| Friends, followers and blocking | ![85%](progress/percent/85.svg) | Persistent friend requests, acceptance, removal, blocks, hidden entries and receiving preferences. Following and paginated followers have their own lists. Friends appear in the friends bar after login. Requests, acceptance and blocking are live-tested (2026-12-28); following is not. |
+| Visiting Greg's farm | ![70%](progress/percent/70.svg) | Farm loads with the current player's avatar and persisted visit-day/mask. Greg purchases use a separate replay context; returning resumes home object identities. Encrypted session tests pass; live HUD/shop parity awaits client validation. Diamond purchases of goods, missing coins and tool offers are replayed. |
+| Visiting other players | ![80%](progress/percent/80.svg) | Player visits send both account avatars and the target farm. Visit replay uses a transient world; returning reloads the account farm. Visiting a friend is live-tested (2026-12-28); the refusal path is not. |
 | Farm help and revives | ![80%](progress/percent/80.svg) | Boat and truck help settle on matching echoes. Visitor tree revival saves the helper and owner together and notifies connected farms. Real-client tree revival remains unverified. |
-| Neighborhood membership and roles | ![80%](progress/percent/80.svg) | 200-coin neighborhood building repair with construction and claim; persistent creation with tags, filtered search and recommendations, membership, invitations, roles, leadership, settings and local join-delay policy. Membership, role and badge changes update the client avatar during the current farm replay. Updated client UI behavior remains unverified. |
-| Neighborhood chat and requests | ![80%](progress/percent/80.svg) | Chat and notices persist and are pushed as history. Item requests, donation reservations, durable receipt echoes, collection and trading statistics are implemented. The real-client flows remain unverified. |
-| Derby | ![65%](progress/percent/65.svg) | Regular weekly races have a task board, table-backed tasks, successful-action progress, standings, logs and saved rewards. Bingo and other event variants, and real-client validation of race and reward transitions, remain open. |
+| Neighborhood membership and roles | ![85%](progress/percent/85.svg) | 200-coin neighborhood building repair with construction and claim; persistent creation with tags, filtered search and recommendations, membership, invitations, roles, leadership, settings and local join-delay policy. Membership, role and badge changes update the client avatar during the current farm replay. Creation, invitations and kicks are live-tested (2026-12-28). |
+| Neighborhood chat and requests | ![85%](progress/percent/85.svg) | Chat and notices persist and are pushed as history. Item requests, donation reservations, durable receipt echoes, collection and trading statistics are implemented. Fruit and lures can be requested. Requests, donations and collection are live-tested (2026-12-28). |
+| Derby | ![65%](progress/percent/65.svg) | Regular weekly races have a task board, table-backed tasks, successful-action progress, standings, logs and saved rewards. Bingo and other event variants, and real-client validation of race and reward transitions, remain open. Fishing tasks count in pounds. |
 | Gifts and gift cards | ![75%](progress/percent/75.svg) | Thanks for an eligible boat crate or revived tree create durable letters. The mailbox sends stable delivered states and credits collected gift cards. Real-client delivery and checksum behavior remain unverified. |
 | Leaderboards and player statistics | ![70%](progress/percent/70.svg) | The server ranks friends and all farms by boat and boat-help points, serves Derby rankings and returns like and follower counts. Previous ranks and broader profiles remain open. |
 | Player search, profiles and help discovery | ![50%](progress/percent/50.svg) | Tag lookup returns account identities, and the name cache and farm statistics queries return saved values. Help discovery and complete profiles remain open. |
@@ -175,7 +175,7 @@ Research: the effect of **132** command types is known with high certainty and *
 | --- | :---: | --- |
 | Home-farm mystery boxes | ![65%](progress/percent/65.svg) | Home spawn timing and placement RNG match recorded fixtures; reward generation and collection exist. Threshold redraws and unlocked-land placement need live verification; lock RNG, eligibility and special reward storage remain approximate. |
 | Mystery boxes on visited farms and in town | ![5%](progress/percent/5.svg) | Friend/town collection flows are unresolved. |
-| Wheel of Fortune | ![80%](progress/percent/80.svg) | Daily visit, prizes, free and bought spins, jackpots and payouts follow the client's code and persist. Not yet tried with a live client. Boosters are kept only in metadata, and event wheels are missing. |
+| Wheel of Fortune | ![85%](progress/percent/85.svg) | Daily visit, prizes, free and bought spins, jackpots and payouts follow the client's code and persist. Spins and payouts matched a live client's checksums (2026-12-28). Boosters are kept only in metadata, and event wheels are missing. |
 | Timed events and event rewards | ![0%](progress/percent/0.svg) | No active schedule, participation, personal/global objectives, special payout rules, score settlement or reward delivery. |
 | Movie-ticket and daily rewards | ![0%](progress/percent/0.svg) | No complete claim, eligibility or repeat-claim protection flow. |
 | Mailbox and server news | ![0%](progress/percent/0.svg) | Mailbox/news requests and message formats are documented in part; no complete persistent inbox, news delivery or claim workflow. |
@@ -214,7 +214,7 @@ Research: the effect of **132** command types is known with high certainty and *
 | Save versioning and migration | ![100%](progress/percent/100.svg) | Versioned saves accept legacy imports. Offline migration verifies account data, farm state, client snapshots, turn history, neighborhoods and reset metadata. |
 | Backup and restore workflow | ![35%](progress/percent/35.svg) | Stopped-server file copies, SQLite backups, PostgreSQL dump and restore, and validated home replacement are documented. |
 | Offline farm simulation | ![70%](progress/percent/70.svg) | Load-time catch-up covers ordinary timers; unsupported systems remain approximate. |
-| Replay validation and recovery | ![60%](progress/percent/60.svg) | Candidate state is validated and unsupported effects warn; own-farm checksum prediction and forward RNG recovery warn on mismatches and continue replay. Complete action validation and recovery of earlier game-state divergence are absent. |
+| Replay validation and recovery | ![60%](progress/percent/60.svg) | Candidate state is validated and unsupported effects warn; own-farm checksum prediction and forward RNG recovery warn on mismatches and continue replay. By default a mismatch is also shown to the player. Complete action validation and recovery of earlier game-state divergence are absent. |
 | Deterministic generated content and RNG parity | ![65%](progress/percent/65.svg) | Private mystery-box reward RNG and tick-by-tick own-farm animal, ambient-spawner and mystery-box spawn RNG prediction are implemented, with level- and checksum-selected startup and forward recovery. All eight external fixtures match the expected tick draw bounds and RNG states. Bonus drops, enclosure and animal commands, finished buildings and truck drives are reproduced; so are visitors. All 28 recorded sessions match, up to 10.8 hours. Higher-level draw schedules and generated content remain incomplete. |
 | Duplicate/reordered actions and reconnect idempotency | ![35%](progress/percent/35.svg) | Exact duplicate packets are suppressed within a replay session; reordered ticks still replay in arrival order, and durable cross-reconnect idempotency is not established. |
 | Atomic account operations and crash recovery | ![40%](progress/percent/40.svg) | Individual snapshots/index files are synced and atomically replaced; multi-file account/turn transactions, interrupted-operation recovery and corrupt-data repair are incomplete. |

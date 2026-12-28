@@ -40,7 +40,7 @@
 11415 = { name = "—", progress = 25, note = "Returns current group; pending flag clearer unresolved." }
 11489 = { name = "ChangeHomeNameMessage", progress = 100 }
 11747 = { name = "AcceptFriendRequest", progress = 75, note = "Accepts an incoming request. Both accounts receive 29281, or the actor receives 29258 on refusal." }
-11833 = { name = "EnterAiTown", progress = 10, note = "Default reply is a kind 10 unsupported-area notice" }
+11833 = { name = "EnterAiTown", progress = 10, note = "Unsupported: the server disconnects and explains at the next login" }
 11923 = { name = "OpenLayoutSlots", progress = 0, note = "The client sends its current context mode while constructing the layout-slots interface; not handled" }
 12041 = { name = "—", status = "na", note = "Never sent: no code outside the message factory constructs it" }
 12215 = { name = "GregPurchaseRequest", progress = 85, note = "Decoded, listing matched and sold state saved atomically; duplicate request ignored. One real-client request was recorded and answered with 26837." }
@@ -49,7 +49,7 @@
 12392 = { name = "SearchNeighborhoodMessage", progress = 75, note = "Filters names, join type, language and all selected tags. Groups have no modeled derby league." }
 12453 = { name = "HideFriend", progress = 75, note = "Persists the hidden entry and replies with state 7 in 29281." }
 12575 = { name = "RequestLetters", progress = 75, note = "Both request contexts return the complete delivered thank-you mailbox in 28328." }
-12651 = { name = "InvitePlayerToNeighborhood", progress = 80, note = "Permission-checked invitation, persisted inbox and success/failure messages." }
+12651 = { name = "InvitePlayerToNeighborhood", progress = 80, note = "Permission-checked invitation, persisted inbox and success/failure messages. Live-tested (2026-12-28)." }
 12688 = { name = "RequestNeighborhoodTradingStats", progress = 75, note = "Replies with 22533 for the signed-in member’s neighborhood." }
 12771 = { name = "TrashOwnDerbyTask", progress = 75, note = "Reads slot, task status, neighborhood ID, player ID and a bool. Replies with command 171." }
 12793 = { name = "CreateNeighborhoodMessage", progress = 85, note = "Persists the selected tags and charges 500 coins. The creation command sets the client membership and applies the client charge." }
@@ -74,7 +74,7 @@
 14435 = { name = "SendPersonalTrain", progress = 0, note = "Send the personal train to pick up selected eligible neighbourhood visitors; not handled" }
 14497 = { name = "PlayerFollowerCountRequest", progress = 75, note = "Reads the farm ID and replies with 20247." }
 14543 = { name = "DeclineNeighborhoodInvitation", progress = 85, note = "Declines a stored invitation owned by the account." }
-14581 = { name = "EnterOtherTown", progress = 10, note = "Default reply is a kind 10 unsupported-area notice" }
+14581 = { name = "EnterOtherTown", progress = 10, note = "Unsupported: the server disconnects and explains at the next login" }
 14635 = { name = "FarmNamesRequest", progress = 75, note = "Reads a VInt count and account IDs. Replies with known farm names in 21136." }
 14690 = { name = "NeighborhoodDefaultSearch", progress = 80, note = "Friend/language recommendations; native search ordering and spinner unverified." }
 14796 = { name = "—", status = "na", note = "Never sent: no code outside the message factory constructs it" }
@@ -94,7 +94,7 @@
 16707 = { name = "—", status = "na", note = "Never sent: no code outside the message factory constructs it" }
 16843 = { name = "VerifyBillingReceiptMessage", progress = 0 }
 16858 = { name = "Unfollow", progress = 75, note = "Removes the following edge and replies with operation 2 in 28885." }
-16986 = { name = "EnterOtherFishing", progress = 10, note = "Default reply is a kind 10 unsupported-area notice" }
+16986 = { name = "EnterOtherFishing", progress = 10, note = "Unsupported: the server disconnects and explains at the next login" }
 16990 = { name = "UnlockAccountMessage", progress = 0 }
 17096 = { name = "LeaveNeighborhood (descriptive)", progress = 90, note = "Persists leave, transfers vacant leadership, sends 135 and member updates." }
 17263 = { name = "FriendBookRefresh", progress = 75, note = "An empty request for the full book, answered by 20890." }
@@ -116,7 +116,7 @@
 18785 = { name = "AskForAddableFriendsMessage", progress = 0 }
 19080 = { name = "ChangeAccountSettingsMessage", progress = 0 }
 19126 = { name = "BindFacebookAccountMessage", progress = 0 }
-19214 = { name = "EnterOwnTown", progress = 10, note = "Default reply is a kind 10 unsupported-area notice" }
+19214 = { name = "EnterOwnTown", progress = 10, note = "Unsupported: the server disconnects and explains at the next login" }
 19249 = { name = "SetReceiveFriendRequests", progress = 75, note = "Reads own account ID and a bool and persists the setting." }
 19336 = { name = "PhaseFourPing", progress = 100 }
 19440 = { name = "AnalyticEventMessage", progress = 0, note = "Reports an analytics event and its JSON properties, including but not limited to ad-status events; not handled" }
@@ -126,13 +126,13 @@
 19543 = { name = "UnhideFriend", progress = 75, note = "Clears the stored hidden entry and replies with state 10 in 29281." }
 19597 = { name = "BindGoogleServiceAccountMessage", progress = 0 }
 19611 = { name = "—", status = "na", note = "Never sent: no code outside the message factory constructs it" }
-19797 = { name = "EditPetNameMessage", progress = 80, note = "Validates the name and answers with command 245; not live-tested." }
-19838 = { name = "FollowingListRequest", progress = 75, note = "An empty request for farms the account follows, answered by 26656." }
+19797 = { name = "EditPetNameMessage", progress = 90, note = "Validates the name and answers with command 245; live-tested (2026-12-28)." }
+19838 = { name = "FollowingListRequest", progress = 75, note = "An empty request for farms the account follows, answered by 26656. Players with friends also get the Friend Book, which fills the friends bar." }
 20000 = { name = "—", progress = 0, note = "Purpose not established; body: BE32 signed length + raw bytes (-1 null)" }
 20062 = { name = "OptionalIdsReply", progress = 25, note = "Builder only; never sent automatically" }
 20069 = { name = "GamecenterAccountBoundMessage", progress = 0, note = "Reports a Game Center account-binding result, with named timeout, authentication mismatch, and token-validation errors; not sent" }
 20100 = { name = "ServerHello", progress = 100 }
-20103 = { name = "StatusNotice", progress = 60, note = "Kind 7 content update on login; versioned custom notices for login refusals and unsupported modes" }
+20103 = { name = "StatusNotice", progress = 65, note = "Kind 7 content update on login; versioned custom notices for login refusals and unsupported modes. Patched clients also get an out-of-sync notice during the game" }
 20108 = { name = "—", status = "na", note = "empty (0 bytes); dropped by the client's game switch; never needs sending" }
 20162 = { name = "NeighborhoodJoinFailed", progress = 65, note = "Sent for request-to-join failures; reason mapping provisional." }
 20214 = { name = "AvatarDataMessage", progress = 0 }
@@ -177,7 +177,7 @@
 23594 = { name = "DerbyTaskLog", progress = 75, note = "Regular Derby member rows, empty bingo rows, league and number of trashed tasks." }
 23597 = { name = "—", status = "na", note = "BE32 unknown; bit-packed bool unknown; dropped by the client's game switch; never needs sending" }
 23631 = { name = "LayoutNameListMessage", progress = 0 }
-23698 = { name = "AvatarStreamEntryAdded", progress = 80, note = "Delivers persisted family-A inbox events to connected accounts." }
+23698 = { name = "AvatarStreamEntryAdded", progress = 85, note = "Delivers persisted family-A inbox events to connected accounts. Entries show as unseen; invitations and kicks are live-tested (2026-12-28)." }
 23809 = { name = "OwnStandSold", progress = 60, note = "Typed codec and configurable fallback sale reply; client rendering unverified." }
 23899 = { name = "AvatarInfoResponseMessage", progress = 0 }
 23917 = { name = "BoatFriendsLeaderboard", progress = 75, note = "Rows sorted by descending boat and boat-help points, including the requester." }

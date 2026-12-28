@@ -7,15 +7,15 @@ Replay status of every command type the client sends in
 
 Percentages estimate replay implementation; ➖ means never sent (excluded). Research certainty is separate from implementation progress.
 
-🟩🟩🟨🟨🟨🟨🟨🟨🟨⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ **45%** of 292 command types (✅ 33 · 🟡 125 · ❌ 134 · ➖ 12)
+🟩🟩🟨🟨🟨🟨🟨🟨🟨⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ **46%** of 292 command types (✅ 35 · 🟡 125 · ❌ 132 · ➖ 12)
 
 ## By research certainty
 
 | Certainty | Progress | | ✅ | 🟡 | ❌ |
 | --- | --- | ---: | :---: | :---: | :---: |
 | High (132) | 🟩🟩🟨🟨🟨🟨🟨🟨⬜⬜ | **84%** | 27 | 93 | 1 |
-| Medium (76) | 🟩🟨🟨🟨⬜⬜⬜⬜⬜⬜ | **40%** | 6 | 31 | 38 |
-| Low (96) | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **0%** | 0 | 1 | 95 |
+| Medium (78) | 🟩🟨🟨🟨⬜⬜⬜⬜⬜⬜ | **42%** | 8 | 31 | 38 |
+| Low (94) | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **0%** | 0 | 1 | 93 |
 
 ## All commands
 
@@ -24,14 +24,14 @@ Percentages estimate replay implementation; ➖ means never sent (excluded). Res
 | 1 | Plant crop | ![100%](percent/100.svg) | High | |
 | 2 | Harvest crop | ![100%](percent/100.svg) | High | |
 | 3 | move placed object | ![100%](percent/100.svg) | Medium | |
-| 4 | buy/place building or decoration | ![100%](percent/100.svg) | High | Temporary shop flag rejected (client error 0xb); stored decorations consume stock before any purchase charges. Neighborhood, dock and mine repairs debit their repair prices and start construction. Mine replacement fields inferred. Replays fishing boat, net maker, lobster pool and duck salon repairs. |
+| 4 | buy/place building or decoration | ![100%](percent/100.svg) | High | Temporary shop flag rejected (client error 0xb); stored decorations consume stock before any purchase charges. Neighborhood, dock and mine repairs debit their repair prices and start construction. Mine replacement fields inferred. Replays fishing boat, net maker, lobster pool, duck salon and railcar station repairs. |
 | 5 | buy animal into habitat | ![100%](percent/100.svg) | High | |
 | 6 | Tap animal enclosure | ![100%](percent/100.svg) | High | No persistent effect; animal movement is followed in the RNG prediction |
 | 7 | Consume a legacy field booster item | ![35%](percent/35.svg) | High | Consumes the legacy field booster item from ordinary inventory. The client does not change the field timer. |
 | 8 | Buy extra field or crop seed | ![100%](percent/100.svg) | High | Sugarcane and carrot seed purchases live-confirmed across reconnect |
 | 9 | Feed animal | ![100%](percent/100.svg) | High | |
 | 10 | Start production | ![95%](percent/95.svg) | High | Recipe, purchased active queue capacity and finished surplus limit are enforced before automatic collection and ingredient consumption. Maximum rank remains inferred. Lake recipes include voucher bait and diamond-priced Mystery Nets. |
-| 11 | Upgrade a building | ![95%](percent/95.svg) | High | Barn/silo upgrades and production-slot purchases persist with diamond costs. Production-slot behavior is live-tested (user confirmation, 2026-12-17). Production maximum uses inferred CSV row count; other upgrade effects remain incomplete. Lake upgrades cover tackle storage, production slots and timed lobster pool and duck salon ranks. |
+| 11 | Upgrade a building | ![95%](percent/95.svg) | High | Barn/silo upgrades and production-slot purchases persist with diamond costs. Production-slot behavior is live-tested (user confirmation, 2026-12-17). Production maximum uses inferred CSV row count; other upgrade effects remain incomplete. Lake upgrades cover tackle storage, production slots and timed lobster pool and duck salon ranks. The barn and silo can also be upgraded from the lake. |
 | 12 | instant-complete production slot and collect | ![100%](percent/100.svg) | High | |
 | 13 | collect finished product | ![100%](percent/100.svg) | High | Includes queued mine ores and diamond rewards, ore XP and MineProducts counters. Lake bait and net collection checks the shared tackle-box capacity. |
 | 14 | collect animal good | ![100%](percent/100.svg) | High | |
@@ -48,7 +48,7 @@ Percentages estimate replay implementation; ➖ means never sent (excluded). Res
 | 25 | Paint building part | ![100%](percent/100.svg) | High | |
 | 26 | Mark truck orders as seen | ![100%](percent/100.svg) | High | Generated orders save New=true; replay clears New across the addressed board. Live-tested (user confirmation, 2026-12-19). |
 | 27 | Trash truck order | ![100%](percent/100.svg) | High | |
-| 28 | Complete truck order | ![90%](percent/90.svg) | High | Standard-farm travel implemented at 30 Hz with offline catch-up and native return-leg restart on reconnect. Other path lengths and special payout modifiers remain unmodelled |
+| 28 | Complete truck order | ![95%](percent/95.svg) | High | Standard-farm travel implemented at 30 Hz with offline catch-up and native return-leg restart on reconnect. Other path lengths and payout modifiers remain unmodelled. Special orders carry a voucher, and timed refills follow the client's ticks. |
 | 29 | skip order trash wait (diamonds) | ![100%](percent/100.svg) | High | |
 | 30 | expand roadside shop (new stand) | ![85%](percent/85.svg) | High | Starter count, missing-stat zero, friend-gate cap, level/feature gates and diamond price progression implemented; client crate display unverified. Sent by a real client; no checksum-confirmed turn yet. |
 | 31 | collect roadside sale | ![90%](percent/90.svg) | High | Requires a saved buyer and credits the spendable coin balance and sale counters once. Local encrypted-session coverage includes reconnect. |
@@ -59,15 +59,15 @@ Percentages estimate replay implementation; ➖ means never sent (excluded). Res
 | 36 | advertise stand in newspaper | ![85%](percent/85.svg) | High | Consumes an ad token or starts the free-ad cooldown. Rejects an active cooldown without a token (client code 6). |
 | 37 | discard roadside stand contents | ![55%](percent/55.svg) | Medium | |
 | 38 | Advance avatar timers | ![20%](percent/20.svg) | Medium | The client advances avatar timers by the requested seconds using a server command. The server does not issue it. |
-| 39 | Buy goods with diamonds | ![85%](percent/85.svg) | High | Corn and production ingredient purchases persist; upgrade "buy missing" (context -24) sets storage upgrade bits; fishing spot tools (context -45) are marked on the spot; other special delivery contexts not modeled |
+| 39 | Buy goods with diamonds | ![90%](percent/90.svg) | High | Corn and production ingredient purchases persist; upgrade "buy missing" (context -24) sets storage upgrade bits; fishing spot tools (context -45) are marked on the spot; missing coins use the level's rate; land tools (context -38) are tracked for the checksum; also replayed on Greg's farm; other special delivery contexts not modeled |
 | 40 | complete visitor (people) deal | ![90%](percent/90.svg) | High | Settles the predicted offer; approximates only after a misprediction |
-| 41 | Collect pending truck reward | ![90%](percent/90.svg) | High | Ordinary payout is collected exactly once without resetting travel; arrival does not pay automatically. Special payout modifiers remain unmodelled |
+| 41 | Collect pending truck reward | ![95%](percent/95.svg) | High | Ordinary payout is collected exactly once without resetting travel; arrival does not pay automatically. Pays the voucher of a special order. Other payout modifiers remain unmodelled |
 | 42 | tap ambient animal | ![100%](percent/100.svg) | Medium | |
 | 43 | Decline visitor deal | ![100%](percent/100.svg) | High | |
 | 44 | Open mystery box | ![70%](percent/70.svg) | High | Home reward preparation, coin conversion, free-open cooldown and world RNG threshold redraw; redraw needs live verification, special storage and exact eligibility unresolved |
 | 45 | Discard mystery box | ![65%](percent/65.svg) | High | Home discard removes box and redraws world RNG spawn threshold; redraw needs live verification, friend/town flow unresolved |
 | 46 | Check mystery box lock | ![50%](percent/50.svg) | High | Home spawn timing and placement predicted in world RNG; private reward selection and ambiguous lock draw replay, with free-lock policy and warning |
-| 47 | Buy from AI roadside shop | ![90%](percent/90.svg) | Medium | Generated goods, quantities and DumbValue prices; debit cash, credit item and set mask atomically in loaded Greg visits. Duplicate, day, balance and avatar-rank storage capacity checks implemented. A real client sends it during Greg visits; visit turns carry no checksum prediction, so purchase parity is unverified. |
+| 47 | Buy from AI roadside shop | ![90%](percent/90.svg) | Medium | Generated goods, quantities and DumbValue prices; debit cash, credit item and set mask atomically in loaded Greg visits. Duplicate, day, balance and avatar-rank storage capacity checks implemented. A real client sends it during Greg visits; visit turns carry no checksum prediction, so purchase parity is unverified. Missing coins can be bought for it (command 39). |
 | 48 | Take mystery box reward | ![65%](percent/65.svg) | High | Home diamond spend, ordinary reward delivery and seed advance; booster/puzzle entitlements retained pending client storage format |
 | 49 | set app-rating prompt state | ![80%](percent/80.svg) | Medium | Saved as an avatar stat |
 | 50 | spawn ambient animal (butterfly/bird) | ![95%](percent/95.svg) | High | Row draw, goal and movement are followed in the RNG prediction; frog effect flag ignored |
@@ -106,18 +106,18 @@ Percentages estimate replay implementation; ➖ means never sent (excluded). Res
 | 83 | Open the wheel | ![90%](percent/90.svg) | High | |
 | 84 | No factory entry | ➖ | High | No executor; never sent |
 | 85 | No factory entry | ➖ | High | No executor; never sent |
-| 86 | Fill pet bowl | ![90%](percent/90.svg) | High | Matches the client's own code offline; not live-tested. |
-| 87 | Wake pet | ![90%](percent/90.svg) | High | Matches the client's own code offline; not live-tested. |
+| 86 | Fill pet bowl | ![95%](percent/95.svg) | High | Matches the client's own code offline; live-tested (2026-12-28). |
+| 87 | Wake pet | ![95%](percent/95.svg) | High | Matches the client's own code offline; live-tested (2026-12-28). |
 | 88 | Tap pet | ![90%](percent/90.svg) | High | Matches the client's own code offline; not live-tested. |
-| 89 | Whistle for pets | ![90%](percent/90.svg) | High | Matches the client's own code offline; not live-tested. |
-| 90 | Unlock land expansion | ![40%](percent/40.svg) | Medium | Expansion bits and pricing from runtime tables |
+| 89 | Whistle for pets | ![95%](percent/95.svg) | High | Matches the client's own code offline; live-tested (2026-12-28). |
+| 90 | Unlock land expansion | ![55%](percent/55.svg) | Medium | Expansion bits and pricing from runtime tables. Land tools bought with diamonds are part of the turn checksum. Live-tested (2026-12-28); area restrictions remain unverified. |
 | 91 | Ask for boat crate help | ![80%](percent/80.svg) | High | Stores the shared-crate record and broadcasts it to visitors. Scope and request limits are validated. |
 | 92 | Ignore Facebook requirement | ![80%](percent/80.svg) | Medium | Saved as an avatar stat |
 | 93 | Store decoration | ![95%](percent/95.svg) | High | Stores classes 3, 48 and 170 in avatar stats; command 4 restores stock. Live-tested (user confirmation, 2026-12-19); client validator error 3 remains unresolved. |
 | 94 | Offer manager action | ![0%](percent/0.svg) | Low | |
 | 95 | Mark Facebook ad clicked | ![80%](percent/80.svg) | Medium | Saved as an avatar stat |
 | 96 | Instant-complete mastery | ![0%](percent/0.svg) | Medium | |
-| 97 | Buy tool offer | ![85%](percent/85.svg) | High | Odd-tick rotation, table-ordered tools, farm demand weights and offer selection are replayed. Spender timing uses the saved purchase date. |
+| 97 | Buy tool offer | ![85%](percent/85.svg) | High | Odd-tick rotation, table-ordered tools, farm demand weights and offer selection are replayed. Spender timing uses the saved purchase date. Also replayed on Greg's farm. |
 | 98 | Balloon reward action | ![0%](percent/0.svg) | Medium | |
 | 99 | Spawn Tom’s farewell balloon | ![80%](percent/80.svg) | High | Replays one world RNG draw when Tom spawns a balloon. Live checksum parity remains unverified. |
 | 100 | Buy coin pack | ![5%](percent/5.svg) | Medium | Recognized; amount unresolved |
@@ -129,9 +129,9 @@ Percentages estimate replay implementation; ➖ means never sent (excluded). Res
 | 106 | Set postman route | ![0%](percent/0.svg) | Medium | |
 | 107 | — | ![0%](percent/0.svg) | Low | |
 | 108 | No factory entry | ➖ | High | No executor; never sent |
-| 109 | — | ![0%](percent/0.svg) | Low | |
+| 109 | Make a fish jump | ![100%](percent/100.svg) | Medium | Accepted in the lake without a saved effect. |
 | 110 | Catch fish | ![85%](percent/85.svg) | Medium | Consumes the bait on a catch and records deterministic species, weight, XP, fish meat, trophies and the cooldown. An escape preserves any seed draws and spends no bait. |
-| 111 | Cast fishing lure | ![90%](percent/90.svg) | Medium | Tracks the cast in memory. Odd ticks advance the bite counter. |
+| 111 | Cast fishing lure | ![90%](percent/90.svg) | Medium | Tracks the cast in memory. Odd ticks advance the bite counter. A line released early still rolls its fish. |
 | 112 | Set fish animation | ![100%](percent/100.svg) | Medium | Accepted in the lake without a saved effect. |
 | 113 | Unlock fishing area | ![90%](percent/90.svg) | Medium | Consumes the table-defined tools and marks the spot ready. Tools paid through command 39 are skipped. |
 | 114 | Speed up fishing spot | ![90%](percent/90.svg) | Medium | Charges diamonds in proportion to the remaining cooldown or net time, then makes the spot or net ready. |
@@ -144,7 +144,7 @@ Percentages estimate replay implementation; ➖ means never sent (excluded). Res
 | 121 | Harvest lobster | ![90%](percent/90.svg) | Medium | Grants lobster meat and XP when the animal is ready and the barn has room. |
 | 122 | Remove lobster | ![90%](percent/90.svg) | Medium | Removes the animal and decrements its inventory count. |
 | 123 | Speed up lobster | ![90%](percent/90.svg) | Medium | Charges the proportional diamond price and makes the animal ready. |
-| 124 | — | ![0%](percent/0.svg) | Low | |
+| 124 | Position lake animal | ![100%](percent/100.svg) | Medium | Accepted in the lake; the position is not saved. |
 | 125 | Speed up lake building upgrade | ![85%](percent/85.svg) | Medium | Charges the proportional diamond price and marks the upgrade ready to claim. The price uses the new rank row. |
 | 126 | Claim lake building upgrade | ![90%](percent/90.svg) | Medium | Clears the ready flag and awards the XP for the claimed rank. |
 | 127 | Add resource (likely) (generic helper only) | ![0%](percent/0.svg) | Low | |
@@ -190,7 +190,7 @@ Percentages estimate replay implementation; ➖ means never sent (excluded). Res
 | 167 | Start Derby | ![75%](percent/75.svg) | High | Initializes participants’ current regular Derby. |
 | 168 | Finish Derby | ![75%](percent/75.svg) | High | Moves scores and placement to the previous race and sets the upcoming league. |
 | 169 | Acknowledge Derby task | ![75%](percent/75.svg) | High | Mode 2 clears a completed matching task and starts its slot cooldown. |
-| 170 | Derby task taken | ![75%](percent/75.svg) | High | Resolves a regular task assignment. |
+| 170 | Derby task taken | ![75%](percent/75.svg) | High | Resolves a regular task assignment. The whole command decodes, so the rest of the turn is kept; the fix is tested with captured bytes only. |
 | 171 | Derby task trashed or expired | ![75%](percent/75.svg) | High | Notifies members of a task removal or expiry. |
 | 172 | Reroll Derby rewards | ![75%](percent/75.svg) | High | Rerolls chosen regular options using the saved private seed for a flat five diamonds. |
 | 173 | Claim Derby threshold rewards | ![75%](percent/75.svg) | High | Credits one selected option per reached regular tier and settles the threshold rewards. |
@@ -232,7 +232,7 @@ Percentages estimate replay implementation; ➖ means never sent (excluded). Res
 | 209 | Decline a farm helper offer | ![85%](percent/85.svg) | High | Marks the current helper offer declined. |
 | 210 | Grant resource (addResource) (likely) (generic helper only) | ![0%](percent/0.svg) | Low | |
 | 211 | Set member Derby opt-in | ![75%](percent/75.svg) | High | Notifies only the member whose next-Derby setting changed. |
-| 212 | Activate booster | ![65%](percent/65.svg) | High | Validates storage, cost and competing boosts, then activates and applies the modeled effects. |
+| 212 | Activate booster | ![65%](percent/65.svg) | High | Validates storage, cost and competing boosts, then activates and applies the modeled effects. The XP booster is live-tested (2026-12-28). |
 | 213 | Discard stored or active booster | ![70%](percent/70.svg) | High | Discards an active or stored entry and reverts modeled active effects. |
 | 214 | Swap a pending booster into storage | ![85%](percent/85.svg) | High | Exchanges a stored entry for a pending entry. |
 | 215 | Discard pending booster | ![85%](percent/85.svg) | High | Discards a pending entry. |
@@ -265,7 +265,7 @@ Percentages estimate replay implementation; ➖ means never sent (excluded). Res
 | 242 | Request a roadside purchase | ![80%](percent/80.svg) | High | Validates and reserves the current stack during a visit. Sends 243 and the purchase result. |
 | 243 | Apply a roadside purchase | ![80%](percent/80.svg) | High | Matches the injected command and atomically transfers the coins, goods and sold mark on its echo. |
 | 244 | Roadside stand action (likely) | ![0%](percent/0.svg) | Medium | |
-| 245 | Name a pet (server command) | ![80%](percent/80.svg) | High | The server issues it and saves the name from the echo; not live-tested. |
+| 245 | Name a pet (server command) | ![90%](percent/90.svg) | High | The server issues it and saves the name from the echo; live-tested (2026-12-28). |
 | 246 | — | ![0%](percent/0.svg) | Low | |
 | 247 | — | ![0%](percent/0.svg) | Low | |
 | 248 | Claw back items | ![0%](percent/0.svg) | Medium | |
