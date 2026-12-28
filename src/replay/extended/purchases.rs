@@ -34,8 +34,12 @@ impl Replay {
             let id = item[0].as_u64().context("invalid item")? as u32;
             let amount = u32::try_from(item[1].as_i64().context("invalid amount")?)?;
             ensure!((1..20_000_000).contains(&amount), "invalid purchase amount");
-            let unit = buy_goods_unit_price(definition(id)?)?;
-            cost = cost.checked_add(amount.checked_mul(unit).context("price overflow")?).context("price overflow")?;
+            let price = if id == crate::game::home::CASH {
+                missing_coins_price(amount, home.avatar_stats.get(&1900002).copied().unwrap_or(1))?
+            } else {
+                amount.checked_mul(buy_goods_unit_price(definition(id)?)?).context("price overflow")?
+            };
+            cost = cost.checked_add(price).context("price overflow")?;
         }
         spend_diamonds(&mut home.avatar_stats, cost)?;
         if context == -24 {
@@ -95,6 +99,14 @@ pub(in crate::replay) fn buy_goods_unit_price(row: &Row) -> Result<u32> {
     Ok(unit.max(1))
 }
 
+/// Diamonds for missing coins. The client converts them at the level's rate,
+/// which is in coins per 100 diamonds, and rounds up (0x4cbfce).
+fn missing_coins_price(coins: u32, level: u32) -> Result<u32> {
+    let rate = number(level_row(level)?, "DiamondsToCoinsRate")?;
+    ensure!(rate > 0, "level {level} has no coin price");
+    Ok((coins.min(i32::MAX as u32 / 100) * 100).div_ceil(rate).max(1))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -107,6 +119,20 @@ mod tests {
         assert_eq!(price(1500001), 6); // Milk: OrderValue 6, no DiamondPrice.
         assert_eq!(price(1600000), 2); // Chicken Food: no OrderValue, DiamondPrice 2.
         assert_eq!(price(400001), 1); // Wheat: both 1.
+    }
+
+    #[test]
+    fn missing_coins_use_the_rate_of_the_level() {
+        // Level 26 sells 2176 coins for 100 diamonds.
+        for (coins, price) in [(1, 1), (21, 1), (22, 2), (2176, 100), (2177, 101), (21359, 982)] {
+            assert_eq!(missing_coins_price(coins, 26).unwrap(), price, "{coins} coins");
+        }
+        let mut home = crate::game::starter::new_home().unwrap();
+        home.avatar_stats.extend([(1900000, 641), (1900001, 1000), (1900015, 0), (1900131, 0), (1900002, 26)]);
+        let mut state = Replay::new(&home).unwrap();
+        run(&mut state, &mut home, 39, vec![json!([[1900000, 21359]]), json!(-22), json!(-1), json!(-1), json!(1)]);
+        assert_eq!(home.avatar_stats[&1900000], 22000);
+        assert_eq!(home.avatar_stats[&1900001], 18);
     }
 
     #[test]
