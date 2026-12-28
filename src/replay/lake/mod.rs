@@ -269,7 +269,7 @@ impl Replay {
             }
             110 => self.finish_cast(home, flag(0)?, value(1)?, value(2)?, value(3)?)?,
             111 => self.cast(home, value(0)?, value(1)?, value(2)?)?,
-            112 => {}
+            109 | 112 => {}
             113 => self.unlock_spot(home, value(0)?)?,
             114 => self.finish_fishing_timer(home, value(0)?, flag(1)?)?,
             115 => self.claim_fish_reward(home, u32::try_from(value(0)?)?)?,
@@ -277,6 +277,12 @@ impl Replay {
             119 => self.collect_net(home, value(0)?)?,
             120 | 162 => {}
             121 | 122 | 123 | 159 | 160 | 161 => self.lake_animal_command(home, *command_type, value(0)?)?,
+            // Positions a new animal inside its building. The position is not saved.
+            124 => {
+                let class = u32::try_from(value(1)?)?;
+                ensure!(matches!(class, 108 | 155), "invalid lake animal class");
+                self.lake_object(value(0)?, class)?;
+            }
             125 => self.finish_lake_upgrade(home, value(0)?)?,
             126 => self.claim_lake_upgrade(home, value(0)?, usize::try_from(value(1)?)?)?,
             212..=216 => self.booster_command(home, *command_type, fields, 4)?,
@@ -422,6 +428,7 @@ mod tests {
         let mut replay = Replay::new_lake(&home, &home.message()).unwrap();
         let notes = run(&mut replay, &mut home, 2, &[
             vec![119, 9600000, 1],
+            vec![124, 10800000, 108, 10140, 2076, 1],
             vec![111, 9600000, 33, 9800000, 1],
             vec![110, 1, 9600000, 9700000, 9800000, 2],
         ]);
