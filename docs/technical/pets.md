@@ -131,7 +131,8 @@ The kit is not part of the repository. With its path in `PET_REPLAY_FIXTURES`, r
 
 ## Limits
 
-- Live behaviour is unverified, above all the naming dialog.
+- Checked live on 2026-12-28: buying, feeding, sleeping, waking, the whistle, names and
+  reconnecting. Tapping an awake pet was not.
 - Only read from the client, never run: the hunger rules on visits, a pet reaching a
   bowl that is gone, and grid changes caused by the truck or a mystery box while
   pets run.

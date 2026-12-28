@@ -114,7 +114,7 @@ The table lists every command type 1–304. Rows that existed before 2026-11-25 
 | 106 | Medium | Set postman route | VInt tick | Sets the postman delivery route on LogicPostman; the route node list is held server-side, so the server must replay the route state change. Evidence: executor 0x33a8d0; d2 string 'LogicPostman::setRoute Route does not have any nodes!' |
 | 107 | Low | — | vint unknown, VInt tick | Executor exists; action and state effects not established. |
 | 108 | High | No factory entry | Unknown (no factory/schema entry) | No factory or executor found in supplied schema; do not infer a tick-only command. |
-| 109 | Low | — | vint unknown, VInt tick | Executor exists; action and state effects not established. |
+| 109 | Medium | Make a fish jump | VInt fish instance, VInt tick | Accepted in the lake without a saved effect. |
 | 110 | Medium | Catch fish | bool caught, VInt spot instance, VInt fish instance, VInt bait data ID, VInt tick | Consumes the bait on a catch and records deterministic species, weight, XP, fish meat, trophies and the cooldown. An escape preserves any seed draws and spends no bait. |
 | 111 | Medium | Cast fishing lure | VInt spot instance, VInt delay in milliseconds, VInt bait data ID, VInt tick | Tracks the cast in memory. Odd ticks advance the bite counter. |
 | 112 | Medium | Set fish animation | VInt fish instance, VInt animation, VInt tick | Accepted in the lake without a saved effect. |
@@ -129,7 +129,7 @@ The table lists every command type 1–304. Rows that existed before 2026-11-25 
 | 121 | Medium | Harvest lobster | VInt lobster instance, VInt tick | Grants lobster meat and XP when the animal is ready and the barn has room. |
 | 122 | Medium | Remove lobster | VInt lobster instance, VInt tick | Removes the animal and decrements its inventory count. |
 | 123 | Medium | Speed up lobster | VInt lobster instance, VInt tick | Charges the proportional diamond price and makes the animal ready. |
-| 124 | Low | — | vint unknown, vint unknown, vint unknown, vint unknown, VInt tick | Executor exists; action and state effects not established. |
+| 124 | Medium | Position lake animal | VInt animal instance, VInt class (108 lobster, 155 duck), VInt X, VInt Y, VInt tick | Places a new animal inside its building. The position is not saved. |
 | 125 | Medium | Speed up lake building upgrade | VInt building instance, VInt tick | Charges the proportional diamond price and marks the upgrade ready to claim. The price uses the new rank row. |
 | 126 | Medium | Claim lake building upgrade | VInt building instance, VInt rank, VInt tick | Clears the ready flag and awards the XP for the claimed rank. |
 | 127 | Low | Add resource (likely) (generic helper only) | VInt tick | Tick-only payload; grants a resource through LogicInventory::addResource using the executor's own data. Server must replay the gain. Same callee set as cmd 133 and 158. Evidence: executor 0x1285ae; d2 'addResource with a negative amount'; d3 'modifyResourceCount when it's not allowed' |
