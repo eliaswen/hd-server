@@ -81,10 +81,13 @@ idle_secs = 900
 # unused ID, so turn it off once players have reconnected.
 # recover_accounts = false
 
-# Disconnect a client whose turn checksum differs from the server's. Its next
-# login shows an "out of sync" notice once; retrying then works. Only own-farm turns on replayed farms are checked.
+# Act on a client whose turn checksum differs from the server's. With extended
+# client integration, a client patched to keep its login on a kick gets an "out
+# of sync" notice during the game. Others are disconnected, and their next login
+# shows the notice once; retrying then works. Only replayed farms and the
+# player's own fishing area are checked.
 # Enabling this option is highly recommended since it prevents clients from getting out of sync and losing progress.
-# It will mean that some features will instantly cause a kick, however. Enabled by default.
+# It will mean that some features will instantly interrupt the game, however. Enabled by default.
 # eject_on_checksum_mismatch = true
 
 # Extended client integration (recommended, on by default). Requires a client

@@ -85,11 +85,18 @@ To show text for a kick, hd-server closes the connection without a notice. The
 client shows its own "Connection lost" dialog, and the server answers the
 account's next login with a one-time notice. The login after that works.
 
-The server sends kind 10 directly in response to unsupported Town and Fishing
-transitions, when the client has opened the loading screen. An explicit reply
-rule for the corresponding mode-entry message overrides this behavior. A
-Valley join begins in a farm popup and uses command 298 in EndClientTurn. The
-server disconnects and shows a one-time kind 10 notice on the next login.
+A checksum mismatch is different for a client patched with keep-login-on-kick,
+with extended client integration on: hd-server sends kind 9 during the game and
+leaves the connection open, once per connection. Other clients are handled as
+above.
+
+Requests for an unsupported Town or fishing area also end this way: the server
+disconnects and shows a one-time kind 10 notice at the next login. Kind 10 sent
+in reply to the request crashes the client (live-tested 2026-12-28), as does its
+own farm. Until the app is restarted, the client asks for the same area again
+after each login, so the notice asks the player to restart. An explicit reply
+rule for the mode-entry message overrides this behavior. A Valley join begins in
+a farm popup and uses command 298 in EndClientTurn; it is refused the same way.
 
 Custom reason text in outgoing status notices gets a version footer. It
 includes hd-server, any hd-mobile version supplied via `Options`, and the
@@ -99,9 +106,9 @@ Kind 9 works during a game but **can erase the saved login**. Its OK button runs
 the Supercell ID logout (`0x500f8f`), which restores a stored guest login or, if
 there is none, clears the account ID and token. The next login then creates a
 new account. Clients that never logged in with Supercell ID enabled have no
-guest login. For automatic login refusals, hd-server uses kind 9 only when
-extended client integration is enabled and the client tag indicates the
-keep-login-on-kick patch.
+guest login. For automatic login refusals and checksum mismatches, hd-server
+uses kind 9 only when extended client integration is enabled and the client tag
+indicates the keep-login-on-kick patch.
 
 For kind 9, the bool is false (or omitted) and the message goes in the reason
 text field. The dialog has one button and reports nothing back. User live test on

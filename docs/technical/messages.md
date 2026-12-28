@@ -290,7 +290,8 @@ empty list that follows the objects on the farm is absent. This layout was
 checked against the client's own function, not yet against live turns. The server does not simulate the
 area's RNG draws. It accepts a turn when an RNG state reachable from the last
 accepted one explains the checksum, and otherwise treats it as a mismatch,
-which disconnects the client if `eject_on_checksum_mismatch` is on.
+which warns or disconnects the client if `eject_on_checksum_mismatch` is on
+(see [server UI](server-ui.md#showing-custom-text)).
 
 While a [visitor](visitors.md) is on the farm, the checksum also covers the
 visitors and the roadside shop, and with a construction site the classes after
