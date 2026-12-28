@@ -448,6 +448,20 @@ mod tests {
     }
 
     #[test]
+    fn railcar_station_repair_charges_coins_and_starts_construction() {
+        let mut home = home_with_lake();
+        let mut farm = Replay::new(&home).unwrap();
+        let (x, y) = crate::game::special_objects::position(13000000).unwrap();
+        let repair = [json!(13000001), json!(13000000), json!(x * 512), json!(y * 512), json!(false), json!(false)];
+        farm.run_schema_command(&mut home, 4, &repair).unwrap();
+        assert_eq!(home.avatar_stats[&1900000], 61000);
+        let site = farm.objects.iter().find(|o| o.value["TargetData"] == 13000001).unwrap().instance as i32;
+        farm.instant_construction(&mut home, site).unwrap();
+        farm.claim_construction(&mut home, site).unwrap();
+        assert!(farm.objects.iter().any(|o| o.value["ID"] == 13000001));
+    }
+
+    #[test]
     fn barn_can_be_upgraded_from_the_lake() {
         let mut home = home_with_lake();
         let tools = ["Bolt", "Plank", "Duct Tape"].map(|name| crate::game::starter::resolve(name).unwrap().0);

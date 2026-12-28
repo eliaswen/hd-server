@@ -21,6 +21,7 @@ impl Replay {
             10700001 if self.lake.is_some() => (10700000, "LobsterFishing", "lobster pool"),
             15400001 if self.lake.is_some() => (15400000, "DuckCatching", "duck salon"),
             12400001 => (12400000, "Neighborhood", "neighborhood building"),
+            13000001 => (13000000, "Train", "railcar station"),
             _ => anyhow::bail!("unsupported fixed building repair"),
         };
         let class = broken_id / 100000;
