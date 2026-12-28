@@ -415,6 +415,39 @@ mod tests {
     }
 
     #[test]
+    fn a_short_cast_still_uses_up_its_roll() {
+        let mut home = home_with_lake();
+        let mut replay = Replay::new_lake(&home, &home.message()).unwrap();
+        let seed = |home: &HomeData| home.replay_state[DOCUMENT]["Objects"][0]["RandomSeed"].clone();
+        // Out of the water after two ticks, long before the bite.
+        assert!(run(&mut replay, &mut home, 20, &[
+            vec![111, 9600000, 400, 9800000, 10],
+            vec![110, 0, 9600000, 0, 0, 12],
+        ]).is_empty());
+        assert_eq!(seed(&home), 101);
+        // The escaped line can't land a fish.
+        assert_eq!(run(&mut replay, &mut home, 21, &[vec![110, 1, 9600000, 9700000, 9800000, 21]]).len(), 1);
+        assert!(run(&mut replay, &mut home, 60, &[]).is_empty());
+        let rolled = seed(&home);
+        assert_ne!(rolled, 101);
+        assert!(run(&mut replay, &mut home, 200, &[]).is_empty());
+        assert_eq!(seed(&home), rolled);
+        // A new cast resets the timer, so only the second of these rolls.
+        assert!(run(&mut replay, &mut home, 300, &[
+            vec![111, 9600000, 400, 9800000, 210],
+            vec![110, 0, 9600000, 0, 0, 212],
+            vec![111, 9600000, 400, 9800000, 214],
+            vec![109, 9600000, 215],
+            vec![110, 0, 9600000, 0, 0, 290],
+        ]).is_empty());
+        let mut twice = home_with_lake();
+        twice.replay_state[DOCUMENT]["Objects"][0]["RandomSeed"] = rolled;
+        let mut replay = Replay::new_lake(&twice, &twice.message()).unwrap();
+        assert!(run(&mut replay, &mut twice, 60, &[vec![111, 9600000, 400, 9800000, 1]]).is_empty());
+        assert_eq!(seed(&home), seed(&twice));
+    }
+
+    #[test]
     fn lake_timers_and_drops_survive_reload_and_age_offline() {
         let mut home = home_with_lake();
         let mut replay = Replay::new_lake(&home, &home.message()).unwrap();

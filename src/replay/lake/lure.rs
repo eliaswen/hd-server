@@ -5,6 +5,8 @@ pub(super) struct Cast {
     bait: u32,
     bite: Option<u32>,
     catch: Option<Catch>,
+    /// The line is out of the water, but the client's bite timer still runs.
+    escaped: bool,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -76,7 +78,7 @@ impl Replay {
         definition(bait)?;
         ensure!(home.avatar_stats.get(&bait).copied().unwrap_or(0) > 0, "bait out of stock");
         let bite = bite_tick(self.clock_tick, u32::try_from(delay)?);
-        self.lake.as_mut().unwrap().casts.insert(instance as u32, Cast { bait, bite, catch: None });
+        self.lake.as_mut().unwrap().casts.insert(instance as u32, Cast { bait, bite, catch: None, escaped: false });
         spot["State"] = json!(2);
         Ok(())
     }
@@ -98,6 +100,7 @@ impl Replay {
             .filter(|(_, cast)| cast.catch.is_none() && cast.bite.is_some_and(|bite| tick > bite))
             .map(|(&spot, _)| spot).collect();
         for spot in pending { self.draw_bite(spot)?; }
+        self.lake.as_mut().unwrap().casts.retain(|_, cast| !cast.escaped || cast.catch.is_none());
         Ok(())
     }
 
@@ -110,11 +113,18 @@ impl Replay {
         }
         if !caught {
             self.objects[i].value["State"] = json!(1);
-            self.lake.as_mut().unwrap().casts.remove(&(instance as u32));
+            // The client rolls the fish when the bite timer runs out, even if the
+            // line is gone by then. Only the next cast resets the timer.
+            let casts = &mut self.lake.as_mut().unwrap().casts;
+            match casts.get_mut(&(instance as u32)) {
+                Some(cast) if cast.catch.is_none() => cast.escaped = true,
+                _ => { casts.remove(&(instance as u32)); }
+            }
             return Ok(());
         }
         ensure!(fish_instance / 100000 == 97, "invalid caught fish instance");
         let cast = self.lake.as_ref().unwrap().casts.get(&(instance as u32)).context("spot has no active cast")?;
+        ensure!(!cast.escaped, "spot has no active cast");
         ensure!(cast.bait == bait, "result bait differs from cast");
         if cast.catch.is_none() {
             tracing::debug!(instance, tick = self.clock_tick, "client reported a catch before the predicted bite");
