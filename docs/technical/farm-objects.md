@@ -406,6 +406,17 @@ The key is omitted once an order has been seen.
   Receivers can therefore repeat. The 2026-12-12 Waydroid test matched a
   replacement for School requiring 23 wheat and paying 31 coins / 30 XP;
   the client and saved order agreed on its receiver, goods and payout.
+- **Refill time:** the slot timers lose one unit per odd world tick, not one
+  per 66 ms. The order is generated in the odd tick that ends the timer
+  (0x6b85b2). Commands 28 and 29 generate it at once.
+- **Vouchers:** from level 20, a special order (`special_orders.csv`) comes
+  with a voucher. The client picks it by `Probability` with one draw from the
+  shared world RNG (0x4baad8, called at 0x335475), so a missed voucher shifts
+  every later prediction. In a timed refill the draw comes after those of the
+  farm animals and before Tom and the pets. The order saves the voucher's type,
+  counted from 1, in `Voucher`. Command 28 moves it to `ItemGlobalID` on the
+  truck, and collecting the reward pays one voucher. Running the client's code
+  on a recorded session confirmed the draw, the type and the payout.
 - **Mark orders as seen (command 26):** the client executor (0x6c1ea4)
   looks up the class-32 board by instance ID. Its validator (0x31a7ce)
   requires world state 1, 4 or 6, an existing board and at least one
@@ -446,7 +457,7 @@ The key is omitted once an order has been seen.
   the pending reward without checking movement state. The native payout
   clears the ordinary reward fields without changing movement state; the
   server clears `OrderReward`, removes the truck's `Cash`/`Exp` without changing
-  its travel state. Repeated collection grants nothing. Bonus rewards, voucher items
+  its travel state. Repeated collection grants nothing. Bonus rewards
   and payout booster modifiers remain unmodeled.
 
 **Live reward checks (2026-12-12, x86 build 1598):** using an isolated copy
