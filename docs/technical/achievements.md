@@ -19,7 +19,9 @@ money-table IDs in the same map. Existing replay actions maintain visitor,
 roadside sale/ad, fruit and pet-feeding counters. Truck completion increments
 CarOrderCompleteCount (1900022), decoration purchases add their coin cost to
 MoneySpentOnDecorations (1900023), and class-6 construction claims increment
-BuildingsConstructedCount (1900029). Class-134 construction claims increment
+BuildingsConstructedCount (1900029). The client also raises that counter to the
+number of class-6 objects when it loads a farm (0x12d4ac), so buildings that were
+never claimed count too, and the server does the same. Class-134 construction claims increment
 ServiceBuildingCount (1900110). Other mapped counters can complete objectives
 when present, but their gameplay systems may still be unimplemented.
 BigGameFisher divides its counter by 1000. BuyPet and Bees count class-78 and
