@@ -31,6 +31,9 @@ fn friend_requests_push_to_the_other_account_and_survive_reopen() {
     assert_eq!(entry_state(&subscriber.receiver.try_recv().unwrap().body), (a, 3));
     let accept = request(&store, b, Request::Accept(a));
     assert_eq!(entry_state(&accept[0].body), (a, 4));
+    // Opening the friends bar loads the friends too.
+    let bar: Vec<_> = request(&store, b, Request::Following).iter().map(|out| out.msg_type).collect();
+    assert_eq!(bar, [20227, 20890, 26656]);
     let duplicate = request(&store, a, Request::Send(b));
     let mut failure = Reader::new(&duplicate[0].body);
     assert_eq!((duplicate[0].msg_type, failure.long().unwrap(), failure.vint().unwrap()), (25045, b, 10));

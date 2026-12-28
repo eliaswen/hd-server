@@ -36,6 +36,14 @@ struct Transaction<'a> {
 impl Transaction<'_> {
     fn run(&mut self, request: Request, cursor: &mut Option<u64>) -> Result<()> {
         let own_id = self.player;
+        // The client asks for the following list when the friends bar opens, and
+        // for the Friend Book only when that opens. Without the book, the bar
+        // shows no in-game friends.
+        if matches!(request, Request::Following)
+            && self.state.players.keys().any(|&id| self.state.relationship(own_id, id).0 != 0)
+        {
+            self.run(Request::Book, cursor)?;
+        }
         let empty = Player::default();
         let own = self.state.players.get(&own_id).unwrap_or(&empty);
         let reply = match request {

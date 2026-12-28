@@ -82,6 +82,13 @@ impl Session<'_> {
                 replies.as_slice() != [Outgoing::new(&crate::protocol::messages::EmptyFriendList)]
             }))
         {
+            // The development friends replace the following list only.
+            if kind == 19838 && self.config.dev_friends && let Some((store, account)) = self.signed_in() {
+                let replies = store.player_social_request(account, Request::Following, &mut self.follower_cursor)?;
+                for out in replies.iter().filter(|out| out.msg_type != 26656) {
+                    self.reply(step, out)?;
+                }
+            }
             return Ok(false);
         }
         let Some((store, account)) = self.signed_in() else {
