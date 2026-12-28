@@ -249,7 +249,8 @@ fn inbox_entry(w: &mut Writer, e: &Inbox) {
         .string(&e.actor_name)
         .vint(0)
         .vint(0)
-        .u8(1);
+        // Two packed bools: not seen yet, and shown in the list.
+        .u8(2);
     match e.kind {
         InboxKind::Invitation => {
             w.long(e.neighborhood).string(&e.name);
@@ -493,6 +494,18 @@ impl Request {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn inbox_entries_are_unseen_and_shown() {
+        let entry = Inbox {
+            id: 3, neighborhood: 1, name: "Owls".into(), badge: [0; 3],
+            actor: 1, actor_name: "Ann".into(), kind: InboxKind::Invitation,
+        };
+        let body = inbox_added(&entry).body;
+        // Subtype, two IDs, the actor's name and two zero VInts come first.
+        assert_eq!(body[1 + 8 + 8 + 4 + 3 + 2], 0b10);
+    }
+
     use crate::game::neighborhood::{MEMBER, Member};
     use crate::protocol::{
         Message,
