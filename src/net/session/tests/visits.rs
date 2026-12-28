@@ -497,9 +497,7 @@ fn greg_visits_and_return_home_repeat_on_one_connection() {
 }
 
 #[test]
-fn unsupported_area_transitions_get_distinct_kind_ten_notices() {
-    let cfg = Config { hd_mobile_version: Some("1.2.3".into()), ..config() };
-    let client = TestClient::new(&cfg.secret);
+fn unsupported_areas_disconnect_and_explain_at_the_next_login() {
     for (kind, area) in [
         (17534, "your fishing area"),
         (16986, "visiting another player's fishing area"),
@@ -507,22 +505,38 @@ fn unsupported_area_transitions_get_distinct_kind_ten_notices() {
         (14581, "visiting another player's Town"),
         (11833, "visiting Greg's Town"),
     ] {
+        let (store, dir) = crate::storage::test_store("unsupported-area");
+        let cfg = Config {
+            accounts: Some(store.clone()),
+            account_home: true,
+            after_ready: Config::default_after_ready(),
+            hd_mobile_version: Some("1.2.3".into()),
+            ..config()
+        };
+        let client = TestClient::new(&cfg.secret);
         let mut session = Session::new(&cfg);
         let hello = session.handle(&TestClient::hello()).unwrap();
         let login = session.handle(&client.login(&hello.replies[0])).unwrap();
-        let (_, mut ciphers) = client.login_ok(&login.replies[0]);
+        let (account, mut ciphers) = client.login_ok(&login.replies[0]);
         session.handle(&ciphers.send(10366, &[])).unwrap();
         let step = session.handle(&ciphers.send(kind, &[])).unwrap();
+        // A notice sent now would crash the client.
         assert!(step.close && step.clear_deferred);
-        assert!(step.deferred.is_empty());
+        assert!(step.replies.is_empty() && step.deferred.is_empty());
         assert_eq!(session.mode, Some(1));
-        assert_eq!(step.replies.len(), 1);
-        assert_eq!(step.replies[0].msg_type, StatusNotice::TYPE);
-        let notice = StatusNotice::from_bytes(&ciphers.receive(&step.replies[0])).unwrap();
+
+        let mut credentials = crate::protocol::stream::Writer::new();
+        credentials.long(account.account_id).string(&account.pass_token);
+        let mut session = Session::new(&cfg);
+        let hello = session.handle(&TestClient::hello()).unwrap();
+        let step = session.handle(&client.login_body(&hello.replies[0], &credentials.into_bytes())).unwrap();
+        let notice = StatusNotice::from_bytes(&step.records[1].body).unwrap();
         assert_eq!(notice.kind, 10);
         assert_eq!(
             notice.message.unwrap(),
-            format!("This server does not support {area}.\nhd-server v{}\nhd-mobile v1.2.3", env!("CARGO_PKG_VERSION")),
+            format!("This server does not support {area}. Please close the game completely and open it again to return to your farm.\nhd-server v{}\nhd-mobile v1.2.3", env!("CARGO_PKG_VERSION")),
         );
+
+        std::fs::remove_dir_all(dir).unwrap();
     }
 }

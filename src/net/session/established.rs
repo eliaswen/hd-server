@@ -2,6 +2,13 @@
 use super::*;
 use crate::protocol::messages::{EditPetName, pet_name_result};
 
+/// The refusal shown at the next login after asking for an unsupported area.
+macro_rules! unsupported_area {
+    ($area:literal) => {
+        concat!("This server does not support ", $area, ". Please close the game completely and open it again to return to your farm.")
+    };
+}
+
 /// The mode a client message announces, following the client's ModeManager.
 fn announced_mode(kind: u16) -> Option<u8> {
     match kind {
@@ -72,16 +79,22 @@ impl Session<'_> {
         let kind = if return_home { 10366 } else { frame.msg_type };
         if let Some(mode) = announced_mode(kind) {
             let unsupported = match mode {
-                4 => Some("This server does not support your fishing area."),
-                5 => Some("This server does not support visiting another player's fishing area."),
-                6 => Some("This server does not support your Town."),
-                7 => Some("This server does not support visiting another player's Town."),
-                8 => Some("This server does not support visiting Greg's Town."),
+                4 => Some(unsupported_area!("your fishing area")),
+                5 => Some(unsupported_area!("visiting another player's fishing area")),
+                6 => Some(unsupported_area!("your Town")),
+                7 => Some(unsupported_area!("visiting another player's Town")),
+                8 => Some(unsupported_area!("visiting Greg's Town")),
                 _ => None,
             };
             if let Some(text) = unsupported && !self.has_reply_rule(kind) {
-                tracing::info!(mode, "refusing unsupported mode while client is loading");
-                self.reply(step, &Outgoing::new(&StatusNotice::new(LOGIN_TEXT_NOTICE, text)))?;
+                // Kind 10 needs the login loading screen: sent here, it crashes the
+                // client. Disconnect, and explain at the next login instead. The
+                // client keeps asking for the area until it is restarted, and
+                // crashes when it gets its farm instead.
+                tracing::info!(mode, "refusing unsupported mode");
+                if let (Some(store), Some(account)) = (&self.config.accounts, &self.account) {
+                    store.set_kick_notice(account.id, text, Some(LOGIN_TEXT_NOTICE));
+                }
                 step.close = true;
                 step.clear_deferred = true;
                 return Ok(());
