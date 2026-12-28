@@ -40,6 +40,13 @@ fn schema() -> &'static BTreeMap<String, Vec<Field>> {
                 {"t":"vint","role":"id"}, {"t":"vint","role":"tick"}
             ]"#).expect("donation command trailer"));
         }
+        // The static schema has the length of 170's list both as a field and as
+        // the list's own count.
+        if let Some(Field { fields: taken, .. }) = fields.get_mut("170").and_then(|taken| taken.first_mut())
+            && taken.iter().position(|field| field.t == "list") == Some(5)
+        {
+            taken.remove(4);
+        }
         fields.insert("263".into(), serde_json::from_str(r#"[
             {"t":"pair"},
             {"t":"list","count":"vint","elem":[
@@ -254,6 +261,20 @@ pub use names::name;
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn a_captured_derby_task_echo_decodes_in_full() {
+        // Slot 1, task 16200057, quantity 16, 431 minutes, 62 points.
+        let bytes: Vec<u8> = [
+            0xaa, 0x02, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0x01, 0xb9, 0xc5, 0xb9, 0x0f,
+            0x01, 0x10, 0xaf, 0x06, 0x3e, 0x01, 0x00, 0x7f, 0x7f, 0x02, 0xa2, 0x14,
+        ].into();
+        let mut input = bytes.as_slice();
+        let (kind, values, _) = decode(&mut input).unwrap();
+        assert!(input.is_empty());
+        assert_eq!(kind, 170);
+        assert_eq!(values[0].as_array().unwrap()[2..8], [json!(1), json!(16200057), json!([[16]]), json!(431), json!(62), json!(1)]);
+        assert_eq!(values.last(), Some(&json!(1314)));
+    }
     #[test]
     fn command_ticks_follow_the_schema() {
         assert_eq!(tick(235, &[json!(91), json!(8)]), Some(91));
