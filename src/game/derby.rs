@@ -76,6 +76,12 @@ pub(crate) struct Task {
 }
 
 impl Task {
+    /// The progress that completes the task. Fishing tasks ask for pounds, and
+    /// catches count in thousandths.
+    pub fn goal(&self) -> u32 {
+        if self.kind == 2 { self.quantity.saturating_mul(1000) } else { self.quantity }
+    }
+
     /// When the task expires if it is taken now. Tasks without a duration in
     /// the game data stay open until the race ends.
     pub fn deadline(&self, ends: u64, now: u64) -> u64 {

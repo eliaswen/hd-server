@@ -386,7 +386,7 @@ impl Store {
                     && task.kind == kind && task.item.is_none_or(|want| item == Some(want)) =>
                 {
                     task.progress = task.progress.saturating_add(count);
-                    if task.progress >= task.quantity {
+                    if task.progress >= task.goal() {
                         task.completed = true;
                         member.done += 1;
                         member.points += task.points;
@@ -481,7 +481,7 @@ impl Store {
                 message.blobs[0]["AvatarDataObjects"]["Common"]["DerbyManager"] = json!({
                     "Timer": {"StartSeconds": task.limit_minutes(race.ends, now) * 60, "TicksLeft": wire::seconds(task.until, now) * 1000 / 66},
                     "Quantity": task.progress,
-                    "RequiredQuantity": task.quantity,
+                    "RequiredQuantity": task.goal(),
                     "NeighborhoodTaskID": task.id,
                     "TaskBoardIndex": slot,
                     "Points": task.points,
@@ -584,6 +584,10 @@ mod tests {
         assert_eq!(active.tasks[0], task);
         assert_eq!(active.players[&a].points, 550);
         assert_eq!(home.avatar_stats[&1900149], 1);
+        let mut fishing = Task { kind: 2, item: None, quantity: 16, ..task.clone() };
+        assert_eq!((task.goal(), fishing.goal()), (2, 16_000));
+        fishing.kind = 0;
+        assert_eq!(fishing.goal(), 16);
         let ends = active.ends;
         store.derby_turn(&**backend, &mut state, a, &mut home, vec![], vec![], ends).unwrap();
         let before = home.avatar_stats.clone();
