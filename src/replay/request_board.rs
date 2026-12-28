@@ -28,11 +28,18 @@ pub(crate) fn ensure_area(objects: &mut Vec<Value>) {
 }
 
 pub(crate) fn limit(home: &HomeData, item: u32) -> Result<u32> {
-    market::item_unlocked(home, item)?;
     let row = definition(item)?;
     let config = replay_config();
+    if item / 100000 == 98 {
+        // Lures are not sold at the roadside and have no unlock bit.
+        ensure!(row.get("DonateAllowed").is_some_and(|allowed| allowed.eq_ignore_ascii_case("true")), "item is not requestable");
+        ensure!(home.avatar_stats.get(&1900002).copied().unwrap_or(1) >= number(row, "UnlockLevel")?, "item is locked");
+        return Ok(config["RequestItemMaxAmountTools"]);
+    }
+    market::item_unlocked(home, item)?;
     Ok(match item / 100000 {
-        4 if item != 400000 => config["RequestItemMaxAmountCrops"],
+        // Everything the silo stores: crops and fruit.
+        4 | 61 if item != 400000 => config["RequestItemMaxAmountCrops"],
         22 | 38 => config["RequestItemMaxAmountTools"],
         _ if row.contains_key("ExpCollect") && number(row, "DumbValue").unwrap_or(0) > 0 => config["RequestItemMaxAmountProducts"],
         _ => anyhow::bail!("item is not requestable"),
@@ -163,6 +170,28 @@ impl Replay {
             if let Some(list) = saved.get("DonationList") {
                 area.value["DonationList"] = list.clone();
             }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn request_limits_follow_the_storage() {
+        let mut home = crate::game::starter::new_home().unwrap();
+        home.avatar_stats.insert(1900002, 52);
+        let config = replay_config();
+        let item = |name| crate::game::starter::resolve(name).unwrap().0;
+        for (name, key) in [
+            ("Corn", "RequestItemMaxAmountCrops"),
+            ("Apple", "RequestItemMaxAmountCrops"),
+            ("Bread", "RequestItemMaxAmountProducts"),
+            ("Bolt", "RequestItemMaxAmountTools"),
+            ("BaitGreen", "RequestItemMaxAmountTools"),
+        ] {
+            assert_eq!(limit(&home, item(name)).unwrap(), config[key], "{name}");
         }
     }
 }
