@@ -333,7 +333,10 @@ impl World {
             }
             15 => self.select_next(field(0) as u32),
             17 => {
-                if let Some(building) = after.iter().rfind(|o| !before.iter().any(|b| b.instance == o.instance)) {
+                // The dock brings the boat (58) with it.
+                if let Some(building) = after.iter()
+                    .rfind(|o| class(o) != 58 && !before.iter().any(|b| b.instance == o.instance))
+                {
                     if let Some(center) = object_center(building) { self.celebrate(center); }
                 }
             }

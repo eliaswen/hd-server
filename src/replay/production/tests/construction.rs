@@ -61,7 +61,12 @@ fn dock_repair_speeds_up_and_claims_in_one_session() {
     assert_eq!(home.avatar_stats[&DIAMONDS], 0);
     assert_eq!(home.avatar_stats[&1900003], 27);
     assert_eq!(object(&home, 5600001)["X"], -4);
+    assert_eq!(object(&home, 5800000)["State"], 7);
     assert!(!apply(&mut state, &mut home, 4, &[repair(4)]).is_empty());
+    // The boat sails in at once with its first order.
+    let boat = object(&home, 5800000);
+    assert_eq!(boat["State"], 3);
+    assert!(!boat["boat_order"]["crate_array"].as_array().unwrap().is_empty());
 }
 
 fn construction_home(name: &str, level: u32, seconds: u32) -> HomeData {

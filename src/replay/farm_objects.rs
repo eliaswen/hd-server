@@ -128,6 +128,7 @@ impl Replay {
         match target / 100000 {
             6 => extended::bump(home, "BuildingsConstructedCount", 1)?,
             134 => extended::bump(home, "ServiceBuildingCount", 1)?,
+            56 => self.expect_first_boat()?,
             _ => {}
         }
         award_home_xp(home, xp)?;

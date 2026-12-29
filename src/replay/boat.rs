@@ -210,6 +210,15 @@ impl Replay {
         Ok(())
     }
 
+    /// Claiming the repaired dock adds the boat. It gets its first order in the
+    /// same tick, after everything else has moved (0x31ea7e).
+    pub(super) fn expect_first_boat(&mut self) -> Result<()> {
+        if !self.objects.iter().any(|o| o.value["ID"] == 5800000) {
+            self.create(json!({"ID":5800000,"X":-10,"Y":-10,"State":7,"StateTimer":0}))?;
+        }
+        Ok(())
+    }
+
     fn new_boat(&mut self, home: &mut HomeData, seed: i32, now: u32) -> Result<Value> {
         let level = home.avatar_stats.get(&1900002).copied().unwrap_or(1);
         let row = level_row(level)?;
