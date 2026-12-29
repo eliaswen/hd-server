@@ -7,14 +7,14 @@ Replay status of every command type the client sends in
 
 Percentages estimate replay implementation; ➖ means never sent (excluded). Research certainty is separate from implementation progress.
 
-🟩🟩🟨🟨🟨🟨🟨🟨🟨⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ **46%** of 292 command types (✅ 35 · 🟡 125 · ❌ 132 · ➖ 12)
+🟩🟩🟨🟨🟨🟨🟨🟨🟨⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ **47%** of 292 command types (✅ 36 · 🟡 126 · ❌ 130 · ➖ 12)
 
 ## By research certainty
 
 | Certainty | Progress | | ✅ | 🟡 | ❌ |
 | --- | --- | ---: | :---: | :---: | :---: |
-| High (132) | 🟩🟩🟨🟨🟨🟨🟨🟨⬜⬜ | **84%** | 27 | 93 | 1 |
-| Medium (78) | 🟩🟨🟨🟨⬜⬜⬜⬜⬜⬜ | **42%** | 8 | 31 | 38 |
+| High (134) | 🟩🟩🟨🟨🟨🟨🟨🟨⬜⬜ | **84%** | 28 | 94 | 1 |
+| Medium (76) | 🟩🟨🟨🟨⬜⬜⬜⬜⬜⬜ | **43%** | 8 | 31 | 36 |
 | Low (94) | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **0%** | 0 | 1 | 93 |
 
 ## All commands
@@ -48,7 +48,7 @@ Percentages estimate replay implementation; ➖ means never sent (excluded). Res
 | 25 | Paint building part | ![100%](percent/100.svg) | High | |
 | 26 | Mark truck orders as seen | ![100%](percent/100.svg) | High | Generated orders save New=true; replay clears New across the addressed board. Live-tested (user confirmation, 2026-12-19). |
 | 27 | Trash truck order | ![100%](percent/100.svg) | High | |
-| 28 | Complete truck order | ![95%](percent/95.svg) | High | Standard-farm travel implemented at 30 Hz with offline catch-up and native return-leg restart on reconnect. Other path lengths and payout modifiers remain unmodelled. Special orders carry a voucher, and timed refills follow the client's ticks. |
+| 28 | Complete truck order | ![95%](percent/95.svg) | High | Standard-farm travel implemented at 30 Hz with offline catch-up and native return-leg restart on reconnect. Pays the mastery bonus. Other path lengths and payout modifiers remain unmodelled. Special orders carry a voucher, and timed refills follow the client's ticks. |
 | 29 | skip order trash wait (diamonds) | ![100%](percent/100.svg) | High | |
 | 30 | expand roadside shop (new stand) | ![85%](percent/85.svg) | High | Starter count, missing-stat zero, friend-gate cap, level/feature gates and diamond price progression implemented; client crate display unverified. Sent by a real client; no checksum-confirmed turn yet. |
 | 31 | collect roadside sale | ![90%](percent/90.svg) | High | Requires a saved buyer and credits the spendable coin balance and sale counters once. Local encrypted-session coverage includes reconnect. |
@@ -116,7 +116,7 @@ Percentages estimate replay implementation; ➖ means never sent (excluded). Res
 | 93 | Store decoration | ![95%](percent/95.svg) | High | Stores classes 3, 48 and 170 in avatar stats; command 4 restores stock. Live-tested (user confirmation, 2026-12-19); client validator error 3 remains unresolved. |
 | 94 | Offer manager action | ![0%](percent/0.svg) | Low | |
 | 95 | Mark Facebook ad clicked | ![80%](percent/80.svg) | Medium | Saved as an avatar stat |
-| 96 | Instant-complete mastery | ![0%](percent/0.svg) | Medium | |
+| 96 | Instant-complete mastery | ![95%](percent/95.svg) | High | Charges the client's price for the missing hours and grants the star, on the farm and at the lake. Not tested live. |
 | 97 | Buy tool offer | ![85%](percent/85.svg) | High | Odd-tick rotation, table-ordered tools, farm demand weights and offer selection are replayed. Spender timing uses the saved purchase date. Also replayed on Greg's farm. |
 | 98 | Balloon reward action | ![0%](percent/0.svg) | Medium | |
 | 99 | Spawn Tom’s farewell balloon | ![80%](percent/80.svg) | High | Replays one world RNG draw when Tom spawns a balloon. Live checksum parity remains unverified. |
@@ -126,7 +126,7 @@ Percentages estimate replay implementation; ➖ means never sent (excluded). Res
 | 103 | Collect gift cards | ![75%](percent/75.svg) | High | Clears delivered letters and credits a card for every state-3 letter when the current balance is below 40. |
 | 104 | Buy gift | ![0%](percent/0.svg) | Medium | SmallPresent costs 10 gift cards. Gift object persistence and reward generation remain unresolved. |
 | 105 | — | ![0%](percent/0.svg) | Low | |
-| 106 | Set postman route | ![0%](percent/0.svg) | Medium | |
+| 106 | Set postman route | ![100%](percent/100.svg) | High | Accepted without a saved effect. The client sends the postman on his way; this draws no random numbers in recorded sessions. |
 | 107 | — | ![0%](percent/0.svg) | Low | |
 | 108 | No factory entry | ➖ | High | No executor; never sent |
 | 109 | Make a fish jump | ![100%](percent/100.svg) | Medium | Accepted in the lake without a saved effect. |
@@ -175,7 +175,7 @@ Percentages estimate replay implementation; ➖ means never sent (excluded). Res
 | 152 | Neighborhood get AI visitor | ![0%](percent/0.svg) | Medium | |
 | 153 | Movie ticket rewards locked | ![0%](percent/0.svg) | Medium | |
 | 154 | Place special object (likely) | ![0%](percent/0.svg) | Low | |
-| 155 | Instant mastery complete | ![0%](percent/0.svg) | Medium | |
+| 155 | Instant mastery complete | ![0%](percent/0.svg) | Medium | Buys a star for a beehive tree; bees are not modeled. |
 | 156 | Add resource (likely) (generic helper only) | ![0%](percent/0.svg) | Low | |
 | 157 | Instant complete (generic) | ![0%](percent/0.svg) | Medium | |
 | 158 | Add resource (likely) (generic helper only) | ![0%](percent/0.svg) | Low | |

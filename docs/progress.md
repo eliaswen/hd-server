@@ -8,17 +8,17 @@ Circular indicators show each item's estimated implementation percentage, colore
 
 ## Overview
 
-[![Overall progress: 53% (features 57%, turn commands 46%, messages 52%)](progress/overall.svg)](progress.md)
+[![Overall progress: 53% (features 58%, turn commands 47%, messages 52%)](progress/overall.svg)](progress.md)
 
 | Area | Progress | | ✅ | 🟡 | ❌ |
 | --- | --- | ---: | :---: | :---: | :---: |
 | [Connection and accounts](progress.md#connection-and-accounts) | 🟩🟩🟩🟨🟨⬜⬜⬜⬜⬜ | **46%** | 3 | 3 | 4 |
 | [Progression and economy](progress.md#progression-and-economy) | 🟨🟨🟨🟨🟨🟨⬜⬜⬜⬜ | **58%** | 0 | 9 | 1 |
 | [Crops and animals](progress.md#crops-and-animals) | 🟩🟩🟩🟩🟩🟨🟨🟨⬜⬜ | **79%** | 4 | 4 | 1 |
-| [Production and storage](progress.md#production-and-storage) | 🟩🟩🟨🟨🟨🟨🟨⬜⬜⬜ | **72%** | 2 | 5 | 1 |
+| [Production and storage](progress.md#production-and-storage) | 🟩🟩🟨🟨🟨🟨🟨🟨⬜⬜ | **83%** | 2 | 6 | 0 |
 | [Mining and gathering](progress.md#mining-and-gathering) | 🟨🟨🟨🟨⬜⬜⬜⬜⬜⬜ | **35%** | 0 | 2 | 1 |
 | [Farm building and customization](progress.md#farm-building-and-customization) | 🟩🟩🟩🟩🟨🟨🟨⬜⬜⬜ | **74%** | 4 | 4 | 1 |
-| [Helpers and building customization](progress.md#helpers-and-building-customization) | 🟨🟨⬜⬜⬜⬜⬜⬜⬜⬜ | **22%** | 0 | 1 | 2 |
+| [Helpers and building customization](progress.md#helpers-and-building-customization) | 🟨🟨🟨⬜⬜⬜⬜⬜⬜⬜ | **27%** | 0 | 2 | 1 |
 | [Orders and trading](progress.md#orders-and-trading) | 🟩🟨🟨🟨🟨🟨🟨🟨🟨⬜ | **86%** | 1 | 9 | 0 |
 | [Fishing and town](progress.md#fishing-and-town) | 🟨🟨🟨🟨🟨🟨⬜⬜⬜⬜ | **58%** | 0 | 4 | 2 |
 | [Social and cooperative play](progress.md#social-and-cooperative-play) | 🟨🟨🟨🟨🟨🟨🟨⬜⬜⬜ | **73%** | 0 | 11 | 0 |
@@ -27,8 +27,8 @@ Circular indicators show each item's estimated implementation percentage, colore
 | [Server API and administration](progress.md#server-api-and-administration) | 🟩🟩🟨🟨⬜⬜⬜⬜⬜⬜ | **39%** | 2 | 6 | 1 |
 | [Persistence and reliability](progress.md#persistence-and-reliability) | 🟩🟩🟩🟩🟨🟨🟨⬜⬜⬜ | **66%** | 4 | 7 | 0 |
 | [Deployment and operations](progress.md#deployment-and-operations) | 🟩🟩🟩🟨🟨⬜⬜⬜⬜⬜ | **50%** | 4 | 9 | 3 |
-| **[All features](progress.md)** | 🟩🟩🟨🟨🟨🟨⬜⬜⬜⬜ | **57%** | 24 | 77 | 25 |
-| **[Turn commands](progress/commands.md)** (292 types) | 🟩🟨🟨🟨⬜⬜⬜⬜⬜⬜ | **46%** | 35 | 125 | 132 |
+| **[All features](progress.md)** | 🟩🟩🟨🟨🟨🟨⬜⬜⬜⬜ | **58%** | 24 | 79 | 23 |
+| **[Turn commands](progress/commands.md)** (292 types) | 🟩🟨🟨🟨🟨⬜⬜⬜⬜⬜ | **47%** | 36 | 126 | 130 |
 | **[Messages](progress/messages.md)** (208 types) | 🟩🟨🟨🟨🟨⬜⬜⬜⬜⬜ | **52%** | 15 | 126 | 67 |
 
 ✅ 100% · 🟡 1–99% · ❌ 0% · ➖ not applicable (excluded). Every item has an editable percentage. Bars show credited completion: 🟩 completed items · 🟨 work on partial items · ⬜ remaining work.
@@ -38,7 +38,7 @@ Overall weighting: features 50, turn commands 30, messages 20. Each part uses th
 
 Statuses describe implementation, not a live-test pass rate or release certification. Percentages are approximate implementation estimates: small values can represent scaffolding, while high values indicate mostly implemented behavior with remaining gaps. Notes identify verification limits. Changing checklist scope can change the percentage without changing the server.
 
-Research: the effect of **132** command types is known with high certainty and **78** with medium certainty; **197** of 238 message types are named.
+Research: the effect of **134** command types is known with high certainty and **76** with medium certainty; **197** of 238 message types are named.
 
 ## Connection and accounts
 
@@ -91,7 +91,7 @@ Research: the effect of **132** command types is known with high certainty and *
 | Recipe production and queues | ![100%](progress/percent/100.svg) | Ordinary ingredient consumption, queued production and collection persist; active slot capacity and the separate finished-product surplus limit are enforced. |
 | Production acceleration | ![100%](progress/percent/100.svg) | Selected queue entries can be completed and collected for diamonds. |
 | Extra production queue slots | ![95%](progress/percent/95.svg) | Type-0 purchases charge table diamond prices and persist building Rank; command 10 enforces purchased capacity. The CSV row-count maximum and any separate nine-slot command cap remain unresolved. |
-| Production mastery and bonuses | ![0%](progress/percent/0.svg) | Mastery progression and its bonuses are not modeled. |
+| Production mastery and bonuses | ![90%](progress/percent/90.svg) | Production time earns stars, which can also be bought. The coin, XP and speed bonuses follow the client's code. Not tested live; beehive mastery is not modeled. |
 | Barn and silo capacity | ![90%](progress/percent/90.svg) | Avatar ranks and the client’s exact silo/barn type lists drive production, animal collection, Greg purchase and mystery-box space checks. Additional action-specific overflow rules and special storage remain incomplete. |
 | Barn and silo upgrades | ![95%](progress/percent/95.svg) | Rank (missing = 1), per-rank tool cost and buying missing tools with diamonds follow the client; upgrades persist across reconnect. Tools from purchase offers are not modeled. The barn can also be upgraded from the fishing area. |
 | Service-building upgrades | ![10%](progress/percent/10.svg) | Upgrade counters are recorded in replay metadata; client state and effective service bonuses are unresolved. |
@@ -125,7 +125,7 @@ Research: the effect of **132** command types is known with high certainty and *
 | --- | :---: | --- |
 | Farm helpers | ![65%](progress/percent/65.svg) | Trial and paid hires, order editing, collection, work and expiry transitions persist. Their work matched the live client (2026-12-28). Their walks are not simulated, so recoverable checksum mismatches are ignored while one is hired. |
 | Lumberjack service | ![0%](progress/percent/0.svg) | No complete eligibility, hiring, payment, tree-selection or clearing workflow. |
-| Builder visits and customization catalog | ![0%](progress/percent/0.svg) | No complete builder scheduling, house/truck/shop style purchases, catalog/history or style persistence workflow. |
+| Builder visits and customization catalog | ![15%](progress/percent/15.svg) | The builder's weekly visits and idle walks are simulated for the turn checksum, and match the client's own code offline. No house/truck/shop style purchases, catalog/history or style persistence workflow. |
 
 ## Orders and trading
 
