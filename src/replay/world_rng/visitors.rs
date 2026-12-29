@@ -275,8 +275,9 @@ impl Spawner {
         self.visitors.retain(|v| !v.tutorial || v.person == person);
         if self.visitors.iter().any(|v| v.tutorial) { return; }
         let count = integer(order, "GoodAmount") as u32;
-        // Unlike other visitors, they pay the plain price.
-        let price = order_resources().iter().find(|r| r.id == item).map_or(0, |r| r.price()) * count;
+        // Unlike other visitors, they pay the plain price, and for at least one
+        // good: the tutorial's own order asks for none.
+        let price = order_resources().iter().find(|r| r.id == item).map_or(0, |r| r.price()) * count.max(1);
         self.tutorials += 1;
         self.add(person, Offer { item, count, price }, true);
     }
@@ -340,6 +341,15 @@ mod tests {
         assert_eq!((spawner.visitors[0].state, spawner.visitors[0].position), (State::Leaving, Point::new(8825, 10236)));
         for _ in 0..4000 { spawner.tick(&mut rng); }
         assert!(spawner.is_empty());
+    }
+
+    #[test]
+    fn tutorial_visitor_asking_for_nothing_still_pays_for_one() {
+        let (mut spawner, _) = spawner(1);
+        spawner.start_tutorial(3600016);
+        let wheat = order_resources().iter().find(|r| r.id == 400001).unwrap().price();
+        assert!(wheat > 0);
+        assert_eq!(spawner.offer_of(4900000), Some(Offer { item: 400001, count: 0, price: wheat }));
     }
 
     #[test]
