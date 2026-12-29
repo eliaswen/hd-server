@@ -150,9 +150,12 @@ file with the target area's `a`, `b`, and `c` blobs. These explicit replies are 
 
 ### Own fishing area
 
-Place `fishing_0.csv` from your build-1598 client data in the configured
-`resources_dir`, alongside the replay tables. The server reads it on each
-account's first lake visit to locate the fishing spots and fixed buildings.
+The server reads `fishing_0.csv` from `resources_dir` on each account's first
+lake visit to locate the fishing spots and fixed buildings. hd-dumper versions
+after 0.3.0 write it with the other resources. Without it, the server warns at
+startup and refuses the visit: the player is disconnected, and the next login
+says that fishing is disabled on this server or, in hd-mobile mode, to update
+the app and generate the resources again.
 An account can visit after it claims the farm's fishing boat repair. The
 lake and farm keep separate saved timers and share inventory, balances and XP.
 
