@@ -185,8 +185,8 @@ note = "Type-0 purchases charge table diamond prices and persist building Rank; 
 
 [[section.feature]]
 name = "Production mastery and bonuses"
-progress = 0
-note = "Mastery progression and its bonuses are not modeled."
+progress = 90
+note = "Production time earns stars, which can also be bought. The coin, XP and speed bonuses follow the client's code. Not tested live; beehive mastery is not modeled."
 
 [[section.feature]]
 name = "Barn and silo capacity"

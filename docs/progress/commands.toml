@@ -37,7 +37,7 @@
 25 = { name = "Paint building part", progress = 100 }
 26 = { name = "Mark truck orders as seen", progress = 100, note = "Generated orders save New=true; replay clears New across the addressed board. Live-tested (user confirmation, 2026-12-19)." }
 27 = { name = "Trash truck order", progress = 100 }
-28 = { name = "Complete truck order", progress = 95, note = "Standard-farm travel implemented at 30 Hz with offline catch-up and native return-leg restart on reconnect. Other path lengths and payout modifiers remain unmodelled. Special orders carry a voucher, and timed refills follow the client's ticks." }
+28 = { name = "Complete truck order", progress = 95, note = "Standard-farm travel implemented at 30 Hz with offline catch-up and native return-leg restart on reconnect. Pays the mastery bonus. Other path lengths and payout modifiers remain unmodelled. Special orders carry a voucher, and timed refills follow the client's ticks." }
 29 = { name = "skip order trash wait (diamonds)", progress = 100 }
 30 = { name = "expand roadside shop (new stand)", progress = 85, note = "Starter count, missing-stat zero, friend-gate cap, level/feature gates and diamond price progression implemented; client crate display unverified. Sent by a real client; no checksum-confirmed turn yet." }
 31 = { name = "collect roadside sale", progress = 90, note = "Requires a saved buyer and credits the spendable coin balance and sale counters once. Local encrypted-session coverage includes reconnect." }
@@ -105,7 +105,7 @@
 93 = { name = "Store decoration", progress = 95, note = "Stores classes 3, 48 and 170 in avatar stats; command 4 restores stock. Live-tested (user confirmation, 2026-12-19); client validator error 3 remains unresolved." }
 94 = { name = "Offer manager action", progress = 0 }
 95 = { name = "Mark Facebook ad clicked", progress = 80, note = "Saved as an avatar stat" }
-96 = { name = "Instant-complete mastery", progress = 0 }
+96 = { name = "Instant-complete mastery", progress = 95, note = "Charges the client's price for the missing hours and grants the star, on the farm and at the lake. Not tested live." }
 97 = { name = "Buy tool offer", progress = 85, note = "Odd-tick rotation, table-ordered tools, farm demand weights and offer selection are replayed. Spender timing uses the saved purchase date. Also replayed on Greg's farm." }
 98 = { name = "Balloon reward action", progress = 0 }
 99 = { name = "Spawn Tom’s farewell balloon", progress = 80, note = "Replays one world RNG draw when Tom spawns a balloon. Live checksum parity remains unverified." }
@@ -164,7 +164,7 @@
 152 = { name = "Neighborhood get AI visitor", progress = 0 }
 153 = { name = "Movie ticket rewards locked", progress = 0 }
 154 = { name = "Place special object (likely)", progress = 0 }
-155 = { name = "Instant mastery complete", progress = 0 }
+155 = { name = "Instant mastery complete", progress = 0, note = "Buys a star for a beehive tree; bees are not modeled." }
 156 = { name = "Add resource (likely) (generic helper only)", progress = 0 }
 157 = { name = "Instant complete (generic)", progress = 0 }
 158 = { name = "Add resource (likely) (generic helper only)", progress = 0 }
