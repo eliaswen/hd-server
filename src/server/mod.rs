@@ -29,7 +29,7 @@ use crate::{
 };
 use listen::Listeners;
 use replies::{configured_after_ready, configured_replies, parse_outgoing_specs};
-use startup::{check_resources, initial_home, load_key, parse_resources};
+use startup::{check_resources, initial_home, load_key, parse_resources, warn_without_fishing};
 
 /// A running server: the bootstrap HTTP listener, the game listener and,
 /// when enabled, the admin listener, until [`Server::stop`].
@@ -58,6 +58,7 @@ impl Server {
             None
         };
         check_resources(&args.resources_dir)?;
+        warn_without_fishing(&args.resources_dir);
         data::resource_data::configure(args.resources_dir.clone())?;
         parse_resources(&args.resources_dir)?;
         let progress = args.progress()?;

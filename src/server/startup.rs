@@ -89,7 +89,8 @@ pub fn console_filter(level: Option<&str>, env: Option<&str>) -> Result<tracing_
 }
 
 /// Every runtime table the server reads from `resources_dir`, as hd-dumper
-/// writes them. `home-greg.json` is optional (it only enables Greg visits).
+/// writes them. `home-greg.json` (Greg visits) and `fishing_0.csv` (see
+/// [`warn_without_fishing`]) are optional.
 const RESOURCES: [&str; 11] = [
     "exp-levels.csv",
     "starter/level_0.json",
@@ -124,6 +125,19 @@ pub(super) fn check_resources(dir: &Path) -> Result<()> {
         missing.join(", ")
     );
     Ok(())
+}
+
+/// Warn when players cannot fish: resources from hd-dumper 0.3.0 and older do
+/// not have the lake's layout.
+pub(super) fn warn_without_fishing(dir: &Path) {
+    let path = dir.join(replay::lake::LAYOUT);
+    if !path.is_file() {
+        tracing::warn!(
+            "{} is missing, so players cannot open their fishing area; \
+             regenerate the resources with a newer hd-dumper (with hd-mobile: update the app first)",
+            path.display()
+        );
+    }
 }
 
 /// Parse every table the server caches, so a broken file fails
