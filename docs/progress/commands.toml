@@ -116,7 +116,7 @@
 104 = { name = "Buy gift", progress = 0, note = "SmallPresent costs 10 gift cards. Gift object persistence and reward generation remain unresolved." }
 105 = { name = "—", progress = 0 }
 106 = { name = "Set postman route", progress = 100, note = "Accepted without a saved effect. The client sends the postman on his way; this draws no random numbers in recorded sessions." }
-107 = { name = "—", progress = 0 }
+107 = { name = "Replace catalogue gift", progress = 75, note = "Charges the slot's diamond price and makes the client's draw. The gift on offer is not saved." }
 108 = { name = "No factory entry", status = "na", note = "No executor; never sent" }
 109 = { name = "Make a fish jump", progress = 100, note = "Accepted in the lake without a saved effect." }
 110 = { name = "Catch fish", progress = 85, note = "Consumes the bait on a catch and records deterministic species, weight, XP, fish meat, trophies and the cooldown. An escape preserves any seed draws and spends no bait." }
