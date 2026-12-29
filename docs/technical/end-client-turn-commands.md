@@ -111,7 +111,7 @@ The table lists every command type 1–304. Rows that existed before 2026-11-25 
 | 103 | High | Collect gift cards | VInt tick | Clears delivered letters and credits a card for every state-3 letter when the current balance is below 40. |
 | 104 | Medium | Buy gift | VInt gift data ID, VInt catalogue slot, VInt unknown, VInt tick | Costs `GiftCardPrice` from `gifts.csv`; SmallPresent costs 10 gift cards. The gift object save format and private reward generator remain unresolved. |
 | 105 | Low | — | vint unknown, VInt tick | Executor exists; action and state effects not established. |
-| 106 | Medium | Set postman route | VInt tick | Sets the postman delivery route on LogicPostman; the route node list is held server-side, so the server must replay the route state change. Evidence: executor 0x33a8d0; d2 string 'LogicPostman::setRoute Route does not have any nodes!' |
+| 106 | High | Set postman route | VInt tick | Starts the postman's walk on the client: the executor `0x33a8d0` checks that he exists and sets his state to 2. There is no route data or saved effect. On his way he draws `rand(100)` only for a letter in state 1 (`0x36a07c`), which the server never sends, so it accepts the command and does nothing. |
 | 107 | Low | — | vint unknown, VInt tick | Executor exists; action and state effects not established. |
 | 108 | High | No factory entry | Unknown (no factory/schema entry) | No factory or executor found in supplied schema; do not infer a tick-only command. |
 | 109 | Medium | Make a fish jump | VInt fish instance, VInt tick | Accepted in the lake without a saved effect. |
