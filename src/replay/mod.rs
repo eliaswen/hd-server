@@ -114,6 +114,8 @@ pub struct Replay {
     order_board_unlocked: bool,
     predefined_orders: u32,
     special_order_slots: BTreeSet<usize>,
+    // Tool-offer timer as sent, until the first turn takes it over.
+    delivered_offer_timer: Option<u32>,
     objects: Vec<Object>,
     next: BTreeMap<u32, u32>,
     seen: BTreeSet<Vec<u8>>,
@@ -174,6 +176,7 @@ impl Replay {
             order_board_unlocked: home.order_board_unlocked,
             predefined_orders: home.predefined_orders,
             special_order_slots: home.special_order_slots.clone(),
+            delivered_offer_timer: (mode == 1).then(|| offers::time_left(home)).flatten(),
             objects: Vec::new(),
             next: BTreeMap::new(),
             seen: BTreeSet::new(),

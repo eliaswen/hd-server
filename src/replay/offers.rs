@@ -31,7 +31,19 @@ pub(super) fn age_offline(home: &mut HomeData, units: u64) {
     }
 }
 
+pub(super) fn time_left(home: &HomeData) -> Option<u32> {
+    home.avatar_stats.get(&LEFT).copied()
+}
+
 impl Replay {
+    /// The stored timer lacks the time spent offline, which only the delivered
+    /// copy of the home was aged by.
+    pub(super) fn resume_offer_timer(&mut self, home: &mut HomeData) {
+        if let Some(left) = self.delivered_offer_timer.take() {
+            home.avatar_stats.insert(LEFT, left);
+        }
+    }
+
     fn rotate_offer(&mut self, home: &mut HomeData) -> Result<()> {
         let balance = |id| home.avatar_stats.get(&id).copied().unwrap_or(0);
         let level = balance(1900002).max(1);

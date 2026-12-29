@@ -1002,6 +1002,30 @@ mod tests {
     }
 
     #[test]
+    fn first_turn_continues_the_offer_timer_that_was_sent() {
+        let (store, dir) = test_store("offer-timer");
+        let account = store.login(&[0; 12]).unwrap();
+        let mut home = crate::game::starter::new_home().unwrap();
+        home.avatar_stats.insert(1900070, 5000);
+        home.timer_saved_at_ms = Some(crate::replay::now_ms() - 66 * 1000);
+        store.replace_home(account.id, home).unwrap();
+        let sent = store.own_home_for_delivery(account.id).unwrap();
+        let left = sent.avatar_stats[&1900070];
+        assert!((3900..=4000).contains(&left), "{left}");
+        assert_eq!(store.home(account.id).unwrap().avatar_stats[&1900070], 5000);
+
+        // One unit passes every other tick.
+        let mut replay = crate::replay::Replay::new(&sent).unwrap();
+        for (tick, passed) in [(20, 10), (40, 20)] {
+            let body = crate::replay::tests::turn(tick, &[]);
+            store.capture_turn_with_replay(account.id, &body, Some(&mut replay)).unwrap();
+            assert_eq!(store.home(account.id).unwrap().avatar_stats[&1900070], left - passed);
+        }
+        drop(store);
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
     fn boat_order_is_stable_across_deliveries_and_expiry_pays_once() {
         let (store, dir) = test_store("boat-expiry");
         let account = store.login(&[0; 12]).unwrap();

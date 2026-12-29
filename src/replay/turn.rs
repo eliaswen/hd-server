@@ -27,6 +27,7 @@ impl Replay {
             );
             return vec![ReplayNote::duplicate()];
         }
+        self.resume_offer_timer(home);
         self.sync_help(home);
         self.sync_donations(home);
         request_board::age(home, now_ms());
