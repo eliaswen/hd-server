@@ -1,5 +1,6 @@
 //! Timer model (static only): 66 ms per TicksLeft, distinct from 30 Hz turns.
 //! Queue nesting and start-at-head behavior remain hypotheses pending a dump.
+use super::mastery;
 use serde_json::{json, Value};
 
 pub(super) fn new(seconds: u32) -> Value {
@@ -29,11 +30,11 @@ pub(super) fn advance_state(state: &mut Value, elapsed: u64) {
         decrement(timer, elapsed);
     }
 }
-pub(super) fn advance_object(value: &mut Value, elapsed: u64) {
-    advance_object_with_odd(value, elapsed, elapsed);
+pub(super) fn advance_object(value: &mut Value, elapsed: u64, mastery: &mut mastery::Progress) {
+    advance_object_with_odd(value, elapsed, elapsed, mastery);
 }
 
-pub(super) fn advance_object_with_odd(value: &mut Value, elapsed: u64, odd_units: u64) {
+pub(super) fn advance_object_with_odd(value: &mut Value, elapsed: u64, odd_units: u64, mastery: &mut mastery::Progress) {
     super::boosters::age_object(value, odd_units);
     if value["ID"] == 17800000 {
         super::helpers::advance_house(value, odd_units);
@@ -112,12 +113,13 @@ pub(super) fn advance_object_with_odd(value: &mut Value, elapsed: u64, odd_units
         }
         budget -= left;
         let mut entry = active.remove(0);
+        mastery.finish(value, &entry, active.first_mut());
         entry["Timer"] = Value::Null;
         finished.push(entry);
         // The next head begins now; any excess elapsed time advances it too.
     }
-    list.insert("Productions".into(), json!(active));
-    list.insert("FinishedProductions".into(), json!(finished));
+    value["ProductionList"]["Productions"] = json!(active);
+    value["ProductionList"]["FinishedProductions"] = json!(finished);
 }
 /// Tom always counts: his walks take time as well.
 pub(super) fn has_running(value: &Value) -> bool {
@@ -150,13 +152,13 @@ mod tests {
     fn timer_units_and_serial_queue_advance() {
         assert_eq!(new(1), json!({"StartSeconds":1,"TicksLeft":15}));
         let mut animal = json!({"ID":1300000,"Fed":true,"Timer":new(2)});
-        advance_object(&mut animal, 15);
+        advance_object(&mut animal, 15, &mut mastery::Progress::default());
         assert_eq!(remaining(&animal["Timer"]), 15);
-        advance_object(&mut animal, 15);
+        advance_object(&mut animal, 15, &mut mastery::Progress::default());
         assert_eq!(animal["Timer"], Value::Null);
         assert_eq!(animal["Fed"], true);
         let mut building = json!({"ID":600000,"ProductionList":{"Productions":[{"ID":2400000,"Timer":new(1)},{"ID":2400001,"Timer":new(1)}],"FinishedProductions":[]}});
-        advance_object(&mut building, 20);
+        advance_object(&mut building, 20, &mut mastery::Progress::default());
         assert_eq!(
             building["ProductionList"]["FinishedProductions"]
                 .as_array()
@@ -168,7 +170,7 @@ mod tests {
             remaining(&building["ProductionList"]["Productions"][0]["Timer"]),
             10
         );
-        advance_object(&mut building, 10);
+        advance_object(&mut building, 10, &mut mastery::Progress::default());
         assert!(building["ProductionList"]["Productions"]
             .as_array()
             .unwrap()

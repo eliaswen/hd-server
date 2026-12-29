@@ -28,6 +28,7 @@ pub(crate) mod help;
 pub(crate) mod helpers;
 pub(crate) mod gifts;
 pub(crate) mod lake;
+mod mastery;
 mod mystery;
 mod note;
 mod offers;
@@ -194,6 +195,8 @@ impl Replay {
         if let Some(extra) = replay.extra.as_object_mut() { extra.remove("Tom"); }
         for (index, value) in values.iter().enumerate() {
             replay.create(value.clone())?;
+            // The client announces the star once and drops the mark.
+            if let Some(object) = replay.objects.last_mut().unwrap().value.as_object_mut() { object.remove("MasteryUpgraded"); }
             if lake { continue; }
             if let Some(state) = home.replay_state["ObjectStates"].get(index) {
                 replay.objects.last_mut().unwrap().state = state.clone();

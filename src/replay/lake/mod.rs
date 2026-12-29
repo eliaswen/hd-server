@@ -86,8 +86,10 @@ pub(crate) fn prepare(home: &mut HomeData, now: u64) -> Result<()> {
     let aged_at = saved.max(now);
     let elapsed = aged_at / 66 - saved / 66;
     let animal_seconds = aged_at / 1000 - saved / 1000;
+    let rules = mastery::Rules::of(home);
     let objects = home.replay_state.pointer_mut("/Lake/Objects").and_then(Value::as_array_mut)
         .context("lake has no Objects array")?;
+    let mut mastery = rules.progress(&*objects).offline();
     for object in objects {
         ensure!(object.is_object(), "invalid lake object");
         if object_id(object)? / 100000 == 96 {
@@ -103,7 +105,7 @@ pub(crate) fn prepare(home: &mut HomeData, now: u64) -> Result<()> {
             }
             object["RandomSeedFix"] = json!(2);
         }
-        advance_object(object, elapsed);
+        advance_object(object, elapsed, &mut mastery);
         advance_animal(object, animal_seconds);
     }
     home.replay_state[SAVED_AT] = json!(aged_at);
@@ -112,9 +114,11 @@ pub(crate) fn prepare(home: &mut HomeData, now: u64) -> Result<()> {
 }
 
 pub(super) fn finish_timers(home: &mut HomeData) {
+    let rules = mastery::Rules::of(home);
     if let Some(objects) = home.replay_state.pointer_mut("/Lake/Objects").and_then(Value::as_array_mut) {
+        let mut mastery = rules.progress(&*objects).offline();
         for object in objects {
-            advance_object(object, u64::MAX);
+            advance_object(object, u64::MAX, &mut mastery);
             advance_animal(object, u64::MAX);
         }
     }
@@ -128,8 +132,8 @@ pub(crate) fn message(home: &HomeData, mut avatar: OwnHomeData) -> OwnHomeData {
     avatar
 }
 
-fn advance_object(value: &mut Value, elapsed: u64) {
-    timers::advance_object(value, elapsed);
+fn advance_object(value: &mut Value, elapsed: u64, mastery: &mut mastery::Progress) {
+    timers::advance_object(value, elapsed, mastery);
     let kind = value["ID"].as_u64().unwrap_or(0) / 100000;
     if kind == 96 && matches!(value["State"].as_u64(), Some(3 | 4)) {
         timers::decrement(&mut value["CooldownTimer"], elapsed);
@@ -264,7 +268,7 @@ impl Replay {
                 ensure!(matches!(value(0)?, 10600001 | 10700001 | 15400001), "invalid lake repair");
                 self.run_schema_command(home, *command_type, fields)?;
             }
-            10..=13 | 16 | 17 | 30..=32 | 36 | 37 | 39 | 52 => {
+            10..=13 | 16 | 17 | 30..=32 | 36 | 37 | 39 | 52 | 96 => {
                 self.run_schema_command(home, *command_type, fields)?;
             }
             110 => self.finish_cast(home, flag(0)?, value(1)?, value(2)?, value(3)?)?,
@@ -295,10 +299,11 @@ impl Replay {
         let previous = self.clock_tick;
         let elapsed = u64::from(tick / 2 - previous / 2);
         if elapsed > 0 { market::advance(home, elapsed, false); }
+        let mut mastery = self.mastery(home);
         let phases = &self.lake.as_ref().unwrap().animal_phases;
         self.clock_tick = tick;
         for object in &mut self.objects {
-            advance_object(&mut object.value, elapsed);
+            advance_object(&mut object.value, elapsed, &mut mastery);
             let phase = phases.get(&object.instance).copied().unwrap_or(0);
             let seconds = tick.saturating_sub(phase) / 30 - previous.saturating_sub(phase) / 30;
             advance_animal(&mut object.value, u64::from(seconds));

@@ -153,7 +153,7 @@ impl Replay {
             if let Err(error) = self.advance_boat(home, end) {
                 notes.push(ReplayNote::simulation(format!("boat timer: {error:#}")));
             }
-            elapsed += self.advance_to(end);
+            elapsed += self.advance_with(end, self.mastery(home));
             if let Err(error) = self.add_vouchers(home, &vouchers) {
                 notes.push(ReplayNote::simulation(format!("order voucher: {error:#}")));
             }

@@ -33,13 +33,15 @@ pub(super) fn elapsed_farm(mut home: HomeData, now: u64) -> HomeData {
     request_board::age(&mut home, now);
     if let Some(saved) = home.timer_saved_at_ms {
         let ticks = now.saturating_sub(saved) / 66;
+        let rules = mastery::Rules::of(&home);
         orders::advance_travel(&mut home.replay_state, ticks.saturating_mul(66 * 30));
         let travel = home.replay_state["TruckTravel"].as_u64().unwrap_or(0);
         if let Some(objects) = home.c.get_mut("Objects").and_then(Value::as_array_mut) {
             let states = home.replay_state["ObjectStates"].as_array_mut();
             let mut states = states.into_iter().flatten();
+            let mut mastery = rules.progress(&*objects).offline();
             for object in objects.iter_mut() {
-                timers::advance_object(object, ticks);
+                timers::advance_object(object, ticks, &mut mastery);
                 orders::apply_travel(object, travel);
                 if let Some(state) = states.next() {
                     timers::advance_state(state, ticks);
@@ -64,13 +66,15 @@ pub fn finish_timers(home: &mut HomeData) {
     lake::finish_timers(home);
     normalize_saved_trees(home);
     market::advance(home, u64::MAX, true);
+    let rules = mastery::Rules::of(home);
     orders::advance_travel(&mut home.replay_state, u64::MAX);
     if let Some(objects) = home.c.get_mut("Objects").and_then(Value::as_array_mut) {
         let states = home.replay_state["ObjectStates"].as_array_mut();
         let mut states = states.into_iter().flatten();
+        let mut mastery = rules.progress(&*objects).offline();
         for object in objects.iter_mut() {
             orders::apply_travel(object, 0);
-            timers::advance_object(object, u64::MAX);
+            timers::advance_object(object, u64::MAX, &mut mastery);
             if let Some(state) = states.next() {
                 timers::advance_state(state, u64::MAX);
             }
@@ -89,7 +93,12 @@ impl Replay {
         }
     }
 
+    /// Advances without mastery, for farms this session does not produce on.
     pub(super) fn advance_to(&mut self, tick: u32) -> u64 {
+        self.advance_with(tick, mastery::Progress::default())
+    }
+
+    pub(super) fn advance_with(&mut self, tick: u32, mut mastery: mastery::Progress) -> u64 {
         if tick <= self.clock_tick {
             return 0;
         }
@@ -103,7 +112,7 @@ impl Replay {
         self.clock_tick = tick;
         for object in &mut self.objects {
             orders::apply_travel(&mut object.value, self.extra["TruckTravel"].as_u64().unwrap_or(0));
-            timers::advance_object_with_odd(&mut object.value, elapsed, odd_units);
+            timers::advance_object_with_odd(&mut object.value, elapsed, odd_units, &mut mastery);
             timers::advance_state(&mut object.state, elapsed);
         }
         elapsed

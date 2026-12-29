@@ -82,6 +82,7 @@ impl Replay {
             86..=89 => self.pet_action(home, command_type, int(0)? as u32)?,
             245 => self.apply_pet_name(fields)?,
             93 => self.store_decoration(home, int(0)?)?,
+            96 => self.buy_mastery_star(home, int(0)?)?,
             102 => self.thank_helper(home, fields)?,
             103 => gifts::collect(home)?,
             131 if int(0)? == 12000002 && int(1)? == 120 => {

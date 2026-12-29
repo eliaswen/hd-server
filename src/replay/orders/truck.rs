@@ -2,7 +2,7 @@
 use super::*;
 
 /// The client keeps the uncollected truck reward on the truck (object
-/// 200000), in `Cash`/`Exp` and, for a voucher, `ItemGlobalID` (native
+/// 200000), in `Cash`/`Exp`, `BonusCash`/`BonusExp` for mastery and, for a voucher, `ItemGlobalID` (native
 /// save/load 0x71ba3a / 0xe206e).
 /// Movement is applied separately; collecting a reward does not stop the truck.
 pub(super) fn set_truck_reward(objects: &mut Vec<Value>, reward: Option<&Value>) {
@@ -24,6 +24,9 @@ pub(super) fn set_truck_reward(objects: &mut Vec<Value>, reward: Option<&Value>)
                 } else {
                     truck.remove("HelperAvatarID");
                     truck.remove("ItemGlobalID");
+                    for key in ["BonusCash", "BonusExp"] {
+                        truck.insert(key.into(), json!(r[key].as_u64().unwrap_or(0)));
+                    }
                     if r["ItemGlobalID"].as_u64().unwrap_or(0) > 0 {
                         truck.insert("ItemGlobalID".into(), r["ItemGlobalID"].clone());
                         truck.insert("VoucherCount".into(), json!(1));
@@ -35,6 +38,8 @@ pub(super) fn set_truck_reward(objects: &mut Vec<Value>, reward: Option<&Value>)
             None => {
                 truck.remove("Cash");
                 truck.remove("Exp");
+                truck.remove("BonusCash");
+                truck.remove("BonusExp");
                 truck.remove("ItemGlobalID");
                 truck.remove("HelperAvatarID");
             }

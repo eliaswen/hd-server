@@ -158,6 +158,12 @@ impl Replay {
         Ok(i)
     }
 
+    /// Moves entries without time left to the finished products.
+    pub(super) fn settle_production(&mut self, home: &HomeData, i: usize) {
+        let mut mastery = self.mastery(home);
+        timers::advance_object(&mut self.objects[i].value, 0, &mut mastery);
+    }
+
     /// False means no space; callers such as instant-complete keep the finished
     /// item in FinishedProductions and still commit the completed timer/cost.
     fn collect_finished(&mut self, home: &mut HomeData, i: usize, slot: usize) -> Result<bool> {
@@ -226,7 +232,7 @@ impl Replay {
             building_data.get("Name") == Some(producer),
             "product belongs to a different processing building"
         );
-        timers::advance_object(&mut self.objects[i].value, 0);
+        self.settle_production(home, i);
         let capacity = production_capacity(&self.objects[i].value, building_data)?;
         let list = queue(&mut self.objects[i].value)?;
         let active = list["Productions"].as_array().unwrap().len();
@@ -252,7 +258,8 @@ impl Replay {
                 helpers::spend_stock(home, id, amount)?;
             }
         }
-        let seconds = duration(row)?;
+        let building_id = u32::try_from(self.objects[i].value["ID"].as_u64().unwrap())?;
+        let seconds = self.mastery(home).duration(building_id, duration(row)?)?;
         let value = &mut self.objects[i].value;
         let reduced = boosters::start_timer(value, home, "FasterProcessingBuilding", producer, seconds)?;
         let mut entry = json!({"ID":product,"Timer":timers::new(reduced),
@@ -262,13 +269,13 @@ impl Replay {
             .as_array_mut()
             .unwrap()
             .push(entry);
-        timers::advance_object(&mut self.objects[i].value, 0);
+        self.settle_production(home, i);
         Ok(())
     }
 
     pub(super) fn collect_production(&mut self, home: &mut HomeData, building: i32) -> Result<()> {
         let i = self.building(building, true)?;
-        timers::advance_object(&mut self.objects[i].value, 0);
+        self.settle_production(home, i);
         ensure!(self.collect_finished(home, i, 0)?, "storage is full");
         Ok(())
     }
@@ -290,15 +297,20 @@ impl Replay {
         let id = u32::try_from(entry["ID"].as_u64().context("product ID missing")?)?;
         let cost = instant_cost(home, id, &entry["Timer"])?;
         spend_diamonds(&mut home.avatar_stats, cost)?;
-        let list = queue(&mut self.objects[i].value)?;
-        let mut entry = list["Productions"].as_array_mut().unwrap().remove(slot);
+        let mut mastery = self.mastery(home);
+        let value = &mut self.objects[i].value;
+        let mut active = std::mem::take(queue(value)?["Productions"].as_array_mut().unwrap());
+        let mut entry = active.remove(slot);
+        mastery.finish(value, &entry, active.first_mut());
+        let list = queue(value)?;
+        list["Productions"] = json!(active);
         entry["Timer"] = Value::Null;
         let finished = list["FinishedProductions"].as_array_mut().unwrap();
         finished.push(entry);
         let completed = finished.len() - 1;
         // Command 12 auto-collects the just-completed entry, not an older one.
         self.collect_finished(home, i, completed)?;
-        timers::advance_object(&mut self.objects[i].value, 0);
+        self.settle_production(home, i);
         Ok(())
     }
 

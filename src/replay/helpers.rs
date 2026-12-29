@@ -307,7 +307,7 @@ impl Replay {
 
     fn helper_collect_products(&mut self, home: &mut HomeData, demand: &mut [(u32, u32)], name: &str, helper: usize) -> Result<bool> {
         for building in self.helper_buildings(name) {
-            timers::advance_object(&mut self.objects[building].value, 0);
+            self.settle_production(home, building);
             for (id, count) in &mut *demand {
                 if *count == 0 { continue; }
                 let finished = self.objects[building].value.pointer("/ProductionList/FinishedProductions")

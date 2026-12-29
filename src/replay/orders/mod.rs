@@ -2,7 +2,7 @@
 //! command 41 never duplicates them. Immediate completion refills the order
 //! board, while trash and skip timers are modeled. Special orders carry a
 //! voucher. Event bonuses are zero without events;
-//! mastery persistence and non-board unlock targets remain unmodeled.
+//! non-board unlock targets remain unmodeled.
 use super::*;
 
 mod generate;
@@ -371,14 +371,17 @@ impl Replay {
                     self.unknown(format!("order {key} bonus effect unknown; applying base completion"));
                 }
             }
-            for (id, amount) in help::order_goods(&order)? {
+            let goods = help::order_goods(&order)?;
+            let (bonus_coins, bonus_xp) = self.order_bonuses(&order, &goods)?;
+            for (id, amount) in goods {
                 remove(&mut home.avatar_stats, id, amount)?;
             }
             super::extended::bump(home, "CarOrderCompleteCount", 1)?;
             achievements::count_timed(home, achievements::Timed::CarOrders);
             let base = order["Cash"].as_u64().unwrap_or(0) as u32;
             let coins = base.saturating_add(boosters::bonus(base, boosters::percentage(home, "MoreCash", None)?));
-            json!({"Cash":coins,"Exp":order["Exp"],"ItemGlobalID":order["Voucher"].as_u64().unwrap_or(0)})
+            json!({"Cash":coins,"Exp":order["Exp"],"BonusCash":bonus_coins,"BonusExp":bonus_xp,
+                "ItemGlobalID":order["Voucher"].as_u64().unwrap_or(0)})
         };
         self.extra["OrderReward"] = reward;
         self.extra["TruckTravel"] = json!(FULL_TRAVEL);
@@ -407,6 +410,9 @@ impl Replay {
                 home,
                 reward["Exp"].as_u64().unwrap_or(0).try_into()?,
             )?;
+            // Boosters do not raise the mastery bonus.
+            add(&mut home.avatar_stats, 1900000, reward["BonusCash"].as_u64().unwrap_or(0).try_into()?)?;
+            award_xp(&mut home.avatar_stats, reward["BonusExp"].as_u64().unwrap_or(0).try_into()?)?;
             if let Some(voucher) = reward["ItemGlobalID"].as_u64().and_then(|kind| voucher_item(kind as u32)) {
                 add(&mut home.avatar_stats, voucher, 1)?;
             }

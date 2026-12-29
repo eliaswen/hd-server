@@ -110,10 +110,17 @@ pub(super) fn percentage(home: &HomeData, kind: &str, target: Option<&str>) -> R
     Ok(active(home, kind, target)?.map_or(0, |(_, pct)| pct))
 }
 
+pub(super) fn active_entries(home: &HomeData) -> &[Value] {
+    home.a.pointer(MANAGER).and_then(|v| v.pointer("/BoosterList/Boosters"))
+        .and_then(Value::as_array).map_or(&[], Vec::as_slice)
+}
+
 fn active(home: &HomeData, kind: &str, target: Option<&str>) -> Result<Option<(Value, u32)>> {
-    for entry in home.a.pointer(MANAGER).and_then(|v| v.pointer("/BoosterList/Boosters"))
-        .and_then(Value::as_array).into_iter().flatten()
-    {
+    active_in(active_entries(home), kind, target)
+}
+
+fn active_in(entries: &[Value], kind: &str, target: Option<&str>) -> Result<Option<(Value, u32)>> {
+    for entry in entries {
         if timers::remaining(&entry["Timer"]) == 0 { continue; }
         let row = definition(id(entry))?;
         if row["BoosterType"] == kind && target.is_none_or(|name| {
@@ -207,6 +214,19 @@ pub(super) fn start_timer(object: &mut Value, home: &HomeData, kind: &str, targe
     entry["ProductionTime"] = json!(seconds);
     entry["ReducedProductionTime"] = json!(reduced);
     array_mut(object, ACTIVE).push(entry);
+    Ok(reduced)
+}
+
+/// Boosted time of a production that moves to the head of its queue. Its copy
+/// of the booster replaces those of earlier productions.
+pub(super) fn restart_timer(object: &mut Value, entries: &[Value], target: &str, seconds: u32) -> Result<u32> {
+    let Some((mut entry, pct)) = active_in(entries, "FasterProcessingBuilding", Some(target))? else { return Ok(seconds); };
+    let reduced = reduced(seconds, pct);
+    entry["ProductionTime"] = json!(seconds);
+    entry["ReducedProductionTime"] = json!(reduced);
+    let copies = array_mut(object, ACTIVE);
+    copies.retain(|copy| id(copy) != id(&entry));
+    copies.push(entry);
     Ok(reduced)
 }
 
