@@ -7,15 +7,15 @@ Replay status of every command type the client sends in
 
 Percentages estimate replay implementation; ➖ means never sent (excluded). Research certainty is separate from implementation progress.
 
-🟩🟩🟨🟨🟨🟨🟨🟨🟨⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ **47%** of 292 command types (✅ 36 · 🟡 127 · ❌ 129 · ➖ 12)
+🟩🟩🟨🟨🟨🟨🟨🟨🟨🟨⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ **51%** of 292 command types (✅ 37 · 🟡 138 · ❌ 117 · ➖ 12)
 
 ## By research certainty
 
 | Certainty | Progress | | ✅ | 🟡 | ❌ |
 | --- | --- | ---: | :---: | :---: | :---: |
-| High (135) | 🟩🟩🟨🟨🟨🟨🟨🟨⬜⬜ | **84%** | 28 | 95 | 1 |
-| Medium (76) | 🟩🟨🟨🟨⬜⬜⬜⬜⬜⬜ | **43%** | 8 | 31 | 36 |
-| Low (93) | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **0%** | 0 | 1 | 92 |
+| High (147) | 🟩🟩🟨🟨🟨🟨🟨🟨⬜⬜ | **85%** | 29 | 106 | 1 |
+| Medium (71) | 🟩🟨🟨🟨🟨⬜⬜⬜⬜⬜ | **46%** | 8 | 31 | 31 |
+| Low (86) | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **0%** | 0 | 1 | 85 |
 
 ## All commands
 
@@ -124,10 +124,10 @@ Percentages estimate replay implementation; ➖ means never sent (excluded). Res
 | 101 | Save leaderboard hash | ![15%](percent/15.svg) | Medium | Signed hashes kept in replay metadata only |
 | 102 | Thank a helper | ![75%](percent/75.svg) | High | Type 1 thanks a boat crate helper and type 2 thanks a tree or bush helper. Records the thanks and queues one letter. |
 | 103 | Collect gift cards | ![75%](percent/75.svg) | High | Clears delivered letters and credits a card for every state-3 letter when the current balance is below 40. |
-| 104 | Buy gift | ![0%](percent/0.svg) | Medium | SmallPresent costs 10 gift cards. Gift object persistence and reward generation remain unresolved. |
-| 105 | — | ![0%](percent/0.svg) | Low | |
+| 104 | Buy gift | ![85%](percent/85.svg) | High | Contents, cards and waiting time match the client code. Not yet tried against a real session's reward. |
+| 105 | Open gift | ![85%](percent/85.svg) | High | |
 | 106 | Set postman route | ![100%](percent/100.svg) | High | Accepted without a saved effect. The client sends the postman on his way; this draws no random numbers in recorded sessions. |
-| 107 | Replace catalogue gift | ![75%](percent/75.svg) | High | Charges the slot's diamond price and makes the client's draw. The gift on offer is not saved. |
+| 107 | Replace catalogue gift | ![90%](percent/90.svg) | High | |
 | 108 | No factory entry | ➖ | High | No executor; never sent |
 | 109 | Make a fish jump | ![100%](percent/100.svg) | Medium | Accepted in the lake without a saved effect. |
 | 110 | Catch fish | ![85%](percent/85.svg) | Medium | Consumes the bait on a catch and records deterministic species, weight, XP, fish meat, trophies and the cooldown. An escape preserves any seed draws and spends no bait. |
@@ -205,18 +205,18 @@ Percentages estimate replay implementation; ➖ means never sent (excluded). Res
 | 182 | Neighborhood-related action (likely) | ![0%](percent/0.svg) | Low | |
 | 183 | Neighborhood visitor-related action (likely) | ![0%](percent/0.svg) | Low | |
 | 184 | Derby-related action (likely) | ![0%](percent/0.svg) | Low | |
-| 185 | Layout-related action (likely) | ![0%](percent/0.svg) | Low | |
-| 186 | Open layout slots | ![30%](percent/30.svg) | High | Refreshes the active layout and recomputes slot validity on the client. Acknowledged without economy changes. Layout storage remains open. |
-| 187 | Layout-related action (likely) | ![0%](percent/0.svg) | Low | |
-| 188 | Layout-related action (likely) | ![0%](percent/0.svg) | Low | |
-| 189 | Layout save | ![0%](percent/0.svg) | Medium | |
-| 190 | Remove game object | ![0%](percent/0.svg) | Medium | |
-| 191 | Layout activation-related action (likely) | ![0%](percent/0.svg) | Low | |
-| 192 | Place game object (add) | ![0%](percent/0.svg) | Medium | |
-| 193 | Layout activate | ![0%](percent/0.svg) | Medium | |
+| 185 | Buy layout slot | ![90%](percent/90.svg) | High | |
+| 186 | Refresh active layout | ![95%](percent/95.svg) | High | |
+| 187 | Edit layout | ![95%](percent/95.svg) | High | |
+| 188 | Cancel layout editing | ![95%](percent/95.svg) | High | |
+| 189 | Save layout | ![90%](percent/90.svg) | High | |
+| 190 | Pick up object in layout | ![85%](percent/85.svg) | High | Misplaced copies of an object are not kept. |
+| 191 | Copy layout | ![90%](percent/90.svg) | High | |
+| 192 | Place object in layout | ![85%](percent/85.svg) | High | Misplaced copies of an object are not kept. |
+| 193 | Activate layout | ![90%](percent/90.svg) | High | |
 | 194 | — | ![0%](percent/0.svg) | Low | |
-| 195 | Layout-related action (likely) | ![0%](percent/0.svg) | Low | |
-| 196 | Layout-related action (likely) | ![0%](percent/0.svg) | Low | |
+| 195 | Put back dragged object | ![100%](percent/100.svg) | High | Only affects the screen. |
+| 196 | Resume or discard unfinished layout | ![85%](percent/85.svg) | High | |
 | 197 | Donate neighborhood goods | ![75%](percent/75.svg) | High | The validated donor echo debits stock and credits XP, counters and the donation cooldown. |
 | 198 | Receive neighborhood goods | ![75%](percent/75.svg) | High | A known echo adds the goods once to the own-farm donations area. Deferred receipts are restored at login. |
 | 199 | Post neighborhood item request | ![75%](percent/75.svg) | High | Posts or replaces one item request and starts or updates the request counter. The second post in the window costs five diamonds. |

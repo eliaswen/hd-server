@@ -8,7 +8,7 @@ Circular indicators show each item's estimated implementation percentage, colore
 
 ## Overview
 
-[![Overall progress: 53% (features 58%, turn commands 47%, messages 52%)](progress/overall.svg)](progress.md)
+[![Overall progress: 55% (features 59%, turn commands 51%, messages 53%)](progress/overall.svg)](progress.md)
 
 | Area | Progress | | ✅ | 🟡 | ❌ |
 | --- | --- | ---: | :---: | :---: | :---: |
@@ -17,19 +17,19 @@ Circular indicators show each item's estimated implementation percentage, colore
 | [Crops and animals](progress.md#crops-and-animals) | 🟩🟩🟩🟩🟩🟨🟨🟨⬜⬜ | **79%** | 4 | 4 | 1 |
 | [Production and storage](progress.md#production-and-storage) | 🟩🟩🟨🟨🟨🟨🟨🟨⬜⬜ | **83%** | 2 | 6 | 0 |
 | [Mining and gathering](progress.md#mining-and-gathering) | 🟨🟨🟨🟨⬜⬜⬜⬜⬜⬜ | **35%** | 0 | 2 | 1 |
-| [Farm building and customization](progress.md#farm-building-and-customization) | 🟩🟩🟩🟩🟨🟨🟨⬜⬜⬜ | **74%** | 4 | 4 | 1 |
+| [Farm building and customization](progress.md#farm-building-and-customization) | 🟩🟩🟩🟩🟨🟨🟨🟨⬜⬜ | **83%** | 4 | 5 | 0 |
 | [Helpers and building customization](progress.md#helpers-and-building-customization) | 🟨🟨🟨⬜⬜⬜⬜⬜⬜⬜ | **27%** | 0 | 2 | 1 |
 | [Orders and trading](progress.md#orders-and-trading) | 🟩🟨🟨🟨🟨🟨🟨🟨🟨⬜ | **86%** | 1 | 9 | 0 |
 | [Fishing and town](progress.md#fishing-and-town) | 🟨🟨🟨🟨🟨🟨⬜⬜⬜⬜ | **58%** | 0 | 4 | 2 |
-| [Social and cooperative play](progress.md#social-and-cooperative-play) | 🟨🟨🟨🟨🟨🟨🟨⬜⬜⬜ | **73%** | 0 | 11 | 0 |
+| [Social and cooperative play](progress.md#social-and-cooperative-play) | 🟨🟨🟨🟨🟨🟨🟨⬜⬜⬜ | **74%** | 0 | 11 | 0 |
 | [Events and special rewards](progress.md#events-and-special-rewards) | 🟨🟨⬜⬜⬜⬜⬜⬜⬜⬜ | **22%** | 0 | 3 | 4 |
 | [Valley and map gameplay](progress.md#valley-and-map-gameplay) | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **0%** | 0 | 0 | 4 |
 | [Server API and administration](progress.md#server-api-and-administration) | 🟩🟩🟨🟨⬜⬜⬜⬜⬜⬜ | **39%** | 2 | 6 | 1 |
 | [Persistence and reliability](progress.md#persistence-and-reliability) | 🟩🟩🟩🟩🟨🟨🟨⬜⬜⬜ | **66%** | 4 | 7 | 0 |
 | [Deployment and operations](progress.md#deployment-and-operations) | 🟩🟩🟩🟨🟨⬜⬜⬜⬜⬜ | **50%** | 4 | 9 | 3 |
-| **[All features](progress.md)** | 🟩🟩🟨🟨🟨🟨⬜⬜⬜⬜ | **58%** | 24 | 79 | 23 |
-| **[Turn commands](progress/commands.md)** (292 types) | 🟩🟨🟨🟨🟨⬜⬜⬜⬜⬜ | **47%** | 36 | 127 | 129 |
-| **[Messages](progress/messages.md)** (208 types) | 🟩🟨🟨🟨🟨⬜⬜⬜⬜⬜ | **52%** | 15 | 126 | 67 |
+| **[All features](progress.md)** | 🟩🟩🟨🟨🟨🟨⬜⬜⬜⬜ | **59%** | 24 | 80 | 22 |
+| **[Turn commands](progress/commands.md)** (292 types) | 🟩🟨🟨🟨🟨⬜⬜⬜⬜⬜ | **51%** | 37 | 138 | 117 |
+| **[Messages](progress/messages.md)** (208 types) | 🟩🟨🟨🟨🟨⬜⬜⬜⬜⬜ | **53%** | 15 | 129 | 64 |
 
 ✅ 100% · 🟡 1–99% · ❌ 0% · ➖ not applicable (excluded). Every item has an editable percentage. Bars show credited completion: 🟩 completed items · 🟨 work on partial items · ⬜ remaining work.
 
@@ -38,7 +38,7 @@ Overall weighting: features 50, turn commands 30, messages 20. Each part uses th
 
 Statuses describe implementation, not a live-test pass rate or release certification. Percentages are approximate implementation estimates: small values can represent scaffolding, while high values indicate mostly implemented behavior with remaining gaps. Notes identify verification limits. Changing checklist scope can change the percentage without changing the server.
 
-Research: the effect of **135** command types is known with high certainty and **76** with medium certainty; **197** of 238 message types are named.
+Research: the effect of **147** command types is known with high certainty and **71** with medium certainty; **197** of 238 message types are named.
 
 ## Connection and accounts
 
@@ -116,7 +116,7 @@ Research: the effect of **135** command types is known with high certainty and *
 | Storing and restoring decorations | ![95%](progress/percent/95.svg) | All three decoration classes persist in avatar stock and restore via command 4 without payment or XP; decoration storage is live-tested (user confirmation, 2026-12-19). Client validator error 3 remains unresolved. |
 | Obstacle clearing | ![80%](progress/percent/80.svg) | Works as expected for rocks, trees and swamps. |
 | Land expansion | ![50%](progress/percent/50.svg) | Expansion bits and table-driven ordinary/limited tool costs are replayed; buying land with diamond-bought tools matches the client's checksum. Full area restrictions and permit entitlement remain unverified. |
-| Farm layouts | ![0%](progress/percent/0.svg) | Saving, editing and activating alternate layouts are not implemented. |
+| Farm layouts | ![85%](progress/percent/85.svg) | Buying, editing, saving, copying, activating and naming layouts match the client code. Town layouts are not implemented, and only two edits by a real client were recorded. |
 | Placement validation and object limits | ![40%](progress/percent/40.svg) | Some building/field limits are enforced; collision, footprints, habitat compatibility, area boundaries and all level limits are not fully validated. |
 
 ## Helpers and building customization
@@ -164,7 +164,7 @@ Research: the effect of **135** command types is known with high certainty and *
 | Neighborhood membership and roles | ![85%](progress/percent/85.svg) | 200-coin neighborhood building repair with construction and claim; persistent creation with tags, filtered search and recommendations, membership, invitations, roles, leadership, settings and local join-delay policy. Membership, role and badge changes update the client avatar during the current farm replay. Creation, invitations and kicks are live-tested (2026-12-28). |
 | Neighborhood chat and requests | ![85%](progress/percent/85.svg) | Chat and notices persist and are pushed as history. Item requests, donation reservations, durable receipt echoes, collection and trading statistics are implemented. Fruit and lures can be requested. Requests, donations and collection are live-tested (2026-12-28). |
 | Derby | ![65%](progress/percent/65.svg) | Regular weekly races have a task board, table-backed tasks, successful-action progress, standings, logs and saved rewards. Bingo and other event variants, and real-client validation of race and reward transitions, remain open. Fishing tasks count in pounds. |
-| Gifts and gift cards | ![75%](progress/percent/75.svg) | Thanks for an eligible boat crate or revived tree create durable letters. The mailbox sends stable delivered states and credits collected gift cards. Real-client delivery and checksum behavior remain unverified. |
+| Gifts and gift cards | ![85%](progress/percent/85.svg) | The gift catalogue sells and opens the gifts that the client code rolls. Thanks for an eligible boat crate or revived tree create durable letters. The mailbox sends stable delivered states and credits collected gift cards. Real-client delivery and checksum behavior remain unverified. |
 | Leaderboards and player statistics | ![70%](progress/percent/70.svg) | The server ranks friends and all farms by boat and boat-help points, serves Derby rankings and returns like and follower counts. Previous ranks and broader profiles remain open. |
 | Player search, profiles and help discovery | ![50%](progress/percent/50.svg) | Tag lookup returns account identities, and the name cache and farm statistics queries return saved values. Help discovery and complete profiles remain open. |
 | Player reports and social moderation | ![55%](progress/percent/55.svg) | Neighborhood player and public-notice reports persist, reject duplicates and enforce a daily limit. Staff review and sanctions remain open. |

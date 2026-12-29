@@ -7,15 +7,15 @@ and research notes are in [messages](../technical/messages.md).
 
 Percentages estimate server support; ➖ means not needed (excluded). A builder alone has lower progress than a complete request/reply flow.
 
-🟩🟨🟨🟨🟨🟨🟨🟨🟨🟨⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ **52%** of 208 message types (✅ 15 · 🟡 126 · ❌ 67 · ➖ 30)
+🟩🟩🟨🟨🟨🟨🟨🟨🟨🟨🟨⬜⬜⬜⬜⬜⬜⬜⬜⬜ **53%** of 208 message types (✅ 15 · 🟡 129 · ❌ 64 · ➖ 30)
 
 ## By direction
 
 | Direction | Progress | | ✅ | 🟡 | ❌ |
 | --- | --- | ---: | :---: | :---: | :---: |
 | Connection layer | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **0%** | 0 | 0 | 1 |
-| C→S | 🟩🟨🟨🟨🟨🟨⬜⬜⬜⬜ | **57%** | 8 | 65 | 25 |
-| S→C | 🟩🟨🟨🟨🟨⬜⬜⬜⬜⬜ | **48%** | 7 | 61 | 41 |
+| C→S | 🟩🟨🟨🟨🟨🟨⬜⬜⬜⬜ | **58%** | 8 | 67 | 23 |
+| S→C | 🟩🟨🟨🟨🟨⬜⬜⬜⬜⬜ | **49%** | 7 | 62 | 40 |
 
 ## All messages
 
@@ -40,7 +40,7 @@ Percentages estimate server support; ➖ means not needed (excluded). A builder 
 | 10705 | FacebookDisconnect | C→S | ![0%](percent/0.svg) | Empty; sent by the Facebook logout method; no reply expected; not handled |
 | 10860 | DeleteNeighborhoodPublicMessage | C→S | ![70%](percent/70.svg) | Permission-checked stored notice deletion; live removal notification unresolved. |
 | 10901 | — | C→S | ➖ | Never sent: no code outside the message factory constructs it |
-| 10987 | ChangeLayoutNamesMessage | C→S | ![0%](percent/0.svg) | |
+| 10987 | ChangeLayoutNamesMessage | C→S | ![90%](percent/90.svg) | Not yet tried with a real client. |
 | 10993 | GetFarmLikeStatus | C→S | ![75%](percent/75.svg) | Reads farm ID and own account ID. Replies with 20316. |
 | 11023 | ChatToNeighborhoodStreamMessage | C→S | ![90%](percent/90.svg) | Persists chat and broadcasts it via 27554 to all online members. |
 | 11124 | — | C→S | ➖ | Never sent: no code outside the message factory constructs it |
@@ -52,7 +52,7 @@ Percentages estimate server support; ➖ means not needed (excluded). A builder 
 | 11489 | ChangeHomeNameMessage | C→S | ![100%](percent/100.svg) | |
 | 11747 | AcceptFriendRequest | C→S | ![75%](percent/75.svg) | Accepts an incoming request. Both accounts receive 29281, or the actor receives 29258 on refusal. |
 | 11833 | EnterAiTown | C→S | ![10%](percent/10.svg) | Unsupported: the server disconnects and explains at the next login |
-| 11923 | OpenLayoutSlots | C→S | ![0%](percent/0.svg) | The client sends its current context mode while constructing the layout-slots interface; not handled |
+| 11923 | OpenLayoutSlots | C→S | ![90%](percent/90.svg) | Not yet tried with a real client. |
 | 12041 | — | C→S | ➖ | Never sent: no code outside the message factory constructs it |
 | 12215 | GregPurchaseRequest | C→S | ![85%](percent/85.svg) | Decoded, listing matched and sold state saved atomically; duplicate request ignored. One real-client request was recorded and answered with 26837. |
 | 12281 | FillBoatCrate | C→S | ![75%](percent/75.svg) | Validates the shared crate, calculates the diamond shortfall and sends a reserved fill command. |
@@ -187,7 +187,7 @@ Percentages estimate server support; ➖ means not needed (excluded). A builder 
 | 23591 | FruitTreeReviveStarted | S→C | ![75%](percent/75.svg) | HID, owner ID and helper ID. The owner accepts the revival with command 66. |
 | 23594 | DerbyTaskLog | S→C | ![75%](percent/75.svg) | Regular Derby member rows, empty bingo rows, league and number of trashed tasks. |
 | 23597 | — | S→C | ➖ | BE32 unknown; bit-packed bool unknown; dropped by the client's game switch; never needs sending |
-| 23631 | LayoutNameListMessage | S→C | ![0%](percent/0.svg) | |
+| 23631 | LayoutNameListMessage | S→C | ![90%](percent/90.svg) | Not yet tried with a real client. |
 | 23698 | AvatarStreamEntryAdded | S→C | ![85%](percent/85.svg) | Delivers persisted family-A inbox events to connected accounts. Entries show as unseen; invitations and kicks are live-tested (2026-12-28). |
 | 23809 | OwnStandSold | S→C | ![60%](percent/60.svg) | Typed codec and configurable fallback sale reply; client rendering unverified. |
 | 23899 | AvatarInfoResponseMessage | S→C | ![0%](percent/0.svg) | |

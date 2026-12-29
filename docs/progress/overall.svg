@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="840" height="292" viewBox="0 0 840 292" role="img" aria-labelledby="title">
-<title id="title">Overall progress 53%: Features 58%; Turn commands 47%; Messages 52%</title>
+<title id="title">Overall progress 55%: Features 59%; Turn commands 51%; Messages 53%</title>
 <style>
 .p{fill:#191919}.s{fill:#666666}.track{fill:#e6e6e6}.rule{stroke:#e6e6e6}
 .done{fill:#0aac23}.partial{fill:#fbb315}.in{fill:#191919}
@@ -10,13 +10,13 @@ text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,san
 </style>
 <text class="s" x="24" y="34" font-size="15" font-weight="600">Overall progress</text>
 <text class="s" x="816" y="34" font-size="13" text-anchor="end">Hay Day 1.43.150 (build 1598)</text>
-<text class="p" x="24" y="94" font-size="56" font-weight="700">53%<tspan class="s" font-size="17" font-weight="400" dx="12">implemented, using estimated item percentages</tspan></text>
-<rect class="done" x="24.0" y="112" width="115.6" height="28" rx="4"/>
+<text class="p" x="24" y="94" font-size="56" font-weight="700">55%<tspan class="s" font-size="17" font-weight="400" dx="12">implemented, using estimated item percentages</tspan></text>
+<rect class="done" x="24.0" y="112" width="116.4" height="28" rx="4"/>
 <text class="in" x="34.0" y="131.0" font-size="14" font-weight="600">15%</text>
-<rect class="partial" x="141.6" y="112" width="304.8" height="28" rx="4"/>
-<text class="in" x="151.6" y="131.0" font-size="14" font-weight="600">38%</text>
-<rect class="track" x="448.3" y="112" width="367.7" height="28" rx="4"/>
-<text class="s" x="458.3" y="131.0" font-size="14" font-weight="600">47%</text>
+<rect class="partial" x="142.4" y="112" width="318.3" height="28" rx="4"/>
+<text class="in" x="152.4" y="131.0" font-size="14" font-weight="600">40%</text>
+<rect class="track" x="462.7" y="112" width="353.3" height="28" rx="4"/>
+<text class="s" x="472.7" y="131.0" font-size="14" font-weight="600">45%</text>
 <rect class="done" x="24" y="160" width="12" height="12" rx="3"/>
 <text class="s" x="42" y="171" font-size="13">Complete</text>
 <rect class="partial" x="120" y="160" width="12" height="12" rx="3"/>
@@ -26,21 +26,21 @@ text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,san
 <text class="s" x="816" y="171" font-size="13" text-anchor="end">Weighted features 50% · turn commands 30% · messages 20%</text>
 <line class="rule" x1="24" y1="194" x2="816" y2="194" stroke-width="1"/>
 <text class="p" x="24.0" y="226" font-size="15" font-weight="600">Features</text>
-<text class="p" x="266.7" y="226" font-size="15" font-weight="700" text-anchor="end">58%</text>
+<text class="p" x="266.7" y="226" font-size="15" font-weight="700" text-anchor="end">59%</text>
 <rect class="done" x="24.0" y="238" width="45.5" height="8" rx="4"/>
-<rect class="partial" x="71.5" y="238" width="92.7" height="8" rx="4"/>
-<rect class="track" x="166.2" y="238" width="100.5" height="8" rx="4"/>
-<text class="s" x="24.0" y="270" font-size="12">24 working · 79 partial · 23 missing</text>
+<rect class="partial" x="71.5" y="238" width="94.5" height="8" rx="4"/>
+<rect class="track" x="168.0" y="238" width="98.7" height="8" rx="4"/>
+<text class="s" x="24.0" y="270" font-size="12">24 working · 80 partial · 22 missing</text>
 <text class="p" x="298.7" y="226" font-size="15" font-weight="600">Turn commands</text>
-<text class="p" x="541.3" y="226" font-size="15" font-weight="700" text-anchor="end">47%</text>
-<rect class="done" x="298.7" y="238" width="29.4" height="8" rx="4"/>
-<rect class="partial" x="330.1" y="238" width="82.3" height="8" rx="4"/>
-<rect class="track" x="414.4" y="238" width="126.9" height="8" rx="4"/>
-<text class="s" x="298.7" y="270" font-size="12">36 working · 127 partial · 129 missing</text>
+<text class="p" x="541.3" y="226" font-size="15" font-weight="700" text-anchor="end">51%</text>
+<rect class="done" x="298.7" y="238" width="30.2" height="8" rx="4"/>
+<rect class="partial" x="330.9" y="238" width="91.0" height="8" rx="4"/>
+<rect class="track" x="423.9" y="238" width="117.5" height="8" rx="4"/>
+<text class="s" x="298.7" y="270" font-size="12">37 working · 138 partial · 117 missing</text>
 <text class="p" x="573.3" y="226" font-size="15" font-weight="600">Messages</text>
-<text class="p" x="816.0" y="226" font-size="15" font-weight="700" text-anchor="end">52%</text>
+<text class="p" x="816.0" y="226" font-size="15" font-weight="700" text-anchor="end">53%</text>
 <rect class="done" x="573.3" y="238" width="17.2" height="8" rx="4"/>
-<rect class="partial" x="592.5" y="238" width="106.2" height="8" rx="4"/>
-<rect class="track" x="700.7" y="238" width="115.3" height="8" rx="4"/>
-<text class="s" x="573.3" y="270" font-size="12">15 working · 126 partial · 67 missing</text>
+<rect class="partial" x="592.5" y="238" width="109.3" height="8" rx="4"/>
+<rect class="track" x="703.8" y="238" width="112.2" height="8" rx="4"/>
+<text class="s" x="573.3" y="270" font-size="12">15 working · 129 partial · 64 missing</text>
 </svg>
