@@ -494,6 +494,13 @@ impl Area {
         self.rebuild(bits, rng);
     }
 
+    pub fn remove_box(&mut self) {
+        self.box_tile = None;
+        if self.objects.iter().any(|o| class(o) == 53) {
+            self.objects = Arc::new(self.objects.iter().filter(|o| class(o) != 53).cloned().collect());
+        }
+    }
+
     pub fn place_habitat(&mut self, object: &Object) {
         self.habitats.extend(Habitat::load(object));
     }
@@ -543,6 +550,10 @@ impl Area {
             || Grid::build(objects, bits, self.fixed.iter().copied(), self.wheel, self.initial_grid).can_place(pos, size.x, size.y),
             |grid| grid.can_place(pos, size.x, size.y),
         )
+    }
+
+    pub fn fits(&self, fixed: &[Object], bits: &Value, rects: &[(Point, Point)]) -> bool {
+        Grid::build(fixed, bits, self.fixed.iter().copied(), self.wheel, self.initial_grid).fits(rects)
     }
 
     pub fn fill(&mut self, instance: u32) -> anyhow::Result<()> {

@@ -69,6 +69,12 @@ impl Spawner {
         self.expansions.get((plot / 32) as usize).is_some_and(|word| word & (1 << (plot % 32)) != 0)
     }
 
+    /// Whether the tile is on the starting land or on a plot the player has.
+    pub fn owns_tile(&self, tile: Point) -> bool {
+        let inside = (0..WIDTH as i32).contains(&tile.x) && (0..HEIGHT as i32).contains(&tile.y);
+        !inside || (tile_map()[tile.y as usize * WIDTH + tile.x as usize] / 100).checked_sub(1).is_none_or(|plot| self.owns_plot(plot))
+    }
+
     pub fn redraw(&mut self, opened: bool, rng: &mut LogicRandom) {
         let (min, bound) = box_time(false, opened);
         self.threshold = (min + rng.draw(bound)).max(0) as u64;
@@ -132,12 +138,13 @@ impl Spawner {
         true
     }
 
-    pub fn tick(&mut self, rng: &mut LogicRandom) -> Option<Point> {
+    pub fn tick(&mut self, editing: bool, rng: &mut LogicRandom) -> Option<Point> {
         if self.active || self.threshold == 0 {
             return None;
         }
         self.counter = self.counter.saturating_add(1);
-        if self.counter < self.threshold {
+        // The layout editor only holds a due box back (0x4ed23a).
+        if self.counter < self.threshold || editing {
             return None;
         }
         self.counter = 0;
@@ -146,6 +153,11 @@ impl Spawner {
             return None;
         }
         self.active = true;
+        self.find_tile(rng)
+    }
+
+    /// Searches a free tile for a box.
+    pub fn find_tile(&self, rng: &mut LogicRandom) -> Option<Point> {
         for _ in 0..5000 {
             let x = rng.draw(WIDTH as i32 - 12) + 6;
             let y = rng.draw(HEIGHT as i32 - 12) + 6;
@@ -188,7 +200,7 @@ mod tests {
         let mut rng = LogicRandom::new(0);
         spawner.threshold = 3;
         for _ in 0..4000 {
-            spawner.tick(&mut rng);
+            spawner.tick(false, &mut rng);
         }
         assert_eq!(spawner.counter, 1);
         assert_eq!(spawner.threshold, 3);
@@ -196,15 +208,15 @@ mod tests {
         assert!(!spawner.active);
 
         spawner.update_context(5, &Value::Null);
-        spawner.tick(&mut rng);
+        spawner.tick(false, &mut rng);
         assert_eq!(rng.draws, 0);
-        spawner.tick(&mut rng);
+        spawner.tick(false, &mut rng);
         assert!(spawner.active);
         assert!(rng.draws >= 2 && rng.draws % 2 == 0);
         assert_eq!(spawner.counter, 0);
         let draws = rng.draws;
         for _ in 0..4000 {
-            spawner.tick(&mut rng);
+            spawner.tick(false, &mut rng);
         }
         assert_eq!(spawner.counter, 0);
         assert_eq!(rng.draws, draws);
@@ -239,7 +251,7 @@ mod tests {
         spawner.occupied.fill(true);
         spawner.threshold = 1;
         let mut rng = LogicRandom::new(0);
-        spawner.tick(&mut rng);
+        spawner.tick(false, &mut rng);
         assert!(spawner.active);
         assert_eq!(spawner.counter, 0);
         assert_eq!(rng.draws, 10000);

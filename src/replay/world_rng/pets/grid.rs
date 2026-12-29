@@ -108,6 +108,14 @@ impl Grid {
     /// Whether no object covers the tile, not even one that can be walked on.
     pub fn vacant(&self, p: Point) -> bool { index(p).is_some_and(|i| self.vacant[i]) }
 
+    /// Whether all these corners and sizes are on free ground, without overlap.
+    pub fn fits(&self, rects: &[(Point, Point)]) -> bool {
+        let mut free = self.placement.clone();
+        rects.iter().all(|&(corner, size)| (0..size.y).all(|y| (0..size.x).all(|x| {
+            index(corner + Point::new(x, y)).is_some_and(|i| std::mem::take(&mut free[i]))
+        })))
+    }
+
     pub fn can_place(&self, p: Point, w: i32, h: i32) -> bool {
         w > 0 && h > 0 && (0..h).all(|y| (0..w).all(|x| {
             index(p + Point::new(x, y)).is_some_and(|i| self.placement[i])

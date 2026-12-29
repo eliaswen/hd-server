@@ -299,7 +299,6 @@ impl Replay {
                 self.boat_command(home, kind, index, if kind == 91 { arg(1)? } else { 0 })?;
             }
             180 => bump(home, "NoticeDialogToSPrivacyPolicyDisplayed", 1)?,
-            186 => {} // Derived layout validity only.
             97 => {
                 ensure!(feature_enabled("ToolOffers",home)? && home.avatar_stats.get(&1900070).copied().unwrap_or(0) > 0
                     && home.avatar_stats.get(&1900071).copied().unwrap_or(0) == 0, "inactive tool offer");

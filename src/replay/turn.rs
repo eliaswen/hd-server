@@ -87,6 +87,10 @@ impl Replay {
                         }
                         world.update_home(&next_home.avatar_stats, &candidate.extra["Bits"]);
                     }
+                    if !candidate.layout_steps.is_empty() {
+                        candidate.run_layout_steps();
+                        candidate.save_objects(&mut next_home);
+                    }
                     for (kind, warning) in candidate.warnings.drain(..) {
                         notes.push(ReplayNote::command(kind, command_index, command, format!("{warning}; known effects applied, replay continues")));
                     }

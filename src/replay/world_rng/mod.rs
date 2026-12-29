@@ -13,7 +13,7 @@ mod visitors;
 pub(super) mod wheel;
 pub(super) use math::Point;
 
-use super::{Object, Row, TurnCommand, checksum::Step, definition, rng::LogicRandom, tables};
+use super::{Object, Row, TurnCommand, layouts, checksum::Step, definition, rng::LogicRandom, tables};
 pub(super) use visitors::{experience as visitor_experience, Offer};
 use crate::game::special_objects;
 use serde_json::Value;
@@ -173,6 +173,10 @@ pub(super) struct World {
     wheel_player: wheel::Player,
     own_farm: bool,
     builder: Option<builder::Builder>,
+    /// The layout editor is open: wild animals stand still and none appear.
+    editing: bool,
+    /// The editor took a mystery box off the farm.
+    box_away: bool,
 }
 
 impl World {
@@ -218,7 +222,7 @@ impl World {
             tom: tom::Tom::load(objects.iter().map(|o| &o.value)),
             wheel: wheel::Wheel::load(objects.iter().map(|o| &o.value)),
             wheel_player: wheel::Player { level, needs_keys: wheel::needs_keys(bits) },
-            own_farm, builder: None,
+            own_farm, builder: None, editing: false, box_away: false,
         };
         world.number_ambient();
         world
@@ -272,7 +276,7 @@ impl World {
         self.mystery.update_objects(after);
         // Only these commands make the client rebuild its lists (callers of
         // 0x406106); planting, or moving a decoration to or from storage, does not.
-        if matches!(command_type, 3 | 4 | 20 | 54 | 61 | 189 | 191 | 193 | 268) && !from_storage {
+        if matches!(command_type, 3 | 4 | 20 | 54 | 61 | 268) && !from_storage {
             self.spawner.dirty = true;
         }
         // Setting the position of a decoration that birds land on startles all
@@ -443,6 +447,64 @@ impl World {
         if let Some(builder) = &mut self.builder { builder.replan(&mut self.pets, land); }
     }
 
+    pub(super) fn owns_land(&self, tile: Point) -> bool { self.mystery.owns_tile(tile) }
+
+    /// Whether objects of these corners and sizes can stand together on the
+    /// farm with `fixed`.
+    pub(super) fn fits(&self, fixed: &[Object], land: &Value, rects: &[(Point, Point)]) -> bool {
+        self.pets.fits(fixed, land, rects)
+    }
+
+    /// See [`layouts::Step`]. The client rebuilds its walk grid at each of
+    /// these points, which can send running pets on a new path.
+    pub(super) fn layout_step(&mut self, step: &layouts::Step, land: &Value) {
+        use layouts::Step;
+        match step {
+            Step::Open => {
+                self.take_box(land);
+                self.editing = true;
+            }
+            Step::Ground(objects) => self.set_ground(objects, land),
+            Step::Close(objects) => {
+                self.editing = false;
+                self.set_ground(objects, land);
+                self.return_box(objects, land);
+            }
+            Step::Activate(objects) => {
+                self.take_box(land);
+                self.set_ground(objects, land);
+                self.spawner.dirty = true;
+                self.return_box(objects, land);
+            }
+        }
+    }
+
+    fn set_ground(&mut self, objects: &[Object], land: &Value) {
+        let ground: Vec<_> = objects.iter().filter(|o| class(o) != 53).cloned().collect();
+        for habitat in ground.iter().filter(|o| class(o) == 79) {
+            self.pets.update_habitat(habitat, false, &mut self.rng);
+        }
+        self.pets.remember(&ground);
+        self.rebuild_grid(land);
+    }
+
+    fn take_box(&mut self, land: &Value) {
+        if !std::mem::take(&mut self.mystery.active) { return; }
+        self.box_away = true;
+        self.pets.remove_box();
+        self.rebuild_grid(land);
+    }
+
+    fn return_box(&mut self, objects: &[Object], land: &Value) {
+        if !std::mem::take(&mut self.box_away) { return; }
+        self.mystery.active = true;
+        self.mystery.update_objects(objects);
+        if let Some(tile) = self.mystery.find_tile(&mut self.rng) {
+            self.pets.spawn_box(tile, land, &mut self.rng);
+            if let Some(builder) = &mut self.builder { builder.replan(&mut self.pets, land); }
+        }
+    }
+
     /// The client adds a missing Tom to an unlocked farm. When that happens on
     /// reaching the unlock level during play, he waits for command 33.
     pub fn create_tom(&mut self, stats: &BTreeMap<u32, u32>, playing: bool) {
@@ -539,13 +601,15 @@ impl World {
                 animal.fast(habitat, &mut self.rng);
             }
         }
-        for animal in &mut self.ambient {
-            animal.tick(&self.spawner.lists[animal.kind], self.truck.position(), &mut self.rng);
+        if !self.editing {
+            for animal in &mut self.ambient {
+                animal.tick(&self.spawner.lists[animal.kind], self.truck.position(), &mut self.rng);
+            }
+            self.spawner.tick(&self.landmarks, &mut self.ambient, &mut self.rng, self.boat_blocks_fish);
         }
-        self.spawner.tick(&self.landmarks, &mut self.ambient, &mut self.rng, self.boat_blocks_fish);
         self.number_ambient();
         self.visitors.tick(&mut self.rng);
-        if let Some(tile) = self.mystery.tick(&mut self.rng) {
+        if let Some(tile) = self.mystery.tick(self.editing, &mut self.rng) {
             self.pets.spawn_box(tile, &self.pet_land, &mut self.rng);
             if let Some(builder) = &mut self.builder { builder.replan(&mut self.pets, &self.pet_land); }
         }

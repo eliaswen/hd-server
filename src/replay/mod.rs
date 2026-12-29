@@ -28,6 +28,7 @@ pub(crate) mod help;
 pub(crate) mod helpers;
 pub(crate) mod gifts;
 pub(crate) mod lake;
+mod layouts;
 mod mastery;
 mod mystery;
 mod note;
@@ -116,6 +117,9 @@ pub struct Replay {
     special_order_slots: BTreeSet<usize>,
     // Tool-offer timer as sent, until the first turn takes it over.
     delivered_offer_timer: Option<u32>,
+    // Open layout editor. It ends with the session.
+    editor: Option<layouts::Editor>,
+    layout_steps: Vec<layouts::Step>,
     objects: Vec<Object>,
     next: BTreeMap<u32, u32>,
     seen: BTreeSet<Vec<u8>>,
@@ -177,6 +181,8 @@ impl Replay {
             predefined_orders: home.predefined_orders,
             special_order_slots: home.special_order_slots.clone(),
             delivered_offer_timer: (mode == 1).then(|| offers::time_left(home)).flatten(),
+            editor: None,
+            layout_steps: Vec::new(),
             objects: Vec::new(),
             next: BTreeMap::new(),
             seen: BTreeSet::new(),

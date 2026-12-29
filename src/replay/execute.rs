@@ -91,6 +91,7 @@ impl Replay {
                 self.extended_command(home, command_type, fields)?;
             }
             107 => self.next_catalogue_gift(home, u32::try_from(int(0)?)?)?,
+            185..=193 | 195 | 196 => self.layout_command(home, command_type, fields)?,
             // The postman walks on the client only, and his walk draws nothing.
             106 => return Ok(false),
             167 | 168 | 170 | 171 | 174 | 179 => return Ok(false),
