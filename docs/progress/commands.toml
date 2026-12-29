@@ -115,7 +115,7 @@
 103 = { name = "Collect gift cards", progress = 75, note = "Clears delivered letters and credits a card for every state-3 letter when the current balance is below 40." }
 104 = { name = "Buy gift", progress = 0, note = "SmallPresent costs 10 gift cards. Gift object persistence and reward generation remain unresolved." }
 105 = { name = "—", progress = 0 }
-106 = { name = "Set postman route", progress = 0 }
+106 = { name = "Set postman route", progress = 100, note = "Accepted without a saved effect. The client sends the postman on his way; this draws no random numbers in recorded sessions." }
 107 = { name = "—", progress = 0 }
 108 = { name = "No factory entry", status = "na", note = "No executor; never sent" }
 109 = { name = "Make a fish jump", progress = 100, note = "Accepted in the lake without a saved effect." }
