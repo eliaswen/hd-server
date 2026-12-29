@@ -42,6 +42,32 @@ pub(super) fn collect(home: &mut HomeData) -> Result<()> {
 }
 
 impl Replay {
+    /// Command 107 pays to replace the gift of a time-limited catalogue slot.
+    /// The client draws the next one from the slot's other gifts that the player
+    /// has unlocked (0x52d9b8). Which gift is on offer is not kept here.
+    pub(super) fn next_catalogue_gift(&mut self, home: &mut HomeData, slot: u32) -> Result<()> {
+        ensure!(slot / 100000 == 94, "gift catalogue slot required");
+        let first = definition(slot)?;
+        ensure!(first.get("TimeLimited").is_some_and(|v| v.eq_ignore_ascii_case("true")), "catalogue slot is not time-limited");
+        let level = home.avatar_stats.get(&1900002).copied().unwrap_or(1);
+        let reputation = home.avatar_stats.get(&1900105).copied().unwrap_or(0);
+        let gifts = tables().get("gifts").context("gifts table missing")?;
+        let mut unlocked = 0;
+        for row in std::iter::once(first).chain(extended::continuation_rows(tables().get("catalogue_gifts").context("gift catalogue missing")?, first)?) {
+            let Some(name) = row.get("Gifts").filter(|name| !name.is_empty()) else { continue };
+            let gift = gifts.iter().find(|gift| gift.get("Name") == Some(name)).context("unknown catalogue gift")?;
+            if number(gift, "UnlockLevel")? <= level && number(gift, "RepUnlockLevel")? <= reputation {
+                unlocked += 1;
+            }
+        }
+        spend_diamonds(&mut home.avatar_stats, number(first, "SpeedUpDiamondPrice")?)?;
+        // All but the gift on offer.
+        if unlocked > 1 {
+            self.shared_draw(unlocked - 1)?;
+        }
+        Ok(())
+    }
+
     pub(super) fn thank_helper(&mut self, home: &mut HomeData, fields: &[Value]) -> Result<()> {
         ensure!(feature_enabled("Gifting", home)?, "Gifting is locked");
         let kind = extended::int(fields, 0)?;
@@ -79,5 +105,27 @@ impl Replay {
             .entry(OUTBOX).or_insert(json!([])).as_array_mut()
             .context("invalid gift outbox")?.push(json!(recipient));
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn next_catalogue_gift_costs_a_diamond_and_draws_among_the_others() {
+        let mut home = crate::game::starter::new_home().unwrap();
+        home.avatar_stats.extend([(1900001, 5), (1900002, 20)]);
+        let mut replay = Replay::new(&home).unwrap();
+        let mut expected = replay.worlds[0].rng.clone();
+        // Level 35 and town gifts are locked, which leaves 15 with the current one.
+        expected.draw(14);
+        replay.next_catalogue_gift(&mut home, 9400003).unwrap();
+        assert_eq!(home.avatar_stats[&1900001], 4);
+        assert_eq!(replay.worlds[0].rng.state, expected.state);
+        assert_eq!(replay.worlds[0].rng.draws, expected.draws);
+
+        assert!(replay.next_catalogue_gift(&mut home, 9400000).is_err(), "not time-limited");
+        assert_eq!(home.avatar_stats[&1900001], 4);
     }
 }
