@@ -2,6 +2,43 @@
 use super::*;
 use crate::game::home::HomeData;
 
+/// Shown at the next login: see the refusal in `established`.
+macro_rules! reopen {
+    ($reason:literal) => {
+        concat!($reason, " Please close the game completely and open it again to return to your farm.")
+    };
+}
+pub(super) const FISHING_UNSUPPORTED_TEXT: &str = reopen!("This server does not support your fishing area.");
+pub(super) const FISHING_DISABLED_TEXT: &str = reopen!("Fishing is disabled on this server.");
+/// [`FISHING_DISABLED_TEXT`] in hd-mobile mode, where the player can fix it.
+pub(super) const HD_MOBILE_FISHING_TEXT: &str = reopen!("Fishing needs game files that are missing. Please update hd-mobile, then generate the resources again in the app.");
+pub(super) const LAKE_ERROR_TEXT: &str = reopen!("The server could not load your fishing area.");
+
+/// Why the player cannot enter an area: `text` is for the player, `kind` and
+/// `detail` are for telemetry.
+pub(super) struct AreaRefusal {
+    pub(super) text: &'static str,
+    pub(super) kind: &'static str,
+    pub(super) detail: String,
+}
+
+impl AreaRefusal {
+    pub(super) fn unsupported(text: &'static str, detail: &str) -> Self {
+        Self { text, kind: "unsupported", detail: detail.into() }
+    }
+
+    pub(super) fn lake_error(error: &anyhow::Error, hd_mobile: bool) -> Self {
+        let (text, kind) = if !error.is::<crate::replay::lake::MissingLayout>() {
+            (LAKE_ERROR_TEXT, "error")
+        } else if hd_mobile {
+            (HD_MOBILE_FISHING_TEXT, "missing_resource")
+        } else {
+            (FISHING_DISABLED_TEXT, "missing_resource")
+        };
+        Self { text, kind, detail: format!("{error:#}") }
+    }
+}
+
 impl Session<'_> {
     /// Adds the account's identity to an own-home message and remembers which
     /// neighborhood the client is told about.
@@ -68,15 +105,17 @@ impl Session<'_> {
         Ok(sealed)
     }
 
-    pub(super) fn own_lake_entered(&mut self, step: &mut Step) -> Result<bool> {
-        if !self.config.account_home { return Ok(false); }
-        let Some((store, id)) = self.signed_in() else { return Ok(false); };
+    /// Sends the player's fishing area, or returns why it cannot.
+    pub(super) fn own_lake_entered(&mut self, step: &mut Step) -> Result<Option<AreaRefusal>> {
+        let unsupported = |detail| Ok(Some(AreaRefusal::unsupported(FISHING_UNSUPPORTED_TEXT, detail)));
+        if !self.config.account_home { return unsupported("account farms are off"); }
+        let Some((store, id)) = self.signed_in() else { return unsupported("no account is signed in"); };
         let home = match store.lake_for_delivery(id) {
             Ok(Some(home)) => home,
-            Ok(None) => return Ok(false),
+            Ok(None) => return unsupported("the fishing boat is not claimed"),
             Err(error) => {
-                tracing::warn!(id, %error, "could not prepare fishing area");
-                return Ok(false);
+                tracing::warn!(id, error = format_args!("{error:#}"), "could not prepare fishing area");
+                return Ok(Some(AreaRefusal::lake_error(&error, self.config.hd_mobile)));
             }
         };
         let message = self.own_home_message(store, id, home.message())?;
@@ -92,7 +131,7 @@ impl Session<'_> {
         self.pending_help.clear();
         self.own_world_replaced = true;
         step.clear_deferred = true;
-        Ok(true)
+        Ok(None)
     }
 
     /// Mode 1 (10366): send or queue the configured own-farm snapshot.

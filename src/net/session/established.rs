@@ -1,5 +1,6 @@
 //! Encrypted client messages after login: dispatch and the short handlers.
 use super::*;
+use super::delivery::AreaRefusal;
 use crate::protocol::messages::{EditPetName, pet_name_result};
 
 /// The refusal shown at the next login after asking for an unsupported area.
@@ -64,9 +65,11 @@ impl Session<'_> {
         if frame.msg_type == NewspaperRequest::TYPE && self.newspaper(&body, step)? {
             return Ok(());
         }
+        let mut lake_refusal = None;
         if frame.msg_type == 17534 && !self.has_reply_rule(17534) {
             ensure!(body.is_empty(), "own-fishing request must be empty");
-            if self.own_lake_entered(step)? { return Ok(()); }
+            lake_refusal = self.own_lake_entered(step)?;
+            if lake_refusal.is_none() { return Ok(()); }
         }
         let mut return_home = frame.msg_type == 10366 && self.own_world_replaced;
         if frame.msg_type == 18485 {
@@ -79,20 +82,22 @@ impl Session<'_> {
         let kind = if return_home { 10366 } else { frame.msg_type };
         if let Some(mode) = announced_mode(kind) {
             let unsupported = match mode {
-                4 => Some(unsupported_area!("your fishing area")),
                 5 => Some(unsupported_area!("visiting another player's fishing area")),
                 6 => Some(unsupported_area!("your Town")),
                 7 => Some(unsupported_area!("visiting another player's Town")),
                 8 => Some(unsupported_area!("visiting Greg's Town")),
                 _ => None,
             };
-            if let Some(text) = unsupported && !self.has_reply_rule(kind) {
+            let refusal = lake_refusal.or_else(|| {
+                unsupported.filter(|_| !self.has_reply_rule(kind)).map(|text| AreaRefusal::unsupported(text, text))
+            });
+            if let Some(AreaRefusal { text, kind, detail }) = refusal {
                 // Kind 10 needs the login loading screen: sent here, it crashes the
                 // client. Disconnect, and explain at the next login instead. The
                 // client keeps asking for the area until it is restarted, and
                 // crashes when it gets its farm instead.
-                tracing::info!(mode, "refusing unsupported mode");
-                telemetry::message_failed("unsupported", text);
+                tracing::info!(mode, %detail, "refusing area");
+                telemetry::message_failed(kind, detail);
                 if let (Some(store), Some(account)) = (&self.config.accounts, &self.account) {
                     store.set_kick_notice(account.id, text, Some(LOGIN_TEXT_NOTICE));
                 }

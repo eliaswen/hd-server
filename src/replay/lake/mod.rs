@@ -25,10 +25,29 @@ fn seed() -> Result<i32> {
     Ok(if value == 0 { -1 } else { value })
 }
 
+/// The lake's layout in the resources, which only the first visit reads.
+/// Resources from hd-dumper 0.3.0 and older do not have it.
+pub(crate) const LAYOUT: &str = "fishing_0.csv";
+
+#[derive(Debug)]
+pub(crate) struct MissingLayout;
+
+impl std::fmt::Display for MissingLayout {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{LAYOUT} is missing from the resources")
+    }
+}
+
+impl std::error::Error for MissingLayout {}
+
 fn initial_document() -> Result<Value> {
-    let path = crate::data::resource_data::path("fishing_0.csv");
+    read_layout(&crate::data::resource_data::path(LAYOUT))
+}
+
+fn read_layout(path: &std::path::Path) -> Result<Value> {
+    ensure!(path.is_file(), MissingLayout);
     let mut reader = csv::ReaderBuilder::new().has_headers(false).flexible(true)
-        .from_path(&path).with_context(|| format!("opening {}", path.display()))?;
+        .from_path(path).with_context(|| format!("opening {LAYOUT}"))?;
     let mut section = String::new();
     let mut name = String::new();
     let mut spots = BTreeMap::new();
@@ -562,6 +581,17 @@ mod tests {
         assert_eq!(notes.len(), 1);
         assert!(notes[0].contains("not ready"));
         assert!(home.replay_state[DOCUMENT]["Objects"][4]["UpgradeReady"].is_null());
+    }
+
+    #[test]
+    fn a_missing_layout_is_told_apart_from_other_errors() {
+        let dir = std::env::temp_dir().join(format!("hd-lake-layout-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join(LAYOUT);
+        assert!(read_layout(&path).unwrap_err().is::<MissingLayout>());
+        std::fs::write(&path, "Objects\n").unwrap();
+        assert!(!read_layout(&path).unwrap_err().is::<MissingLayout>());
+        std::fs::remove_dir_all(dir).unwrap();
     }
 
     #[test]

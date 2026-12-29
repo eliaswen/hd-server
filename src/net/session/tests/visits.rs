@@ -497,6 +497,19 @@ fn greg_visits_and_return_home_repeat_on_one_connection() {
 }
 
 #[test]
+fn missing_fishing_files_are_explained_and_reported() {
+    use super::super::delivery::{AreaRefusal, FISHING_DISABLED_TEXT, HD_MOBILE_FISHING_TEXT, LAKE_ERROR_TEXT};
+    let missing = anyhow::Error::new(crate::replay::lake::MissingLayout).context("preparing");
+    for (hd_mobile, text) in [(false, FISHING_DISABLED_TEXT), (true, HD_MOBILE_FISHING_TEXT)] {
+        let refusal = AreaRefusal::lake_error(&missing, hd_mobile);
+        assert_eq!((refusal.text, refusal.kind), (text, "missing_resource"));
+        assert_eq!(refusal.detail, "preparing: fishing_0.csv is missing from the resources");
+    }
+    let other = AreaRefusal::lake_error(&anyhow::anyhow!("lake has no Objects array"), true);
+    assert_eq!((other.text, other.kind, other.detail.as_str()), (LAKE_ERROR_TEXT, "error", "lake has no Objects array"));
+}
+
+#[test]
 fn unsupported_areas_disconnect_and_explain_at_the_next_login() {
     for (kind, area) in [
         (17534, "your fishing area"),
