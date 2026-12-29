@@ -416,7 +416,8 @@ not. The lists always contain the roadside shop and the mailbox at their fixed
 tiles, even when the save has neither.
 
 Moving or placing a decoration that birds land on (`BirdsLand`) makes every
-resting bird on the farm take off, wherever it is.
+resting bird on the farm take off, wherever it is, and every landing bird give
+up. Using a tool on a tree or rock (18) does the same.
 
 The client visits the animals of an enclosure last to first. Ambient
 animals other than birds avoid a moving truck within four tiles, unless they

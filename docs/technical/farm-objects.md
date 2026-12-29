@@ -250,8 +250,11 @@ and places construction site 2100005 for 32 hours. Commands 16 (68 diamonds for
 the full duration) and 17 (27 XP) finish it like any other construction. As
 with the mine, the client creates the broken dock on load when the save has none.
 
+Claiming the dock also adds the boat (5800000) in state 7, so its first
+[order](#boat-orders) is made in the same tick, after the ambient step.
+
 A recorded level-17 session that repairs, speeds up and claims the dock matches
-the client's turn checksums.
+the client's turn checksums, including the turns after the claim.
 
 ## Ore mine
 

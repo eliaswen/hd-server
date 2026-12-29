@@ -31,7 +31,7 @@ The two paths price an offer differently. This is the rule the server must follo
 
 | Path | Price | Verified |
 | --- | --- | --- |
-| Tutorial (command 35 starts a tutorial row that names a visitor) | `OrderPrice × count`, **no multiplier** | Yes: the build routine stores the item's `OrderPrice` in the visitor's price field |
+| Tutorial (command 35 starts a tutorial row that names a visitor) | `OrderPrice × max(count, 1)`, **no multiplier** | Yes: the build routine stores the item's `OrderPrice` in the visitor's price field |
 | Generated (spawn timer, offline catch-up) | `OrderPrice × count × GoldMultiplier / 100` | Yes: the generator applies the multiplier |
 
 For the tutorial bread visitor this is 11 coins, not the 15 a multiplied price would give. Earlier server versions applied the multiplier to tutorial offers as well, which left every new account 4 coins above the client after the second tutorial visitor (server 492, client 488). That is how the rule was found: the discrepancy equalled the difference between the two formulas (11 × 140 / 100 = 15, truncated), and the executor analysis showed the tutorial path never multiplies.
@@ -80,4 +80,4 @@ Offers for silo goods, barn goods and missing goods were compared with the clien
 
 - The offline catch-up after loading.
 - Offers from the visitor event (event kind 15).
-- The tutorial path is read from the code and not confirmed against a recording.
+- The tutorial path matches recorded sessions with the wheat visitor (order A). The bread visitors are read from the code only.
