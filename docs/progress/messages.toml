@@ -29,7 +29,7 @@
 10705 = { name = "FacebookDisconnect", progress = 0, note = "Empty; sent by the Facebook logout method; no reply expected; not handled" }
 10860 = { name = "DeleteNeighborhoodPublicMessage", progress = 70, note = "Permission-checked stored notice deletion; live removal notification unresolved." }
 10901 = { name = "—", status = "na", note = "Never sent: no code outside the message factory constructs it" }
-10987 = { name = "ChangeLayoutNamesMessage", progress = 0 }
+10987 = { name = "ChangeLayoutNamesMessage", progress = 90, note = "Not yet tried with a real client." }
 10993 = { name = "GetFarmLikeStatus", progress = 75, note = "Reads farm ID and own account ID. Replies with 20316." }
 11023 = { name = "ChatToNeighborhoodStreamMessage", progress = 90, note = "Persists chat and broadcasts it via 27554 to all online members." }
 11124 = { name = "—", status = "na", note = "Never sent: no code outside the message factory constructs it" }
@@ -41,7 +41,7 @@
 11489 = { name = "ChangeHomeNameMessage", progress = 100 }
 11747 = { name = "AcceptFriendRequest", progress = 75, note = "Accepts an incoming request. Both accounts receive 29281, or the actor receives 29258 on refusal." }
 11833 = { name = "EnterAiTown", progress = 10, note = "Unsupported: the server disconnects and explains at the next login" }
-11923 = { name = "OpenLayoutSlots", progress = 0, note = "The client sends its current context mode while constructing the layout-slots interface; not handled" }
+11923 = { name = "OpenLayoutSlots", progress = 90, note = "Not yet tried with a real client." }
 12041 = { name = "—", status = "na", note = "Never sent: no code outside the message factory constructs it" }
 12215 = { name = "GregPurchaseRequest", progress = 85, note = "Decoded, listing matched and sold state saved atomically; duplicate request ignored. One real-client request was recorded and answered with 26837." }
 12281 = { name = "FillBoatCrate", progress = 75, note = "Validates the shared crate, calculates the diamond shortfall and sends a reserved fill command." }
@@ -176,7 +176,7 @@
 23591 = { name = "FruitTreeReviveStarted", progress = 75, note = "HID, owner ID and helper ID. The owner accepts the revival with command 66." }
 23594 = { name = "DerbyTaskLog", progress = 75, note = "Regular Derby member rows, empty bingo rows, league and number of trashed tasks." }
 23597 = { name = "—", status = "na", note = "BE32 unknown; bit-packed bool unknown; dropped by the client's game switch; never needs sending" }
-23631 = { name = "LayoutNameListMessage", progress = 0 }
+23631 = { name = "LayoutNameListMessage", progress = 90, note = "Not yet tried with a real client." }
 23698 = { name = "AvatarStreamEntryAdded", progress = 85, note = "Delivers persisted family-A inbox events to connected accounts. Entries show as unseen; invitations and kicks are live-tested (2026-12-28)." }
 23809 = { name = "OwnStandSold", progress = 60, note = "Typed codec and configurable fallback sale reply; client rendering unverified." }
 23899 = { name = "AvatarInfoResponseMessage", progress = 0 }

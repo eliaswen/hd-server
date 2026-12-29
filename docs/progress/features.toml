@@ -266,8 +266,8 @@ note = "Expansion bits and table-driven ordinary/limited tool costs are replayed
 
 [[section.feature]]
 name = "Farm layouts"
-progress = 0
-note = "Saving, editing and activating alternate layouts are not implemented."
+progress = 85
+note = "Buying, editing, saving, copying, activating and naming layouts match the client code. Town layouts are not implemented, and only two edits by a real client were recorded."
 
 [[section.feature]]
 name = "Placement validation and object limits"
@@ -418,8 +418,8 @@ note = "Regular weekly races have a task board, table-backed tasks, successful-a
 
 [[section.feature]]
 name = "Gifts and gift cards"
-progress = 75
-note = "Thanks for an eligible boat crate or revived tree create durable letters. The mailbox sends stable delivered states and credits collected gift cards. Real-client delivery and checksum behavior remain unverified."
+progress = 85
+note = "The gift catalogue sells and opens the gifts that the client code rolls. Thanks for an eligible boat crate or revived tree create durable letters. The mailbox sends stable delivered states and credits collected gift cards. Real-client delivery and checksum behavior remain unverified."
 
 [[section.feature]]
 name = "Leaderboards and player statistics"

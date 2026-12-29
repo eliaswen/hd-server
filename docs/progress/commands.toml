@@ -113,10 +113,10 @@
 101 = { name = "Save leaderboard hash", progress = 15, note = "Signed hashes kept in replay metadata only" }
 102 = { name = "Thank a helper", progress = 75, note = "Type 1 thanks a boat crate helper and type 2 thanks a tree or bush helper. Records the thanks and queues one letter." }
 103 = { name = "Collect gift cards", progress = 75, note = "Clears delivered letters and credits a card for every state-3 letter when the current balance is below 40." }
-104 = { name = "Buy gift", progress = 0, note = "SmallPresent costs 10 gift cards. Gift object persistence and reward generation remain unresolved." }
-105 = { name = "—", progress = 0 }
+104 = { name = "Buy gift", progress = 85, note = "Contents, cards and waiting time match the client code. Not yet tried against a real session's reward." }
+105 = { name = "Open gift", progress = 85 }
 106 = { name = "Set postman route", progress = 100, note = "Accepted without a saved effect. The client sends the postman on his way; this draws no random numbers in recorded sessions." }
-107 = { name = "Replace catalogue gift", progress = 75, note = "Charges the slot's diamond price and makes the client's draw. The gift on offer is not saved." }
+107 = { name = "Replace catalogue gift", progress = 90 }
 108 = { name = "No factory entry", status = "na", note = "No executor; never sent" }
 109 = { name = "Make a fish jump", progress = 100, note = "Accepted in the lake without a saved effect." }
 110 = { name = "Catch fish", progress = 85, note = "Consumes the bait on a catch and records deterministic species, weight, XP, fish meat, trophies and the cooldown. An escape preserves any seed draws and spends no bait." }
@@ -194,18 +194,18 @@
 182 = { name = "Neighborhood-related action (likely)", progress = 0 }
 183 = { name = "Neighborhood visitor-related action (likely)", progress = 0 }
 184 = { name = "Derby-related action (likely)", progress = 0 }
-185 = { name = "Layout-related action (likely)", progress = 0 }
-186 = { name = "Open layout slots", progress = 30, note = "Refreshes the active layout and recomputes slot validity on the client. Acknowledged without economy changes. Layout storage remains open." }
-187 = { name = "Layout-related action (likely)", progress = 0 }
-188 = { name = "Layout-related action (likely)", progress = 0 }
-189 = { name = "Layout save", progress = 0 }
-190 = { name = "Remove game object", progress = 0 }
-191 = { name = "Layout activation-related action (likely)", progress = 0 }
-192 = { name = "Place game object (add)", progress = 0 }
-193 = { name = "Layout activate", progress = 0 }
+185 = { name = "Buy layout slot", progress = 90 }
+186 = { name = "Refresh active layout", progress = 95 }
+187 = { name = "Edit layout", progress = 95 }
+188 = { name = "Cancel layout editing", progress = 95 }
+189 = { name = "Save layout", progress = 90 }
+190 = { name = "Pick up object in layout", progress = 85, note = "Misplaced copies of an object are not kept." }
+191 = { name = "Copy layout", progress = 90 }
+192 = { name = "Place object in layout", progress = 85, note = "Misplaced copies of an object are not kept." }
+193 = { name = "Activate layout", progress = 90 }
 194 = { name = "—", progress = 0 }
-195 = { name = "Layout-related action (likely)", progress = 0 }
-196 = { name = "Layout-related action (likely)", progress = 0 }
+195 = { name = "Put back dragged object", progress = 100, note = "Only affects the screen." }
+196 = { name = "Resume or discard unfinished layout", progress = 85 }
 197 = { name = "Donate neighborhood goods", progress = 75, note = "The validated donor echo debits stock and credits XP, counters and the donation cooldown." }
 198 = { name = "Receive neighborhood goods", progress = 75, note = "A known echo adds the goods once to the own-farm donations area. Deferred receipts are restored at login." }
 199 = { name = "Post neighborhood item request", progress = 75, note = "Posts or replaces one item request and starts or updates the request counter. The second post in the window costs five diamonds." }
