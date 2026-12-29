@@ -342,9 +342,11 @@ fn decoration_storage_round_trip_uses_stock_for_all_three_classes() {
         assert_eq!(home.avatar_stats[&1900000], before[&1900000] - purchase_price(row, 2).unwrap());
         assert_eq!(home.avatar_stats[&1900001], before[&1900001] - number(row, "DiamondPrice").unwrap());
         assert_eq!(home.avatar_stats[&1900003], before[&1900003] + number(row, "BuyExp").unwrap());
+        let rate = number(level_row(before[&1900002]).unwrap(), "DiamondsToCoinsRate").unwrap();
         assert_eq!(
             home.avatar_stats[&1900023],
             before.get(&1900023).copied().unwrap_or(0) + purchase_price(row, 2).unwrap()
+                + number(row, "DiamondPrice").unwrap() * rate / 100
         );
         if let Some(voucher) = voucher {
             let (voucher_id, _) = crate::game::starter::resolve(voucher).unwrap();
@@ -409,4 +411,17 @@ fn temporary_shop_object_flag_rejects_placement_before_payment() {
         home.c["Objects"].as_array().unwrap().last().unwrap(),
         &json!({"ID":400000,"X":26,"Y":25})
     );
+}
+
+#[test]
+fn diamond_decoration_counts_as_its_worth_in_coins() {
+    let mut home = crate::game::starter::new_home().unwrap();
+    home.avatar_stats.extend([(1900001, 100), (1900002, 13)]);
+    home.avatar_stats.remove(&1900023);
+    let mut replay = Replay::new(&home).unwrap();
+    let fields = vec![json!(300164), json!(-1), json!(5632), json!(5120), json!(false), json!(false), json!(0)];
+    replay.execute(&mut home, &schema_command(4, fields)).unwrap();
+    assert_eq!(home.avatar_stats[&1900001], 10);
+    // 90 diamonds at 928 coins per 100, as in a recorded session.
+    assert_eq!(home.avatar_stats[&1900023], 835);
 }

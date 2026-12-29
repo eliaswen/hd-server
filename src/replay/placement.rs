@@ -51,7 +51,13 @@ impl Replay {
                 extended::bump(home, "MoneySpentOnDecorations", price)?;
             }
             if id / 100000 != 4 && row.contains_key("DiamondPrice") {
-                spend_diamonds(&mut home.avatar_stats, number(row, "DiamondPrice")?)?;
+                let diamonds = number(row, "DiamondPrice")?;
+                spend_diamonds(&mut home.avatar_stats, diamonds)?;
+                if decoration {
+                    // Diamonds count as the coins they are worth at this level.
+                    let worth = u64::from(diamonds) * u64::from(number(level_row(level)?, "DiamondsToCoinsRate")?) / 100;
+                    extended::bump(home, "MoneySpentOnDecorations", u32::try_from(worth)?)?;
+                }
             }
         }
         let instance = self.create(obj)?;
