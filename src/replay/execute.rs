@@ -90,6 +90,8 @@ impl Replay {
                 self.derby_events.push(crate::game::derby::Event::OptIn(enabled));
                 self.extended_command(home, command_type, fields)?;
             }
+            // The postman walks on the client only, and his walk draws nothing.
+            106 => return Ok(false),
             167 | 168 | 170 | 171 | 174 | 179 => return Ok(false),
             169 => self.derby_events.push(crate::game::derby::Event::Acknowledge {
                 slot: usize::try_from(int(0)?)?, id: u32::try_from(int(1)?)?, mode: u32::try_from(int(2)?)?,
