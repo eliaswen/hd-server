@@ -289,8 +289,8 @@ note = "No complete eligibility, hiring, payment, tree-selection or clearing wor
 
 [[section.feature]]
 name = "Builder visits and customization catalog"
-progress = 0
-note = "No complete builder scheduling, house/truck/shop style purchases, catalog/history or style persistence workflow."
+progress = 15
+note = "The builder's weekly visits and idle walks are simulated for the turn checksum, and match the client's own code offline. No house/truck/shop style purchases, catalog/history or style persistence workflow."
 
 [[section]]
 title = "Orders and trading"
