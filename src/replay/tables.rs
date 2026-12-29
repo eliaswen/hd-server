@@ -65,10 +65,12 @@ pub(super) fn feature_unlocked(name: &str, stats: &BTreeMap<u32, u32>) -> Result
     let rows = tables().get("features").context("features table missing")?;
     let row = rows.iter().find(|r| r.get("Name").is_some_and(|n| n == name)).context("feature missing")?;
     let balance = |id| stats.get(&id).copied().unwrap_or(0);
+    // The points are the number of claimed achievements (0x4ba180).
+    let claimed = stats.range(5900000..6000000).filter(|&(_, &state)| state > 1).count() as u32;
     Ok(row.get("Enabled").is_some_and(|v| v.eq_ignore_ascii_case("true"))
         && balance(1900002).max(1) >= number(row, "UnlockLevel")?
         && balance(1900105) >= number(row, "ReputationUnlockLevel")?
-        && balance(1900004) >= number(row, "AchievementUnlockPoints")?)
+        && claimed >= number(row, "AchievementUnlockPoints")?)
 }
 
 pub(super) fn storable_decoration(id: u32) -> bool {

@@ -89,7 +89,7 @@ impl Replay {
             }
             if rebuilds > 0 {
                 world.pets.remember(&self.objects);
-                for _ in 0..rebuilds { world.pets.rebuild(land, &mut world.rng); }
+                for _ in 0..rebuilds { world.rebuild_grid(land); }
             }
         }
     }

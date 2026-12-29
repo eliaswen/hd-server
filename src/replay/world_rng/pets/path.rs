@@ -2,7 +2,7 @@
 use super::{Point, grid::{self, Grid, HEIGHT, WIDTH}};
 
 #[derive(Clone, Debug, Default)]
-pub(super) struct Path {
+pub(in crate::replay::world_rng) struct Path {
     pub nodes: Vec<usize>,
     segment: usize,
     progress: i32,

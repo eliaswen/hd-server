@@ -1,6 +1,7 @@
 //! Session-local own-farm simulation of the shared random stream. Positions
 //! and timers here are client animation state and never enter saved homes.
 mod ambient;
+mod builder;
 mod farm;
 mod math;
 mod mystery;
@@ -170,6 +171,8 @@ pub(super) struct World {
     pub tom: Option<tom::Tom>,
     pub wheel: Option<wheel::Wheel>,
     wheel_player: wheel::Player,
+    own_farm: bool,
+    builder: Option<builder::Builder>,
 }
 
 impl World {
@@ -215,6 +218,7 @@ impl World {
             tom: tom::Tom::load(objects.iter().map(|o| &o.value)),
             wheel: wheel::Wheel::load(objects.iter().map(|o| &o.value)),
             wheel_player: wheel::Player { level, needs_keys: wheel::needs_keys(bits) },
+            own_farm, builder: None,
         };
         world.number_ambient();
         world
@@ -418,9 +422,19 @@ impl World {
     pub fn level_up(&mut self, stats: &BTreeMap<u32, u32>) {
         let before = self.wheel_player;
         self.wheel_player.level = stats.get(&1900002).copied().unwrap_or(1);
+        if self.own_farm && self.wheel_player.level >= builder::LEVEL {
+            // Unlocking also takes achievement points, but the spawner does not.
+            self.builder.get_or_insert_default().unlocked = super::feature_unlocked("FarmCustomization", stats).unwrap_or(false);
+        }
         // At tick 0 the client adds a missing wheel itself; see `step`.
         if self.tick == 0 || self.wheel.is_some() || !super::feature_unlocked("SpinWheelCar", stats).unwrap_or(false) { return; }
         self.wheel = Some(wheel::Wheel::new(clock_at(self.clock, self.tick), true, before, &mut self.rng));
+    }
+
+    /// Call after changing what stands on the farm.
+    pub fn rebuild_grid(&mut self, land: &Value) {
+        self.pets.rebuild(land, &mut self.rng);
+        if let Some(builder) = &mut self.builder { builder.replan(&mut self.pets, land); }
     }
 
     /// The client adds a missing Tom to an unlocked farm. When that happens on
@@ -510,7 +524,8 @@ impl World {
         let truck_was_driving = self.truck.position().is_some();
         self.truck.tick();
         if truck_was_driving && self.truck.position().is_none() {
-            self.pets.rebuild(&self.pet_land, &mut self.rng);
+            let land = self.pet_land.clone();
+            self.rebuild_grid(&land);
         }
         if let Some(tom) = &mut self.tom { tom.walk(); }
         for animal in &mut self.farm {
@@ -526,9 +541,12 @@ impl World {
         self.visitors.tick(&mut self.rng);
         if let Some(tile) = self.mystery.tick(&mut self.rng) {
             self.pets.spawn_box(tile, &self.pet_land, &mut self.rng);
+            if let Some(builder) = &mut self.builder { builder.replan(&mut self.pets, &self.pet_land); }
         }
         if let Some(wheel) = &mut self.wheel { wheel.tick(clock_at(self.clock, self.tick), self.wheel_player, &mut self.rng); }
         self.pets.step(false, &mut self.rng);
+        let now = clock_at(self.clock, self.tick);
+        if let Some(builder) = &mut self.builder { builder.tick(now, &mut self.pets, &self.pet_land, &mut self.rng); }
         self.ambient.retain(|a| !a.leaving);
         if self.tick & 1 != 0 {
             for animal in &mut self.farm {
@@ -541,6 +559,7 @@ impl World {
             }
             if let Some(tom) = &mut self.tom { tom.tick(&mut self.rng); }
             self.pets.step(true, &mut self.rng);
+            if let Some(builder) = &mut self.builder { builder.odd(self.tick, now, &mut self.rng); }
             if self.tick == 1 && !self.defer_board {
                 // All board-game bounds are positive. Their results are unused.
                 for _ in 0..self.board_draws { self.rng.step(); }

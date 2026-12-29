@@ -5,7 +5,7 @@ mod path;
 
 use super::{LogicRandom, Object, Point, Row, Value, class, coordinate, definition, flag, integer, truthy};
 use grid::{Grid, HEIGHT, WIDTH};
-use path::Path;
+pub(super) use path::Path;
 use serde_json::json;
 use std::sync::Arc;
 
@@ -33,7 +33,7 @@ fn pick(rng: &mut LogicRandom, len: usize) -> usize {
 
 fn center(p: Point) -> Point { p.scaled(512, 1) + Point::new(256, 256) }
 
-fn offset(p: Point, rng: &mut LogicRandom) -> Point {
+pub(super) fn offset(p: Point, rng: &mut LogicRandom) -> Point {
     let mut draw = || (rng.draw(7) * 512 + 1024) / 10;
     p.scaled(512, 1) + Point::new(draw(), draw())
 }
@@ -423,13 +423,12 @@ impl Area {
         let mut area = Self {
             pets: objects.iter().filter(|o| class(o) == 78).filter_map(Pet::load).collect(),
             habitats: objects.iter().filter(|o| class(o) == 79).filter_map(Habitat::load).collect(),
-            grid: None, objects: Arc::new(Vec::new()), fixed: Vec::new(),
+            grid: None, objects: Arc::new(objects.to_vec()), fixed: Vec::new(),
             saved_fixed: objects.iter().map(class).filter(|kind| STARTUP_FIXED.contains(kind)).collect(),
             box_tile: None, wheel, initial_grid: true,
         };
         area.recount();
         if !area.pets.is_empty() {
-            area.objects = Arc::new(objects.to_vec());
             // A saved index counts every class-79 object, including an unknown row.
             let ids: Vec<_> = objects.iter().filter(|o| class(o) == 79).map(|o| o.instance).collect();
             let grid = Arc::new(Grid::build(objects, bits, [], wheel, true));
@@ -455,24 +454,34 @@ impl Area {
     }
 
     pub fn remember(&mut self, objects: &[Object]) {
-        if !self.pets.is_empty() {
-            self.objects = Arc::new(objects.to_vec());
-            if objects.iter().any(|o| class(o) == 53) { self.box_tile = None; }
-        }
+        self.objects = Arc::new(objects.to_vec());
+        if objects.iter().any(|o| class(o) == 53) { self.box_tile = None; }
     }
 
     pub fn rebuild(&mut self, bits: &Value, rng: &mut LogicRandom) {
         self.initial_grid = false;
+        // Without pets the grid is built only when something asks for it.
+        self.grid = None;
         if self.pets.is_empty() { return; }
+        let grid = self.build_grid(bits);
+        for pet in &mut self.pets { pet.repath(&grid, &mut self.habitats, rng); }
+        self.grid = Some(grid);
+    }
+
+    fn build_grid(&self, bits: &Value) -> Arc<Grid> {
         let box_object = self.box_tile.map(|p| Object {
             instance: 5300000, value: json!({"ID":5300000,"X":p.x,"Y":p.y}),
             harvested: false, state: Value::Null,
         });
         let mut objects = self.objects.as_ref().clone();
         objects.extend(box_object);
-        let grid = Arc::new(Grid::build(&objects, bits, self.fixed.iter().copied(), self.wheel, false));
-        for pet in &mut self.pets { pet.repath(&grid, &mut self.habitats, rng); }
-        self.grid = Some(grid);
+        Arc::new(Grid::build(&objects, bits, self.fixed.iter().copied(), self.wheel, self.initial_grid))
+    }
+
+    /// The current walk grid.
+    pub(in crate::replay::world_rng) fn grid(&mut self, bits: &Value) -> &Grid {
+        if self.grid.is_none() { self.grid = Some(self.build_grid(bits)); }
+        self.grid.as_ref().unwrap()
     }
 
     pub fn add_fixed(&mut self, kind: u32, bits: &Value, rng: &mut LogicRandom) {

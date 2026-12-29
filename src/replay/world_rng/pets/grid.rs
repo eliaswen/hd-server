@@ -18,11 +18,12 @@ pub(super) fn tile(i: usize) -> Point {
 }
 
 #[derive(Clone, Debug)]
-pub(super) struct Grid {
+pub(in crate::replay::world_rng) struct Grid {
     pub walk: Vec<bool>,
     pub regions: Vec<usize>,
     pub queues: Vec<Vec<usize>>,
     placement: Vec<bool>,
+    vacant: Vec<bool>,
 }
 
 impl Grid {
@@ -96,12 +97,16 @@ impl Grid {
             occupied[i].is_none() && expansion_open(v)
                 && tile_rows.get((v % 100) as usize).is_some_and(|row| !flag(row, "BlocksBuilding"))
         }).collect();
-        Self { walk, regions, queues, placement }
+        let vacant = occupied.iter().map(Option::is_none).collect();
+        Self { walk, regions, queues, placement, vacant }
     }
 
     pub fn region(&self, p: Point) -> usize {
         index(p).map_or(0, |i| self.regions[i])
     }
+
+    /// Whether no object covers the tile, not even one that can be walked on.
+    pub fn vacant(&self, p: Point) -> bool { index(p).is_some_and(|i| self.vacant[i]) }
 
     pub fn can_place(&self, p: Point, w: i32, h: i32) -> bool {
         w > 0 && h > 0 && (0..h).all(|y| (0..w).all(|x| {
