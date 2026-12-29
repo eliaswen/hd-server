@@ -298,7 +298,7 @@ Static only; none of these is implemented on the server.
 | 13568 | Neighbourhood chat post (Low) | VInt, objects | Needs neighbourhood support |
 | 12793 / 11362 | Create / change neighbourhood | 3 strings (name, description, ...) | Needs neighbourhood support |
 | 18132 | RequestJoinNeighborhoodMessage | LogicLong, request text | Needs neighbourhood support |
-| 10987 | ChangeLayoutNamesMessage | includes a string | Farm edit mode, level-gated |
+| 10987 | ChangeLayoutNamesMessage | five layout names | Farm edit mode, level-gated |
 
 Supercell ID, the real cross-device login, talks HTTPS to Supercell's ID
 service and is not a practical channel for a custom server.
