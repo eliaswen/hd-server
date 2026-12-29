@@ -33,6 +33,72 @@ impl Message for ChangeHomeName {
     }
 }
 
+/// The names of a player's saved layouts in one context mode: 1 on the farm.
+/// 10987 changes them, and 23631 answers the request for them (11923).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LayoutNames {
+    pub names: Vec<String>,
+    pub mode: u32,
+}
+
+/// The client has five layout slots.
+pub const LAYOUT_SLOTS: usize = 5;
+
+impl LayoutNames {
+    /// Whether every name can be stored. Unnamed layouts have empty names.
+    pub fn valid(&self) -> bool {
+        self.names.len() == LAYOUT_SLOTS && self.names.iter().all(|name| {
+            name.chars().count() <= MAX_LAYOUT_NAME_CHARS && !name.chars().any(char::is_control)
+        })
+    }
+
+    fn write(&self, w: &mut Writer) {
+        w.vint(self.names.len() as u32);
+        for name in &self.names { w.string(name); }
+        w.vint(self.mode);
+    }
+
+    fn read(r: &mut Reader) -> Result<Self> {
+        let count = r.vint()? as usize;
+        ensure!(count == LAYOUT_SLOTS, "expected {LAYOUT_SLOTS} layout names, got {count}");
+        let names = (0..count).map(|_| Ok(r.string()?.unwrap_or_default())).collect::<Result<_>>()?;
+        Ok(Self { names, mode: r.vint()? })
+    }
+}
+
+/// `MaxLayoutNameLength` in game_config.csv.
+pub const MAX_LAYOUT_NAME_CHARS: usize = 25;
+
+/// 10987: the player renamed a layout.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ChangeLayoutNames(pub LayoutNames);
+
+impl Message for ChangeLayoutNames {
+    const TYPE: u16 = 10987;
+    fn encode(&self, w: &mut Writer) { self.0.write(w); }
+    fn decode(r: &mut Reader) -> Result<Self> { LayoutNames::read(r).map(Self) }
+}
+
+/// 11923: the player opened the layout list of this context mode.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct OpenLayoutSlots(pub u32);
+
+impl Message for OpenLayoutSlots {
+    const TYPE: u16 = 11923;
+    fn encode(&self, w: &mut Writer) { w.vint(self.0); }
+    fn decode(r: &mut Reader) -> Result<Self> { Ok(Self(r.vint()?)) }
+}
+
+/// 23631: the saved names. The client ignores those of another mode.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LayoutNameList(pub LayoutNames);
+
+impl Message for LayoutNameList {
+    const TYPE: u16 = 23631;
+    fn encode(&self, w: &mut Writer) { self.0.write(w); }
+    fn decode(r: &mut Reader) -> Result<Self> { LayoutNames::read(r).map(Self) }
+}
+
 /// 19797: an own-farm pet name and the pet's instance ID.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct EditPetName {

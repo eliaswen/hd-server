@@ -48,6 +48,9 @@ mod verification;
 mod visitors;
 mod world_rng;
 
+/// Layout names by context mode, in the server metadata of a home.
+pub(crate) const LAYOUT_NAMES: &str = "LayoutNames";
+
 use balance::*;
 pub(crate) use note::{NoteKind, ReplayNote};
 use note::Unsupported;
@@ -304,7 +307,7 @@ impl Replay {
         let mut extra = self.extra.clone();
         for key in [gifts::INBOX, gifts::OUTBOX, gifts::SEQUENCE, request_board::RECEIPTS,
                     request_board::COOLDOWNS[0], request_board::COOLDOWNS[1], "DerbyHelpCommands",
-                    lake::DOCUMENT, lake::SAVED_AT] {
+                    lake::DOCUMENT, lake::SAVED_AT, LAYOUT_NAMES] {
             if let Some(value) = home.replay_state.get(key) {
                 extra[key] = value.clone();
             } else if let Some(metadata) = extra.as_object_mut() {

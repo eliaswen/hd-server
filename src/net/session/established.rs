@@ -1,7 +1,7 @@
 //! Encrypted client messages after login: dispatch and the short handlers.
 use super::*;
 use super::delivery::AreaRefusal;
-use crate::protocol::messages::{EditPetName, pet_name_result};
+use crate::protocol::messages::{ChangeLayoutNames, EditPetName, LayoutNameList, LayoutNames, OpenLayoutSlots, pet_name_result};
 
 /// The refusal shown at the next login after asking for an unsupported area.
 macro_rules! unsupported_area {
@@ -55,6 +55,9 @@ impl Session<'_> {
         }
         if frame.msg_type == EditPetName::TYPE && !self.has_reply_rule(EditPetName::TYPE) {
             return self.rename_pet(&body, step);
+        }
+        if matches!(frame.msg_type, ChangeLayoutNames::TYPE | OpenLayoutSlots::TYPE) && !self.has_reply_rule(frame.msg_type) {
+            return self.layout_names(frame.msg_type, &body, step);
         }
         if frame.msg_type == ChangeHomeName::TYPE {
             self.rename_farm(&body, step)?;
@@ -228,6 +231,37 @@ impl Session<'_> {
             && name.as_ref().is_some_and(|name| self.replay.as_mut()
                 .is_some_and(|replay| replay.issue_pet_name(instance, id, name.clone())));
         self.reply(step, &pet_name_result(instance, name.as_deref().unwrap_or("Pet"), success, id))
+    }
+
+    /// Saves the names of the player's layouts, or sends them.
+    fn layout_names(&mut self, kind: u16, body: &[u8], step: &mut Step) -> Result<()> {
+        let Some((store, account_id)) = self.signed_in() else { return Ok(()) };
+        let known = |mode: u32| {
+            ensure!(matches!(mode, 1 | 6), "no layouts in mode {mode}: only the farm (1) and Town (6) have them");
+            Ok(())
+        };
+        let result = if kind == OpenLayoutSlots::TYPE {
+            OpenLayoutSlots::from_bytes(body).and_then(|OpenLayoutSlots(mode)| {
+                known(mode)?;
+                Ok(Some(LayoutNames { names: store.layout_names(account_id, mode)?, mode }))
+            })
+        } else {
+            ChangeLayoutNames::from_bytes(body).and_then(|ChangeLayoutNames(names)| {
+                known(names.mode)?;
+                ensure!(names.valid(), "invalid layout name");
+                store.rename_layouts(account_id, names.mode, &names.names)?;
+                Ok(None)
+            })
+        };
+        match result {
+            Ok(Some(names)) => self.reply(step, &Outgoing::new(&LayoutNameList(names)))?,
+            Ok(None) => {}
+            Err(error) => {
+                tracing::warn!(account_id, %error, "layout names rejected");
+                telemetry::message_failed("rejected", format_args!("{error:#}"));
+            }
+        }
+        Ok(())
     }
 
     fn rename_farm(&mut self, body: &[u8], step: &mut Step) -> Result<()> {

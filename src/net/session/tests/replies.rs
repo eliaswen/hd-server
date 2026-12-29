@@ -173,8 +173,15 @@ fn unknown_farm_messages_are_sampled_without_replies() {
         ChangeHomeNameResponse::from_bytes(&ciphers.receive(&step.replies[0])).unwrap(),
         ChangeHomeNameResponse::Failed
     );
+    use crate::protocol::messages::{ChangeLayoutNames, LayoutNameList, LayoutNames, OpenLayoutSlots};
+    let names = LayoutNames { names: ["Spring", "", "", "", "Barn"].map(String::from).to_vec(), mode: 1 };
+    let step = session.handle(&ciphers.send(ChangeLayoutNames::TYPE, &ChangeLayoutNames(names.clone()).to_bytes())).unwrap();
+    assert!(step.replies.is_empty());
     let first = crate::replay::tests::turn(304, &[]);
     session.handle(&ciphers.send(11292, &first)).unwrap();
+    // A turn keeps the names.
+    let step = session.handle(&ciphers.send(OpenLayoutSlots::TYPE, &[1])).unwrap();
+    assert_eq!(LayoutNameList::from_bytes(&ciphers.receive(&step.replies[0])).unwrap().0, names);
     let offending =
         crate::replay::tests::turn(607, &[vec![9, 1300000, 305], vec![2, 400000, 306]]);
     session.handle(&ciphers.send(11292, &offending)).unwrap();

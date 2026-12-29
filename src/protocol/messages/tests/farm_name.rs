@@ -46,3 +46,23 @@ fn name_validation() {
     );
     assert_eq!(ChangeHomeName("x".repeat(26)).validate(), None);
 }
+
+#[test]
+fn layout_names_match_the_recorded_message() {
+    // Five unnamed layouts of the farm.
+    let mut recorded = vec![5];
+    recorded.extend([0; 20]);
+    recorded.push(1);
+    let names = LayoutNames { names: vec![String::new(); 5], mode: 1 };
+    assert_eq!(ChangeLayoutNames::from_bytes(&recorded).unwrap().0, names);
+    assert_eq!(LayoutNameList(names.clone()).to_bytes(), recorded);
+    assert_eq!(OpenLayoutSlots::from_bytes(&[1]).unwrap(), OpenLayoutSlots(1));
+    assert!(names.valid());
+    for bad in ["x".repeat(26), "a\nb".into()] {
+        let mut names = names.clone();
+        names.names[2] = bad;
+        assert!(!names.valid());
+    }
+    recorded[0] = 4;
+    assert!(ChangeLayoutNames::from_bytes(&recorded).is_err());
+}

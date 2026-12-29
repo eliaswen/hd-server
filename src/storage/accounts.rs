@@ -391,6 +391,23 @@ impl Store {
         backend.rename_farm(id, name)
     }
 
+    /// The names of the saved layouts in a context mode (see `LayoutNames`).
+    pub fn layout_names(&self, id: u64, mode: u32) -> Result<Vec<String>> {
+        let home = self.home(id)?;
+        Ok(serde_json::from_value(home.replay_state[crate::replay::LAYOUT_NAMES][mode.to_string()].clone())
+            .unwrap_or_else(|_| vec![String::new(); crate::protocol::messages::LAYOUT_SLOTS]))
+    }
+
+    pub fn rename_layouts(&self, id: u64, mode: u32, names: &[String]) -> Result<()> {
+        let mut backend = self.lock()?;
+        ensure!(backend.account(id)?.is_some(), "account {id} not found");
+        let mut home = backend.load_home(id)?;
+        let saved = &mut home.replay_state[crate::replay::LAYOUT_NAMES];
+        if !saved.is_object() { *saved = serde_json::json!({}); }
+        saved[mode.to_string()] = serde_json::json!(names);
+        backend.save_home(id, &home)
+    }
+
     pub fn progress(&self, id: u64) -> Result<PlayerProgress> {
         let backend = self.lock()?;
         ensure!(backend.account(id)?.is_some(), "account {id} not found");
