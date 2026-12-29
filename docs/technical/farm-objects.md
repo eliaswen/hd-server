@@ -179,10 +179,8 @@ The exact native maximum rank and any separate nine-slot command limit
 remain open. The capacity checks have local regression coverage; further
 client verification at the limits remains outstanding.
 
-Building-level `ProductionTime` is a separate field. It is not the slot
-count and must be preserved during slot purchases. Command 11 type 1 changes
-that field in the client; its meaning is unresolved (mastery seconds is a
-hypothesis). It is distinct from the per-entry `ProductionTime` below.
+Building-level `ProductionTime` holds [mastery](#building-mastery) minutes. It is
+not the slot count and is distinct from the per-entry `ProductionTime` below.
 
 ## Production queue entries
 
@@ -212,6 +210,36 @@ player queued (live-observed). The server's `start_production`
 (`src/replay/production/`) omits both keys for player-queued items with no
 booster. The client saves `BoosterID` only when a booster is present
 (`0x2eb436`). Existing saved queue entries are not rewritten.
+
+## Building mastery
+
+Classes 6, 100 and 106 earn up to three stars from their production time. The
+`BuildingMastery*` columns of the building's table give the hours, bonus and
+diamond price of each star. The `BuildingMasteries` feature unlocks at level 15.
+
+A building saves its own minutes in `ProductionTime`. Stars depend on the sum
+over all buildings with the same data ID (`0x526170`, `0x5aab82`).
+
+- **Progress:** a production adds `StartSeconds / 60` minutes when it leaves
+  the queue, also when finished with diamonds (`0x4a917c`, `0x1ebf30`). The
+  timer of the new head then restarts with the current star and booster.
+- **Speed:** a new timer takes `seconds * (100 + percent) / 100`. From 60
+  seconds up, it is rounded down to whole minutes, at least one (`0x1e305a`).
+  Boosters apply afterwards.
+- **Truck orders:** each good adds `amount * OrderPrice * percent / 100` coins,
+  and the same with `OrderExp` for XP, at least 1 per good. The sums are scaled by
+  `100 + CashExpMultiplier` and `100 - CashExpMultiplier` percent (`0x1fff5c`,
+  `0x4f3afc`). The truck keeps them in `BonusCash` and `BonusExp`. Boosters do
+  not raise them.
+- **Buying a star (command 96):** costs `price * missing hours / hours between
+  the stars`, at least 1 diamond (`0x2c4504`). The missing minutes go to the
+  addressed building.
+- **`MasteryUpgraded`:** makes the client announce a new star, after which it
+  clears the flag (`0x3e84f4`). The server sends it only for stars gained
+  offline.
+
+The star, price and speed rules match the client's own code run in an
+emulator. Mastery has not been tested in a live game.
 
 ## Dock
 
@@ -476,7 +504,7 @@ Kindergarten order on both sides: four sugarcane and four eggs, paying
 were added only to the isolated farm copy for the consecutive deliveries.
 Opening the board also emitted command 26, subsequently identified by
 static analysis as marking orders as seen. These checks covered ordinary
-rewards and replacement; mastery, bonus/item rewards, boosters and level-up
+rewards and replacement; bonus/item rewards, boosters and level-up
 transitions remain outside their scope.
 
 ## Mirrored objects (command 53)
