@@ -215,6 +215,71 @@ The user confirms naming fully works from prior live testing; the full tutorial 
 - 11489 is sent, and after the 21608 reply the client sends 3600017.
 - The waiting popup closes.
 
+### Push token: ChangeAccountSettings (19080)
+
+Despite its name, this message changes no setting the player can see. It
+registers the device for push notifications: it tells the server which Firebase
+token reaches this device, and in which language to write to it. It also carries
+a word of client self-check results.
+
+Established by static analysis of the x86 client (encoder `0x6b3688`, decoder
+`0x507b86`, only builder `0x1b3846`). All 217 local recordings, one per
+connection, parse in this order with no bytes left over.
+
+| # | Type | Field | Recorded values |
+|---|---|---|---|
+| 1 | string | Game language | `EN`, `FR`; `TR` in telemetry |
+| 2 | int32 | Info flag, see below | Always `0x04000000` |
+| 3 | bool | Amazon Device Messaging is supported | Always 0. Only set when the store constant is 28; this build has 2 |
+| 4 | byte array | Firebase Cloud Messaging (FCM) registration token | 131 characters. **Identifier** |
+
+The bool takes a whole byte. Byte 6 is the first byte of the info flag, not a
+separate platform number.
+
+#### When it is sent
+
+1. Each frame, the client compares the player's level with
+   `MinLevelForPushNotification` in `game_config.csv`, which is 5 (`0x40ce34`).
+2. From that level on, it calls `PushMessageService.register()` once
+   (`0x19e0c8`). The Java side asks Firebase for the token. Firebase can also
+   deliver a new token later, through `onNewToken`.
+3. The client waits for the token and for connection state 4, then sends the
+   message (`0xabe40`). If the token request ends with an error status, it sends
+   an empty token.
+4. It then sets a "sent" flag, so a token that changes later is not sent until
+   that flag is reset. That happens on registration, and when the client builds
+   its session object at startup (`0x468673`) or again later (`0x413d49`).
+5. If the Helpshift support tool is active, the client passes it the same token
+   (`0x6b7d40`).
+
+In most recordings it arrives between 0.1 s and a few seconds after OwnHomeData;
+the latest came ten minutes into a session. No menu action sends it.
+
+#### Info flag
+
+`0x20b290` combines several status words into this number. This message is its
+only user.
+
+- Bits 10, 11 and 12 are each set when a separate check has the result 1.
+- Bit 9 is set when a computed checksum differs from a constant (`0x493a66`),
+  which suggests the word reports whether the app was modified.
+- Bits 0 and 1 mark checks that have not run yet.
+- The meaning of bit 26, the only one ever recorded, is not established.
+
+The client logs an error if the number is negative, but sends it anyway.
+
+#### What the server does with it
+
+The server recognizes the message and ignores it: the client waits for no reply,
+and sessions continue normally. The official server presumably stores the token
+to send notifications while the game is closed. This server sends none, and FCM
+accepts a token only from the Firebase project it was issued for.
+
+The token identifies one installation of the app and is reused across sessions:
+the 217 recordings hold only 9 different tokens. It is not a login credential:
+it gives no access to the farm or the account. Someone who also held that
+Firebase project's credentials could send notifications to the device.
+
 ### EndClientTurn (11292)
 
 The client's batch of commands. A VInt tick counter (30 per second), a VInt
@@ -583,7 +648,7 @@ Columns:
 | 18485 | VisitPlayer | C→S | decoded | Handled | VInt language selector, LogicLong target. Sends 29950 for the target farm or 26017 for a refused visit. |
 | 18569 | — | C→S | decoded | — | Purpose not established (static). Body: byte array A (BE32 len + bytes, -1 null) then byte array B (same). Sent by WVSCIDManager slot +0x20 (0x431bf2); no caller found. A candidate is 0x3fd5f0, which uses account-binding token strings. |
 | 18785 | AskForAddableFriendsMessage | C→S | decoded | — | Body (decoder 0x389efa): VInt, object(0x815e30), string, object(0x7278a6), VInt, object(0x815e30), string, object(0x7278a6). Purpose not established (static scan). Client class name `AskForAddableFriendsMessage`, from the log string in its decoder (High). |
-| 19080 | ChangeAccountSettingsMessage | C→S | decoded | — | Client->server push-notification registration (push token). Sent only at level >= 5 (MinLevelForPushNotification in game_config.csv). Client class name `ChangeAccountSettingsMessage`, from the log string in its decoder (High). |
+| 19080 | ChangeAccountSettingsMessage | C→S | decoded | Handled | Registers the device's push token, with the game language and an info flag. Sent from level 5. No reply. See [Push token](#push-token-changeaccountsettings-19080). Client class name `ChangeAccountSettingsMessage`, from the log string in its decoder (High). |
 | 19126 | BindFacebookAccountMessage | C→S | decoded | — | Body (decoder 0x715a8e): 2× string, bool. Purpose not established (static scan). Client class name `BindFacebookAccountMessage`, from the log string in its decoder (High). |
 | 19214 | — | C→S | empty decoder | Handled | Mode-entry notification for mode 6 (own Town). Default reply is a kind 10 unsupported-area notice. |
 | 19249 | SetReceiveFriendRequests | C→S | decoded | Implemented | Reads own account ID and a bool and persists the setting. |

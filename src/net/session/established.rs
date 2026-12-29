@@ -153,6 +153,9 @@ impl Session<'_> {
                         "client avatar/home identity report");
                 }
             }
+            // Registers a push token. The server sends no notifications, and the
+            // client expects no reply.
+            19080 => tracing::debug!("push token registration ignored"),
             11292 => tracing::debug!(
                 "client turn handling finished; capture/replay needs no default reply"
             ),
