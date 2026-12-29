@@ -276,13 +276,16 @@ impl World {
             self.spawner.dirty = true;
         }
         // Setting the position of a decoration that birds land on startles all
-        // birds, wherever they are (0x49436e).
+        // birds, wherever they are (0x49436e). So does using a tool on a tree
+        // or rock (18).
         let placed = match command_type {
             3 => after.iter().find(|o| o.instance == field(0) as u32).and_then(|o| o.value["ID"].as_u64()),
             4 => u64::try_from(field(0)).ok(),
             _ => None,
         };
-        if placed.is_some_and(|id| id / 100000 == 3 && definition(id as u32).is_ok_and(|row| flag(row, "BirdsLand"))) {
+        if command_type == 18
+            || placed.is_some_and(|id| id / 100000 == 3 && definition(id as u32).is_ok_and(|row| flag(row, "BirdsLand")))
+        {
             for animal in &mut self.ambient { animal.startle(); }
         }
         self.landmarks = landmarks(after);
@@ -653,6 +656,18 @@ mod command_tests {
         assert_eq!(timers(&world), [17, 17]);
         world.update_objects(&[deco(300011)], &[deco(300011)], &command, false);
         assert_eq!(timers(&world), [0, 17]);
+    }
+
+    #[test]
+    fn using_a_tool_on_a_tree_startles_resting_birds() {
+        let mut world = World::load(&[], 0, 13, 11, &Value::Null, true);
+        let mut bird = ambient::Animal::new(1, 100, Point::new(29687, 32548), &mut LogicRandom::new(1));
+        bird.rest_for(17);
+        world.ambient = vec![bird];
+        world.update_objects(&[], &[], &command(20, vec![json!(500115), json!(5)]), false);
+        assert_eq!(world.ambient[0].rest_left(), 17);
+        world.update_objects(&[], &[], &command(18, vec![json!(500115), json!(6)]), false);
+        assert_eq!(world.ambient[0].rest_left(), 0);
     }
 
     #[test]
