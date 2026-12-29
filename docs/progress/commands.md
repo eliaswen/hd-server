@@ -7,15 +7,15 @@ Replay status of every command type the client sends in
 
 Percentages estimate replay implementation; ➖ means never sent (excluded). Research certainty is separate from implementation progress.
 
-🟩🟩🟨🟨🟨🟨🟨🟨🟨⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ **47%** of 292 command types (✅ 36 · 🟡 126 · ❌ 130 · ➖ 12)
+🟩🟩🟨🟨🟨🟨🟨🟨🟨⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ **47%** of 292 command types (✅ 36 · 🟡 127 · ❌ 129 · ➖ 12)
 
 ## By research certainty
 
 | Certainty | Progress | | ✅ | 🟡 | ❌ |
 | --- | --- | ---: | :---: | :---: | :---: |
-| High (134) | 🟩🟩🟨🟨🟨🟨🟨🟨⬜⬜ | **84%** | 28 | 94 | 1 |
+| High (135) | 🟩🟩🟨🟨🟨🟨🟨🟨⬜⬜ | **84%** | 28 | 95 | 1 |
 | Medium (76) | 🟩🟨🟨🟨⬜⬜⬜⬜⬜⬜ | **43%** | 8 | 31 | 36 |
-| Low (94) | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **0%** | 0 | 1 | 93 |
+| Low (93) | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **0%** | 0 | 1 | 92 |
 
 ## All commands
 
@@ -127,7 +127,7 @@ Percentages estimate replay implementation; ➖ means never sent (excluded). Res
 | 104 | Buy gift | ![0%](percent/0.svg) | Medium | SmallPresent costs 10 gift cards. Gift object persistence and reward generation remain unresolved. |
 | 105 | — | ![0%](percent/0.svg) | Low | |
 | 106 | Set postman route | ![100%](percent/100.svg) | High | Accepted without a saved effect. The client sends the postman on his way; this draws no random numbers in recorded sessions. |
-| 107 | — | ![0%](percent/0.svg) | Low | |
+| 107 | Replace catalogue gift | ![75%](percent/75.svg) | High | Charges the slot's diamond price and makes the client's draw. The gift on offer is not saved. |
 | 108 | No factory entry | ➖ | High | No executor; never sent |
 | 109 | Make a fish jump | ![100%](percent/100.svg) | Medium | Accepted in the lake without a saved effect. |
 | 110 | Catch fish | ![85%](percent/85.svg) | Medium | Consumes the bait on a catch and records deterministic species, weight, XP, fish meat, trophies and the cooldown. An escape preserves any seed draws and spends no bait. |
