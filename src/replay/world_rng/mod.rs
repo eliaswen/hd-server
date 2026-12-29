@@ -11,6 +11,7 @@ pub(super) mod tom;
 mod truck;
 mod visitors;
 pub(super) mod wheel;
+pub(super) mod mailbox;
 pub(super) use math::Point;
 
 use super::{Object, Row, TurnCommand, layouts, checksum::Step, definition, rng::LogicRandom, tables};
@@ -171,6 +172,8 @@ pub(super) struct World {
     pub tom: Option<tom::Tom>,
     pub wheel: Option<wheel::Wheel>,
     wheel_player: wheel::Player,
+    pub mailbox: Option<mailbox::Mailbox>,
+    pub reputation: u32,
     own_farm: bool,
     builder: Option<builder::Builder>,
     /// The layout editor is open: wild animals stand still and none appear.
@@ -222,6 +225,7 @@ impl World {
             tom: tom::Tom::load(objects.iter().map(|o| &o.value)),
             wheel: wheel::Wheel::load(objects.iter().map(|o| &o.value)),
             wheel_player: wheel::Player { level, needs_keys: wheel::needs_keys(bits) },
+            mailbox: mailbox::Mailbox::find(objects, level), reputation: 0,
             own_farm, builder: None, editing: false, box_away: false,
         };
         world.number_ambient();
@@ -432,9 +436,13 @@ impl World {
     pub fn level_up(&mut self, stats: &BTreeMap<u32, u32>) {
         let before = self.wheel_player;
         self.wheel_player.level = stats.get(&1900002).copied().unwrap_or(1);
+        self.reputation = stats.get(&1900105).copied().unwrap_or(0);
         if self.own_farm && self.wheel_player.level >= builder::LEVEL {
             // Unlocking also takes achievement points, but the spawner does not.
             self.builder.get_or_insert_default().unlocked = super::feature_unlocked("FarmCustomization", stats).unwrap_or(false);
+        }
+        if self.tick > 0 && self.own_farm && self.mailbox.is_none() && self.wheel_player.level >= 15 {
+            self.mailbox = Some(mailbox::Mailbox::new(self.rng.state));
         }
         // At tick 0 the client adds a missing wheel itself; see `step`.
         if self.tick == 0 || self.wheel.is_some() || !super::feature_unlocked("SpinWheelCar", stats).unwrap_or(false) { return; }
@@ -586,6 +594,10 @@ impl World {
                     74 => self.wheel.is_some(),
                     _ => true,
                 };
+                if kind == 91 && enabled && self.own_farm && self.mailbox.is_none() {
+                    // Seeded with the state of the world stream (0x4d2840).
+                    self.mailbox = Some(mailbox::Mailbox::new(self.rng.state));
+                }
                 if enabled { self.pets.add_fixed(kind, &self.pet_land, &mut self.rng); }
             }
         }
@@ -629,6 +641,7 @@ impl World {
             }
             if let Some(tom) = &mut self.tom { tom.tick(&mut self.rng); }
             self.pets.step(true, &mut self.rng);
+            if let Some(mailbox) = &mut self.mailbox { mailbox.tick(self.wheel_player.level, self.reputation, &mut self.rng); }
             if let Some(builder) = &mut self.builder { builder.odd(self.tick, now, &mut self.rng); }
             if self.tick == 1 && !self.defer_board {
                 // All board-game bounds are positive. Their results are unused.

@@ -45,7 +45,7 @@ impl Random {
     }
 }
 
-fn reward(name: &str) -> Result<(u32, &Row)> {
+pub(super) fn reward(name: &str) -> Result<(u32, &Row)> {
     // The CSV alias is not a money row. Preserve its coin-equivalent behavior.
     crate::game::starter::resolve(if name == "CashInGems" { "Cash" } else { name })
 }

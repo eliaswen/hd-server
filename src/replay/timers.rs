@@ -38,6 +38,8 @@ pub(super) fn advance_object_with_odd(value: &mut Value, elapsed: u64, odd_units
     super::boosters::age_object(value, odd_units);
     if value["ID"] == 17800000 {
         super::helpers::advance_house(value, odd_units);
+    } else if value["ID"] == super::world_rng::mailbox::ID {
+        super::world_rng::mailbox::age(value, odd_units);
     }
     let kind = value["ID"].as_u64().unwrap_or(0) / 100000;
     if kind == 62 {
@@ -121,9 +123,9 @@ pub(super) fn advance_object_with_odd(value: &mut Value, elapsed: u64, odd_units
     value["ProductionList"]["Productions"] = json!(active);
     value["ProductionList"]["FinishedProductions"] = json!(finished);
 }
-/// Tom always counts: his walks take time as well.
+/// Tom always counts: his walks take time as well. So does the gift mailbox.
 pub(super) fn has_running(value: &Value) -> bool {
-    value["ID"] == 5800000
+    [5800000, u64::from(super::world_rng::mailbox::ID)].iter().any(|id| value["ID"] == *id)
         || (value["ID"] == 17800000 && ["Caretaker", "Miller"].iter().any(|name| {
             let helper = &value[*name];
             remaining(&helper["Timer"]) > 0 || remaining(&helper["FreeTimer"]) > 0

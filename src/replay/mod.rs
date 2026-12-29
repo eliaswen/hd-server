@@ -290,7 +290,8 @@ impl Replay {
         world.pets.save(&mut self.objects);
         let tom = world.tom.as_ref().map(world_rng::tom::Tom::save);
         let wheel = world.wheel.as_ref().map(world_rng::wheel::Wheel::save);
-        for value in tom.into_iter().flatten().chain(wheel) {
+        let mailbox = world.mailbox.as_ref().map(world_rng::mailbox::Mailbox::save);
+        for value in tom.into_iter().flatten().chain(wheel).chain(mailbox) {
             if let Some(object) = self.objects.iter_mut().find(|o| o.value["ID"] == value["ID"]) {
                 object.value = value;
             } else if let Err(error) = self.create(value) {

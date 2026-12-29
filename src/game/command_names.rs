@@ -106,6 +106,7 @@ pub fn name(kind: u32) -> &'static str {
         102 => "Thank a helper",
         103 => "Collect gift cards",
         104 => "Buy gift",
+        105 => "Open gift",
         106 => "Set postman route",
         107 => "Replace catalogue gift",
         108 => "No factory entry",
