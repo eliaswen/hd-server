@@ -88,8 +88,10 @@ jobs:
       # No Windows build: the server uses Unix-only file APIs.
       matrix:
         include:
+          # Built against glibc 2.39, so it also runs on Debian 13, which the
+          # benchmark runner has.
           - target: x86_64-unknown-linux-gnu
-            os: ubuntu-latest
+            os: ubuntu-24.04
             archive: tar.gz
             packages: true
           - target: aarch64-unknown-linux-gnu
