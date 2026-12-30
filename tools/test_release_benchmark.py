@@ -9,7 +9,7 @@ def report(walls, digest="abc", **overrides) -> dict:
     """A report as `hd-server --benchmark-json` writes it."""
     data = {
         "server_version": "0.5.4",
-        "benchmark": "benchmarks/turns.json",
+        "benchmark": "tools/benchmarks/turns.json",
         "benchmark_digest": digest,
         "runs": len(walls),
         "scenarios": 87,

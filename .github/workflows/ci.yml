@@ -187,7 +187,7 @@ jobs:
 
           mkdir -p "dist/$name/benchmarks"
           cp "target/$TARGET/release/${PACKAGE}${exe}" README.md LICENSE LEGAL.md config.toml.example "dist/$name/"
-          cp benchmarks/turns.json "dist/$name/benchmarks/"
+          cp tools/benchmarks/turns.json "dist/$name/benchmarks/"
 
           cd dist
           if [[ "$ARCHIVE" == "zip" ]]; then
@@ -224,7 +224,7 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-  # Replays the turns benchmarks/turns.json holds (captured sessions, see
+  # Replays the turns tools/benchmarks/turns.json holds (captured sessions, see
   # docs/usage.md) with the binary the build job made, so nothing is compiled
   # twice and the figures are those of what ships. It runs on the self-hosted
   # runner, which has the APK for the game data tables. The report goes into
@@ -272,7 +272,7 @@ jobs:
         working-directory: hd-server
         run: |
           tar -xzf ../build/*-x86_64-unknown-linux-gnu.tar.gz -C ../build
-          ../build/*-x86_64-unknown-linux-gnu/hd-server --benchmark benchmarks/turns.json --benchmark-runs 3 --benchmark-json benchmark.json
+          ../build/*-x86_64-unknown-linux-gnu/hd-server --benchmark tools/benchmarks/turns.json --benchmark-runs 3 --benchmark-json benchmark.json
 
       - name: Upload benchmark report
         uses: actions/upload-artifact@v4
