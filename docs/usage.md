@@ -232,8 +232,10 @@ migration and backups.
   station claimed. For the first visit, copy `assets/data/train_station_0.csv`
   from your client into `resources/train_station_0.csv` if the dumper omitted it.
   The first owner entry saves a separate map under `replay_state.Town`.
-  Visitors see the owner's map without changing it. Towns are view-only:
-  commands are logged, not replayed. Returning home reloads the farm.
+  Visitors see the owner's map without changing it. What you do in your own
+  town is saved: visitors, services, buildings, upgrades and the visitor train.
+  The personal train's trips and sanctuary rewards are not. Returning home
+  reloads the farm.
 
 ## Logs
 
@@ -266,8 +268,6 @@ files reaches that size (1 MB is 1,000,000 bytes), all three continue in new
 files named `*-part2-c2s.bin`, `*-part3-c2s.bin` and so on. Messages are kept
 whole in the transcript, so a file can end slightly over the limit. Rotation
 does not delete old files or limit the total space used.
-
-## Admin API
 
 ## Turn replay benchmark
 
@@ -328,6 +328,8 @@ succeed and checksums match as they did live. State only the account store
 keeps (object timers, gifts, request-board receipts) starts empty, and the
 scenarios of the oldest captures replay with today's command support rather
 than that of their day.
+
+## Admin API
 
 The admin listener is disabled by default and binds to `127.0.0.1:8081` when
 enabled. Generate a token with `openssl rand -hex 32` and set `admin_token` at

@@ -158,9 +158,34 @@ from the active player. Blob B is empty for the owner and carries the owner's
 The server requires owner level 34 and a claimed railcar station (13000001).
 On first owner entry it saves the Town Hall and obstacles from `train_station_0.csv`
 in `replay_state.Town` and initializes reputation level to at least one. Visitors
-cannot create or edit the owner's save. Town commands are logged only. Test by
-entering your town, visiting another repaired town, then returning home and
-reconnecting. Check both player identities, Town Hall, obstacles and farm objects.
+cannot create or edit the owner's save; what they do there is only logged.
+
+#### Playing in the own town
+
+Turns in mode 6 are replayed on the town map and saved with each turn, like
+those at the lake. `replay_state.TownSavedAtMs` is the time of the last save.
+Services, construction and the visitor train go on from there at the next entry.
+
+- The visitor train (class 135) waits, arrives, stops and departs. The station's
+  rank sets the wait and the number of passengers. A broken station gets no train.
+- Visitors (131) leave the stopped train until the Town Hall's capacity (stat
+  1900117) is reached. Stat 1900118 counts the visitors in town.
+- What a visitor asks for comes from `ServiceRandomizer` in the spawner
+  (13200000). An unset seed is the clock of message 26650. A new visitor draws
+  services, goods, a bonus and sometimes a sanctuary animal. A leaving visitor
+  draws one service and a bonus that nobody sees (`0x5339aa`), which moves the
+  generator on for the next visitors.
+- The client times visitors leaving the train and the town with its world
+  generator, which the server does not follow. It uses average times. When an
+  arrival and a departure are close together, the order can differ, and later
+  visitors then ask for something else than the client shows until the town is
+  entered again. Names and looks of new visitors also differ until then.
+
+Checked by playing random sessions in the client's own code, in an emulator, and
+replaying their turns: 12 of 15 sessions had no command the server judged
+differently, and the other three had one to four. Saved towns load in that
+client. No test on a real client yet. Not handled: sanctuary animal rewards, the
+personal train's trips and visitors shared with other players.
 
 ### AITownDataMessage (28557)
 
