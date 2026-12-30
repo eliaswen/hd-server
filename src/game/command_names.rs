@@ -171,7 +171,7 @@ pub fn name(kind: u32) -> &'static str {
         173 => "Claim Derby threshold rewards",
         174 => "Update Derby scores",
         175 => "Claim Derby placement rewards",
-        176 => "Acknowledge expired Derby task",
+        176 => "Acknowledge Derby intro or expired task",
         177 => "Clear stale Derby task",
         179 => "Credit Derby help",
         180 => "Privacy notice displayed",

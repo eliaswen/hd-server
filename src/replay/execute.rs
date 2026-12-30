@@ -101,6 +101,7 @@ impl Replay {
                 slot: usize::try_from(int(0)?)?, id: u32::try_from(int(1)?)?, mode: u32::try_from(int(2)?)?,
             }),
             176 if fields.get(1).and_then(Value::as_u64) == Some(1) => {
+                self.derby_events.push(crate::game::derby::Event::StartIntroSeen);
                 self.derby_events.push(crate::game::derby::Event::ClearExpired);
             }
             177 => self.derby_events.push(crate::game::derby::Event::ClearExpired),

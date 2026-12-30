@@ -79,7 +79,7 @@ fn tick(state: &mut Neighborhoods, now: u64, backend: &dyn Backend, pushes: &mut
                 for slot in 0..rules::board_size(group.league) {
                     tasks.push(rules::choose_task(group.league, level, (end - now) / 60, seed(start, id, slot, 0))?);
                 }
-                let race = Race { id: start, ends: end, league: group.league, rank: 0, trashed: 0, tasks, players };
+                let race = Race { id: start, ends: end, league: group.league, rank: 0, trashed: 0, tasks, players, intro_seen: Default::default() };
                 for &player in race.players.keys() {
                     pushes.push((player, wire::start(&race, command_id())));
                 }
@@ -377,7 +377,12 @@ impl Store {
                 }
                 continue;
             }
-            let Some(race) = derby.active.as_mut().filter(|race| joined <= race.id) else { continue };
+            let Some(race) = derby.active.as_mut() else { continue };
+            if let Event::StartIntroSeen = event {
+                race.intro_seen.insert(player);
+                continue;
+            }
+            if joined > race.id { continue; }
             let Some(member) = race.players.get_mut(&player) else { continue };
             let Some(slot) = member.task else { continue };
             let task = &mut race.tasks[slot];
@@ -444,6 +449,10 @@ impl Store {
 
 impl Store {
     pub(crate) fn derby_home(&self, player: u64, message: &mut crate::protocol::messages::OwnHomeData) -> Result<()> {
+        self.derby_home_at(player, message, replay::now_ms() / 1000)
+    }
+
+    fn derby_home_at(&self, player: u64, message: &mut crate::protocol::messages::OwnHomeData, now: u64) -> Result<()> {
         use crate::protocol::messages::DerbyAvatar;
         use serde_json::{Value, json};
 
@@ -456,7 +465,6 @@ impl Store {
             return Ok(());
         };
         let mut state = previous.clone();
-        let now = replay::now_ms() / 1000;
         let mut pushes = Vec::new();
         tick(&mut state, now, &**backend, &mut pushes, || self.derby_id())?;
         if state != previous {
@@ -464,6 +472,18 @@ impl Store {
         }
         self.deliver_derby(&state, DerbyUpdate { pushes, group_boards: Vec::new() }, now);
         let derby = &state.player_social.derby.groups[&group];
+        // The client creates a missing Derby building with StartIntroSeen=false.
+        // Supply it on delivery, not in the farm replay's object list.
+        let seen = derby.active.as_ref().is_some_and(|race| race.intro_seen.contains(&player));
+        if let Some(objects) = message.blobs[2]["Objects"].as_array_mut() {
+            if let Some(building) = objects.iter_mut().find(|o| o["ID"] == 16300000) {
+                building["StartIntroSeen"] = json!(seen);
+            } else if seen {
+                let mut building = json!({"ID": 16300000, "StartIntroSeen": true});
+                crate::game::special_objects::normalize(&mut building);
+                objects.push(building);
+            }
+        }
         let current = derby.active.as_ref().and_then(|race| Some((race, race.players.get(&player)?)));
         let last = derby.previous.as_ref().and_then(|race| Some((race, race.players.get(&player)?)));
         let mut avatar = DerbyAvatar::new(derby.league as i32);
@@ -600,6 +620,47 @@ mod tests {
         assert_eq!(home.avatar_stats, after);
         drop(backend);
         drop(store);
+        std::fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn derby_intro_is_seen_once_per_player_per_race() {
+        let (store, root) = crate::storage::test_store("derby-intro");
+        let a = store.login(&[0; 12]).unwrap().id;
+        let b = store.login(&[0; 12]).unwrap().id;
+        super::super::player_social::tests::group(&store, a, b, 18);
+        let mut home = crate::game::starter::new_home().unwrap();
+        home.avatar_stats.insert(1900002, 18);
+        home.c["Objects"].as_array_mut().unwrap().retain(|o| o["ID"] != 16300000);
+        store.replace_home(a, home.clone()).unwrap();
+        store.replace_home(b, home.clone()).unwrap();
+        let now = derby::cycle(replay::now_ms() / 1000).0 + 1000;
+        let seen = |player, at| {
+            let mut message = store.home(player).unwrap().message();
+            store.derby_home_at(player, &mut message, at).unwrap();
+            let sent = OwnHomeData::from_bytes(&message.to_bytes()).unwrap();
+            let mut buildings = sent.blobs[2]["Objects"].as_array().unwrap().iter().filter(|o| o["ID"] == 16300000);
+            let seen = buildings.next().is_some_and(|o| o["StartIntroSeen"] == true);
+            assert!(buildings.next().is_none());
+            seen
+        };
+        assert!(!seen(a, now));
+        let mut replay = replay::Replay::new(&home).unwrap();
+        // Opening the board with no task: empty list, intro flag, tick.
+        let body = replay::tests::turn(224, &[vec![176, 0, 1, 223]]);
+        let turn = crate::protocol::messages::EndClientTurn::parse(&body).unwrap();
+        replay.apply(&mut home, &turn, &body);
+        {
+            let mut backend = store.lock().unwrap();
+            let previous = backend.load_neighborhoods().unwrap();
+            let mut next = previous.clone();
+            store.derby_turn(&**backend, &mut next, a, &mut home, replay.derby_events, vec![], now).unwrap();
+            backend.save_neighborhoods(&previous, &next).unwrap();
+        }
+        assert!(seen(a, now));
+        assert!(!seen(b, now));
+        assert!(seen(a, now + 60));
+        assert!(!seen(a, now + derby::WEEK));
         std::fs::remove_dir_all(root).unwrap();
     }
 

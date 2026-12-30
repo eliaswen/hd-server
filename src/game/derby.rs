@@ -37,6 +37,9 @@ pub(crate) struct Race {
     pub trashed: u32,
     pub tasks: Vec<Task>,
     pub players: BTreeMap<u64, Participant>,
+    /// Members can open the board even without taking a task.
+    #[serde(default)]
+    pub intro_seen: BTreeSet<u64>,
 }
 
 impl Race {
@@ -112,6 +115,7 @@ pub(crate) struct Rewards {
 pub(crate) enum Event {
     Progress { kind: u32, item: Option<u32>, count: u32 },
     Acknowledge { slot: usize, id: u32, mode: u32 },
+    StartIntroSeen,
     ClearExpired,
     OptIn(bool),
 }
