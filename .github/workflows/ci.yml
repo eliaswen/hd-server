@@ -45,24 +45,6 @@ jobs:
         working-directory: hd-server
         run: cargo test --locked
 
-      # Replays the turns benchmarks/turns.json holds (captured sessions, see
-      # docs/usage.md) with the shipped build. The report goes into the
-      # release notes and is attached to the release, so the next one can
-      # compare. A scenario that stops early fails the job.
-      - name: Benchmark turn replay
-        working-directory: hd-server
-        run: |
-          cargo build --release --locked
-          ./target/release/hd-server --benchmark benchmarks/turns.json --benchmark-runs 3 --benchmark-json benchmark.json
-
-      - name: Upload benchmark report
-        uses: actions/upload-artifact@v4
-        with:
-          name: benchmark-report
-          path: hd-server/benchmark.json
-          if-no-files-found: error
-          retention-days: 7
-
   release_metadata:
     name: Detect release commit
     runs-on: ubuntu-latest
@@ -240,9 +222,67 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+  # Replays the turns benchmarks/turns.json holds (captured sessions, see
+  # docs/usage.md) with the binary the build job made, so nothing is compiled
+  # twice and the figures are those of what ships. It runs on the self-hosted
+  # runner, which has the APK for the game data tables. The report goes into
+  # the release notes and is attached to the release, so the next one can
+  # compare. A scenario that stops early fails the job.
+  benchmark:
+    name: Benchmark turn replay
+    needs: [build]
+    runs-on: [self-hosted, linux]
+    # Self-hosted runners must not run code from fork PRs.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          path: hd-server
+
+      - name: Checkout hd-dumper
+        uses: actions/checkout@v4
+        with:
+          repository: eliaswen/hd-dumper
+          path: hd-dumper
+
+      - name: Generate resources
+        working-directory: hd-dumper
+        run: |
+          test -f "${HD_APK:?set HD_APK on the runner}"
+          cargo run --release --locked -- --apk "$HD_APK" --out ../hd-server/resources --require-complete
+
+      # The runner keeps its workspace, and a second archive would break the
+      # patterns below.
+      - name: Remove the previous build
+        run: rm -rf build
+
+      - name: Download the Linux build
+        uses: actions/download-artifact@v4
+        with:
+          name: x86_64-unknown-linux-gnu
+          path: build
+
+      - name: Benchmark turn replay
+        working-directory: hd-server
+        run: |
+          tar -xzf ../build/*-x86_64-unknown-linux-gnu.tar.gz -C ../build
+          ../build/*-x86_64-unknown-linux-gnu/hd-server --benchmark benchmarks/turns.json --benchmark-runs 3 --benchmark-json benchmark.json
+
+      - name: Upload benchmark report
+        uses: actions/upload-artifact@v4
+        with:
+          name: benchmark-report
+          path: hd-server/benchmark.json
+          if-no-files-found: error
+          retention-days: 7
+
   release:
     name: Create release
-    needs: [release_metadata, test, build]
+    needs: [release_metadata, test, build, benchmark]
     if: success() && needs.release_metadata.outputs.is_release == 'true'
     runs-on: ubuntu-latest
     permissions:

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Print the Turn replay benchmark section of a release's notes.
 
-The test job in .github/workflows/ci.yml replays benchmarks/turns.json
+The benchmark job in .github/workflows/ci.yml replays benchmarks/turns.json
 and uploads the report as benchmark.json; the release job attaches it to the
 release as hd-server-<version>-benchmark.json and runs this script with it,
 and with the previous release's report when there is one:
