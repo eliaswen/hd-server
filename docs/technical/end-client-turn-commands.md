@@ -181,7 +181,7 @@ The table lists every command type 1–304. Rows that existed before 2026-11-25 
 | 173 | High | Claim Derby threshold rewards | VInt list of option indices, VInt list of bingo indices, VInt tick | Credits one selected option per reached regular tier and settles the threshold rewards. |
 | 174 | High | Update Derby scores | VInt own points, VInt race points, two VInts, optional LogicLong race, command ID, tick | Synchronizes current totals and precedes Derby finish. |
 | 175 | High | Claim Derby placement rewards | VInt tick | Credits the stored placement for an eligible player and marks it settled. |
-| 176 | High | Acknowledge expired Derby task | List, VInt flag, VInt tick | The clear flag drops a matching expired task. |
+| 176 | High | Acknowledge Derby intro or expired task | List, VInt flag, VInt tick | Flag 1 sets `StartIntroSeen` on the Derby building for the current player and race, even with an empty list. It also clears an expired task. |
 | 177 | High | Clear stale Derby task | Empty | Clears a stale expired regular task. |
 | 178 | Low | — | VInt field 1, bool field 2, VInt tick | Executor has no strings; 5 callees. |
 | 179 | High | Credit Derby help | LogicLong neighborhood, LogicLong player, VInt count, command ID, tick | Echo of an issued help credit advances a matching task once. |
