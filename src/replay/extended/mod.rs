@@ -129,11 +129,21 @@ impl Replay {
             });
             picks.extend(pick.map(|(item, amount, _)| (*item, *amount)));
         }
-        let (item, amount) = *picks.first().context("no world RNG prediction for bonus drop")?;
         let today = home.avatar_stats.get(&stat("DailyEventCountToday")?).copied().unwrap_or(0);
-        if feature_enabled("EventCheck", home)? && today >= number(row, "MaxEvents")? {
+        let limited = feature_enabled("EventCheck", home)? && today >= number(row, "MaxEvents")?;
+        if self.is_town() && !limited {
+            // The town's generator is not followed, so the item stays unknown
+            // until the player spends it. A full barn keeps the counter.
+            if !production::storage_room(home, items[0].0, items[0].1)? { return Ok(()); }
+            home.avatar_stats.insert(id, 0);
+            market::day_counter(home, stat("DailyEventCountLastDayIndex")?, stat("DailyEventCountToday")?,
+                stat("DailyEventMostEventsInDay")?, 1)?;
+            let pending = self.extra["PendingDrops"].as_u64().unwrap_or(0);
+            self.extra["PendingDrops"] = json!(pending + 1);
             return Ok(());
         }
+        if limited { return Ok(()); }
+        let (item, amount) = *picks.first().context("no world RNG prediction for bonus drop")?;
         let certain = picks.iter().all(|pick| *pick == (item, amount));
         let routed = if helper { self.helper_drop(item, amount, certain) } else { None };
         if routed == Some(false) || (routed.is_none() && !production::storage_room(home, item, amount)?) {
@@ -171,7 +181,7 @@ impl Replay {
     /// Removes items, first crediting a missing droppable item from pending
     /// bonus drops: the client may hold it from a drop the server could only
     /// count. Every drop is one item, so one pending drop covers one unit.
-    fn spend_item(&mut self, home: &mut HomeData, id: u32, amount: u32) -> Result<()> {
+    pub(super) fn spend_item(&mut self, home: &mut HomeData, id: u32, amount: u32) -> Result<()> {
         let held = home.avatar_stats.get(&id).copied().unwrap_or(0);
         if held < amount && droppable(id) {
             let missing = amount - held;

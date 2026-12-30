@@ -81,8 +81,9 @@ impl Session<'_> {
         self.reply(step, &Outgoing::new(&message))
     }
 
-    /// The town uses the farm avatar codecs but never its map or replay.
-    pub(super) fn town_snapshot(&self, target: Option<u64>) -> Result<Option<Outgoing>> {
+    /// The town uses the farm avatar codecs but never its map or replay. The
+    /// own town comes with the replay that saves what the player does there.
+    pub(super) fn town_snapshot(&self, target: Option<u64>) -> Result<Option<(Outgoing, Option<Replay>)>> {
         use super::outgoing::AreaSnapshot;
         use serde_json::json;
         if !self.config.account_home { return Ok(None); }
@@ -94,6 +95,7 @@ impl Session<'_> {
         let town = home.a.pointer("/AvatarDataObjects/Town").cloned().unwrap_or_else(|| json!([]));
         let common = home.a.pointer("/AvatarDataObjects/Common").cloned().unwrap_or_else(|| json!({}));
         let map = home.replay_state[crate::replay::town::DOCUMENT].clone();
+        let mut replay = None;
         let (kind, body) = if let Some(target) = target {
             let player = store.home_for_delivery(id)?;
             let visitor_common = player.a.pointer("/AvatarDataObjects/Common").cloned().unwrap_or_else(|| json!({}));
@@ -105,11 +107,12 @@ impl Session<'_> {
             };
             (AreaSnapshot::OtherTown, visit.to_bytes())
         } else {
+            replay = Some(Replay::new_town(&home)?.for_account(self.client_account_id(id)));
             let mut player = self.visiting_avatar(store, id, home.message())?;
             player.blobs = [json!({"AvatarDataObjects":{"Town":town,"Common":common}}), json!({}), map];
             (AreaSnapshot::OwnTown, player.to_bytes())
         };
-        Ok(Some(Outgoing { msg_type: kind as u16, body, corrupt: false }))
+        Ok(Some((Outgoing { msg_type: kind as u16, body, corrupt: false }, replay)))
     }
 
     fn send_visited_farm(

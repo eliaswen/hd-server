@@ -18,9 +18,9 @@ pub(super) struct Run {
     animal_phases: BTreeMap<u32, u32>,
 }
 
-fn seed() -> Result<i32> {
+pub(super) fn seed() -> Result<i32> {
     let mut bytes = [0; 4];
-    getrandom::fill(&mut bytes).map_err(|error| anyhow::anyhow!("could not seed lake: {error}"))?;
+    getrandom::fill(&mut bytes).map_err(|error| anyhow::anyhow!("could not draw a seed: {error}"))?;
     let value = i32::from_ne_bytes(bytes);
     Ok(if value == 0 { -1 } else { value })
 }

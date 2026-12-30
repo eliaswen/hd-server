@@ -11,6 +11,8 @@ impl Replay {
     pub(crate) fn apply_market_turn(&mut self, home: &mut HomeData, turn: &EndClientTurn, body: &[u8]) -> Vec<ReplayNote> {
         if self.is_lake() {
             self.apply_lake(home, turn, body)
+        } else if self.is_town() {
+            self.apply_town(home, turn, body)
         } else {
             self.apply_own(home, turn, body, true)
         }
@@ -53,12 +55,12 @@ impl Replay {
                     market::advance(home, elapsed, false);
                 }
             }
-            if market_only && !matches!(command.command_type(), 30..=32 | 36 | 37 | 52 | 212..=216) {
-                notes.push(ReplayNote::command(NoteKind::Unsupported, command_index, command, "unsupported in own away area"));
             // Tutorial rows are saved by the account store, in every area.
             if market_only && matches!(command.command_type(), 34 | 35) {
                 continue;
             }
+            if market_only && !matches!(command.command_type(), 30..=32 | 36 | 37 | 52 | 212..=216) {
+                notes.push(ReplayNote::command(NoteKind::Unsupported, command_index, command, "unsupported in own away area"));
                 continue;
             }
             // Saved animals that have left the farm in every world are gone.

@@ -125,6 +125,7 @@ impl Session<'_> {
             self.greg_replay = None;
             self.lake_checksum = None;
             self.lake_replay = None;
+            self.town_replay = None;
             self.player_visit = None;
             self.pending_purchases.clear();
             self.pending_help.clear();
@@ -134,7 +135,8 @@ impl Session<'_> {
                 &mut self.away_replay,
                 mode,
             );
-            if let Some(snapshot) = town {
+            if let Some((snapshot, replay)) = town {
+                self.town_replay = replay;
                 self.away_replay = None;
                 self.own_world_replaced = true;
                 step.clear_deferred = true;
@@ -213,7 +215,7 @@ impl Session<'_> {
     fn greg_purchase(&mut self, body: &[u8], step: &mut Step) -> Result<bool> {
         if !self.config.account_home
             || !matches!(self.mode, Some(1 | 4 | 6))
-            || (self.replay.is_none() && self.away_replay.is_none() && self.lake_replay.is_none())
+            || [&self.replay, &self.away_replay, &self.lake_replay, &self.town_replay].iter().all(|replay| replay.is_none())
         {
             return Ok(false);
         }

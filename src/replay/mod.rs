@@ -113,6 +113,7 @@ pub struct Replay {
     pub(crate) away_mode: u32,
     greg_visit: Option<greg_shop::Visit>,
     lake: Option<lake::Run>,
+    town: Option<town::Run>,
     mystery: mystery::Mystery,
     extra: Value,
     warnings: Vec<(NoteKind, String)>,
@@ -164,7 +165,12 @@ impl Replay {
 
     fn load_area(home: &HomeData, disable_generated_visitors: bool, mode: u32) -> Result<Self> {
         let lake = mode == 4;
-        let document = if lake { &home.replay_state["Lake"] } else { &home.c };
+        let town = mode == 6;
+        let document = match mode {
+            4 => &home.replay_state[lake::DOCUMENT],
+            6 => &home.replay_state[town::DOCUMENT],
+            _ => &home.c,
+        };
         let values = document
             .get("Objects")
             .and_then(Value::as_array)
@@ -178,6 +184,7 @@ impl Replay {
             away_mode: mode,
             greg_visit: None,
             lake: lake.then(Default::default),
+            town: town.then(|| town::Run::new(home.clock)),
             mystery: mystery::Mystery::load(home),
             extra: home.replay_state.clone(),
             warnings: Vec::new(),
@@ -210,14 +217,14 @@ impl Replay {
             replay.create(value.clone())?;
             // The client announces the star once and drops the mark.
             if let Some(object) = replay.objects.last_mut().unwrap().value.as_object_mut() { object.remove("MasteryUpgraded"); }
-            if lake { continue; }
+            if lake || town { continue; }
             if let Some(state) = home.replay_state["ObjectStates"].get(index) {
                 replay.objects.last_mut().unwrap().state = state.clone();
             }
             let object = replay.objects.last_mut().unwrap();
             fruit_trees::normalize_saved(&mut object.value, &mut object.state);
         }
-        if lake { return Ok(replay); }
+        if lake || town { return Ok(replay); }
         for board_draws in BOARD_DRAWS {
             let level = home.avatar_stats.get(&1900002).copied().unwrap_or(1);
             let mut world = world_rng::World::load(&replay.objects, home.clock, board_draws, level, &replay.extra["Bits"], mode == 1);
@@ -252,7 +259,8 @@ impl Replay {
             next_serial = *serial,
             "allocated object instance in candidate simulation"
         );
-        crate::game::special_objects::normalize(&mut value);
+        // Farm positions of fixed buildings do not apply to the town.
+        if self.town.is_none() { crate::game::special_objects::normalize(&mut value); }
         // Missing or zero mine seeds are initialized from the login clock.
         if id == 6300001 && value["RandomSeed"].as_i64().unwrap_or(0) == 0 {
             value["RandomSeed"] = json!(self.clock as i32);
@@ -309,7 +317,7 @@ impl Replay {
         let mut extra = self.extra.clone();
         for key in [gifts::INBOX, gifts::OUTBOX, gifts::SEQUENCE, request_board::RECEIPTS,
                     request_board::COOLDOWNS[0], request_board::COOLDOWNS[1], "DerbyHelpCommands",
-                    lake::DOCUMENT, lake::SAVED_AT, town::DOCUMENT, LAYOUT_NAMES] {
+                    lake::DOCUMENT, lake::SAVED_AT, town::DOCUMENT, town::SAVED_AT, LAYOUT_NAMES] {
             if let Some(value) = home.replay_state.get(key) {
                 extra[key] = value.clone();
             } else if let Some(metadata) = extra.as_object_mut() {

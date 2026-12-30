@@ -142,6 +142,7 @@ pub struct Session<'a> {
     /// Set while the client is in the fishing area this server sent.
     lake_checksum: Option<crate::replay::LakeChecksum>,
     lake_replay: Option<Replay>,
+    town_replay: Option<Replay>,
     mode: Option<u8>,
     social: Option<crate::storage::Subscription>,
     follower_cursor: Option<u64>,
@@ -176,6 +177,7 @@ impl<'a> Session<'a> {
             own_world_replaced: false,
             lake_checksum: None,
             lake_replay: None,
+            town_replay: None,
             pending_purchases: Vec::new(),
             pending_help: Vec::new(),
             mode: None,

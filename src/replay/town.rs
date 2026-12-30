@@ -3,15 +3,31 @@
 use super::*;
 use std::path::Path;
 
+mod simulation;
+#[cfg(test)]
+mod simulation_tests;
+mod visitors;
+pub(crate) use simulation::catch_up;
+pub(super) use simulation::{finish_timers, Run};
+
 pub(crate) const DOCUMENT: &str = "Town";
+/// When the town was last saved, in milliseconds.
+pub(crate) const SAVED_AT: &str = "TownSavedAtMs";
 /// The town's starting layout in the resources, which only the first visit reads.
 const LAYOUT: &str = "train_station_0.csv";
 const REPUTATION_LEVEL: u32 = 1900105;
+/// Tiles of the town map.
+pub(super) const SIZE: (i32, i32) = (60, 32);
 
-/// Gives the account a town and the reputation level the client starts it
-/// with. A saved town is never replaced, and errors leave the home unchanged.
+/// Gives the account a town with the objects the client adds to it, and the
+/// reputation level the client starts it with. A saved town is never replaced,
+/// and errors leave the home unchanged.
 pub(crate) fn prepare(home: &mut HomeData) -> Result<()> {
-    prepare_from(home, &crate::data::resource_data::path(LAYOUT))
+    let mut next = home.clone();
+    prepare_from(&mut next, &crate::data::resource_data::path(LAYOUT))?;
+    simulation::add_fixed_objects(&mut next)?;
+    *home = next;
+    Ok(())
 }
 
 fn prepare_from(home: &mut HomeData, path: &Path) -> Result<()> {

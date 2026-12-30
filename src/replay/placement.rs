@@ -28,6 +28,7 @@ impl Replay {
             from_storage || number(row, "UnlockLevel")? <= level,
             "purchase locked at current level"
         );
+
         let count = self
             .objects
             .iter()
@@ -84,7 +85,11 @@ impl Replay {
             "object position is not tile-aligned"
         );
         ensure!(
-            storable_decoration(id) || [4, 6, 11, 62].contains(&(id / 100000)),
+            if self.is_town() {
+                storable_decoration(id) || id / 100000 == 134
+            } else {
+                storable_decoration(id) || [4, 6, 11, 62].contains(&(id / 100000))
+            },
             "object purchase category unsupported"
         );
         if id / 100000 == 62 {
@@ -118,10 +123,12 @@ impl Replay {
                 "field limit reached"
             );
         }
+        ensure!(id / 100000 != 134 || count == 0, "service building already placed");
+        let (width, height) = if self.is_town() { town::SIZE } else { (85, 71) };
         ensure!(
-            (0..85 * 512).contains(&int(2)?)
-                && (0..71 * 512).contains(&int(3)?),
-            "placement outside starter map"
+            (0..width * 512).contains(&int(2)?)
+                && (0..height * 512).contains(&int(3)?),
+            "placement outside the map"
         );
         obj["X"] = json!(int(2)? / 512);
         obj["Y"] = json!(int(3)? / 512);

@@ -81,28 +81,7 @@ impl Replay {
             return self.start_lake_upgrade(home, i);
         }
         if (134..=139).contains(&(data / 100000)) {
-            let upgrade = match int(f, 1)? {
-                1 => "ServiceSlots",
-                2 => "CoinBonus",
-                3 => "ExpAndRepBonus",
-                4 => "TimeBonus",
-                _ => anyhow::bail!("invalid service upgrade type"),
-            };
-            let rank = self.objects[i].state["ServiceUpgrades"][upgrade].as_u64().unwrap_or(0);
-            let next_rank = rank.checked_add(1).context("service upgrade overflow")?;
-            if data / 100000 == 134 {
-                let base = definition(data)?;
-                let rows = &tables()["service_buildings"];
-                let row = continuation_rows(rows, base)?.nth(usize::try_from(rank)?).context("service upgrade rank out of range")?;
-                ensure!(row.contains_key("CollectionTool1Amount"), "service upgrade amounts missing; regenerate resources");
-                ensure!(number(row, upgrade)? > 0, "service upgrade already at maximum");
-                for key in ["CollectionTool1", "CollectionTool2", "CollectionTool3"] {
-                    self.spend_tool(home, row, key)?;
-                }
-            }
-            self.objects[i].state["ServiceUpgrades"][upgrade] = json!(next_rank);
-            self.unknown("service upgrade counter saved in replay metadata; client JSON keys unresolved");
-            return Ok(());
+            return self.upgrade_town_building(home, i, int(f, 1)?);
         }
         if let Some(rank) = self.upgrade_storage(home, data)? {
             self.objects[i].value["Rank"] = json!(rank);
@@ -404,17 +383,14 @@ mod tests {
         );
         run(&mut replay, &mut home, 86, vec![json!(7900000), json!(2)]);
         for tool in tools {
-            assert_eq!(home.avatar_stats[&tool], 1);
+            assert_eq!(home.avatar_stats[&tool], 2);
         }
         assert_eq!(home.avatar_stats[&milk], 1);
         assert_eq!(home.c["Objects"].as_array().unwrap().iter().find(|o| o["ID"] == 7900000).unwrap()["Bowls"],
             json!([true, false, false]));
         assert_eq!(home.avatar_stats[&stat("PetFeedCount").unwrap()], 1);
         let reloaded = Replay::new(&home).unwrap();
-        let index = reloaded.position(13400000).unwrap();
-        assert_eq!(
-            reloaded.objects[index].state["ServiceUpgrades"]["ServiceSlots"],
-            1
-        );
+        let building = &reloaded.objects[reloaded.position(13400000).unwrap()].value;
+        assert_eq!((&building["ServiceSlots"], &building["Rank"]), (&json!(1), &json!(2)));
     }
 }

@@ -264,13 +264,17 @@ impl Store {
         if !claimed || home.avatar_stats.get(&1900002).copied().unwrap_or_default() < 34 {
             return Ok(None);
         }
+        let now = crate::replay::now_ms();
         let previous = home.clone();
+        if own { crate::replay::market::catch_up_reserved(&mut home, now, &self.reserved_stands(id)); }
+        let mut home = crate::replay::elapsed_home(home, now);
         crate::replay::town::prepare(&mut home)?;
+        crate::replay::town::catch_up(&mut home, now)?;
         if own && home != previous {
             home.validate()?;
             backend.save_home(id, &home)?;
         }
-        Ok(Some(crate::replay::elapsed_home(home, crate::replay::now_ms())))
+        Ok(Some(home))
     }
 
     /// Initialize and age the lake under the same lock used to commit turns.
@@ -595,6 +599,7 @@ impl Store {
             }
             candidate = replay.as_deref().cloned();
             let lake_replay = candidate.as_ref().is_some_and(crate::replay::Replay::is_lake);
+            let area_replay = lake_replay || candidate.as_ref().is_some_and(crate::replay::Replay::is_town);
             if let Some((state, turn)) = candidate.as_mut().zip(turn.as_ref()) {
                 if turn.decoded.iter().any(|c| matches!(c.command_type(), 91 | 199 | 259)) {
                     state.in_neighborhood = super::neighborhoods::avatar(&backend.load_neighborhoods()?, id).is_some();
@@ -617,7 +622,7 @@ impl Store {
                 home.tutorial_words[(row >> 5) as usize] |= 1 << (row & 31);
             }
             if let Some(state) = candidate.as_mut()
-                && (!market_only || lake_replay) && !duplicate
+                && (!market_only || area_replay) && !duplicate
                 && (!state.board_posts.is_empty() || home.avatar_stats.get(&1900002).copied().unwrap_or(1) >= 18)
             {
                 let previous = backend.load_neighborhoods()?;

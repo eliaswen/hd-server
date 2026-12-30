@@ -124,6 +124,7 @@ impl Session<'_> {
         self.reply(step, &Outgoing { msg_type: FISHING_DATA, body: message.to_bytes(), corrupt: false })?;
         Self::enter_mode(&mut self.mode, &mut self.replay, &mut self.away_replay, 4);
         self.lake_replay = Some(replay);
+        self.town_replay = None;
         self.away_replay = None;
         self.greg_replay = None;
         self.player_visit = None;

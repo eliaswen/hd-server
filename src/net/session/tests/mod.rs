@@ -7,6 +7,7 @@ mod delivery;
 mod handshake;
 mod replies;
 mod social;
+mod town;
 mod turns;
 mod visits;
 

@@ -49,8 +49,11 @@ impl Session<'_> {
                     }
                     store.capture_turn_log_only(account_id, body)?
                 }
-                // Town object serials belong to a different world. Until town
-                // replay exists, never apply those commands to the farm.
+                Some(6) if self.town_replay.is_some() => {
+                    store.capture_market_turn(account_id, body, self.town_replay.as_mut())?
+                }
+                // Object serials of another town never apply to the own farm
+                // or town.
                 Some(6..=8) => store.capture_turn_log_only(account_id, body)?,
                 Some(4) if self.lake_replay.is_some() => {
                     store.capture_market_turn(account_id, body, self.lake_replay.as_mut())?
@@ -128,7 +131,7 @@ impl Session<'_> {
             command_count=?turn.map(|t|t.n),
             decoded_count=?turn.map(|t|t.decoded.len()),
             raw_remainder_bytes=?turn.map(|t|t.raw_remainder.len()),
-            replay_active=self.replay.is_some() || self.lake_replay.is_some(),"decoded client turn; commands are captured before replay and no turn acknowledgment is sent");
+            replay_active=self.replay.is_some() || self.lake_replay.is_some() || self.town_replay.is_some(),"decoded client turn; commands are captured before replay and no turn acknowledgment is sent");
         if let Some(turn) = turn {
             for (command_index, command) in turn.decoded.iter().enumerate() {
                 tracing::debug!(tick=turn.a,command_index,command_type=command.command_type(),meaning=command.meaning(),

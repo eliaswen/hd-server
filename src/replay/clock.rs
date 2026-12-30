@@ -64,6 +64,7 @@ pub(super) fn elapsed_farm(mut home: HomeData, now: u64) -> HomeData {
 /// growth and private object timers). Visitor spawning is not touched.
 pub fn finish_timers(home: &mut HomeData) {
     lake::finish_timers(home);
+    town::finish_timers(home);
     normalize_saved_trees(home);
     market::advance(home, u64::MAX, true);
     let rules = mastery::Rules::of(home);
@@ -93,7 +94,6 @@ impl Replay {
         }
     }
 
-    /// Advances without mastery, for farms this session does not produce on.
     /// Interleave live helper work with the world's odd pass. Other animations
     /// run first; class 181's slow decisions see this tick's completed work.
     pub(super) fn advance_helper_tick(&mut self, home: &mut HomeData, notes: &mut Vec<ReplayNote>, work: bool) -> u64 {
@@ -117,6 +117,7 @@ impl Replay {
         elapsed
     }
 
+    /// Advances without mastery, for farms this session does not produce on.
     pub(super) fn advance_to(&mut self, tick: u32) -> u64 {
         self.advance_with(tick, mastery::Progress::default())
     }
@@ -126,11 +127,11 @@ impl Replay {
             return 0;
         }
         self.advance_world_to(tick);
-        orders::advance_travel(&mut self.extra, u64::from(tick - self.clock_tick) * 1000);
         self.advance_objects_to(tick, &mut mastery)
     }
 
     fn advance_objects_to(&mut self, tick: u32, mastery: &mut mastery::Progress) -> u64 {
+        orders::advance_travel(&mut self.extra, u64::from(tick - self.clock_tick) * 1000);
         let odd_units = u64::from(tick / 2 - self.clock_tick / 2);
         // Keep the established fractional clock for the older farm objects.
         let numerator = u64::from(tick - self.clock_tick) * 1000 + self.clock_fraction;
