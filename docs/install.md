@@ -29,6 +29,9 @@ has the setup commands. The packages install:
 - the `hd-server.service` systemd unit, which is **not enabled or started**
   until you set it up;
 - the configuration as `/etc/hd-server/config.toml`, kept across upgrades;
+- the turn replay benchmark file as
+  `/usr/share/hd-server/benchmarks/turns.json` (see
+  [Turn replay benchmark](usage.md#turn-replay-benchmark));
 - a state directory, `/var/lib/hd-server`, that the service runs from, so
   `resources/`, `data/` and `dumps/` live there.
 

@@ -269,6 +269,66 @@ does not delete old files or limit the total space used.
 
 ## Admin API
 
+## Turn replay benchmark
+
+`--benchmark FILE` replays the client turns a benchmark file holds, as a
+signed-in session applies them (commands, checksum, validation), and times
+it instead of serving. Nothing is sent or saved. Use an optimized build
+(`cargo run --profile fast --` or `--release`) and the same `--resources-dir`
+as the server; logging is off unless `--log-level` or `RUST_LOG` says
+otherwise, because every replay note would otherwise be formatted and logged.
+
+```sh
+hd-server --benchmark benchmarks/turns.json
+hd-server --benchmark benchmarks/turns.json --benchmark-runs 3 --benchmark-json report.json
+```
+
+The packages and archives ship the file beside the binary, as
+`/usr/share/hd-server/benchmarks/turns.json` from the deb and rpm packages
+and `benchmarks/turns.json` in the tarballs. CI replays it on every push to
+master with the release build, fails when a scenario stops early, puts the
+figures into the release notes next to the previous release's and attaches
+the report to the release as `hd-server-<version>-benchmark.json`.
+
+The report gives the wall time of every run and a breakdown of the fastest
+one (replay, checksum, validation, scenario setup), throughput in turns and
+commands per second, per-turn percentiles, how many turn checksums matched,
+were recovered or stayed unsolved, the replay notes, totals per area (farm,
+Greg's shop, fishing area, town), the slowest scenarios, and the commands by
+type. `--benchmark-json FILE` also writes the report, with every scenario, as
+JSON for tracking changes over time. `--benchmark-runs N` repeats the
+benchmark and reports the fastest run. A scenario that stops early — a
+replay that failed, not a slow one — makes the run exit with status 1.
+
+`--write-benchmark FILE` collects scenarios from the plaintext transcripts in
+`--dump-dir`: every own-home delivery (26017) starts a farm scenario with the
+turns that follow until the client enters another area, and every Greg visit
+(28383), fishing area (22852) or town entry (26650) starts a scenario of its
+own. Each scenario holds the hex bodies of the home message, the area entry
+and the turns, so the file needs nothing else. Farm and neighborhood names
+become `test` in those message bodies, and capture names and dates are left
+out. Account IDs stay, because the client hashes its own into each turn
+checksum. Turns sent while visiting
+other players are only logged by the server and are left out.
+
+With `--benchmark-secs SECONDS` (default 12) the collection first replays
+every scenario once to time it, then keeps as many whole scenarios as fit in
+that time: the cheapest scenario for every command type and the three cheapest
+of every area first, then the scenarios with the most turns per second.
+Regenerate after optimizing the server to fill the budget with more turns;
+`--benchmark-secs 0` keeps everything. Generate with the build you benchmark
+with, since the fit is measured.
+
+```sh
+hd-server --write-benchmark benchmarks/turns.json
+```
+
+The scenarios replay against the home the client saw, so commands usually
+succeed and checksums match as they did live. State only the account store
+keeps (object timers, gifts, request-board receipts) starts empty, and the
+scenarios of the oldest captures replay with today's command support rather
+than that of their day.
+
 The admin listener is disabled by default and binds to `127.0.0.1:8081` when
 enabled. Generate a token with `openssl rand -hex 32` and set `admin_token` at
 the top level of the TOML file. Enable the listener with `--admin` or

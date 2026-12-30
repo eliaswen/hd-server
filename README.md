@@ -113,7 +113,7 @@ Windows is not supported.
 | --- | --- |
 | [Progress](docs/progress.md) | What is implemented, partial and missing |
 | [Install](docs/install.md) | Prerequisites, resources, building, patching the client, network setup |
-| [Usage](docs/usage.md) | Configuration, storage, logs and captures, admin API, development tools |
+| [Usage](docs/usage.md) | Configuration, storage, logs and captures, turn replay benchmark, admin API, development tools |
 | [Saved games](docs/storage-redesign.md) | JSON editing, SQLite and PostgreSQL configuration, migration and backups |
 | [Technical index](docs/README.md) | How client–server communication works, with links to every technical page |
 | [Messages](docs/technical/messages.md) | Wire format and every known protocol message |
@@ -125,6 +125,9 @@ Windows is not supported.
 
 - Original Rust code only. There is no game code, APK, asset or data table in
   this repository, and none is embedded in the executable.
+- `benchmarks/turns.json` holds the maintainers' own test farms and the turns
+  they sent, recorded from their own sessions, to time turn replay (see
+  [LEGAL.md](LEGAL.md)).
 - No key material. The server generates its own X25519 key on first start.
 
 ## Source layout
@@ -138,6 +141,7 @@ Windows is not supported.
 | `src/protocol/` | Byte-stream codec, frame codec, crypto, message catalogue and bodies |
 | `src/game/` | Home model, starter farm, progression, command schema, development friends |
 | `src/replay/` | Replay of client commands into the saved farm |
+| `src/benchmark/` | Turn replay benchmark: scenario collection from captures, timing and report |
 | `src/storage/` | Account store |
 | `src/telemetry/` | Reports on failures and usage |
 | `src/data/` | Runtime resource loader |

@@ -21,6 +21,11 @@ qualified where you live.
   [hd-dumper](https://github.com/eliaswen/hd-dumper) from a copy of the game
   you are entitled to use. It is not committed and not embedded in the
   executable.
+- **One benchmark capture.** `benchmarks/turns.json` holds the farm states and
+  client turns of the maintainers' own test accounts, recorded from their own
+  sessions on their own server, to time how fast the server replays turns
+  (see [Usage](docs/usage.md#turn-replay-benchmark)). It contains no game
+  asset, data table or key, and nothing from anyone else's sessions.
 - **No Supercell keys.** The server generates its own X25519 key pair. It does
   not contain or recover any key belonging to Supercell.
 - **No client modification.** This repository does not patch the game. Pointing
