@@ -55,6 +55,10 @@ impl Replay {
             }
             if market_only && !matches!(command.command_type(), 30..=32 | 36 | 37 | 52 | 212..=216) {
                 notes.push(ReplayNote::command(NoteKind::Unsupported, command_index, command, "unsupported in own away area"));
+            // Tutorial rows are saved by the account store, in every area.
+            if market_only && matches!(command.command_type(), 34 | 35) {
+                continue;
+            }
                 continue;
             }
             // Saved animals that have left the farm in every world are gone.

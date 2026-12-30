@@ -141,6 +141,10 @@ impl super::Replay {
                 continue;
             }
             let kind = command.command_type();
+            // Tutorial rows are saved by the account store, in every area.
+            if matches!(kind, 34 | 35) {
+                continue;
+            }
             if !matches!(kind, 39 | 47 | 97) {
                 notes.push(ReplayNote::command(NoteKind::Unsupported, index, command, "unsupported during Greg visit; home objects preserved"));
                 continue;

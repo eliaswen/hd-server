@@ -443,6 +443,53 @@ fn greg_purchase_persists_across_visits_and_return_without_replacing_home_object
 }
 
 #[test]
+fn greg_tutorial_completion_survives_reentry() {
+    area_tutorial_reentry(13198, 28383, 36);
+}
+
+#[test]
+fn fishing_tutorial_completion_survives_reentry() {
+    area_tutorial_reentry(17534, 22852, 75);
+}
+
+fn area_tutorial_reentry(request: u16, reply: u16, row: u32) {
+    use crate::protocol::messages::AiHomeData;
+    use crate::replay::tests::turn;
+    let (store, dir) = crate::storage::test_store(&format!("area-tutorial-{request}"));
+    let mut cfg = Config {
+        accounts: Some(store.clone()), account_home: true,
+        after_ready: Config::default_after_ready(), repeat_triggers: vec![13198], ..config()
+    };
+    cfg.replies.push((13198, vec![Outgoing::new(&AiHomeData { home: OwnHomeData::default() })]));
+    let client = TestClient::new(&cfg.secret);
+    let mut session = Session::new(&cfg);
+    let hello = session.handle(&TestClient::hello()).unwrap();
+    let login = session.handle(&client.login(&hello.replies[0])).unwrap();
+    let (account, mut cipher) = client.login_ok(&login.replies[0]);
+    let mut home = crate::game::starter::new_home().unwrap();
+    home.tutorial_words = [1, 0, 0, 0, 0, 0];
+    home.avatar_stats.insert(1900002, 30);
+    home.c["Objects"].as_array_mut().unwrap().push(serde_json::json!({"ID":9500001,"X":1,"Y":1}));
+    home.replay_state["Lake"] = serde_json::json!({"Objects":[]});
+    store.replace_home(account.account_id, home).unwrap();
+    let body: &[u8] = if request == 13198 { &[0] } else { &[] };
+    for rows in [&[0][..], &[0, row][..]] {
+        for frame in session.handle(&cipher.send(10366, &[])).unwrap().replies {
+            cipher.receive(&frame);
+        }
+        let step = session.handle(&cipher.send(request, body)).unwrap();
+        assert_eq!(step.replies[0].msg_type, reply);
+        let area = OwnHomeData::from_bytes(&cipher.receive(&step.replies[0])).unwrap();
+        assert_eq!(area.tutorial_words, crate::game::progression::tutorial_words(rows).unwrap());
+        if rows.len() == 1 {
+            let commands = turn(10, &[vec![34, 3600000 + row, 9], vec![35, 3600001 + row, 10]]);
+            session.handle(&cipher.send(11292, &commands)).unwrap();
+        }
+    }
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
 fn greg_visits_and_return_home_repeat_on_one_connection() {
     use crate::protocol::messages::AiHomeData;
     let ai = AiHomeData {

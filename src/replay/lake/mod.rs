@@ -277,6 +277,10 @@ impl Replay {
     }
 
     fn lake_command(&mut self, home: &mut HomeData, command: &TurnCommand) -> Result<()> {
+        // Tutorial rows are saved by the account store, in every area.
+        if matches!(command.command_type(), 34 | 35) {
+            return Ok(());
+        }
         let TurnCommand::Schema { command_type, fields, .. } = command else {
             anyhow::bail!(Unsupported("command unsupported at the lake"));
         };
@@ -418,6 +422,13 @@ mod tests {
     fn run(replay: &mut Replay, home: &mut HomeData, tick: u32, commands: &[Vec<u32>]) -> Vec<ReplayNote> {
         let body = crate::replay::tests::turn(tick, commands);
         replay.apply_market_turn(home, &EndClientTurn::parse(&body).unwrap(), &body)
+    }
+
+    #[test]
+    fn tutorial_commands_are_not_reported() {
+        let mut home = home_with_lake();
+        let mut replay = Replay::new_lake(&home, &home.message()).unwrap();
+        assert!(run(&mut replay, &mut home, 20, &[vec![34, 3600075, 9], vec![35, 3600076, 10]]).is_empty());
     }
 
     #[test]
