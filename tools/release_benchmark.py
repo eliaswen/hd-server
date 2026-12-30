@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Print the Turn replay benchmark section of a release's notes.
 
-The test job in .github/workflows/ci.yml replays benchmarks/turns.json and
-uploads the report as benchmark.json; the release job attaches it to the
+The test job in .github/workflows/ci.yml replays benchmarks/turns.json
+and uploads the report as benchmark.json; the release job attaches it to the
 release as hd-server-<version>-benchmark.json and runs this script with it,
 and with the previous release's report when there is one:
 
@@ -31,6 +31,19 @@ ROWS = (
 )
 
 
+def describe(hardware: dict | None) -> str | None:
+    """One line naming the CPU and memory a report was measured on."""
+    if not hardware:
+        return None
+    parts = [hardware.get("cpu") or "unknown CPU"]
+    if hardware.get("threads"):
+        parts.append(f"{hardware['threads']} threads")
+    if hardware.get("memory_kib"):
+        parts.append(f"{hardware['memory_kib'] / 1024 / 1024:.0f} GiB RAM")
+    parts.append(f"{hardware.get('os', '')} {hardware.get('arch', '')}".strip())
+    return ", ".join(part for part in parts if part)
+
+
 def figures(report: dict) -> dict:
     """The benchmark's figures, from the fastest run a report names."""
     try:
@@ -57,6 +70,8 @@ def figures(report: dict) -> dict:
             "unsolved": report["checksum_unsolved"],
             "failures": len(report["failures"]),
             "digest": report["benchmark_digest"],
+            # Reports from before hardware was recorded have none.
+            "hardware": describe(report.get("hardware")),
         }
     except (KeyError, TypeError, ZeroDivisionError, ValueError) as e:
         raise ValueError(f"not a benchmark report: {e!r}") from e
@@ -105,6 +120,8 @@ def render(
         f"applies them. Best of {now['runs']} runs on the CI runner.",
         "",
     ]
+    if now["hardware"]:
+        lines += [f"Hardware: {now['hardware']}.", ""]
     if before is None:
         lines += [f"| | {label} |", "| --- | ---: |"]
         lines += [f"| {name} | **{cell(now[key], unit)}** |" for name, key, unit, _ in ROWS]
@@ -124,6 +141,8 @@ def render(
                 f"_The benchmark file changed between {previous_label} and {label}; "
                 "the figures are not directly comparable._"
             )
+        if now["hardware"] and before["hardware"] and now["hardware"] != before["hardware"]:
+            lines += ["", f"_{previous_label} ran on different hardware: {before['hardware']}._"]
     lines.append("")
     lines.append(
         f"Turn checksums: {now['matched']:,} matched, {now['recovered']:,} recovered, "

@@ -8,6 +8,7 @@
 //! `--write-benchmark FILE` collects scenarios from `--dump-dir`;
 //! `--benchmark FILE` replays them.
 pub(crate) mod generate;
+mod hardware;
 #[cfg(test)]
 mod tests;
 
@@ -379,6 +380,8 @@ pub struct Report {
     pub benchmark: String,
     /// SHA-1 of the benchmark file, to tell whether two reports compare.
     pub benchmark_digest: String,
+    /// The machine that ran it.
+    pub hardware: hardware::Hardware,
     pub runs: usize,
     pub scenarios: usize,
     pub areas: BTreeMap<&'static str, usize>,
@@ -421,6 +424,7 @@ pub fn run(options: &Options, runs: usize) -> Result<Report> {
         server_version: env!("CARGO_PKG_VERSION"),
         benchmark: path.display().to_string(),
         benchmark_digest: crate::net::connection::hex(&sha1::Sha1::digest(&bytes)),
+        hardware: hardware::Hardware::detect(),
         scenarios: benchmark.scenarios.len(),
         ..Default::default()
     };
@@ -554,6 +558,7 @@ impl Report {
         let mut out = String::new();
         let _ = writeln!(out, "Turn replay benchmark: {} (version {VERSION})", self.benchmark);
         line(&mut out, "server:", format!("hd-server {} — file sha1 {}", self.server_version, self.benchmark_digest));
+        line(&mut out, "hardware:", &self.hardware);
         let areas: Vec<String> = self.areas.iter().map(|(area, count)| format!("{area} {count}")).collect();
         line(&mut out, "scenarios:", format!("{} ({})", self.scenarios, areas.join(", ")));
         line(

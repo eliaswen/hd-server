@@ -97,5 +97,24 @@ class BenchmarkTests(unittest.TestCase):
         self.assertNotIn("[Full report]", text)
 
 
+class HardwareTests(unittest.TestCase):
+    MACHINE = {"cpu": "Some CPU", "threads": 4, "memory_kib": 16 * 1024 * 1024, "os": "linux", "arch": "x86_64"}
+
+    def section(self, now, before):
+        return benchmark.render(benchmark.figures(now), benchmark.figures(before), "2", "1")
+
+    def test_hardware_is_named_and_a_change_flagged(self):
+        now = report([12.0], hardware=self.MACHINE)
+        other = report([12.0], hardware={**self.MACHINE, "cpu": "Other CPU"})
+        text = self.section(now, other)
+        self.assertIn("Hardware: Some CPU, 4 threads, 16 GiB RAM, linux x86_64.", text)
+        self.assertIn("1 ran on different hardware: Other CPU", text)
+        self.assertNotIn("different hardware", self.section(now, now))
+
+    def test_reports_without_hardware_still_render(self):
+        text = self.section(report([12.0]), report([12.0]))
+        self.assertNotIn("Hardware:", text)
+
+
 if __name__ == "__main__":
     unittest.main()
