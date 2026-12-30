@@ -30,6 +30,10 @@ use crate::{
 
 pub const MAX_PAYLOAD: usize = 1024 * 1024;
 
+/// A local port probe seen from Android devices: the start of a D-Bus login,
+/// most likely a check for Frida. It is not a game message.
+const DBUS_PROBE: &[u8] = b"\0AUTH\r\n";
+
 /// How long the socket stays open after the final message of a session the
 /// server ends. Closing at once makes the client show its connection-lost
 /// dialog before the notice.
@@ -386,8 +390,12 @@ pub async fn serve(
                         }
                         Ok(None) => break,
                         Err(error) => {
-                            tracing::warn!(%error, "unrecognized framing; preserving raw capture");
-                            telemetry::framing_failed(&error);
+                            if pending == DBUS_PROBE {
+                                tracing::debug!("D-Bus probe; preserving raw capture");
+                            } else {
+                                tracing::warn!(%error, "unrecognized framing; preserving raw capture");
+                                telemetry::framing_failed(&error);
+                            }
                             framing = false;
                             pending.clear();
                             break;
@@ -943,9 +951,9 @@ mod tests {
                 .await
                 .unwrap();
         });
-        // Synthetic bytes sent across separate writes, then developer-mode
-        // AUTH bytes (which do not frame): neither framing failure nor EOF
-        // may discard bytes. TCP may coalesce the writes into one read.
+        // Synthetic bytes sent across separate writes, then D-Bus AUTH bytes
+        // (which do not frame): neither framing failure nor EOF may discard
+        // bytes. TCP may coalesce the writes into one read.
         let hello = b"synthetic hello bytes";
         client.write_all(&hello[..4]).await.unwrap();
         tokio::task::yield_now().await;
