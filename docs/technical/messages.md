@@ -109,8 +109,10 @@ Observed by runtime capture:
    17534 (own fishing), 16986 (another player's fishing area), 19214 (own
    Town), 14581 (another player's Town) and 11833 (Greg's Town). For an account
    with a claimed fishing boat, 17534 returns **FishingDataMessage (22852)**.
-   Returning from the lake with 10366 sends a fresh own-farm snapshot. Modes
-   5 through 8 receive the kind 10 refusal unless a reply rule applies.
+   With `ai_town.json` in the resources, 11833 returns **AITownDataMessage
+   (28557)**. Player towns use [26650 and 26359](#player-towns).
+   Returning from the lake or a town with 10366 sends a fresh own-farm snapshot.
+   Unavailable areas use the kind 10 refusal unless a reply rule applies.
 
 ## Known messages
 
@@ -139,6 +141,35 @@ The corrected 28383 player balances and level-based shop availability still
 need client validation. Barn/silo capacity checks during a visit remain
 untraced. 29950 retains its separate fixed 819-byte prefix; its avatar roles
 must be traced before applying the same change there.
+
+### Player towns
+
+Static client analysis and encrypted server tests, not live-tested. With account
+farms enabled, 19214 (empty) requests 26650. The 14581 decoder at `0x2dfc76`
+reads one LogicLong; the server interprets it as the target account ID and
+answers with 26359. The ID interpretation still needs a client capture.
+
+The 26650 decoder calls `0x3683f2` then `0x42b5c0` like 26017. The 26359
+decoder calls `0x6db62c` then `0x42b5c0` like 29950: owner first, visitor
+second. Blob A carries `AvatarDataObjects.Town` from the owner and `Common`
+from the active player. Blob B is empty for the owner and carries the owner's
+`AvatarDataObjects.Common` for a visit. Blob C is the separate town map.
+
+The server requires owner level 34 and a claimed railcar station (13000001).
+On first owner entry it saves the Town Hall and obstacles from `train_station_0.csv`
+in `replay_state.Town` and initializes reputation level to at least one. Visitors
+cannot create or edit the owner's save. Town commands are logged only. Test by
+entering your town, visiting another repaired town, then returning home and
+reconnecting. Check both player identities, Town Hall, obstacles and farm objects.
+
+### AITownDataMessage (28557)
+
+Greg's town, sent for 11833. The layout is that of 26017, with the visiting
+player's avatar as for 28383, empty `a` and `b` documents, and the client's own
+`assets/data/ai_town.json` unchanged as `c`. This follows the static analysis of
+the decoder (see the table below) and has not been tested on a client. Turns
+sent in mode 8 are logged and not replayed. Returning to the farm sends a fresh
+own-farm snapshot.
 
 ### Farm name: ChangeHomeName (11489), ChangeHomeNameResponse (21608)
 
@@ -590,7 +621,7 @@ Columns:
 | 11415 | — | C→S | decoded | Handled | Purpose not established (static). Body: LogicLong id (two BE32 words, 8 bytes); on the main path = mgr+0x48c (current instance id). Sent with mgr+0x48c from the Personal Train window (`NeighbourhoodFriends`), and from S→C arm 0x551866 when a stream entry of type 1, 3 or 4 arrives. Sets a pending flag at +0x44 of the HUD listener object; the reply that clears it was not found. Server: Returns the current group through 26968; pending-flag clearing remains unverified. See [Neighborhoods](neighborhoods.md). |
 | 11489 | ChangeHomeNameMessage | C→S | decoded | Handled | Body (decoder 0x20b5fc): one string with a maximum of 1000 bytes; the chosen farm name. The client checks neither emptiness nor `MaxFarmNameLength`. Sent from the naming popup (0x600706, `TID_NAME_FARM_WAITING` caller 0x1a1daa). The server validates and saves the name, then replies 21608. See "Farm name" above (Medium–High). Client class name `ChangeHomeNameMessage`, from the log string in its decoder (High). |
 | 11747 | AcceptFriendRequest | C→S | decoded | Implemented | Accepts an incoming request. Both accounts receive 29281, or the actor receives 29258 on refusal. |
-| 11833 | — | C→S | decoded | Handled | Mode-entry notification for mode 8 (Greg's Town). Default reply is a kind 10 unsupported-area notice. |
+| 11833 | — | C→S | decoded | Handled | Mode-entry notification for mode 8 (Greg's Town). Replied to with 28557 when `ai_town.json` is present, else with a kind 10 unsupported-area notice. |
 | 11923 | OpenLayoutSlots | C→S | decoded | Handled | The player opened the layout list. Body: signed VInt context mode. Encoder 0x6a7eea; sender 0x2f6a91. Server: answers with 23631. |
 | 12041 | — | C→S | decoded | — | Body: LogicLong (two BE32 halves). **The client never sends it** (Medium-High, static): no code outside the message factory constructs it (vtable 0xb485b8; ctor 0x3ff106; encoder 0x499a18; type getter 0x6ca5ba). |
 | 12215 | GregPurchaseRequest | C→S | decoded | Handled | Asks the server to let Greg buy one of the player's roadside stands (High for the mechanism, static). Body (encoder 0x18c40c): VInt stand index, VInt item global ID, VInt quantity, VInt total price. Sent by 0x508aa4 when a listed, unsold stand's `AITimer` reaches 0 (4 h at or below item value, more for higher prices); it sets the stand's request latch and expects the server to mark the stand sold (23809 or 26837). Never captured yet. See [Roadside shop](roadside-shop.md#gregs-purchases-ai-buyer). |
@@ -624,7 +655,7 @@ Columns:
 | 14435 | SendPersonalTrain | C→S | decoded | — | **Send the personal train to pick up selected eligible neighbourhood visitors** (Medium, static). Body: VInt count; count VInt visitor IDs, or VInt -1 for null list. Addresses: vtable 0xb27240; encode 0x996cc; decode 0x5013a4; sender 0x21962a; button handler 0x42ff64; UI ctor 0x5b600a. Server: Validate selected visitors and initiate personal-train pickup; exact response remains unknown. |
 | 14497 | PlayerFollowerCountRequest | C→S | decoded | Implemented | Reads the farm ID and replies with 20247. |
 | 14543 | DeclineNeighborhoodInvitation | C→S | decoded | Handled | **Decline a received neighbourhood invitation** (High, static). Body: one LogicLong (decoder 0x32de46). Sent by the `ButtonCancel` button (`TID_NEIGHBORHOOD_DECLINE`) of the same inbox invitation row as 10556 (click handler 0x3ead6c → ctor 0x46a792), with the same `[entry+0x04]` id. No reply identified. Server: Removes the addressed invitation from the account inbox. See [Neighborhoods](neighborhoods.md). |
-| 14581 | — | C→S | decoded | Handled | Mode-entry notification for mode 7 (another player's Town). Default reply is a kind 10 unsupported-area notice. |
+| 14581 | — | C→S | decoded | Handled | LogicLong target; returns 26359 for an available town. See [player towns](#player-towns). |
 | 14635 | FarmNamesRequest | C→S | decoded | Implemented | Reads a VInt count and account IDs. Replies with known farm names in 21136. |
 | 14690 | NeighborhoodDefaultSearch | C→S | decoded | Handled | **Requests default neighborhood discovery with filtered friend IDs and the current language when default search filters and an empty query are selected** (Medium, static). Body: VInt count (-1 null, capped at 50000); count x LogicLong friend account ID (2 x BE32); nullable BE32-length UTF-8 language string. Addresses: vtable 0xb2ecbc; encoder 0xdfcb0; sender 0x429784; search UI 0x3eefb0; filter 0x3fbe30. Server: Returns 21895 recommendations by preferred language and friend memberships. See [Neighborhoods](neighborhoods.md). |
 | 14796 | — | C→S | decoded | — | Body: empty (0 bytes). **The client never sends it** (Medium-High, static): no code outside the message factory constructs it (vtable 0xb239cc; encoder 0x2569da; constructors 0xfd42c, 0x3c0f56; factory call 0x3f7208). |
@@ -666,7 +697,7 @@ Columns:
 | 18785 | AskForAddableFriendsMessage | C→S | decoded | — | Body (decoder 0x389efa): VInt, object(0x815e30), string, object(0x7278a6), VInt, object(0x815e30), string, object(0x7278a6). Purpose not established (static scan). Client class name `AskForAddableFriendsMessage`, from the log string in its decoder (High). |
 | 19080 | ChangeAccountSettingsMessage | C→S | decoded | Handled | Registers the device's push token, with the game language and an info flag. Sent from level 5. No reply. See [Push token](#push-token-changeaccountsettings-19080). Client class name `ChangeAccountSettingsMessage`, from the log string in its decoder (High). |
 | 19126 | BindFacebookAccountMessage | C→S | decoded | — | Body (decoder 0x715a8e): 2× string, bool. Purpose not established (static scan). Client class name `BindFacebookAccountMessage`, from the log string in its decoder (High). |
-| 19214 | — | C→S | empty decoder | Handled | Mode-entry notification for mode 6 (own Town). Default reply is a kind 10 unsupported-area notice. |
+| 19214 | — | C→S | empty decoder | Handled | Empty; returns 26650 for a claimed station at level 34 or above. See [player towns](#player-towns). |
 | 19249 | SetReceiveFriendRequests | C→S | decoded | Implemented | Reads own account ID and a bool and persists the setting. |
 | 19336 | PhaseFourPing | C→S | decoded | Handled | fieldless phase-4 ping, sent while world+0x234 != 2. Answered by 22151. |
 | 19440 | AnalyticEventMessage | C→S | decoded | — | **Reports an analytics event and its JSON properties, including but not limited to ad-status events** (High, static). Body: string eventType (BE32 length + UTF-8); string JSON (BE32 length + UTF-8). Addresses: vtable 0xb348bc; encoder 0x3c342a; object encoder 0x1111b8; setter and class string 0x2b196a; validation 0x5fa604; sender 0x3f347e. Server: Decode and optionally log or ignore the analytics report. |
@@ -755,9 +786,9 @@ Columns:
 | 26279 | AvatarStreamMessage | S→C | decoded | Sent | News stream: count, then entries of type 3–7 (all neighbourhood entries; most carry raw message text and a neighbourhood name). See server-ui.md. Server: Delivers stored neighborhood inbox entries on login. See [Neighborhoods](neighborhoods.md). |
 | 26306 | ManagerEvent | S→C | decoded | — | body is a single string key (not displayed text), routed to global manager 0x1990c2. Best farm-state candidate so far. |
 | 26339 | — | S→C | decoded | — | Body: LogicLong unknown (two BE32 words). **The client drops it** (High, static): its game-switch case (0x550043) jumps straight to the switch exit (0x54e94c). |
-| 26359 | OtherTrainStationDataMessage | S→C | decoded | — | Body (decoder 0x58e390): object(0x6db62c), object(0x42b5c0). Handled in the game switch (case code at 0x550ca6). Enters game mode 7, the "other player" counterpart of TrainStationDataMessage 26650 (mode 6, the Town). Same two parts as OtherHomeData 29950 (other-avatar decoder 0x6db62c, then 0x42b5c0). The client has an `OtherTrainStationDataMessage` class (Medium). See 22852 for the mode numbers. Client class name `OtherTrainStationDataMessage`, from the log string in its decoder (High). |
+| 26359 | OtherTrainStationDataMessage | S→C | decoded | Sent | Mode 7: owner and visitor avatars plus the owner town map. See [player towns](#player-towns). |
 | 26513 | NewsInboxBadgeCount | S→C | decoded | — | **Sets the manager count used for the news inbox badge and resets the request flag when positive** (Medium, static). Body: VInt inbox badge count. Addresses: decoder 0xb9ba2; switch 0x54f186; handler 0x550d46; badge 0x5b9408 0x4e146a; request 0x5100af. Probable reply to 17462. Server: Respond with an appropriate news inbox badge count, subject to integration testing. |
-| 26650 | TrainStationDataMessage | S→C | decoded | — | TrainStationDataMessage: train station data. Decoder 0x545268. Game-switch arm 0x54f19e. Enters game mode 6 (the Town; see 22852). |
+| 26650 | TrainStationDataMessage | S→C | decoded | Sent | Mode 6: own avatar and separate persistent town map. See [player towns](#player-towns). |
 | 26656 | FollowingList | S→C | decoded | Implemented | VInt count followed by FriendEntry records for the farms the player follows. |
 | 26697 | SetUnbotifyEnabled | S→C | decoded | — | **Forwards a server-provided boolean to the Unbotify Java manager enable method** (Medium, static). Body: bool enabled (bit-packed). Addresses: decoder 0x9b7f8; switch 0x54eaf1; arm 0x5505d3; JNI 0x367c40. Server: Send only when intentionally controlling the Unbotify integration. |
 | 26742 | NotifyOnBoatHelpRequestedMessage | S→C | decoded | Sent | VInt crate, VInt scope, two reserved VInts, LogicLong owner. Publishes a new request to visitors. |
@@ -783,7 +814,7 @@ Columns:
 | 28383 | AiHomeData | S→C | decoded | Sent | AIHomeData: visited AI farm ('Greg's Farm') payload. Shares the 26017 body layout. Decoder 0xc1516, arm 0x54f836. |
 | 28430 | ServerCommand | S→C | decoded | Sent | One command (VInt type, fields, tick) that the client executes as a player action and echoes in an immediate 11292. The client's normal checks still apply. Live-tested with command 10. See [Server-injected commands](server-commands.md). Server: Sends membership commands 134–137 to connected accounts; other commands can be injected through configured replies. See [Neighborhoods](neighborhoods.md). |
 | 28439 | ReturnToHomeMode | S→C | decoded | — | **Triggers a mode-manager transition, selecting mode 3 for selector 1 and mode 1 otherwise** (Medium, static). Body: VInt mode selector. Addresses: 0xb11d48; decode 0x4ba850; handler 0x5500c6; mode transition 0x245180; mode manager 0x12433a. Server: Send only in a verified corresponding mode transition. |
-| 28557 | AITownDataMessage | S→C | decoded | — | Body (decoder 0x360adc): object(0x3683f2), object(0x42b5c0). Handled in the game switch (case code at 0x550eb1). Enters game mode 8. Same two parts as OwnHomeData 26017 (own-avatar decoder 0x3683f2, then 0x42b5c0), so it is another area of the player's own game. Its decoder names it AITownDataMessage, so mode 8 is Greg's (AI) town. See 22852 for the mode numbers. Client class name `AITownDataMessage`, from the log string in its decoder (High). |
+| 28557 | AITownDataMessage | S→C | decoded | Sent | Body (decoder 0x360adc): object(0x3683f2), object(0x42b5c0). Handled in the game switch (case code at 0x550eb1). Enters game mode 8. Same two parts as OwnHomeData 26017 (own-avatar decoder 0x3683f2, then 0x42b5c0), so it is another area of the player's own game. Its decoder names it AITownDataMessage, so mode 8 is Greg's (AI) town. See 22852 for the mode numbers. Client class name `AITownDataMessage`, from the log string in its decoder (High). |
 | 28630 | NeighborhoodInvitationSent | S→C | decoded | Sent | **Acknowledges a successful neighborhood invitation and displays Invitation sent when the HUD exists** (High, static). Body: empty. Addresses: 0xb14918; decode 0x6ba2fa; handler 0x5f742d; floater table 0x85a3a8; text 0x2224e6. Server: Acknowledges a saved invitation. See [Neighborhoods](neighborhoods.md). |
 | 28708 | DerbyLeagueLeaderboard | S→C | decoded | Implemented | Ranked neighborhoods with rating, name and three emblem fields. |
 | 28882 | GoogleServiceAccountAlreadyBoundMessage | S→C | decoded | — | Body (decoder 0x5e30da): VInt, string, bool, LogicLong, string, bool, object(0x20cb3c), object(0x446a4c). Handled in the game switch (case code at 0x550f3d). Purpose not established (static scan). Client class name `GoogleServiceAccountAlreadyBoundMessage`, from the log string in its decoder (High). |

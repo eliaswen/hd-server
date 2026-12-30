@@ -225,6 +225,15 @@ migration and backups.
   logs a warning and continues. See [progress](progress.md).
 - Greg's AI farm comes from `resources/home-greg.json`. Without that file,
   Greg visits are disabled.
+- Greg's town comes from `resources/ai_town.json`, which hd-dumper copies from
+  the client. Without it, visiting the town is refused. What you do there is
+  not saved.
+- Player towns require a level 34 or higher owner with the repaired railcar
+  station claimed. For the first visit, copy `assets/data/train_station_0.csv`
+  from your client into `resources/train_station_0.csv` if the dumper omitted it.
+  The first owner entry saves a separate map under `replay_state.Town`.
+  Visitors see the owner's map without changing it. Towns are view-only:
+  commands are logged, not replayed. Returning home reloads the farm.
 
 ## Logs
 
