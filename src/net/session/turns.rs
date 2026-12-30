@@ -49,6 +49,9 @@ impl Session<'_> {
                     }
                     store.capture_turn_log_only(account_id, body)?
                 }
+                // Town object serials belong to a different world. Until town
+                // replay exists, never apply those commands to the farm.
+                Some(8) => store.capture_turn_log_only(account_id, body)?,
                 Some(4) if self.lake_replay.is_some() => {
                     store.capture_market_turn(account_id, body, self.lake_replay.as_mut())?
                 }

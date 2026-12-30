@@ -1,6 +1,6 @@
 //! Configured request/reply rules, including Greg's farm.
 use super::*;
-use crate::protocol::messages::AiHomeData;
+use crate::protocol::messages::{AiHomeData, AiTownData};
 
 impl Session<'_> {
     pub(super) fn has_reply_rule(&self, trigger: u16) -> bool {
@@ -19,6 +19,13 @@ impl Session<'_> {
                 if out.msg_type == AiHomeData::TYPE {
                     let visit = self.greg_visit(out)?;
                     self.reply(step, &visit)?;
+                } else if out.msg_type == AiTownData::TYPE {
+                    let visit = self.greg_town_visit(out)?;
+                    // The town takes the farm's place on the client, so the
+                    // return home has to load the farm again.
+                    self.own_world_replaced = true;
+                    step.clear_deferred = true;
+                    self.reply(step, &visit)?;
                 } else {
                     self.reply(step, out)?;
                 }
@@ -33,12 +40,7 @@ impl Session<'_> {
     fn greg_visit(&mut self, out: &Outgoing) -> Result<Outgoing> {
         let mut visit = AiHomeData::from_bytes(&out.body)?;
         let player = if !self.config.account_home {
-            self.config
-                .after_ready
-                .iter()
-                .find(|reply| reply.msg_type == OwnHomeData::TYPE)
-                .map(|reply| OwnHomeData::from_bytes(&reply.body))
-                .transpose()?
+            self.configured_player()?
         } else if let Some((store, account_id)) = self.signed_in() {
             Some(self.greg_visitor(store, account_id, &visit.home.blobs[2])?)
         } else {
@@ -53,14 +55,50 @@ impl Session<'_> {
         Ok(reply)
     }
 
+    /// Greg's town with the visiting player's current avatar.
+    fn greg_town_visit(&mut self, out: &Outgoing) -> Result<Outgoing> {
+        let mut visit = AiTownData::from_bytes(&out.body)?;
+        let player = if !self.config.account_home {
+            self.configured_player()?
+        } else if let Some((store, account_id)) = self.signed_in() {
+            let home = prepare_own_home(store.home_for_delivery(account_id)?)?;
+            Some(self.visiting_avatar(store, account_id, home.message())?)
+        } else {
+            None
+        };
+        if let Some(mut player) = player {
+            player.blobs = visit.home.blobs;
+            visit.home = player;
+        }
+        let mut reply = Outgoing::new(&visit);
+        reply.corrupt = out.corrupt;
+        Ok(reply)
+    }
+
+    /// The configured own-farm avatar, used without account farms.
+    fn configured_player(&self) -> Result<Option<OwnHomeData>> {
+        self.config
+            .after_ready
+            .iter()
+            .find(|reply| reply.msg_type == OwnHomeData::TYPE)
+            .map(|reply| OwnHomeData::from_bytes(&reply.body))
+            .transpose()
+    }
+
+    /// `home` as the avatar of the player who visits another area.
+    pub(super) fn visiting_avatar(&self, store: &Store, account_id: u64, home: OwnHomeData) -> Result<OwnHomeData> {
+        let mut player = self.config.progress.apply(home)?;
+        player.account_id = self.client_account_id(account_id);
+        player.second_id = player.account_id;
+        player.neighborhood = store.neighborhood_avatar(account_id)?;
+        Ok(player)
+    }
+
     /// The account's avatar for a Greg visit; also starts replaying his shop.
     fn greg_visitor(&mut self, store: &Store, account_id: u64, farm: &serde_json::Value) -> Result<OwnHomeData> {
         let home = prepare_own_home(store.greg_visit_home(account_id, crate::replay::now_ms())?)?;
         let original = home.message();
-        let mut player = self.config.progress.apply(original.clone())?;
-        player.account_id = self.client_account_id(account_id);
-        player.second_id = player.account_id;
-        player.neighborhood = store.neighborhood_avatar(account_id)?;
+        let player = self.visiting_avatar(store, account_id, original.clone())?;
         if (home.command_replay || self.config.replay_commands)
             && player.avatar_stats == original.avatar_stats
             && player.unlocked == original.unlocked

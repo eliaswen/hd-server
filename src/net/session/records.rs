@@ -40,7 +40,9 @@ pub(super) fn message_purpose(kind: u16) -> &'static str {
         18485 => {
             "mode 2 entered: visiting target account; optional development friend action; no home response"
         }
-        17534 | 16986 | 19214 | 14581 | 11833 => {
+        11833 => "mode 8 entered: Greg's town; reply with Greg's town data if available",
+        28557 => "Greg AI-town snapshot",
+        17534 | 16986 | 19214 | 14581 => {
             "Town or Fishing transition; send an unsupported-area notice unless a reply rule applies"
         }
         29950 => "other-player home snapshot",

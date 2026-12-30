@@ -9,7 +9,7 @@ use crate::{
     net::session::{Config, Outgoing},
     protocol::{
         self, catalogue,
-        messages::{AiHomeData, OwnHomeData},
+        messages::{AiHomeData, AiTownData, OwnHomeData},
     },
 };
 
@@ -68,6 +68,8 @@ pub(super) fn configured_after_ready(
 
 /// Greg's AI farm (28383 payload), read from the resources directory when visiting.
 pub(super) const GREG_HOME_FILE: &str = "home-greg.json";
+/// Greg's town (28557 payload): the client's own `ai_town.json`, unchanged.
+pub(super) const GREG_TOWN_FILE: &str = "ai_town.json";
 
 pub(super) fn load_home_json(path: &Path, flag: &str) -> Result<[serde_json::Value; 3]> {
     let bytes =
@@ -158,6 +160,23 @@ pub(super) fn configured_replies(args: &Options) -> Result<(ReplyRules, Vec<u16>
             })],
         ));
         repeat.push(13198);
+    }
+    let greg_town = args.resources_dir.join(GREG_TOWN_FILE);
+    if !greg_town
+        .try_exists()
+        .with_context(|| format!("checking Greg town {}", greg_town.display()))?
+    {
+        tracing::warn!(path=%greg_town.display(),"Greg town missing; visits to it are refused");
+    } else {
+        let town: serde_json::Value = std::fs::read(&greg_town)
+            .map_err(anyhow::Error::from)
+            .and_then(|bytes| Ok(serde_json::from_slice(&bytes)?))
+            .with_context(|| format!("reading Greg town {}", greg_town.display()))?;
+        ensure!(town.is_object(), "Greg town {} must be a JSON object", greg_town.display());
+        let mut home = OwnHomeData::default();
+        home.blobs[2] = town;
+        rules.push((11833, vec![Outgoing::new(&AiTownData { home })]));
+        repeat.push(11833);
     }
     for (flag, entries, every) in [
         ("--reply", &args.replies, false),

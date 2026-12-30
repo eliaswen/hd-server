@@ -145,7 +145,7 @@ impl Outgoing {
 }
 
 #[derive(Clone, Copy)]
-enum AreaSnapshot {
+pub(super) enum AreaSnapshot {
     OwnFishing = 22852,
     OtherFishing = 28185,
     OwnTown = 26650,
@@ -175,7 +175,7 @@ impl AreaSnapshot {
                 blobs: home.blobs(),
             }
             .to_bytes(),
-            Self::AiTown => crate::protocol::messages::AiHomeData {
+            Self::AiTown => crate::protocol::messages::AiTownData {
                 home: home.message(),
             }
             .to_bytes(),

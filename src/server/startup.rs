@@ -89,8 +89,8 @@ pub fn console_filter(level: Option<&str>, env: Option<&str>) -> Result<tracing_
 }
 
 /// Every runtime table the server reads from `resources_dir`, as hd-dumper
-/// writes them. `home-greg.json` (Greg visits) and `fishing_0.csv` (see
-/// [`warn_without_fishing`]) are optional.
+/// writes them. `home-greg.json` and `ai_town.json` (Greg visits) and
+/// `fishing_0.csv` (see [`warn_without_fishing`]) are optional.
 const RESOURCES: [&str; 11] = [
     "exp-levels.csv",
     "starter/level_0.json",

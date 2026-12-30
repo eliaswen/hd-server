@@ -363,6 +363,25 @@ impl Message for AiHomeData {
     }
 }
 
+/// 28557: Greg's town documents with the visiting player's avatar, in the
+/// 26017 layout. Built from static analysis; not tested on a client.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AiTownData {
+    pub home: OwnHomeData,
+}
+
+impl Message for AiTownData {
+    const TYPE: u16 = 28557;
+    fn encode(&self, w: &mut Writer) {
+        self.home.encode(w);
+    }
+    fn decode(r: &mut Reader) -> Result<Self> {
+        Ok(Self {
+            home: OwnHomeData::decode(r)?,
+        })
+    }
+}
+
 /// 29950: owner avatar, farm clock, visitor avatar and farm documents.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct OtherHomeData {
