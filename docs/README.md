@@ -107,6 +107,7 @@ Things to keep in mind when working on replay:
 | [Mystery boxes](technical/mystery-boxes.md) | Private reward RNG, lock checks, opening, settlement and cooldowns |
 | [Wheel of fortune](technical/wheel-of-fortune.md) | Visits, daily reset, prizes, spins and payouts |
 | [Pets](technical/pets.md) | Buying, bowls, states, commands 86–89, walking and the shared RNG, names |
+| [Bees and honey](technical/bees.md) | Bee purchases, nectar flights, hive mastery, honeycomb collection and saved links |
 | [Farm layouts](technical/farm-layouts.md) | Layout slots, the editor, activation, and what stops on the farm meanwhile |
 | [Gift catalogue](technical/gifts.md) | The gift mailbox, changing offers, and how a gift's contents are drawn |
 | [Roadside shop](technical/roadside-shop.md) | The player's own stands: stand count, stand record and login encoding, commands 30–32 |
