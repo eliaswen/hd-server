@@ -45,6 +45,24 @@ jobs:
         working-directory: hd-server
         run: cargo test --locked
 
+      # Replays the turns benchmarks/turns.json holds (captured sessions, see
+      # docs/usage.md) with the shipped build. The report goes into the
+      # release notes and is attached to the release, so the next one can
+      # compare. A scenario that stops early fails the job.
+      - name: Benchmark turn replay
+        working-directory: hd-server
+        run: |
+          cargo build --release --locked
+          ./target/release/hd-server --benchmark benchmarks/turns.json --benchmark-runs 3 --benchmark-json benchmark.json
+
+      - name: Upload benchmark report
+        uses: actions/upload-artifact@v4
+        with:
+          name: benchmark-report
+          path: hd-server/benchmark.json
+          if-no-files-found: error
+          retention-days: 7
+
   release_metadata:
     name: Detect release commit
     runs-on: ubuntu-latest
@@ -185,6 +203,7 @@ jobs:
 
           mkdir -p "dist/$name/benchmarks"
           cp "target/$TARGET/release/${PACKAGE}${exe}" README.md LICENSE LEGAL.md config.toml.example "dist/$name/"
+          cp benchmarks/turns.json "dist/$name/benchmarks/"
 
           cd dist
           if [[ "$ARCHIVE" == "zip" ]]; then
@@ -254,6 +273,11 @@ jobs:
           # Ubuntu's rpm macros expect gpg2; point them at the gpg on PATH.
           rpmsign --define "__gpg $(command -v gpg)" --define "_gpg_name $SIGNING_KEY_ID" \
             --addsign dist/*.rpm
+
+      - name: Name benchmark report
+        env:
+          VERSION: ${{ needs.release_metadata.outputs.version }}
+        run: mv dist/benchmark.json "dist/hd-server-${VERSION}-benchmark.json"
 
       - name: Compute checksums
         working-directory: dist
@@ -325,6 +349,35 @@ jobs:
 
           python3 tools/update_progress.py "${args[@]}" > "$RUNNER_TEMP/progress.md"
           { cat "$RUNNER_TEMP/progress.md"; echo; cat release-notes.md; } > "$RUNNER_TEMP/notes.md"
+          mv "$RUNNER_TEMP/notes.md" release-notes.md
+
+      # Puts the Turn replay benchmark section above the commit list, with the
+      # previous release's figures next to this one's when that release
+      # attached a report. Any failure leaves the notes as they are.
+      - name: Add benchmark results
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SERVER_URL: ${{ github.server_url }}
+          REPOSITORY: ${{ github.repository }}
+          VERSION: ${{ needs.release_metadata.outputs.version }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m unittest discover -s tools -p test_release_benchmark.py
+
+          args=(--report "dist/hd-server-${VERSION}-benchmark.json" --label "$VERSION"
+            --report-url "${SERVER_URL}/${REPOSITORY}/releases/download/${VERSION}/hd-server-${VERSION}-benchmark.json")
+          if [[ "$RELEASE_RANGE" == *..HEAD ]]; then
+            previous_tag="${RELEASE_RANGE%..HEAD}"
+            mkdir -p "$RUNNER_TEMP/previous-benchmark"
+            if gh release download "$previous_tag" --dir "$RUNNER_TEMP/previous-benchmark" --pattern '*-benchmark.json'; then
+              args+=(--previous "$RUNNER_TEMP/previous-benchmark/"*-benchmark.json --previous-label "$previous_tag")
+            fi
+          fi
+
+          python3 tools/release_benchmark.py "${args[@]}" > "$RUNNER_TEMP/benchmark.md"
+          { cat "$RUNNER_TEMP/benchmark.md"; echo; cat release-notes.md; } > "$RUNNER_TEMP/notes.md"
           mv "$RUNNER_TEMP/notes.md" release-notes.md
 
       # Puts the release commit's own summary above the commit list, if it has
