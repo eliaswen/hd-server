@@ -21,7 +21,7 @@ qualified where you live.
   [hd-dumper](https://github.com/eliaswen/hd-dumper) from a copy of the game
   you are entitled to use. It is not committed and not embedded in the
   executable.
-- **One benchmark capture.** `benchmarks/turns.json` holds the farm states and
+- **One benchmark capture.** `tools/benchmarks/turns.json` holds the farm states and
   client turns of the maintainers' own test accounts, recorded from their own
   sessions on their own server, to time how fast the server replays turns
   (see [Usage](docs/usage.md#turn-replay-benchmark)). It contains no game

@@ -279,11 +279,12 @@ as the server; logging is off unless `--log-level` or `RUST_LOG` says
 otherwise, because every replay note would otherwise be formatted and logged.
 
 ```sh
-hd-server --benchmark benchmarks/turns.json
-hd-server --benchmark benchmarks/turns.json --benchmark-runs 3 --benchmark-json report.json
+hd-server --benchmark tools/benchmarks/turns.json
+hd-server --benchmark tools/benchmarks/turns.json --benchmark-runs 3 --benchmark-json report.json
 ```
 
-The packages and archives ship the file beside the binary, as
+The repository holds the file as `tools/benchmarks/turns.json`, which the
+examples above use. The packages and archives ship it beside the binary, as
 `/usr/share/hd-server/benchmarks/turns.json` from the deb and rpm packages
 and `benchmarks/turns.json` in the tarballs. CI replays it on every push to
 master with the Linux x86_64 binary it built, fails when a scenario stops early, puts the
@@ -321,7 +322,7 @@ Regenerate after optimizing the server to fill the budget with more turns;
 with, since the fit is measured.
 
 ```sh
-hd-server --write-benchmark benchmarks/turns.json
+hd-server --write-benchmark tools/benchmarks/turns.json
 ```
 
 The scenarios replay against the home the client saw, so commands usually

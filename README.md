@@ -125,7 +125,7 @@ Windows is not supported.
 
 - Original Rust code only. There is no game code, APK, asset or data table in
   this repository, and none is embedded in the executable.
-- `benchmarks/turns.json` holds the maintainers' own test farms and the turns
+- `tools/benchmarks/turns.json` holds the maintainers' own test farms and the turns
   they sent, recorded from their own sessions, to time turn replay (see
   [LEGAL.md](LEGAL.md)).
 - No key material. The server generates its own X25519 key on first start.
