@@ -359,9 +359,24 @@ which warns or disconnects the client if `eject_on_checksum_mismatch` is on
 (see [server UI](server-ui.md#showing-custom-text)).
 
 While a [visitor](visitors.md) is on the farm, the checksum also covers the
-visitors and the roadside shop, and with a construction site the classes after
-it. The server does not hash construction sites yet, so turns with both a
-visitor and a construction site do not match.
+visitors and then the objects on the farm, type by type, in this order: 35
+(roadside shop), 21, 18, 14, 13 (animals), 12 (habitat pieces), 11 (habitats),
+10, 6, 4 and 2 (delivery truck). The client stops at the first type it has no
+object of, so a construction site (21) decides how much of the farm follows.
+
+Each object adds x, y, instance ID, data ID, width, height, the mirrored flag
+and the instance ID of its habitat (zero unless it is an animal or a habitat
+piece). Coordinates are in units of 1/512 tile. A habitat adds its piece count,
+its animal count and their sum.
+
+- Animals cover no tiles and are checked where they stand. A step with a smaller
+  x than y component mirrors a walking animal.
+- Habitat pieces (the building, the trough and the fences) are not saved. The
+  client creates one for each row of `animal_habitats.csv`, last row first,
+  with a data ID of 1200000 plus the piece's row in `animal_habitat_pieces.csv`
+  and instance IDs counting up from 1200000 across all habitats. Positions are
+  relative to the habitat and end one unit inside its far edges.
+- The truck exists from level 4 and is checked where it drives.
 
 The avatar term includes seven table values, recomputed from the current stats
 on every turn:
