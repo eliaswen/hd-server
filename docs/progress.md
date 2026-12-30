@@ -38,7 +38,7 @@ Overall weighting: features 50, turn commands 30, messages 20. Each part uses th
 
 Statuses describe implementation, not a live-test pass rate or release certification. Percentages are approximate implementation estimates: small values can represent scaffolding, while high values indicate mostly implemented behavior with remaining gaps. Notes identify verification limits. Changing checklist scope can change the percentage without changing the server.
 
-Research: the effect of **157** command types is known with high certainty and **65** with medium certainty; **197** of 238 message types are named.
+Research: the effect of **161** command types is known with high certainty and **63** with medium certainty; **197** of 238 message types are named.
 
 ## Connection and accounts
 
@@ -103,7 +103,7 @@ Research: the effect of **157** command types is known with high certainty and *
 | --- | :---: | --- |
 | Mining tools and ore yields | ![85%](progress/percent/85.svg) | Mine repair and claim, private persisted RNG, base tool yields, level-weighted ores, diamond rewards, surplus limit and collection implemented. Mining boosters use the mine’s private stream for extra ores. A pickaxe with an ore booster matched the live client (2026-12-28). |
 | Smelting and jewelry economy | ![20%](progress/percent/20.svg) | Generic production supports recipes and mining supplies ores; the complete ore-to-bars-to-jewelry loop and special orders remain unverified. |
-| Bees, nectar bushes and honeycomb | ![0%](progress/percent/0.svg) | No complete gatherer habitat, flight/nectar cycle, bush depletion, hive upgrades or honeycomb collection model. |
+| Bees, nectar bushes and honeycomb | ![0%](progress/percent/0.svg) | Commands 154–157, flight timing, bush revival, time skips and saved links are documented. Bee purchases, nectar flights, bush depletion, mastery and honeycomb collection are not replayed. |
 
 ## Farm building and customization
 

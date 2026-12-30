@@ -13,9 +13,9 @@ Percentages estimate replay implementation; ➖ means never sent (excluded). Res
 
 | Certainty | Progress | | ✅ | 🟡 | ❌ |
 | --- | --- | ---: | :---: | :---: | :---: |
-| High (157) | 🟩🟩🟨🟨🟨🟨🟨🟨⬜⬜ | **83%** | 29 | 113 | 4 |
-| Medium (65) | 🟩🟨🟨🟨🟨⬜⬜⬜⬜⬜ | **50%** | 8 | 31 | 25 |
-| Low (82) | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **0%** | 0 | 1 | 81 |
+| High (161) | 🟩🟩🟨🟨🟨🟨🟨🟨⬜⬜ | **81%** | 29 | 113 | 8 |
+| Medium (63) | 🟩🟨🟨🟨🟨⬜⬜⬜⬜⬜ | **52%** | 8 | 31 | 23 |
+| Low (80) | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **0%** | 0 | 1 | 79 |
 
 ## All commands
 
@@ -174,10 +174,10 @@ Percentages estimate replay implementation; ➖ means never sent (excluded). Res
 | 151 | Personal train speed up | ![0%](percent/0.svg) | Medium | |
 | 152 | Neighborhood get AI visitor | ![0%](percent/0.svg) | Medium | |
 | 153 | Movie ticket rewards locked | ![0%](percent/0.svg) | Medium | |
-| 154 | Place special object (likely) | ![0%](percent/0.svg) | Low | |
-| 155 | Instant mastery complete | ![0%](percent/0.svg) | Medium | Buys a star for a beehive tree; bees are not modeled. |
-| 156 | Add resource (likely) (generic helper only) | ![0%](percent/0.svg) | Low | |
-| 157 | Instant complete (generic) | ![0%](percent/0.svg) | Medium | |
+| 154 | Buy a bee | ![0%](percent/0.svg) | High | Assigns the bee to the specified hive, up to three bees per hive. Not replayed. |
+| 155 | Buy beehive tree mastery | ![0%](percent/0.svg) | High | Spends diamonds in proportion to the nectar missing from the current mastery tier. Not replayed. |
+| 156 | Collect honeycomb | ![0%](percent/0.svg) | High | Subtracts 100 nectar from the specified hive and grants one honeycomb, 8 base XP and one Honeycombs stat increment. Not replayed. |
+| 157 | Fill a beehive | ![0%](percent/0.svg) | High | Pays diamonds to fill the hive, not to collect honeycomb. Not replayed. |
 | 158 | Add resource (likely) (generic helper only) | ![0%](percent/0.svg) | Low | |
 | 159 | Harvest duck | ![90%](percent/90.svg) | Medium | Grants duck down and XP when the animal is ready and the barn has room. |
 | 160 | Speed up duck | ![90%](percent/90.svg) | Medium | Charges the proportional diamond price and makes the animal ready. |
