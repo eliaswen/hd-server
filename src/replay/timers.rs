@@ -37,7 +37,7 @@ pub(super) fn advance_object(value: &mut Value, elapsed: u64, mastery: &mut mast
 pub(super) fn advance_object_with_odd(value: &mut Value, elapsed: u64, odd_units: u64, mastery: &mut mastery::Progress) {
     super::boosters::age_object(value, odd_units);
     if value["ID"] == 17800000 {
-        super::helpers::advance_house(value, odd_units);
+        if odd_units > 0 { super::helpers::advance_house(value, odd_units); }
     } else if value["ID"] == super::world_rng::mailbox::ID {
         super::world_rng::mailbox::age(value, odd_units);
     }

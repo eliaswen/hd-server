@@ -162,16 +162,27 @@ impl Replay {
                     }
                 }
             }
-            if let Err(error) = self.advance_boat(home, end) {
+            let helper_ticks = self.away_mode == 1 && end - self.clock_tick <= 108_000
+                && self.objects.iter().any(|o| o.value["ID"] == 17800000
+                    && ["Caretaker", "Miller"].iter().any(|name| o.value[*name]["State"].as_u64().is_some_and(|s| (1..=4).contains(&s))));
+            if !helper_ticks && let Err(error) = self.advance_boat(home, end) {
                 notes.push(ReplayNote::simulation(format!("boat timer: {error:#}")));
             }
-            elapsed += self.advance_with(end, self.mastery(home));
+            if helper_ticks {
+                while self.clock_tick < end {
+                    elapsed += self.advance_helper_tick(home, notes, helper_steps < 720);
+                }
+            } else {
+                let inputs = self.helper_walk_inputs(home);
+                for world in &mut self.worlds { world.helper_inputs(inputs); }
+                elapsed += self.advance_with(end, self.mastery(home));
+            }
             if let Err(error) = self.add_vouchers(home, &vouchers) {
                 notes.push(ReplayNote::simulation(format!("order voucher: {error:#}")));
             }
             boosters::age_manager_in_mode(home, u64::from(units), self.away_mode);
             if self.away_mode == 1 && helper_steps < 720 {
-                self.run_helpers(home, units, notes);
+                if !helper_ticks { self.run_helpers(home, units, notes); }
                 if helper_boundary == Some(end) {
                     helper_steps += 1;
                     if helper_steps == 720 && end < tick { notes.push(ReplayNote::simulation("farm helper work limit exceeded")); }

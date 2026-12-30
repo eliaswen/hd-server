@@ -94,6 +94,29 @@ impl Replay {
     }
 
     /// Advances without mastery, for farms this session does not produce on.
+    /// Interleave live helper work with the world's odd pass. Other animations
+    /// run first; class 181's slow decisions see this tick's completed work.
+    pub(super) fn advance_helper_tick(&mut self, home: &mut HomeData, notes: &mut Vec<ReplayNote>, work: bool) -> u64 {
+        let tick = self.clock_tick + 1;
+        let inputs = self.helper_walk_inputs(home);
+        for world in &mut self.worlds {
+            world.helper_inputs(inputs);
+            world.begin_step();
+        }
+        let odd = self.clock_tick & 1 != 0;
+        let elapsed = self.advance_objects_to(tick, &mut self.mastery(home));
+        if odd && work { self.run_helpers(home, 1, notes); }
+        let inputs = self.helper_walk_inputs(home);
+        for world in &mut self.worlds {
+            world.helper_inputs(inputs);
+            world.finish_step();
+        }
+        if let Err(error) = self.advance_boat_from(home, tick - 1, tick) {
+            notes.push(ReplayNote::simulation(format!("boat timer: {error:#}")));
+        }
+        elapsed
+    }
+
     pub(super) fn advance_to(&mut self, tick: u32) -> u64 {
         self.advance_with(tick, mastery::Progress::default())
     }
@@ -104,6 +127,10 @@ impl Replay {
         }
         self.advance_world_to(tick);
         orders::advance_travel(&mut self.extra, u64::from(tick - self.clock_tick) * 1000);
+        self.advance_objects_to(tick, &mut mastery)
+    }
+
+    fn advance_objects_to(&mut self, tick: u32, mastery: &mut mastery::Progress) -> u64 {
         let odd_units = u64::from(tick / 2 - self.clock_tick / 2);
         // Keep the established fractional clock for the older farm objects.
         let numerator = u64::from(tick - self.clock_tick) * 1000 + self.clock_fraction;
@@ -112,7 +139,7 @@ impl Replay {
         self.clock_tick = tick;
         for object in &mut self.objects {
             orders::apply_travel(&mut object.value, self.extra["TruckTravel"].as_u64().unwrap_or(0));
-            timers::advance_object_with_odd(&mut object.value, elapsed, odd_units, &mut mastery);
+            timers::advance_object_with_odd(&mut object.value, elapsed, odd_units, mastery);
             timers::advance_state(&mut object.state, elapsed);
         }
         elapsed

@@ -3,6 +3,7 @@
 mod ambient;
 mod builder;
 mod farm;
+pub(in crate::replay) mod helpers;
 mod math;
 mod mystery;
 mod pets;
@@ -190,6 +191,8 @@ pub(super) struct World {
     pub reputation: u32,
     own_farm: bool,
     builder: Option<builder::Builder>,
+    helpers: helpers::Helpers,
+    helper_inputs: [helpers::HelperInput; 2],
     /// The layout editor is open: wild animals stand still and none appear.
     editing: bool,
     /// The editor took a mystery box off the farm.
@@ -241,6 +244,7 @@ impl World {
             wheel_player: wheel::Player { level, needs_keys: wheel::needs_keys(bits) },
             mailbox: mailbox::Mailbox::find(objects, level), reputation: 0,
             own_farm, builder: None, editing: false, box_away: false,
+            helpers: helpers::Helpers::load(objects), helper_inputs: Default::default(),
         };
         world.number_ambient();
         world
@@ -292,6 +296,7 @@ impl World {
             _ => {}
         }
         self.mystery.update_objects(after);
+        self.helpers.update_objects(after);
         // Only these commands make the client rebuild its lists (callers of
         // 0x406106); planting, or moving a decoration to or from storage, does not.
         if matches!(command_type, 3 | 4 | 20 | 54 | 61 | 268) && !from_storage {
@@ -466,6 +471,7 @@ impl World {
     /// Call after changing what stands on the farm.
     pub fn rebuild_grid(&mut self, land: &Value) {
         self.pets.rebuild(land, &mut self.rng);
+        self.helpers.replan(&mut self.pets, land);
         if let Some(builder) = &mut self.builder { builder.replan(&mut self.pets, land); }
     }
 
@@ -523,6 +529,7 @@ impl World {
         self.mystery.update_objects(objects);
         if let Some(tile) = self.mystery.find_tile(&mut self.rng) {
             self.pets.spawn_box(tile, land, &mut self.rng);
+            self.helpers.replan(&mut self.pets, land);
             if let Some(builder) = &mut self.builder { builder.replan(&mut self.pets, land); }
         }
     }
@@ -629,7 +636,18 @@ impl World {
         }
     }
 
+    pub(in crate::replay) fn helper_inputs(&mut self, inputs: [helpers::HelperInput; 2]) {
+        self.helper_inputs = inputs;
+    }
+
     fn step(&mut self) {
+        self.begin_step();
+        self.finish_step();
+    }
+
+    /// Run through class 178's position in the odd pass. Replay then advances
+    /// the house and its work before class 181 makes its slow decisions.
+    pub(in crate::replay) fn begin_step(&mut self) {
         if self.tick == 0 {
             self.spawner.roll = self.rng.draw(100);
             self.spawner.rebuild(&self.landmarks, &mut self.rng);
@@ -677,10 +695,12 @@ impl World {
         self.visitors.tick(&mut self.rng);
         if let Some(tile) = self.mystery.tick(self.editing, &mut self.rng) {
             self.pets.spawn_box(tile, &self.pet_land, &mut self.rng);
+            self.helpers.replan(&mut self.pets, &self.pet_land);
             if let Some(builder) = &mut self.builder { builder.replan(&mut self.pets, &self.pet_land); }
         }
         if let Some(wheel) = &mut self.wheel { wheel.tick(clock_at(self.clock, self.tick), self.wheel_player, &mut self.rng); }
         self.pets.step(false, &mut self.rng);
+        self.helpers.fast(self.helper_inputs, &mut self.pets, &self.pet_land, &mut self.rng);
         let now = clock_at(self.clock, self.tick);
         if let Some(builder) = &mut self.builder { builder.tick(now, &mut self.pets, &self.pet_land, &mut self.rng); }
         self.ambient.retain(|a| !a.leaving);
@@ -696,6 +716,13 @@ impl World {
             if let Some(tom) = &mut self.tom { tom.tick(&mut self.rng); }
             self.pets.step(true, &mut self.rng);
             if let Some(mailbox) = &mut self.mailbox { mailbox.tick(self.wheel_player.level, self.reputation, &mut self.rng); }
+        }
+    }
+
+    pub(in crate::replay) fn finish_step(&mut self) {
+        if self.tick & 1 != 0 {
+            self.helpers.odd(self.helper_inputs, &mut self.pets, &self.pet_land, &mut self.rng);
+            let now = clock_at(self.clock, self.tick);
             if let Some(builder) = &mut self.builder { builder.odd(self.tick, now, &mut self.rng); }
             if self.tick == 1 && !self.defer_board {
                 // All board-game bounds are positive. Their results are unused.

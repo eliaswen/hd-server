@@ -271,8 +271,12 @@ impl Replay {
     }
 
     pub(super) fn advance_boat(&mut self, home: &mut HomeData, tick: u32) -> Result<()> {
+        self.advance_boat_from(home, self.clock_tick, tick)
+    }
+
+    pub(super) fn advance_boat_from(&mut self, home: &mut HomeData, from: u32, tick: u32) -> Result<()> {
         let Some(i) = self.objects.iter().position(|o| o.value["ID"] == 5800000) else { return Ok(()) };
-        let mut at = self.clock_tick;
+        let mut at = from;
         let mut b = self.objects[i].value.clone();
         let mut transitions = 0;
         while at < tick {

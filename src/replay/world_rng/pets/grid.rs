@@ -3,17 +3,17 @@ use super::super::{Object, Point, class, coordinate, definition, flag, integer, 
 use crate::replay::tables::named_data_rows;
 use serde_json::Value;
 
-pub(super) const WIDTH: i32 = 85;
-pub(super) const HEIGHT: i32 = 71;
+pub(in crate::replay::world_rng) const WIDTH: i32 = 85;
+pub(in crate::replay::world_rng) const HEIGHT: i32 = 71;
 const SIZE: usize = (WIDTH * HEIGHT) as usize;
 const ALWAYS_FIXED: [u32; 10] = [2, 32, 35, 63, 73, 88, 95, 130, 178, 182];
 
-pub(super) fn index(p: Point) -> Option<usize> {
+pub(in crate::replay::world_rng) fn index(p: Point) -> Option<usize> {
     ((0..WIDTH).contains(&p.x) && (0..HEIGHT).contains(&p.y))
         .then_some((p.y * WIDTH + p.x) as usize)
 }
 
-pub(super) fn tile(i: usize) -> Point {
+pub(in crate::replay::world_rng) fn tile(i: usize) -> Point {
     Point::new(i as i32 % WIDTH, i as i32 / WIDTH)
 }
 

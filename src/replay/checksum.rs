@@ -1,15 +1,11 @@
 //! EndClientTurn checksum for an own farm, with forward RNG recovery using
 //! the last confirmed state.
 use super::{
-    level_row, number,
     production::storage_capacity,
     rng::LogicRandom,
 };
 use crate::game::home::HomeData;
 use anyhow::Result;
-
-/// Last numbered row of exp_levels.
-const MAX_LEVEL: u32 = 700;
 
 #[derive(Default)]
 struct Accumulator(u32);
@@ -33,17 +29,14 @@ impl Accumulator {
 /// the barn mapping across two upgrades; the other tables are inferred from
 /// matching values.
 fn capacities(home: &HomeData) -> Result<[u32; 7]> {
-    // Look levels up by key: exp_levels also holds unnumbered reward rows.
-    let level = home.avatar_stats.get(&1900002).copied().unwrap_or(1).clamp(1, MAX_LEVEL);
-    let level = level_row(level)?;
     Ok([
         storage_capacity(home, "silos", "Silo", "SiloRank")?,
         storage_capacity(home, "warehouses", "Shed", "WarehouseRank")?,
         storage_capacity(home, "tackle_box", "TackleBox", "TackleBoxRank")?,
         storage_capacity(home, "lobster_pool", "LobsterPool", "LobsterPoolRank")?,
         storage_capacity(home, "duck_salon", "DuckSalon", "DuckSalonRank")?,
-        number(level, "CaretakerStorageCapacity")?,
-        number(level, "MillerStorageCapacity")?,
+        super::helpers::capacity(home, 0)?,
+        super::helpers::capacity(home, 1)?,
     ])
 }
 

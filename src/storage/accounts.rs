@@ -572,7 +572,6 @@ impl Store {
         let mut server_checksum = None;
         let mut lake_mismatch = false;
         let mut rng_recovery = Value::Null;
-        let mut helper_walks = false;
         let mut saved_farm = None;
         let mut has_pending_gifts = false;
         let mut help_changes = None;
@@ -672,7 +671,6 @@ impl Store {
                                 "predicted world RNG checksum matches client");
                         }
                         Ok(Some(ChecksumCheck::Recovered { checksum, estimate, predicted, state, draws, total_draws })) => {
-                            helper_walks = crate::replay::helpers::hired(&previous) || crate::replay::helpers::hired(&home);
                             server_checksum = Some(estimate);
                             rng_recovery = json!({"status":"recovered","predicted_state":predicted,"state":state,
                                 "checksum":checksum,"draws":draws,"total_draws":total_draws,"synchronized":false});
@@ -746,8 +744,8 @@ impl Store {
             **state = next;
         }
         // `server_checksum` is the prediction made before any RNG recovery, so a
-        // recovered turn differs too. That is expected while a helper is hired.
-        let mismatch = lake_mismatch || !helper_walks && server_checksum.zip(turn).is_some_and(|(server, turn)| server != turn.b);
+        // recovered turn still records a mismatch, including while helpers walk.
+        let mismatch = lake_mismatch || server_checksum.zip(turn).is_some_and(|(server, turn)| server != turn.b);
         if mismatch {
             crate::telemetry::turn_failed(None, "checksum_mismatch", &rng_recovery, body);
         }
@@ -999,12 +997,21 @@ mod tests {
         for (name, value) in [("ExpLevel", 11), ("SiloRank", 2), ("WarehouseRank", 2)] {
             home.avatar_stats.insert(crate::replay::saved_data_names().1[&format!("money/{name}")], value);
         }
-        store.replace_home(account.id, home.clone()).unwrap();
-        let mut replay = crate::replay::Replay::new(&home).unwrap();
-        let mut w = crate::protocol::stream::Writer::new();
-        w.vint(303).vint(1056735993).vint(0);
-        assert!(store.capture_turn_with_replay(account.id, &w.into_bytes(), Some(&mut replay)).unwrap());
-        assert_eq!(store.turns(account.id).unwrap()[0]["rng_recovery"]["status"], "recovered");
+        for hired in [false, true] {
+            if hired {
+                home.c["Objects"].as_array_mut().unwrap().push(json!({
+                    "ID":17800000, "Caretaker":{"State":2,"Mode":2,"Orders":[0,0,0,0,0],
+                        "Timer":{"TicksLeft":10000}}, "Miller":{"State":0}
+                }));
+            }
+            store.replace_home(account.id, home.clone()).unwrap();
+            let mut replay = crate::replay::Replay::new(&home).unwrap();
+            let mut w = crate::protocol::stream::Writer::new();
+            w.vint(303).vint(1056735993).vint(0);
+            assert!(store.capture_turn_with_replay(account.id, &w.into_bytes(), Some(&mut replay)).unwrap(), "hired={hired}");
+            let rows = store.turns(account.id).unwrap();
+            assert_eq!(rows.as_array().unwrap().last().unwrap()["rng_recovery"]["status"], "recovered");
+        }
         fs::remove_dir_all(dir).unwrap();
     }
 

@@ -1,6 +1,6 @@
 //! Runtime pet state. Reservations, precise positions and animation timers
 //! are reconstructed on load; only the client's save fields are persisted.
-mod grid;
+pub(super) mod grid;
 mod path;
 
 use super::{LogicRandom, Object, Point, Row, Value, class, coordinate, definition, flag, integer, truthy};
