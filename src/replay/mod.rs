@@ -28,6 +28,7 @@ pub(crate) mod help;
 pub(crate) mod helpers;
 pub(crate) mod gifts;
 pub(crate) mod lake;
+pub(crate) mod town;
 mod layouts;
 mod mastery;
 mod mystery;
@@ -308,7 +309,7 @@ impl Replay {
         let mut extra = self.extra.clone();
         for key in [gifts::INBOX, gifts::OUTBOX, gifts::SEQUENCE, request_board::RECEIPTS,
                     request_board::COOLDOWNS[0], request_board::COOLDOWNS[1], "DerbyHelpCommands",
-                    lake::DOCUMENT, lake::SAVED_AT, LAYOUT_NAMES] {
+                    lake::DOCUMENT, lake::SAVED_AT, town::DOCUMENT, LAYOUT_NAMES] {
             if let Some(value) = home.replay_state.get(key) {
                 extra[key] = value.clone();
             } else if let Some(metadata) = extra.as_object_mut() {

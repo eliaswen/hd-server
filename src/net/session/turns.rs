@@ -51,12 +51,12 @@ impl Session<'_> {
                 }
                 // Town object serials belong to a different world. Until town
                 // replay exists, never apply those commands to the farm.
-                Some(8) => store.capture_turn_log_only(account_id, body)?,
+                Some(6..=8) => store.capture_turn_log_only(account_id, body)?,
                 Some(4) if self.lake_replay.is_some() => {
                     store.capture_market_turn(account_id, body, self.lake_replay.as_mut())?
                 }
-                Some(mode @ (4 | 6)) => {
-                    if let Some(replay) = &mut self.away_replay { replay.away_mode = u32::from(mode); }
+                Some(4) => {
+                    if let Some(replay) = &mut self.away_replay { replay.away_mode = 4; }
                     store.capture_market_turn(account_id, body, self.away_replay.as_mut())?
                         || turn.as_ref().is_some_and(|turn| self.lake_mismatch(account_id, turn, body))
                 }

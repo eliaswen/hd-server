@@ -54,6 +54,14 @@ pub struct Store {
     kick_notices: Mutex<HashMap<u64, (&'static str, Option<u32>)>>,
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum TurnScope {
+    Farm,
+    Greg,
+    Fishing,
+    LogOnly,
+}
+
 impl Store {
     pub(super) fn new(backend: impl Backend + 'static, initial: HomeData) -> Result<Self> {
         let mut backend: Box<dyn Backend> = Box::new(backend);
@@ -244,6 +252,25 @@ impl Store {
     pub(crate) fn own_home_for_delivery(&self, id: u64) -> Result<HomeData> {
         self.materialize_donations(id)?;
         self.home_for_delivery(id)
+    }
+
+    /// Only the owner commits the initial layout. A visitor can see a newly
+    /// repaired station without changing the target account's save.
+    pub(crate) fn town_for_delivery(&self, id: u64, own: bool) -> Result<Option<HomeData>> {
+        let mut backend = self.lock()?;
+        if backend.account(id)?.is_none() { return Ok(None); }
+        let mut home = backend.load_home(id)?;
+        let claimed = home.c["Objects"].as_array().into_iter().flatten().any(|o| o["ID"] == 13000001);
+        if !claimed || home.avatar_stats.get(&1900002).copied().unwrap_or_default() < 34 {
+            return Ok(None);
+        }
+        let previous = home.clone();
+        crate::replay::town::prepare(&mut home)?;
+        if own && home != previous {
+            home.validate()?;
+            backend.save_home(id, &home)?;
+        }
+        Ok(Some(crate::replay::elapsed_home(home, crate::replay::now_ms())))
     }
 
     /// Initialize and age the lake under the same lock used to commit turns.
@@ -508,27 +535,30 @@ impl Store {
         body: &[u8],
         replay: Option<&mut crate::replay::Replay>,
     ) -> Result<bool> {
-        self.capture_turn_impl(id, body, replay, true, false)
+        self.capture_turn_impl(id, body, replay, TurnScope::Farm)
     }
     pub fn capture_turn_log_only(&self, id: u64, body: &[u8]) -> Result<bool> {
-        self.capture_turn_impl(id, body, None, false, false)
+        self.capture_turn_impl(id, body, None, TurnScope::LogOnly)
     }
     pub fn capture_greg_turn(
         &self, id: u64, body: &[u8], replay: Option<&mut crate::replay::Replay>,
     ) -> Result<bool> {
-        self.capture_turn_impl(id, body, replay, false, false)
+        self.capture_turn_impl(id, body, replay, TurnScope::Greg)
     }
     pub(crate) fn capture_market_turn(&self, id: u64, body: &[u8], replay: Option<&mut crate::replay::Replay>) -> Result<bool> {
-        self.capture_turn_impl(id, body, replay, false, true)
+        self.capture_turn_impl(id, body, replay, TurnScope::Fishing)
     }
     fn capture_turn_impl(
         &self,
         id: u64,
         body: &[u8],
         mut replay: Option<&mut crate::replay::Replay>,
-        persist_tutorials: bool,
-        market_only: bool,
+        scope: TurnScope,
     ) -> Result<bool> {
+        // Tutorial completion belongs to the player even when the map is not
+        // their farm. Request-board receipts and help updates remain farm-only.
+        let persist_tutorials = scope != TurnScope::LogOnly;
+        let market_only = scope == TurnScope::Fishing;
         let mut backend = self.lock()?;
         ensure!(backend.account(id)?.is_some(), "account {id} not found");
         let turn = EndClientTurn::parse(body);
@@ -551,7 +581,7 @@ impl Store {
         let mut board_change = None;
         let mut derby_update = None;
         let now = crate::replay::now_ms() / 1000;
-        let receipt_echo = persist_tutorials && turn.as_ref().is_some_and(|turn| {
+        let receipt_echo = scope == TurnScope::Farm && turn.as_ref().is_some_and(|turn| {
             turn.decoded.iter().any(|command| command.command_type() == 198)
         });
         if receipt_echo || !completed.is_empty() || (replay.is_some() && turn.is_some()) {
@@ -666,7 +696,7 @@ impl Store {
             has_pending_gifts = home.replay_state[crate::replay::gifts::OUTBOX]
                 .as_array().is_some_and(|pending| !pending.is_empty());
             if home != previous || social_change.is_some() {
-                if persist_tutorials {
+                if scope == TurnScope::Farm {
                     help_changes = Some((previous, home.clone()));
                 }
                 saved_farm = Some(Farm::from_home(home)?);

@@ -42,9 +42,11 @@ pub(super) fn message_purpose(kind: u16) -> &'static str {
         }
         11833 => "mode 8 entered: Greg's town; reply with Greg's town data if available",
         28557 => "Greg AI-town snapshot",
-        17534 | 16986 | 19214 | 14581 => {
-            "Town or Fishing transition; send an unsupported-area notice unless a reply rule applies"
-        }
+        19214 => "mode 6: open the account's town",
+        14581 => "mode 7: visit another player's town",
+        26650 => "own town snapshot",
+        26359 => "other-player town snapshot",
+        17534 | 16986 => "fishing area transition",
         29950 => "other-player home snapshot",
         10099 => "client reports failure to decrypt a server message",
         19336 => "request answered by configured 22151 reply",

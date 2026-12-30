@@ -68,11 +68,11 @@ impl Session<'_> {
         if frame.msg_type == NewspaperRequest::TYPE && self.newspaper(&body, step)? {
             return Ok(());
         }
-        let mut lake_refusal = None;
+        let mut area_refusal = None;
         if frame.msg_type == 17534 && !self.has_reply_rule(17534) {
             ensure!(body.is_empty(), "own-fishing request must be empty");
-            lake_refusal = self.own_lake_entered(step)?;
-            if lake_refusal.is_none() { return Ok(()); }
+            area_refusal = self.own_lake_entered(step)?;
+            if area_refusal.is_none() { return Ok(()); }
         }
         let mut return_home = frame.msg_type == 10366 && self.own_world_replaced;
         if frame.msg_type == 18485 {
@@ -84,14 +84,28 @@ impl Session<'_> {
         }
         let kind = if return_home { 10366 } else { frame.msg_type };
         if let Some(mode) = announced_mode(kind) {
+            let mut town = None;
+            if matches!(mode, 6 | 7) && !self.has_reply_rule(kind) {
+                let request = match (mode, body.as_slice()) {
+                    (6, []) => self.town_snapshot(None),
+                    (7, bytes) if bytes.len() == 8 => self.town_snapshot(Some(u64::from_be_bytes(bytes.try_into()?))),
+                    _ => anyhow::bail!("invalid town request {kind}: {} bytes", body.len()),
+                };
+                match request {
+                    Ok(snapshot) => town = snapshot,
+                    Err(error) => area_refusal = Some(AreaRefusal {
+                        text: "The server could not load the town. Please close the game completely and open it again to return to your farm.",
+                        kind: "error", detail: format!("{error:#}"),
+                    }),
+                }
+            }
             let unsupported = match mode {
                 5 => Some(unsupported_area!("visiting another player's fishing area")),
-                6 => Some(unsupported_area!("your Town")),
-                7 => Some(unsupported_area!("visiting another player's Town")),
+                6 | 7 if town.is_none() => Some("This town is unavailable. Please close the game completely and open it again to return to your farm."),
                 8 => Some(unsupported_area!("visiting Greg's Town")),
                 _ => None,
             };
-            let refusal = lake_refusal.or_else(|| {
+            let refusal = area_refusal.or_else(|| {
                 unsupported.filter(|_| !self.has_reply_rule(kind)).map(|text| AreaRefusal::unsupported(text, text))
             });
             if let Some(AreaRefusal { text, kind, detail }) = refusal {
@@ -120,6 +134,12 @@ impl Session<'_> {
                 &mut self.away_replay,
                 mode,
             );
+            if let Some(snapshot) = town {
+                self.away_replay = None;
+                self.own_world_replaced = true;
+                step.clear_deferred = true;
+                return self.reply(step, &snapshot);
+            }
         }
         // These end up in the arms for unknown messages, but were handled above.
         let handled = kind == ChangeHomeName::TYPE || announced_mode(kind).is_some();

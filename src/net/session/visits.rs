@@ -81,6 +81,37 @@ impl Session<'_> {
         self.reply(step, &Outgoing::new(&message))
     }
 
+    /// The town uses the farm avatar codecs but never its map or replay.
+    pub(super) fn town_snapshot(&self, target: Option<u64>) -> Result<Option<Outgoing>> {
+        use super::outgoing::AreaSnapshot;
+        use serde_json::json;
+        if !self.config.account_home { return Ok(None); }
+        let Some((store, id)) = self.signed_in() else { return Ok(None); };
+        if target == Some(id) { return Ok(None); }
+        let Some(home) = store.town_for_delivery(target.unwrap_or(id), target.is_none())? else {
+            return Ok(None);
+        };
+        let town = home.a.pointer("/AvatarDataObjects/Town").cloned().unwrap_or_else(|| json!([]));
+        let common = home.a.pointer("/AvatarDataObjects/Common").cloned().unwrap_or_else(|| json!({}));
+        let map = home.replay_state[crate::replay::town::DOCUMENT].clone();
+        let (kind, body) = if let Some(target) = target {
+            let player = store.home_for_delivery(id)?;
+            let visitor_common = player.a.pointer("/AvatarDataObjects/Common").cloned().unwrap_or_else(|| json!({}));
+            let visit = OtherHomeData {
+                owner: visit_owner(store, target, &home)?,
+                visitor: self.visiting_avatar(store, id, player.message())?,
+                blobs: [json!({"AvatarDataObjects":{"Town":town,"Common":visitor_common}}),
+                        json!({"AvatarDataObjects":{"Common":common}}), map],
+            };
+            (AreaSnapshot::OtherTown, visit.to_bytes())
+        } else {
+            let mut player = self.visiting_avatar(store, id, home.message())?;
+            player.blobs = [json!({"AvatarDataObjects":{"Town":town,"Common":common}}), json!({}), map];
+            (AreaSnapshot::OwnTown, player.to_bytes())
+        };
+        Ok(Some(Outgoing { msg_type: kind as u16, body, corrupt: false }))
+    }
+
     fn send_visited_farm(
         &mut self,
         store: &Store,
@@ -90,18 +121,9 @@ impl Session<'_> {
         step: &mut Step,
     ) -> Result<()> {
         let player_home = store.home_for_delivery(account_id)?;
-        let mut owner = home.message();
-        if owner.farm_name.as_deref().is_none_or(str::is_empty) {
-            owner.farm_name = Some("Farmer".into());
-        }
-        owner.account_id = target;
-        owner.letters.clear();
-        owner.second_id = target;
-        owner.neighborhood = store.neighborhood_avatar(target)?;
-        let mut visitor = self.config.progress.apply(player_home.message())?;
-        visitor.account_id = self.client_account_id(account_id);
-        visitor.second_id = visitor.account_id;
-        visitor.neighborhood = store.neighborhood_avatar(account_id)?;
+        let owner = visit_owner(store, target, &home)?;
+        let visitor = self.visiting_avatar(store, account_id, player_home.message())?;
+
         let (a, b) = visit_avatar_blobs(&home, &player_home);
         home.avatar_stats = visitor.avatar_stats.clone();
         let replay = Replay::for_player_visit(&home)?.for_account(self.client_account_id(account_id));
@@ -122,6 +144,18 @@ impl Session<'_> {
         step.clear_deferred = true;
         self.reply(step, &Outgoing::new(&message))
     }
+}
+
+fn visit_owner(store: &Store, target: u64, home: &HomeData) -> Result<OwnHomeData> {
+    let mut owner = home.message();
+    if owner.farm_name.as_deref().is_none_or(str::is_empty) {
+        owner.farm_name = Some("Farmer".into());
+    }
+    owner.account_id = target;
+    owner.letters.clear();
+    owner.second_id = target;
+    owner.neighborhood = store.neighborhood_avatar(target)?;
+    Ok(owner)
 }
 
 /// The first two blobs of a visit: the owner's data with the visitor's

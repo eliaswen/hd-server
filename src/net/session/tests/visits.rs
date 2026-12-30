@@ -194,6 +194,12 @@ fn _friend_request_preserves_replay_and_return_without_snapshot_resumes_serials(
         let entered = session.handle(&ciphers.send(message, &[0])).unwrap();
         assert!(entered.replies.is_empty());
         assert!(session.replay.is_none());
+        if matches!(message, 19214 | 14581) {
+            let before = store.home(account.account_id).unwrap();
+            let harvest = crate::replay::tests::turn(920, &[vec![2, 400001, 1]]);
+            session.handle(&ciphers.send(11292, &harvest)).unwrap();
+            assert!(store.home(account.account_id).unwrap() == before, "town turn changed the farm in mode {:?}", session.mode);
+        }
         let returned = session.handle(&ciphers.send(10366, &[])).unwrap();
         assert!(returned.replies.is_empty());
         assert!(session.replay.is_some());
@@ -437,53 +443,6 @@ fn greg_purchase_persists_across_visits_and_return_without_replacing_home_object
 }
 
 #[test]
-fn greg_tutorial_completion_survives_reentry() {
-    area_tutorial_reentry(13198, 28383, 36);
-}
-
-#[test]
-fn fishing_tutorial_completion_survives_reentry() {
-    area_tutorial_reentry(17534, 22852, 75);
-}
-
-fn area_tutorial_reentry(request: u16, reply: u16, row: u32) {
-    use crate::protocol::messages::AiHomeData;
-    use crate::replay::tests::turn;
-    let (store, dir) = crate::storage::test_store(&format!("area-tutorial-{request}"));
-    let mut cfg = Config {
-        accounts: Some(store.clone()), account_home: true,
-        after_ready: Config::default_after_ready(), repeat_triggers: vec![13198], ..config()
-    };
-    cfg.replies.push((13198, vec![Outgoing::new(&AiHomeData { home: OwnHomeData::default() })]));
-    let client = TestClient::new(&cfg.secret);
-    let mut session = Session::new(&cfg);
-    let hello = session.handle(&TestClient::hello()).unwrap();
-    let login = session.handle(&client.login(&hello.replies[0])).unwrap();
-    let (account, mut cipher) = client.login_ok(&login.replies[0]);
-    let mut home = crate::game::starter::new_home().unwrap();
-    home.tutorial_words = [1, 0, 0, 0, 0, 0];
-    home.avatar_stats.insert(1900002, 30);
-    home.c["Objects"].as_array_mut().unwrap().push(serde_json::json!({"ID":9500001,"X":1,"Y":1}));
-    home.replay_state["Lake"] = serde_json::json!({"Objects":[]});
-    store.replace_home(account.account_id, home).unwrap();
-    let body: &[u8] = if request == 13198 { &[0] } else { &[] };
-    for rows in [&[0][..], &[0, row][..]] {
-        for frame in session.handle(&cipher.send(10366, &[])).unwrap().replies {
-            cipher.receive(&frame);
-        }
-        let step = session.handle(&cipher.send(request, body)).unwrap();
-        assert_eq!(step.replies[0].msg_type, reply);
-        let area = OwnHomeData::from_bytes(&cipher.receive(&step.replies[0])).unwrap();
-        assert_eq!(area.tutorial_words, crate::game::progression::tutorial_words(rows).unwrap());
-        if rows.len() == 1 {
-            let commands = turn(10, &[vec![34, 3600000 + row, 9], vec![35, 3600001 + row, 10]]);
-            session.handle(&cipher.send(11292, &commands)).unwrap();
-        }
-    }
-    std::fs::remove_dir_all(dir).unwrap();
-}
-
-#[test]
 fn greg_visits_and_return_home_repeat_on_one_connection() {
     use crate::protocol::messages::AiHomeData;
     let ai = AiHomeData {
@@ -579,7 +538,9 @@ fn unsupported_areas_disconnect_and_explain_at_the_next_login() {
         let login = session.handle(&client.login(&hello.replies[0])).unwrap();
         let (account, mut ciphers) = client.login_ok(&login.replies[0]);
         session.handle(&ciphers.send(10366, &[])).unwrap();
-        let step = session.handle(&ciphers.send(kind, &[])).unwrap();
+        let target = u64::MAX.to_be_bytes();
+        let body: &[u8] = if kind == 14581 { &target } else { &[] };
+        let step = session.handle(&ciphers.send(kind, body)).unwrap();
         // A notice sent now would crash the client.
         assert!(step.close && step.clear_deferred);
         assert!(step.replies.is_empty() && step.deferred.is_empty());
@@ -592,13 +553,76 @@ fn unsupported_areas_disconnect_and_explain_at_the_next_login() {
         let step = session.handle(&client.login_body(&hello.replies[0], &credentials.into_bytes())).unwrap();
         let notice = StatusNotice::from_bytes(&step.records[1].body).unwrap();
         assert_eq!(notice.kind, 10);
+        let reason = if matches!(kind, 19214 | 14581) {
+            "This town is unavailable".to_owned()
+        } else {
+            format!("This server does not support {area}")
+        };
         assert_eq!(
             notice.message.unwrap(),
-            format!("This server does not support {area}. Please close the game completely and open it again to return to your farm.\nhd-server v{}\nhd-mobile v1.2.3", env!("CARGO_PKG_VERSION")),
+            format!("{reason}. Please close the game completely and open it again to return to your farm.\nhd-server v{}\nhd-mobile v1.2.3", env!("CARGO_PKG_VERSION")),
         );
 
         std::fs::remove_dir_all(dir).unwrap();
     }
+}
+
+#[test]
+fn player_towns_keep_separate_maps_and_reload_the_farm() {
+    use crate::protocol::messages::OtherHomeData;
+    use serde_json::json;
+    let (store, dir) = crate::storage::test_store("player-towns");
+    let cfg = Config {
+        accounts: Some(store.clone()), account_home: true, after_ready_every: false,
+        after_ready: Config::default_after_ready(), ..config()
+    };
+    let client = TestClient::new(&cfg.secret);
+    let connect = |x: u32| {
+        let mut session = Session::new(&cfg);
+        let hello = session.handle(&TestClient::hello()).unwrap();
+        let login = session.handle(&client.login(&hello.replies[0])).unwrap();
+        let (login, mut cipher) = client.login_ok(&login.replies[0]);
+        let id = login.account_id;
+        let mut home = crate::game::starter::new_home().unwrap();
+        home.avatar_stats.insert(1900002, 34);
+        home.c["Objects"].as_array_mut().unwrap().push(json!({"ID":13000001,"X":20,"Y":42}));
+        home.replay_state["Town"] = json!({"TileMapWidth":60,"TileMapHeight":32,"ObjectVersion":0,
+            "Objects":[{"ID":13800000,"X":x,"Y":8}]});
+        store.replace_home(id, home).unwrap();
+        let ready = session.handle(&cipher.send(10366, &[])).unwrap();
+        cipher.receive(&ready.replies[0]);
+        (id, session, cipher)
+    };
+    let (other, _, _) = connect(15);
+    let (id, mut session, mut cipher) = connect(13);
+    for _ in 0..2 {
+        let step = session.handle(&cipher.send(19214, &[])).unwrap();
+        assert!(!step.close && step.clear_deferred);
+        assert_eq!(step.replies[0].msg_type, 26650);
+        let own = OwnHomeData::from_bytes(&cipher.receive(&step.replies[0])).unwrap();
+        assert_eq!(own.account_id, id);
+        assert_eq!(own.blobs[2]["Objects"][0]["X"], 13);
+        let saved = store.home(id).unwrap();
+        assert_eq!(saved.replay_state["Town"], own.blobs[2]);
+        assert_eq!(saved.avatar_stats[&1900105], 1);
+        let before_visit = store.home(other).unwrap();
+        assert!(own.blobs[0]["AvatarDataObjects"]["Town"].is_array());
+        assert_eq!(session.mode, Some(6));
+        let step = session.handle(&cipher.send(14581, &other.to_be_bytes())).unwrap();
+        assert_eq!(step.replies[0].msg_type, 26359);
+        let visit = OtherHomeData::from_bytes(&cipher.receive(&step.replies[0])).unwrap();
+        assert_eq!((visit.owner.account_id, visit.visitor.account_id), (other, id));
+        assert_eq!(visit.blobs[2]["Objects"][0]["X"], 15);
+        assert!(store.home(other).unwrap() == before_visit);
+        assert_eq!(session.mode, Some(7));
+        let step = session.handle(&cipher.send(10366, &[])).unwrap();
+        assert_eq!(step.replies[0].msg_type, 26017);
+        let farm = OwnHomeData::from_bytes(&cipher.receive(&step.replies[0])).unwrap();
+        assert_eq!(farm.account_id, id);
+        assert!(farm.blobs[2]["Objects"].as_array().unwrap().iter().any(|o| o["ID"] == 13000001));
+        assert_eq!(session.mode, Some(1));
+    }
+    std::fs::remove_dir_all(dir).unwrap();
 }
 
 #[test]

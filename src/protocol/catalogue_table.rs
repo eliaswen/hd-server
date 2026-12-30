@@ -146,7 +146,7 @@ pub(super) const RAW: &[(u16, u32, u32)] = &[
     (14497, 0xb24268, 0x66b70a),
     // 14543: Decline a received neighbourhood invitation; LogicLong from the invitation entry.
     (14543, 0xb421cc, 0x32de46),
-    // 14581: Mode-entry notification for mode 7 (ModeManager). Handler not yet added.
+    // 14581: Visit another town (target LogicLong).
     (14581, 0xb3c3d8, 0x2dfc76),
     // 14690: NeighborhoodDefaultSearch: Requests default neighborhood discovery with filtered
     // friend IDs and the current language when default search filters and an empty query are
@@ -237,7 +237,7 @@ pub(super) const RAW: &[(u16, u32, u32)] = &[
     // (MinLevelForPushNotification in game_config.csv).
     (19080, 0xb20e94, 0x507b86),
     (19126, 0xb3c388, 0x715a8e),
-    // 19214: Mode-entry notification for mode 6 (ModeManager). Handler not yet added.
+    // 19214: Enter own town (empty).
     (19214, 0xb3fe3c, 0x615010),
     // 19249: SetReceiveFriendRequests.
     (19249, 0xb15264, 0x1da822),
