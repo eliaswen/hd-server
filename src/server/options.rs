@@ -50,6 +50,26 @@ pub struct Options {
     /// Verify and migrate a stopped server's file saves into the configured empty destination.
     #[arg(long, value_name = "SOURCE_ACCOUNTS_FILE")]
     pub migrate_saves_from: Option<PathBuf>,
+    /// Replay the turns a benchmark file holds instead of serving, and time
+    /// them; see --write-benchmark. Replays with --resources-dir and logs
+    /// at `off` unless --log-level or RUST_LOG says otherwise.
+    #[arg(long, value_name = "FILE", conflicts_with = "write_benchmark")]
+    pub benchmark: Option<PathBuf>,
+    /// Collect replay scenarios from the plaintext captures in --dump-dir
+    /// into a benchmark file for --benchmark, and exit.
+    #[arg(long, value_name = "FILE", conflicts_with = "benchmark")]
+    pub write_benchmark: Option<PathBuf>,
+    /// Repeat the benchmark this many times and report the fastest run.
+    #[arg(long, default_value_t = 1, value_parser = clap::value_parser!(u32).range(1..=100))]
+    pub benchmark_runs: u32,
+    /// Target running time of the file --write-benchmark writes: every
+    /// scenario is replayed once to time it, and as many as fit are kept,
+    /// covering every command type and area. 0 keeps every turn.
+    #[arg(long, default_value_t = 12.0)]
+    pub benchmark_secs: f64,
+    /// Also write the benchmark report as JSON to this file.
+    #[arg(long, value_name = "FILE")]
+    pub benchmark_json: Option<PathBuf>,
     /// Enable the separate admin listener (disabled by default).
     #[arg(long, conflicts_with = "no_admin")]
     pub admin: bool,

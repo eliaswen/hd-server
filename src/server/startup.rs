@@ -107,7 +107,7 @@ const RESOURCES: [&str; 11] = [
 
 /// Check that every resource file exists, so a missing one fails
 /// [`Server::start`](super::Server::start) instead of a game session later on.
-pub(super) fn check_resources(dir: &Path) -> Result<()> {
+pub(crate) fn check_resources(dir: &Path) -> Result<()> {
     ensure!(
         dir.is_dir(),
         "resources directory {} does not exist; generate it with hd-dumper",
@@ -142,7 +142,7 @@ pub(super) fn warn_without_fishing(dir: &Path) {
 
 /// Parse every table the server caches, so a broken file fails
 /// [`Server::start`](super::Server::start) too.
-pub(super) fn parse_resources(dir: &Path) -> Result<()> {
+pub(crate) fn parse_resources(dir: &Path) -> Result<()> {
     std::panic::catch_unwind(|| {
         game::progression::preload();
         game::commands::preload();

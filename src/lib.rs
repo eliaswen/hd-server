@@ -25,6 +25,7 @@
 //! The library logs through `tracing` and installs no subscriber; the binary
 //! installs one, and an app can install its own to show the log.
 
+pub mod benchmark;
 mod config;
 mod content_update;
 mod data;

@@ -7,7 +7,7 @@ use crate::protocol::messages::OwnHomeData;
 mod lure;
 mod nets;
 
-pub(super) const DOCUMENT: &str = "Lake";
+pub(crate) const DOCUMENT: &str = "Lake";
 pub(super) const SAVED_AT: &str = "LakeSavedAtMs";
 const PAID_TOOLS: &str = "UpgradeCollectionToolReadyDatas";
 

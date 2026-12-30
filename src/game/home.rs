@@ -248,6 +248,54 @@ impl HomeData {
         }
         message
     }
+    /// The home an own-home message described, as the server reconstructs it
+    /// for a benchmark: the avatar, blobs and unlock bits it carries. State
+    /// only the account store keeps (timers, object states, gifts, area
+    /// documents) starts empty.
+    pub fn from_message(message: &OwnHomeData) -> Self {
+        let level = message
+            .avatar_stats
+            .get(&crate::game::progression::EXP_LEVEL)
+            .copied()
+            .unwrap_or(1);
+        let tables = crate::game::starter::unlocks(level);
+        // A home with table unlocks carries every table kind; bits override some.
+        let table_unlocks = tables
+            .keys()
+            .all(|kind| message.unlocked.contains_key(kind));
+        let mut bits = serde_json::Map::new();
+        let mut predefined_orders = 0;
+        for (kind, words) in &message.unlocked {
+            if tables.get(kind) == Some(words) {
+                continue;
+            }
+            if *kind == 33 && words.len() == 1 {
+                predefined_orders = words[0];
+            } else {
+                bits.insert(kind.to_string(), serde_json::json!(words));
+            }
+        }
+        Self {
+            farm_name: message.farm_name.clone(),
+            replay_state: if bits.is_empty() {
+                Value::Object(Default::default())
+            } else {
+                serde_json::json!({ "Bits": Value::Object(bits) })
+            },
+            predefined_orders,
+            table_unlocks,
+            command_replay: true,
+            avatar_stats: message.avatar_stats.clone(),
+            helper_inventory: message.helper_inventory.clone(),
+            roadside_stands: message.roadside_stands.clone(),
+            tutorial_words: message.tutorial_words,
+            clock: message.clock,
+            a: message.blobs[0].clone(),
+            b: message.blobs[1].clone(),
+            c: message.blobs[2].clone(),
+            ..Self::default()
+        }
+    }
 }
 #[cfg(test)]
 mod tests {

@@ -5,7 +5,7 @@
 mod listen;
 mod options;
 mod replies;
-mod startup;
+pub(crate) mod startup;
 #[cfg(test)]
 mod tests;
 
