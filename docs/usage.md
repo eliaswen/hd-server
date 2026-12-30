@@ -290,7 +290,8 @@ master with the release build, fails when a scenario stops early, puts the
 figures into the release notes next to the previous release's and attaches
 the report to the release as `hd-server-<version>-benchmark.json`.
 
-The report gives the wall time of every run and a breakdown of the fastest
+The report names the CPU, thread count, memory, OS and architecture it ran
+on, then gives the wall time of every run and a breakdown of the fastest
 one (replay, checksum, validation, scenario setup), throughput in turns and
 commands per second, per-turn percentiles, how many turn checksums matched,
 were recovered or stayed unsolved, the replay notes, totals per area (farm,
