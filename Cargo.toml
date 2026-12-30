@@ -60,6 +60,7 @@ systemd-units = { enable = false, start = false }
 assets = [
     ["target/release/hd-server", "usr/bin/", "755"],
     ["config.toml.example", "etc/hd-server/config.toml", "644"],
+    ["benchmarks/turns.json", "usr/share/hd-server/benchmarks/", "644"],
     ["README.md", "usr/share/doc/hd-server/", "644"],
     ["LEGAL.md", "usr/share/doc/hd-server/", "644"],
 ]
@@ -68,6 +69,7 @@ assets = [
 assets = [
     { source = "target/release/hd-server", dest = "/usr/bin/hd-server", mode = "755" },
     { source = "config.toml.example", dest = "/etc/hd-server/config.toml", mode = "644", config = "noreplace" },
+    { source = "benchmarks/turns.json", dest = "/usr/share/hd-server/benchmarks/turns.json", mode = "644" },
     { source = "packaging/hd-server.service", dest = "/usr/lib/systemd/system/hd-server.service", mode = "644" },
     { source = "README.md", dest = "/usr/share/doc/hd-server/README.md", mode = "644", doc = true },
     { source = "LEGAL.md", dest = "/usr/share/doc/hd-server/LEGAL.md", mode = "644", doc = true },

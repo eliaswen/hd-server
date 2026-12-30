@@ -183,7 +183,7 @@ jobs:
           exe=""
           [[ "$TARGET" == *windows* ]] && exe=".exe"
 
-          mkdir -p "dist/$name"
+          mkdir -p "dist/$name/benchmarks"
           cp "target/$TARGET/release/${PACKAGE}${exe}" README.md LICENSE LEGAL.md config.toml.example "dist/$name/"
 
           cd dist
