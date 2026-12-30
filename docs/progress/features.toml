@@ -370,8 +370,8 @@ note = "Traps fill habitat slots. Animal growth, harvesting, removal, timed upgr
 
 [[section.feature]]
 name = "Town visitors and service buildings"
-progress = 0
-note = "Arrival/spawning, building capacity and service, collection, reputation/levels, visitor bonuses, town requests and sanctuary interactions lack a complete persistent loop."
+progress = 5
+note = "Own, other-player and Greg towns are view-only. Owner maps persist separately; commands are logged only. No live client check yet. Arrival/spawning, building capacity and service, collection, reputation/levels, visitor bonuses, town requests and sanctuary interactions lack a complete persistent loop."
 
 [[section.feature]]
 name = "Town trains"

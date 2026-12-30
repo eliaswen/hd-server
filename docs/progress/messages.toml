@@ -40,7 +40,7 @@
 11415 = { name = "—", progress = 25, note = "Returns current group; pending flag clearer unresolved." }
 11489 = { name = "ChangeHomeNameMessage", progress = 100 }
 11747 = { name = "AcceptFriendRequest", progress = 75, note = "Accepts an incoming request. Both accounts receive 29281, or the actor receives 29258 on refusal." }
-11833 = { name = "EnterAiTown", progress = 10, note = "Unsupported: the server disconnects and explains at the next login" }
+11833 = { name = "EnterAiTown", progress = 60, note = "Sends Greg's town when `ai_town.json` is present; otherwise disconnects and explains at the next login. Not tested on a client" }
 11923 = { name = "OpenLayoutSlots", progress = 90, note = "Not yet tried with a real client." }
 12041 = { name = "—", status = "na", note = "Never sent: no code outside the message factory constructs it" }
 12215 = { name = "GregPurchaseRequest", progress = 85, note = "Decoded, listing matched and sold state saved atomically; duplicate request ignored. One real-client request was recorded and answered with 26837." }
@@ -74,7 +74,7 @@
 14435 = { name = "SendPersonalTrain", progress = 0, note = "Send the personal train to pick up selected eligible neighbourhood visitors; not handled" }
 14497 = { name = "PlayerFollowerCountRequest", progress = 75, note = "Reads the farm ID and replies with 20247." }
 14543 = { name = "DeclineNeighborhoodInvitation", progress = 85, note = "Declines a stored invitation owned by the account." }
-14581 = { name = "EnterOtherTown", progress = 10, note = "Unsupported: the server disconnects and explains at the next login" }
+14581 = { name = "EnterOtherTown", progress = 80, note = "LogicLong target; returns 26359 for an available town. Server-tested only." }
 14635 = { name = "FarmNamesRequest", progress = 75, note = "Reads a VInt count and account IDs. Replies with known farm names in 21136." }
 14690 = { name = "NeighborhoodDefaultSearch", progress = 80, note = "Friend/language recommendations; native search ordering and spinner unverified." }
 14796 = { name = "—", status = "na", note = "Never sent: no code outside the message factory constructs it" }
@@ -116,7 +116,7 @@
 18785 = { name = "AskForAddableFriendsMessage", progress = 0 }
 19080 = { name = "ChangeAccountSettingsMessage", progress = 0 }
 19126 = { name = "BindFacebookAccountMessage", progress = 0 }
-19214 = { name = "EnterOwnTown", progress = 10, note = "Unsupported: the server disconnects and explains at the next login" }
+19214 = { name = "EnterOwnTown", progress = 80, note = "Empty; returns 26650 for a claimed station at level 34 or above. Server-tested only." }
 19249 = { name = "SetReceiveFriendRequests", progress = 75, note = "Reads own account ID and a bool and persists the setting." }
 19336 = { name = "PhaseFourPing", progress = 100 }
 19440 = { name = "AnalyticEventMessage", progress = 0, note = "Reports an analytics event and its JSON properties, including but not limited to ad-status events; not handled" }
@@ -204,9 +204,9 @@
 26279 = { name = "AvatarStreamMessage", progress = 80, note = "Persisted inbox history sent after home delivery." }
 26306 = { name = "ManagerEvent", progress = 0 }
 26339 = { name = "—", status = "na", note = "LogicLong unknown (two BE32 words); dropped by the client's game switch; never needs sending" }
-26359 = { name = "OtherTrainStationDataMessage", progress = 0 }
+26359 = { name = "OtherTrainStationDataMessage", progress = 80, note = "Mode 7: owner and visitor avatars plus the owner town map. Server-tested only." }
 26513 = { name = "NewsInboxBadgeCount", progress = 0, note = "Sets the manager count used for the news inbox badge and resets the request flag when positive; not sent" }
-26650 = { name = "TrainStationDataMessage", progress = 0 }
+26650 = { name = "TrainStationDataMessage", progress = 80, note = "Mode 6: own avatar and separate persistent town map. Server-tested only." }
 26656 = { name = "FollowingList", progress = 75, note = "VInt count followed by FriendEntry records for the farms the player follows." }
 26697 = { name = "SetUnbotifyEnabled", progress = 0, note = "Forwards a server-provided boolean to the Unbotify Java manager enable method; not sent" }
 26742 = { name = "NotifyOnBoatHelpRequestedMessage", progress = 75, note = "Publishes a new shared crate to current visitors." }
@@ -232,7 +232,7 @@
 28383 = { name = "AiHomeData", progress = 100 }
 28430 = { name = "ServerCommand", progress = 85, note = "Sends neighborhood join, leave, badge and role commands, roadside purchase, boat or truck help and pet naming commands." }
 28439 = { name = "ReturnToHomeMode", progress = 0, note = "Triggers a mode-manager transition, selecting mode 3 for selector 1 and mode 1 otherwise; not sent" }
-28557 = { name = "AITownDataMessage", progress = 0 }
+28557 = { name = "AITownDataMessage", progress = 60, note = "Sends the client's own town layout with the visitor's avatar. Not tested on a client" }
 28630 = { name = "NeighborhoodInvitationSent", progress = 90, note = "Empty acknowledgment for stored invitation." }
 28708 = { name = "DerbyLeagueLeaderboard", progress = 75, note = "Ranked neighborhoods with rating, name and three emblem fields." }
 28882 = { name = "GoogleServiceAccountAlreadyBoundMessage", progress = 0 }
