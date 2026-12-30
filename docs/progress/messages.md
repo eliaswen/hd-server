@@ -7,15 +7,15 @@ and research notes are in [messages](../technical/messages.md).
 
 Percentages estimate server support; ➖ means not needed (excluded). A builder alone has lower progress than a complete request/reply flow.
 
-🟩🟩🟨🟨🟨🟨🟨🟨🟨🟨🟨⬜⬜⬜⬜⬜⬜⬜⬜⬜ **53%** of 208 message types (✅ 15 · 🟡 129 · ❌ 64 · ➖ 30)
+🟩🟨🟨🟨🟨🟨🟨🟨🟨🟨🟨⬜⬜⬜⬜⬜⬜⬜⬜⬜ **55%** of 208 message types (✅ 15 · 🟡 132 · ❌ 61 · ➖ 30)
 
 ## By direction
 
 | Direction | Progress | | ✅ | 🟡 | ❌ |
 | --- | --- | ---: | :---: | :---: | :---: |
 | Connection layer | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **0%** | 0 | 0 | 1 |
-| C→S | 🟩🟨🟨🟨🟨🟨⬜⬜⬜⬜ | **58%** | 8 | 67 | 23 |
-| S→C | 🟩🟨🟨🟨🟨⬜⬜⬜⬜⬜ | **49%** | 7 | 62 | 40 |
+| C→S | 🟩🟨🟨🟨🟨🟨⬜⬜⬜⬜ | **60%** | 8 | 67 | 23 |
+| S→C | 🟩🟨🟨🟨🟨⬜⬜⬜⬜⬜ | **51%** | 7 | 65 | 37 |
 
 ## All messages
 
@@ -51,7 +51,7 @@ Percentages estimate server support; ➖ means not needed (excluded). A builder 
 | 11415 | — | C→S | ![25%](percent/25.svg) | Returns current group; pending flag clearer unresolved. |
 | 11489 | ChangeHomeNameMessage | C→S | ![100%](percent/100.svg) | |
 | 11747 | AcceptFriendRequest | C→S | ![75%](percent/75.svg) | Accepts an incoming request. Both accounts receive 29281, or the actor receives 29258 on refusal. |
-| 11833 | EnterAiTown | C→S | ![10%](percent/10.svg) | Unsupported: the server disconnects and explains at the next login |
+| 11833 | EnterAiTown | C→S | ![60%](percent/60.svg) | Sends Greg's town when `ai_town.json` is present; otherwise disconnects and explains at the next login. Not tested on a client |
 | 11923 | OpenLayoutSlots | C→S | ![90%](percent/90.svg) | Not yet tried with a real client. |
 | 12041 | — | C→S | ➖ | Never sent: no code outside the message factory constructs it |
 | 12215 | GregPurchaseRequest | C→S | ![85%](percent/85.svg) | Decoded, listing matched and sold state saved atomically; duplicate request ignored. One real-client request was recorded and answered with 26837. |
@@ -85,7 +85,7 @@ Percentages estimate server support; ➖ means not needed (excluded). A builder 
 | 14435 | SendPersonalTrain | C→S | ![0%](percent/0.svg) | Send the personal train to pick up selected eligible neighbourhood visitors; not handled |
 | 14497 | PlayerFollowerCountRequest | C→S | ![75%](percent/75.svg) | Reads the farm ID and replies with 20247. |
 | 14543 | DeclineNeighborhoodInvitation | C→S | ![85%](percent/85.svg) | Declines a stored invitation owned by the account. |
-| 14581 | EnterOtherTown | C→S | ![10%](percent/10.svg) | Unsupported: the server disconnects and explains at the next login |
+| 14581 | EnterOtherTown | C→S | ![80%](percent/80.svg) | LogicLong target; returns 26359 for an available town. Server-tested only. |
 | 14635 | FarmNamesRequest | C→S | ![75%](percent/75.svg) | Reads a VInt count and account IDs. Replies with known farm names in 21136. |
 | 14690 | NeighborhoodDefaultSearch | C→S | ![80%](percent/80.svg) | Friend/language recommendations; native search ordering and spinner unverified. |
 | 14796 | — | C→S | ➖ | Never sent: no code outside the message factory constructs it |
@@ -127,7 +127,7 @@ Percentages estimate server support; ➖ means not needed (excluded). A builder 
 | 18785 | AskForAddableFriendsMessage | C→S | ![0%](percent/0.svg) | |
 | 19080 | ChangeAccountSettingsMessage | C→S | ![0%](percent/0.svg) | |
 | 19126 | BindFacebookAccountMessage | C→S | ![0%](percent/0.svg) | |
-| 19214 | EnterOwnTown | C→S | ![10%](percent/10.svg) | Unsupported: the server disconnects and explains at the next login |
+| 19214 | EnterOwnTown | C→S | ![80%](percent/80.svg) | Empty; returns 26650 for a claimed station at level 34 or above. Server-tested only. |
 | 19249 | SetReceiveFriendRequests | C→S | ![75%](percent/75.svg) | Reads own account ID and a bool and persists the setting. |
 | 19336 | PhaseFourPing | C→S | ![100%](percent/100.svg) | |
 | 19440 | AnalyticEventMessage | C→S | ![0%](percent/0.svg) | Reports an analytics event and its JSON properties, including but not limited to ad-status events; not handled |
@@ -215,9 +215,9 @@ Percentages estimate server support; ➖ means not needed (excluded). A builder 
 | 26279 | AvatarStreamMessage | S→C | ![80%](percent/80.svg) | Persisted inbox history sent after home delivery. |
 | 26306 | ManagerEvent | S→C | ![0%](percent/0.svg) | |
 | 26339 | — | S→C | ➖ | LogicLong unknown (two BE32 words); dropped by the client's game switch; never needs sending |
-| 26359 | OtherTrainStationDataMessage | S→C | ![0%](percent/0.svg) | |
+| 26359 | OtherTrainStationDataMessage | S→C | ![80%](percent/80.svg) | Mode 7: owner and visitor avatars plus the owner town map. Server-tested only. |
 | 26513 | NewsInboxBadgeCount | S→C | ![0%](percent/0.svg) | Sets the manager count used for the news inbox badge and resets the request flag when positive; not sent |
-| 26650 | TrainStationDataMessage | S→C | ![0%](percent/0.svg) | |
+| 26650 | TrainStationDataMessage | S→C | ![80%](percent/80.svg) | Mode 6: own avatar and separate persistent town map. Turns there are saved. Checked in the emulated client, not live. |
 | 26656 | FollowingList | S→C | ![75%](percent/75.svg) | VInt count followed by FriendEntry records for the farms the player follows. |
 | 26697 | SetUnbotifyEnabled | S→C | ![0%](percent/0.svg) | Forwards a server-provided boolean to the Unbotify Java manager enable method; not sent |
 | 26742 | NotifyOnBoatHelpRequestedMessage | S→C | ![75%](percent/75.svg) | Publishes a new shared crate to current visitors. |
@@ -243,7 +243,7 @@ Percentages estimate server support; ➖ means not needed (excluded). A builder 
 | 28383 | AiHomeData | S→C | ![100%](percent/100.svg) | |
 | 28430 | ServerCommand | S→C | ![85%](percent/85.svg) | Sends neighborhood join, leave, badge and role commands, roadside purchase, boat or truck help and pet naming commands. |
 | 28439 | ReturnToHomeMode | S→C | ![0%](percent/0.svg) | Triggers a mode-manager transition, selecting mode 3 for selector 1 and mode 1 otherwise; not sent |
-| 28557 | AITownDataMessage | S→C | ![0%](percent/0.svg) | |
+| 28557 | AITownDataMessage | S→C | ![60%](percent/60.svg) | Sends the client's own town layout with the visitor's avatar. Not tested on a client |
 | 28630 | NeighborhoodInvitationSent | S→C | ![90%](percent/90.svg) | Empty acknowledgment for stored invitation. |
 | 28708 | DerbyLeagueLeaderboard | S→C | ![75%](percent/75.svg) | Ranked neighborhoods with rating, name and three emblem fields. |
 | 28882 | GoogleServiceAccountAlreadyBoundMessage | S→C | ![0%](percent/0.svg) | |

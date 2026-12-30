@@ -206,7 +206,7 @@
 26339 = { name = "—", status = "na", note = "LogicLong unknown (two BE32 words); dropped by the client's game switch; never needs sending" }
 26359 = { name = "OtherTrainStationDataMessage", progress = 80, note = "Mode 7: owner and visitor avatars plus the owner town map. Server-tested only." }
 26513 = { name = "NewsInboxBadgeCount", progress = 0, note = "Sets the manager count used for the news inbox badge and resets the request flag when positive; not sent" }
-26650 = { name = "TrainStationDataMessage", progress = 80, note = "Mode 6: own avatar and separate persistent town map. Server-tested only." }
+26650 = { name = "TrainStationDataMessage", progress = 80, note = "Mode 6: own avatar and separate persistent town map. Turns there are saved. Checked in the emulated client, not live." }
 26656 = { name = "FollowingList", progress = 75, note = "VInt count followed by FriendEntry records for the farms the player follows." }
 26697 = { name = "SetUnbotifyEnabled", progress = 0, note = "Forwards a server-provided boolean to the Unbotify Java manager enable method; not sent" }
 26742 = { name = "NotifyOnBoatHelpRequestedMessage", progress = 75, note = "Publishes a new shared crate to current visitors." }

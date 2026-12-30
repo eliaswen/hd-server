@@ -224,7 +224,7 @@ note = "Generic production supports recipes and mining supplies ores; the comple
 [[section.feature]]
 name = "Bees, nectar bushes and honeycomb"
 progress = 0
-note = "No complete gatherer habitat, flight/nectar cycle, bush depletion, hive upgrades or honeycomb collection model."
+note = "Commands 154–157, flight timing, bush revival, time skips and saved links are documented. Bee purchases, nectar flights, bush depletion, mastery and honeycomb collection are not replayed."
 
 [[section]]
 title = "Farm building and customization"
@@ -279,8 +279,8 @@ title = "Helpers and building customization"
 
 [[section.feature]]
 name = "Farm helpers"
-progress = 65
-note = "Trial and paid hires, order editing, collection, work and expiry transitions persist. Their work matched the live client (2026-12-28). Their walks are not simulated, so recoverable checksum mismatches are ignored while one is hired."
+progress = 80
+note = "Trial and paid hires, orders, collection, work and expiry persist; work matched the live client (2026-12-28). Session-local walks use live work predicates and the shared world RNG, with grid replanning and same-tick house work. Five offline native traces match 58,000 ticks and 386 helper draws. Checksum mismatches are reported while hired. Combined world RNG and live walking parity remain unverified."
 
 [[section.feature]]
 name = "Lumberjack service"
@@ -370,13 +370,13 @@ note = "Traps fill habitat slots. Animal growth, harvesting, removal, timed upgr
 
 [[section.feature]]
 name = "Town visitors and service buildings"
-progress = 5
-note = "Own, other-player and Greg towns are view-only. Owner maps persist separately; commands are logged only. No live client check yet. Arrival/spawning, building capacity and service, collection, reputation/levels, visitor bonuses, town requests and sanctuary interactions lack a complete persistent loop."
+progress = 65
+note = "In the own town, arrivals, requests, services, collection, reputation, bonuses, construction and upgrades persist and match the client's code offline, except when an arrival and a departure nearly coincide. Other towns are view-only. No live check yet. Sanctuary rewards and town requests are missing."
 
 [[section.feature]]
 name = "Town trains"
-progress = 0
-note = "Public/personal train capacity, upgrades, timers, pickup/send-away and cross-player visitor transfer are not implemented end to end."
+progress = 45
+note = "The visitor train's schedule, passengers, speed-up and station upgrades persist. The personal train can be repaired, but its trips and visitors shared with other players are not implemented. No live check yet."
 
 [[section]]
 title = "Social and cooperative play"

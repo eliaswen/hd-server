@@ -7,15 +7,15 @@ Replay status of every command type the client sends in
 
 Percentages estimate replay implementation; ➖ means never sent (excluded). Research certainty is separate from implementation progress.
 
-🟩🟩🟨🟨🟨🟨🟨🟨🟨🟨⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ **51%** of 292 command types (✅ 37 · 🟡 138 · ❌ 117 · ➖ 12)
+🟩🟩🟩🟨🟨🟨🟨🟨🟨🟨🟨⬜⬜⬜⬜⬜⬜⬜⬜⬜ **53%** of 292 command types (✅ 37 · 🟡 145 · ❌ 110 · ➖ 12)
 
 ## By research certainty
 
 | Certainty | Progress | | ✅ | 🟡 | ❌ |
 | --- | --- | ---: | :---: | :---: | :---: |
-| High (147) | 🟩🟩🟨🟨🟨🟨🟨🟨⬜⬜ | **85%** | 29 | 106 | 1 |
-| Medium (71) | 🟩🟨🟨🟨🟨⬜⬜⬜⬜⬜ | **46%** | 8 | 31 | 31 |
-| Low (86) | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **0%** | 0 | 1 | 85 |
+| High (157) | 🟩🟩🟨🟨🟨🟨🟨🟨⬜⬜ | **83%** | 29 | 113 | 4 |
+| Medium (65) | 🟩🟨🟨🟨🟨⬜⬜⬜⬜⬜ | **50%** | 8 | 31 | 25 |
+| Low (82) | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **0%** | 0 | 1 | 81 |
 
 ## All commands
 
@@ -160,14 +160,14 @@ Percentages estimate replay implementation; ➖ means never sent (excluded). Res
 | 137 | Update neighborhood avatar role (server command) | ![80%](percent/80.svg) | High | Pushes the current role on role changes and leadership succession. Client UI remains unverified. |
 | 138 | Kick out neighborhood member | ![90%](percent/90.svg) | Medium | Decoded LogicLong and tick, validates actor rights, persists removal and sends clear/inbox/member notifications. |
 | 139 | Neighborhood chat read marker | ![0%](percent/0.svg) | Medium | The client sends a read stamp. The server currently sends a zero stamp. |
-| 140 | Town visitor: send away (variant A) | ![0%](percent/0.svg) | Medium | |
+| 140 | Town visitor: select or send away | ![75%](percent/75.svg) | High | Own town only. Selecting is accepted without effect. Not tested live. |
 | 141 | — | ![0%](percent/0.svg) | Low | |
-| 142 | Town visitor: serve | ![0%](percent/0.svg) | Medium | |
-| 143 | Update service passenger state | ![0%](percent/0.svg) | Medium | |
-| 144 | Collect visitor | ![0%](percent/0.svg) | Medium | |
-| 145 | Wheat/Egg grant (starter) | ![0%](percent/0.svg) | Low | |
-| 146 | Passenger train speed up | ![0%](percent/0.svg) | Medium | |
-| 147 | Town visitor: send away (variant B) | ![0%](percent/0.svg) | Medium | |
+| 142 | Town visitor: serve | ![80%](percent/80.svg) | High | Own town only. Takes the goods and starts the service. Not tested live. |
+| 143 | Town service speed up | ![80%](percent/80.svg) | High | Charges diamonds and finishes the service. Not tested live. |
+| 144 | Collect town service | ![75%](percent/75.svg) | High | Pays coins, XP, reputation and the last service's bonus. Sanctuary animal rewards are missing. Not tested live. |
+| 145 | Town visitor: send to a building | ![80%](percent/80.svg) | High | Queues the visitor for one of their services. Not tested live. |
+| 146 | Passenger train speed up | ![80%](percent/80.svg) | High | Charges diamonds and lets the visitor train arrive. Not tested live. |
+| 147 | Town visitor: send away from a building | ![80%](percent/80.svg) | High | Only before the service starts. Not tested live. |
 | 148 | Neighborhood get visitor | ![0%](percent/0.svg) | Medium | |
 | 149 | — | ![0%](percent/0.svg) | Low | |
 | 150 | Resource modify (spend/add, likely) (generic helper only) | ![0%](percent/0.svg) | Low | |
@@ -196,9 +196,9 @@ Percentages estimate replay implementation; ➖ means never sent (excluded). Res
 | 173 | Claim Derby threshold rewards | ![75%](percent/75.svg) | High | Credits one selected option per reached regular tier and settles the threshold rewards. |
 | 174 | Update Derby scores | ![75%](percent/75.svg) | High | Synchronizes current totals and precedes Derby finish. |
 | 175 | Claim Derby placement rewards | ![75%](percent/75.svg) | High | Credits the stored placement for an eligible player and marks it settled. |
-| 176 | Acknowledge expired Derby task | ![75%](percent/75.svg) | High | The clear flag drops a matching expired task. |
+| 176 | Acknowledge Derby intro or expired task | ![75%](percent/75.svg) | High | Flag 1 records the intro for this player and race and clears an expired task. Other list effects are unresolved. |
 | 177 | Clear stale Derby task | ![75%](percent/75.svg) | High | Clears a stale expired regular task. |
-| 178 | — | ![0%](percent/0.svg) | Low | |
+| 178 | Mark Derby rewards seen | ![0%](percent/0.svg) | High | Records a Derby reward count as seen, without granting rewards. Not replayed. |
 | 179 | Credit Derby help | ![75%](percent/75.svg) | High | Echo of an issued help credit advances a matching task once. |
 | 180 | Privacy notice displayed | ![100%](percent/100.svg) | High | Automatically increments NoticeDialogToSPrivacyPolicyDisplayed (1900150) when the notice appears. |
 | 181 | Derby-related action (likely) | ![0%](percent/0.svg) | Low | |
@@ -222,7 +222,7 @@ Percentages estimate replay implementation; ➖ means never sent (excluded). Res
 | 199 | Post neighborhood item request | ![75%](percent/75.svg) | High | Posts or replaces one item request and starts or updates the request counter. The second post in the window costs five diamonds. |
 | 200 | Neighborhood-related action (likely) | ![0%](percent/0.svg) | Low | |
 | 201 | Collect neighborhood donation | ![75%](percent/75.svg) | High | Moves the first stored entry into the barn or silo if there is space. |
-| 202 | — | ![0%](percent/0.svg) | Low | |
+| 202 | Mark trading season checked | ![0%](percent/0.svg) | High | Updates LastCheckedTradingSeasonId (1900164). Not replayed. |
 | 203 | Lumberjack action | ![0%](percent/0.svg) | Medium | |
 | 204 | Hire farm helper | ![80%](percent/80.svg) | High | Trial and paid hires start a working timer. Work, post-hire offers and free-hire cooldowns persist. |
 | 205 | Set farm helper orders | ![85%](percent/85.svg) | High | Sets target quantities for the selected helper, bounded by its storage capacity. |
@@ -261,7 +261,7 @@ Percentages estimate replay implementation; ➖ means never sent (excluded). Res
 | 238 | Grant resource (addResource) (likely) (generic helper only) | ![0%](percent/0.svg) | Low | |
 | 239 | Discard ineligible Derby rewards | ![75%](percent/75.svg) | High | Clears regular threshold rewards if the player is below the eligibility minimum. |
 | 240 | — | ![0%](percent/0.svg) | Low | |
-| 241 | — | ![0%](percent/0.svg) | Low | |
+| 241 | Mark customization offers seen | ![0%](percent/0.svg) | High | Marks initial offers seen for one customization tab. Not replayed. |
 | 242 | Request a roadside purchase | ![80%](percent/80.svg) | High | Validates and reserves the current stack during a visit. Sends 243 and the purchase result. |
 | 243 | Apply a roadside purchase | ![80%](percent/80.svg) | High | Matches the injected command and atomically transfers the coins, goods and sold mark on its echo. |
 | 244 | Roadside stand action (likely) | ![0%](percent/0.svg) | Medium | |

@@ -8,7 +8,7 @@ Circular indicators show each item's estimated implementation percentage, colore
 
 ## Overview
 
-[![Overall progress: 55% (features 59%, turn commands 51%, messages 53%)](progress/overall.svg)](progress.md)
+[![Overall progress: 57% (features 60%, turn commands 53%, messages 55%)](progress/overall.svg)](progress.md)
 
 | Area | Progress | | ✅ | 🟡 | ❌ |
 | --- | --- | ---: | :---: | :---: | :---: |
@@ -18,18 +18,18 @@ Circular indicators show each item's estimated implementation percentage, colore
 | [Production and storage](progress.md#production-and-storage) | 🟩🟩🟨🟨🟨🟨🟨🟨⬜⬜ | **83%** | 2 | 6 | 0 |
 | [Mining and gathering](progress.md#mining-and-gathering) | 🟨🟨🟨🟨⬜⬜⬜⬜⬜⬜ | **35%** | 0 | 2 | 1 |
 | [Farm building and customization](progress.md#farm-building-and-customization) | 🟩🟩🟩🟩🟨🟨🟨🟨⬜⬜ | **83%** | 4 | 5 | 0 |
-| [Helpers and building customization](progress.md#helpers-and-building-customization) | 🟨🟨🟨⬜⬜⬜⬜⬜⬜⬜ | **27%** | 0 | 2 | 1 |
+| [Helpers and building customization](progress.md#helpers-and-building-customization) | 🟨🟨🟨⬜⬜⬜⬜⬜⬜⬜ | **32%** | 0 | 2 | 1 |
 | [Orders and trading](progress.md#orders-and-trading) | 🟩🟨🟨🟨🟨🟨🟨🟨🟨⬜ | **86%** | 1 | 9 | 0 |
-| [Fishing and town](progress.md#fishing-and-town) | 🟨🟨🟨🟨🟨🟨⬜⬜⬜⬜ | **58%** | 0 | 4 | 2 |
+| [Fishing and town](progress.md#fishing-and-town) | 🟨🟨🟨🟨🟨🟨🟨🟨⬜⬜ | **76%** | 0 | 6 | 0 |
 | [Social and cooperative play](progress.md#social-and-cooperative-play) | 🟨🟨🟨🟨🟨🟨🟨⬜⬜⬜ | **74%** | 0 | 11 | 0 |
 | [Events and special rewards](progress.md#events-and-special-rewards) | 🟨🟨⬜⬜⬜⬜⬜⬜⬜⬜ | **22%** | 0 | 3 | 4 |
 | [Valley and map gameplay](progress.md#valley-and-map-gameplay) | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ | **0%** | 0 | 0 | 4 |
 | [Server API and administration](progress.md#server-api-and-administration) | 🟩🟩🟨🟨⬜⬜⬜⬜⬜⬜ | **39%** | 2 | 6 | 1 |
 | [Persistence and reliability](progress.md#persistence-and-reliability) | 🟩🟩🟩🟩🟨🟨🟨⬜⬜⬜ | **66%** | 4 | 7 | 0 |
 | [Deployment and operations](progress.md#deployment-and-operations) | 🟩🟩🟩🟨🟨⬜⬜⬜⬜⬜ | **50%** | 4 | 9 | 3 |
-| **[All features](progress.md)** | 🟩🟩🟨🟨🟨🟨⬜⬜⬜⬜ | **59%** | 24 | 80 | 22 |
-| **[Turn commands](progress/commands.md)** (292 types) | 🟩🟨🟨🟨🟨⬜⬜⬜⬜⬜ | **51%** | 37 | 138 | 117 |
-| **[Messages](progress/messages.md)** (208 types) | 🟩🟨🟨🟨🟨⬜⬜⬜⬜⬜ | **53%** | 15 | 129 | 64 |
+| **[All features](progress.md)** | 🟩🟩🟨🟨🟨🟨⬜⬜⬜⬜ | **60%** | 24 | 82 | 20 |
+| **[Turn commands](progress/commands.md)** (292 types) | 🟩🟨🟨🟨🟨⬜⬜⬜⬜⬜ | **53%** | 37 | 145 | 110 |
+| **[Messages](progress/messages.md)** (208 types) | 🟩🟨🟨🟨🟨🟨⬜⬜⬜⬜ | **55%** | 15 | 132 | 61 |
 
 ✅ 100% · 🟡 1–99% · ❌ 0% · ➖ not applicable (excluded). Every item has an editable percentage. Bars show credited completion: 🟩 completed items · 🟨 work on partial items · ⬜ remaining work.
 
@@ -38,7 +38,7 @@ Overall weighting: features 50, turn commands 30, messages 20. Each part uses th
 
 Statuses describe implementation, not a live-test pass rate or release certification. Percentages are approximate implementation estimates: small values can represent scaffolding, while high values indicate mostly implemented behavior with remaining gaps. Notes identify verification limits. Changing checklist scope can change the percentage without changing the server.
 
-Research: the effect of **147** command types is known with high certainty and **71** with medium certainty; **197** of 238 message types are named.
+Research: the effect of **157** command types is known with high certainty and **65** with medium certainty; **197** of 238 message types are named.
 
 ## Connection and accounts
 
@@ -123,7 +123,7 @@ Research: the effect of **147** command types is known with high certainty and *
 
 | Feature | Progress | Notes |
 | --- | :---: | --- |
-| Farm helpers | ![65%](progress/percent/65.svg) | Trial and paid hires, order editing, collection, work and expiry transitions persist. Their work matched the live client (2026-12-28). Their walks are not simulated, so recoverable checksum mismatches are ignored while one is hired. |
+| Farm helpers | ![80%](progress/percent/80.svg) | Trial and paid hires, orders, collection, work and expiry persist; work matched the live client (2026-12-28). Session-local walks use live work predicates and the shared world RNG, with grid replanning and same-tick house work. Five offline native traces match 58,000 ticks and 386 helper draws. Checksum mismatches are reported while hired. Combined world RNG and live walking parity remain unverified. |
 | Lumberjack service | ![0%](progress/percent/0.svg) | No complete eligibility, hiring, payment, tree-selection or clearing workflow. |
 | Builder visits and customization catalog | ![15%](progress/percent/15.svg) | The builder's weekly visits and idle walks are simulated for the turn checksum, and match the client's own code offline. No house/truck/shop style purchases, catalog/history or style persistence workflow. |
 
@@ -150,8 +150,8 @@ Research: the effect of **147** command types is known with high certainty and *
 | Lure fishing and fishing-book rewards | ![90%](progress/percent/90.svg) | Signed RNG seeds reproduce client-oracle catches. Persists cooldowns, personal bests, trophy rewards and Derby weight progress. Fishing events remain unmodeled. Catches and trophies matched the live client (2026-12-28). |
 | Net fishing | ![85%](progress/percent/85.svg) | Placement saves deterministic drops and collection enforces shared storage capacity. Ordered drops match the supplied client-oracle vectors. |
 | Lobster and duck production | ![85%](progress/percent/85.svg) | Traps fill habitat slots. Animal growth, harvesting, removal, timed upgrades and their charges persist. Live-tested (2026-12-28), except the duck salon upgrade. |
-| Town visitors and service buildings | ![0%](progress/percent/0.svg) | Arrival/spawning, building capacity and service, collection, reputation/levels, visitor bonuses, town requests and sanctuary interactions lack a complete persistent loop. |
-| Town trains | ![0%](progress/percent/0.svg) | Public/personal train capacity, upgrades, timers, pickup/send-away and cross-player visitor transfer are not implemented end to end. |
+| Town visitors and service buildings | ![65%](progress/percent/65.svg) | In the own town, arrivals, requests, services, collection, reputation, bonuses, construction and upgrades persist and match the client's code offline, except when an arrival and a departure nearly coincide. Other towns are view-only. No live check yet. Sanctuary rewards and town requests are missing. |
+| Town trains | ![45%](progress/percent/45.svg) | The visitor train's schedule, passengers, speed-up and station upgrades persist. The personal train can be repaired, but its trips and visitors shared with other players are not implemented. No live check yet. |
 
 ## Social and cooperative play
 

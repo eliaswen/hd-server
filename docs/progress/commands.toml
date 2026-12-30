@@ -149,24 +149,24 @@
 137 = { name = "Update neighborhood avatar role (server command)", progress = 80, note = "Pushes the current role on role changes and leadership succession. Client UI remains unverified." }
 138 = { name = "Kick out neighborhood member", progress = 90, note = "Decoded LogicLong and tick, validates actor rights, persists removal and sends clear/inbox/member notifications." }
 139 = { name = "Neighborhood chat read marker", progress = 0, note = "The client sends a read stamp. The server currently sends a zero stamp." }
-140 = { name = "Town visitor: send away (variant A)", progress = 0 }
+140 = { name = "Town visitor: select or send away", progress = 75, note = "Own town only. Selecting is accepted without effect. Not tested live." }
 141 = { name = "—", progress = 0 }
-142 = { name = "Town visitor: serve", progress = 0 }
-143 = { name = "Update service passenger state", progress = 0 }
-144 = { name = "Collect visitor", progress = 0 }
-145 = { name = "Wheat/Egg grant (starter)", progress = 0 }
-146 = { name = "Passenger train speed up", progress = 0 }
-147 = { name = "Town visitor: send away (variant B)", progress = 0 }
+142 = { name = "Town visitor: serve", progress = 80, note = "Own town only. Takes the goods and starts the service. Not tested live." }
+143 = { name = "Town service speed up", progress = 80, note = "Charges diamonds and finishes the service. Not tested live." }
+144 = { name = "Collect town service", progress = 75, note = "Pays coins, XP, reputation and the last service's bonus. Sanctuary animal rewards are missing. Not tested live." }
+145 = { name = "Town visitor: send to a building", progress = 80, note = "Queues the visitor for one of their services. Not tested live." }
+146 = { name = "Passenger train speed up", progress = 80, note = "Charges diamonds and lets the visitor train arrive. Not tested live." }
+147 = { name = "Town visitor: send away from a building", progress = 80, note = "Only before the service starts. Not tested live." }
 148 = { name = "Neighborhood get visitor", progress = 0 }
 149 = { name = "—", progress = 0 }
 150 = { name = "Resource modify (spend/add, likely) (generic helper only)", progress = 0 }
 151 = { name = "Personal train speed up", progress = 0 }
 152 = { name = "Neighborhood get AI visitor", progress = 0 }
 153 = { name = "Movie ticket rewards locked", progress = 0 }
-154 = { name = "Place special object (likely)", progress = 0 }
-155 = { name = "Instant mastery complete", progress = 0, note = "Buys a star for a beehive tree; bees are not modeled." }
-156 = { name = "Add resource (likely) (generic helper only)", progress = 0 }
-157 = { name = "Instant complete (generic)", progress = 0 }
+154 = { name = "Buy a bee", progress = 0, note = "Assigns the bee to the specified hive, up to three bees per hive. Not replayed." }
+155 = { name = "Buy beehive tree mastery", progress = 0, note = "Spends diamonds in proportion to the nectar missing from the current mastery tier. Not replayed." }
+156 = { name = "Collect honeycomb", progress = 0, note = "Subtracts 100 nectar from the specified hive and grants one honeycomb, 8 base XP and one Honeycombs stat increment. Not replayed." }
+157 = { name = "Fill a beehive", progress = 0, note = "Pays diamonds to fill the hive, not to collect honeycomb. Not replayed." }
 158 = { name = "Add resource (likely) (generic helper only)", progress = 0 }
 159 = { name = "Harvest duck", progress = 90, note = "Grants duck down and XP when the animal is ready and the barn has room." }
 160 = { name = "Speed up duck", progress = 90, note = "Charges the proportional diamond price and makes the animal ready." }
@@ -185,9 +185,9 @@
 173 = { name = "Claim Derby threshold rewards", progress = 75, note = "Credits one selected option per reached regular tier and settles the threshold rewards." }
 174 = { name = "Update Derby scores", progress = 75, note = "Synchronizes current totals and precedes Derby finish." }
 175 = { name = "Claim Derby placement rewards", progress = 75, note = "Credits the stored placement for an eligible player and marks it settled." }
-176 = { name = "Acknowledge expired Derby task", progress = 75, note = "The clear flag drops a matching expired task." }
+176 = { name = "Acknowledge Derby intro or expired task", progress = 75, note = "Flag 1 records the intro for this player and race and clears an expired task. Other list effects are unresolved." }
 177 = { name = "Clear stale Derby task", progress = 75, note = "Clears a stale expired regular task." }
-178 = { name = "—", progress = 0 }
+178 = { name = "Mark Derby rewards seen", progress = 0, note = "Records a Derby reward count as seen, without granting rewards. Not replayed." }
 179 = { name = "Credit Derby help", progress = 75, note = "Echo of an issued help credit advances a matching task once." }
 180 = { name = "Privacy notice displayed", progress = 100, note = "Automatically increments NoticeDialogToSPrivacyPolicyDisplayed (1900150) when the notice appears." }
 181 = { name = "Derby-related action (likely)", progress = 0 }
@@ -211,7 +211,7 @@
 199 = { name = "Post neighborhood item request", progress = 75, note = "Posts or replaces one item request and starts or updates the request counter. The second post in the window costs five diamonds." }
 200 = { name = "Neighborhood-related action (likely)", progress = 0 }
 201 = { name = "Collect neighborhood donation", progress = 75, note = "Moves the first stored entry into the barn or silo if there is space." }
-202 = { name = "—", progress = 0 }
+202 = { name = "Mark trading season checked", progress = 0, note = "Updates LastCheckedTradingSeasonId (1900164). Not replayed." }
 203 = { name = "Lumberjack action", progress = 0 }
 204 = { name = "Hire farm helper", progress = 80, note = "Trial and paid hires start a working timer. Work, post-hire offers and free-hire cooldowns persist." }
 205 = { name = "Set farm helper orders", progress = 85, note = "Sets target quantities for the selected helper, bounded by its storage capacity." }
@@ -250,7 +250,7 @@
 238 = { name = "Grant resource (addResource) (likely) (generic helper only)", progress = 0 }
 239 = { name = "Discard ineligible Derby rewards", progress = 75, note = "Clears regular threshold rewards if the player is below the eligibility minimum." }
 240 = { name = "—", progress = 0 }
-241 = { name = "—", progress = 0 }
+241 = { name = "Mark customization offers seen", progress = 0, note = "Marks initial offers seen for one customization tab. Not replayed." }
 242 = { name = "Request a roadside purchase", progress = 80, note = "Validates and reserves the current stack during a visit. Sends 243 and the purchase result." }
 243 = { name = "Apply a roadside purchase", progress = 80, note = "Matches the injected command and atomically transfers the coins, goods and sold mark on its echo." }
 244 = { name = "Roadside stand action (likely)", progress = 0 }
