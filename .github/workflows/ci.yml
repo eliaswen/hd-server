@@ -28,17 +28,21 @@ jobs:
         uses: actions/checkout@v4
         with:
           path: hd-server
+          # Keeps target/ from the last run, so only changes are compiled.
+          clean: false
 
       - name: Checkout hd-dumper
         uses: actions/checkout@v4
         with:
           repository: eliaswen/hd-dumper
           path: hd-dumper
+          clean: false
 
       - name: Generate resources
         working-directory: hd-dumper
         run: |
           test -f "${HD_APK:?set HD_APK on the runner}"
+          rm -rf ../hd-server/resources
           cargo run --release --locked -- --apk "$HD_APK" --out ../hd-server/resources --require-complete
 
       - name: Run tests
@@ -244,17 +248,21 @@ jobs:
         uses: actions/checkout@v4
         with:
           path: hd-server
+          # Keeps target/ from the last run, so only changes are compiled.
+          clean: false
 
       - name: Checkout hd-dumper
         uses: actions/checkout@v4
         with:
           repository: eliaswen/hd-dumper
           path: hd-dumper
+          clean: false
 
       - name: Generate resources
         working-directory: hd-dumper
         run: |
           test -f "${HD_APK:?set HD_APK on the runner}"
+          rm -rf ../hd-server/resources
           cargo run --release --locked -- --apk "$HD_APK" --out ../hd-server/resources --require-complete
 
       # The runner keeps its workspace, and a second archive would break the
