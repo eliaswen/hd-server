@@ -211,6 +211,51 @@ player queued (live-observed). The server's `start_production`
 booster. The client saves `BoosterID` only when a booster is present
 (`0x2eb436`). Existing saved queue entries are not rewritten.
 
+## Farm helper walking
+
+Rose (Caretaker) and Ernest (Miller) have session-local character state in
+class 181. The client adds any missing characters on its first tick, even
+below the helpers' unlock level. Saved characters keep their farm-list order;
+missing ones are appended Miller first, then Caretaker. Character positions,
+paths, idle timers and the reappearance flag reset on every farm load and
+are never written into the saved home.
+
+The walking gate opens in helper states 2, 3 and 4, except when an offer in
+state 3 or 4 has been declined. The characters wander near their configured
+production buildings, return home when blocked or full, and wait at home
+after a hire expires. Their decisions use current orders, helper inventory,
+main storage, queued products and fed animals. Order targets compare against
+that helper's inventory alone. Ingredient checks count main stock plus the
+helper map associated with the ingredient's type: Ernest can use milk stored
+by Rose. Native ingredient lookup (`0x1f35a0` through `0xb0f14`) confirms this
+cross-helper availability. Crop ingredients retain a reserve of ten when
+deciding whether work is possible. Feed does not count toward Caretaker
+storage capacity.
+
+Replay uses the same occupancy grid and ordered walk regions as pets. Region
+queues retain duplicate tiles because their order and length determine the
+random destination. A grid rebuild replans a helper's active path to its
+existing endpoint when the regions still match, or clears it otherwise. The
+movement constants come from `helper_characters` resources. Destination and
+idle choices consume the farm's shared random stream; pathfinding and walking
+do not.
+
+Fast character movement runs on every logic tick. On odd ticks, production
+and animal timers advance before the helper house works; then both characters
+make their slow decisions in list order. Replay interleaves those passes so
+same-tick work and hire expiry affect the next decision. Checksum mismatches
+are reported while helpers are active, using the same reporting rule as other
+farm activity.
+
+Local validation includes predicate and tick-interleaving tests and an
+optional native-trace comparison enabled with `HELPER_WALK_FIXTURES`. The five
+trace cases cover 58,000 ticks and 386 helper draws, matching character modes,
+timers, draw order and positions while stationary. Those traces supply the
+native RNG state at helper pass boundaries, so they establish helper behavior
+without proving the full farm's combined random stream. Live-client walking
+and checksum parity remain unverified, as do the native reference's unlocked
+expansion and whole-map fallback cases.
+
 ## Building mastery
 
 Classes 6, 100 and 106 earn up to three stars from their production time. The
