@@ -109,14 +109,28 @@ pub(super) fn visit_checksum(objects: &[Object]) -> Vec<Step> {
     steps
 }
 
+/// The object types the client hashes on its own farm while a visitor is
+/// there, in order (0x2e5e16). It stops at the first type it has none of.
+const OWN_FARM_CHECKSUM: [u32; 11] = [35, 21, 18, 14, 13, 12, 11, 10, 6, 4, 2];
+
+/// The level from which the client keeps a delivery truck on the farm.
+const TRUCK_LEVEL: u32 = 4;
+
+/// The fields most objects add to the turn checksum (0x6a8804). `parent` is
+/// the habitat of an animal or habitat piece, and zero for anything else.
+fn object_checksum(instance: u32, data_id: u32, position: Point, size: Point, mirrored: bool, parent: u32) -> [Step; 8] {
+    let int = |value: i32| Step::Int(value as u32);
+    [
+        int(position.x), int(position.y), Step::Int(instance), Step::Int(data_id),
+        int(size.x), int(size.y), Step::Bool(mirrored), Step::Int(parent),
+    ]
+}
+
 fn hash_object(object: &Object, steps: &mut Vec<Step>) {
     let Some(landmark) = Landmark::load(object) else { return };
     let id = object.value["ID"].as_u64().unwrap_or(0) as u32;
-    let int = |value: i32| Step::Int(value as u32);
-    steps.extend([
-        int(landmark.corner.x), int(landmark.corner.y), Step::Int(object.instance), Step::Int(id),
-        int(landmark.size.x), int(landmark.size.y), Step::Bool(truthy(&object.value["Mirrored"])), Step::Int(0),
-    ]);
+    let mirrored = truthy(&object.value["Mirrored"]);
+    steps.extend(object_checksum(object.instance, id, landmark.corner, landmark.size, mirrored, 0));
 }
 
 fn object_center(object: &Object) -> Option<Point> {
@@ -527,20 +541,60 @@ impl World {
 
     pub fn visitor_offer(&self, instance: u32) -> Option<Offer> { self.visitors.offer_of(instance) }
 
-    /// What visitors add to the turn checksum. The client hashes these classes
-    /// in order and stops at the first one without objects, so a farm without
-    /// visitors adds nothing.
+    /// What visitors add to the turn checksum: themselves and then most of
+    /// the farm. A farm without visitors adds nothing.
     pub fn checksum(&self, objects: &[Object]) -> Vec<Step> {
         let mut steps = Vec::new();
         if self.visitors.is_empty() { return steps; }
         self.visitors.checksum(&mut steps);
-        // The client always has a roadside shop.
-        let shop = Object {
-            instance: 3500000, value: serde_json::json!({"ID": 3500000}), harvested: false, state: Value::Null,
-        };
-        let shop = objects.iter().find(|o| class(o) == 35).unwrap_or(&shop);
-        hash_object(shop, &mut steps);
+        for kind in OWN_FARM_CHECKSUM {
+            let before = steps.len();
+            self.class_checksum(kind, objects, &mut steps);
+            if steps.len() == before { break; }
+        }
         steps
+    }
+
+    fn class_checksum(&self, kind: u32, objects: &[Object], steps: &mut Vec<Step>) {
+        let mut of_kind: Vec<_> = objects.iter().filter(|o| class(o) == kind).collect();
+        of_kind.sort_by_key(|o| o.instance);
+        match kind {
+            // The client always has a roadside shop.
+            35 if of_kind.is_empty() => hash_object(&Object {
+                instance: 3500000, value: serde_json::json!({"ID": 3500000}), harvested: false, state: Value::Null,
+            }, steps),
+            13 => {
+                for object in of_kind {
+                    let Some(animal) = self.farm.iter().find(|a| a.instance == object.instance) else { continue };
+                    animal.checksum(object.value["ID"].as_u64().unwrap_or(0) as u32, steps);
+                }
+            }
+            // Habitat pieces are not saved: the client makes them on load.
+            12 => {
+                let mut habitats: Vec<_> = objects.iter().filter(|o| class(o) == 11).collect();
+                habitats.sort_by_key(|o| o.instance);
+                let mut next = 0;
+                for object in habitats { farm::piece_checksum(object, &mut next, steps); }
+            }
+            11 => {
+                for object in of_kind {
+                    let Some(habitat) = self.habitats.iter().find(|h| h.instance == object.instance) else { continue };
+                    hash_object(object, steps);
+                    steps.extend(habitat.checksum_counts(object, &self.farm).map(Step::Int));
+                }
+            }
+            // The truck is not saved either; it is checked where it drives.
+            2 => {
+                if self.wheel_player.level < TRUCK_LEVEL { return; }
+                let Ok(row) = definition(200000) else { return };
+                let position = self.truck.position().unwrap_or_else(truck::Truck::parked);
+                let size = Point::new(integer(row, "TileWidth").max(1), integer(row, "TileHeight").max(1));
+                steps.extend(object_checksum(200000, 200000, position, size, false, 0));
+            }
+            _ => {
+                for object in of_kind { hash_object(object, steps); }
+            }
+        }
     }
 
     pub fn mystery_removed(&mut self, opened: bool) {

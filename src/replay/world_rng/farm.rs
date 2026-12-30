@@ -1,4 +1,40 @@
-use super::{LogicRandom, Point, Object, definition, integer, flag, coordinate, tables};
+use super::{LogicRandom, Point, Object, Row, Step, definition, integer, flag, coordinate, object_checksum, truthy as flag_value, tables};
+
+/// The rows that list a habitat's pieces, one piece each.
+fn parts(object: &Object) -> impl Iterator<Item = &'static Row> {
+    let row = object.value["ID"].as_u64().and_then(|id| definition(id as u32).ok());
+    tables()["animal_habitats"].iter()
+        .skip_while(move |r| row != Some(*r))
+        .enumerate()
+        .take_while(|(i, r)| *i == 0 || r["Name"].is_empty())
+        .map(|(_, r)| r)
+}
+
+/// A piece's row number and row.
+fn piece(part: &Row) -> Option<(u32, &'static Row)> {
+    (0..).zip(&tables()["animal_habitat_pieces"]).find(|(_, p)| p["Name"] == part["Piece"])
+}
+
+/// Adds the pieces the client creates for a habitat: its building, trough and
+/// fences, last row first. They sit inside the habitat, and their positions
+/// are relative to it. `next` counts the pieces of all habitats.
+pub(super) fn piece_checksum(object: &Object, next: &mut u32, steps: &mut Vec<Step>) {
+    let Some(row) = object.value["ID"].as_u64().and_then(|id| definition(id as u32).ok()) else { return };
+    let limit = |tile: i32, size: &str| (tile * 512).min(integer(row, size) * 512 - 1);
+    let parts: Vec<_> = parts(object).collect();
+    for part in parts.into_iter().rev() {
+        let Some((index, piece)) = piece(part) else { continue };
+        let mirrored = flag(part, "PieceMirrored");
+        let mut size = Point::new(integer(piece, "TileWidth"), integer(piece, "TileHeight"));
+        if mirrored { std::mem::swap(&mut size.x, &mut size.y); }
+        let position = Point::new(
+            limit(integer(part, "PieceTileX"), "TileWidth"),
+            limit(integer(part, "PieceTileY"), "TileHeight"),
+        );
+        steps.extend(object_checksum(1200000 + *next, 1200000 + index, position, size, mirrored, object.instance));
+        *next += 1;
+    }
+}
 
 #[derive(Clone, Debug)]
 pub(super) struct Habitat {
@@ -15,12 +51,9 @@ impl Habitat {
         let row = definition(id).ok()?;
         let width = integer(row, "TileWidth").max(1);
         let height = integer(row, "TileHeight").max(1);
-        let pieces = &tables()["animal_habitat_pieces"];
         let mut blocked = Vec::new();
-        for part in tables()["animal_habitats"].iter().skip_while(|r| *r != row)
-            .enumerate().take_while(|(i, r)| *i == 0 || r["Name"].is_empty()).map(|(_, r)| r)
-        {
-            if pieces.iter().any(|p| p["Name"] == part["Piece"] && !flag(p, "Fence")) {
+        for part in parts(object) {
+            if piece(part).is_some_and(|(_, p)| !flag(p, "Fence")) {
                 blocked.push(Point::new(integer(part, "PieceTileX"), integer(part, "PieceTileY")));
             }
         }
@@ -28,6 +61,14 @@ impl Habitat {
     }
 
     pub fn clear_reservations(&mut self) { self.reserved.clear(); }
+
+    /// What the habitat adds to the turn checksum after its own fields: its
+    /// pieces, its animals and both together (0x5797e2).
+    pub fn checksum_counts(&self, object: &Object, animals: &[Animal]) -> [u32; 3] {
+        let pieces = parts(object).filter(|part| piece(part).is_some()).count() as u32;
+        let animals = animals.iter().filter(|a| a.habitat == self.instance).count() as u32;
+        [pieces, animals, pieces + animals]
+    }
 
     pub fn retain_reservations(&mut self, animals: &[Animal]) {
         self.reserved.retain(|(id, _)| animals.iter().any(|a| a.instance == *id));
@@ -90,6 +131,8 @@ pub(super) struct Animal {
     pub instance: u32,
     pub habitat: u32,
     position: Point,
+    /// Turned by the last step of a walk. Only the turn checksum sees it.
+    mirrored: bool,
     target: Point,
     min_idle: i32,
     idle_range: i32,
@@ -121,7 +164,7 @@ impl Animal {
         Some(Self {
             instance: object.instance, habitat,
             position: Point::new(coordinate(v, "X") * 512 + 256, coordinate(v, "Y") * 512 + 256),
-            target: Point::default(), min_idle,
+            target: Point::default(), min_idle, mirrored: flag_value(&v["Mirrored"]),
             idle_range: integer(row, "StateIdleMaxMS") - min_idle,
             min_panic,
             panic_range: integer(row, "StatePanicMaxMS") - min_panic,
@@ -131,6 +174,11 @@ impl Animal {
             state: 0, previous: -1, timer: 0, moving: false,
             fed: v["Fed"] == true, left: super::super::timers::remaining(&v["Timer"]), total: total_time(&v["Timer"]),
         })
+    }
+
+    pub fn checksum(&self, data_id: u32, steps: &mut Vec<Step>) {
+        // Animals cover no tiles.
+        steps.extend(object_checksum(self.instance, data_id, self.position, Point::default(), self.mirrored, self.habitat));
     }
 
     pub fn load(object: &Object, habitats: &[Habitat], rng: &mut LogicRandom) -> Option<Self> {
@@ -232,8 +280,11 @@ impl Animal {
             let r = d.length();
             let reached = 2 * speed >= 10 * r;
             if (speed > 0 && !reached) || (speed <= 0 && self.timer > 0) {
-                if r > 0 {
-                    self.position += d.scaled(2 * speed, 10 * r);
+                if r > 0 && speed > 0 {
+                    let step = d.scaled(2 * speed, 10 * r);
+                    // 0x56c9c4: the animal faces the way of its step.
+                    if step.x != step.y { self.mirrored = step.x < step.y; }
+                    self.position += step;
                 }
             } else {
                 if reached {
@@ -285,6 +336,20 @@ mod tests {
     fn object(instance: u32, id: u32) -> Object {
         Object { instance, value: json!({"ID":id,"X":1,"Y":1}), harvested: false, state: serde_json::Value::Null }
     }
+    #[test]
+    fn habitat_pieces_match_the_client() {
+        let mut steps = Vec::new();
+        let mut next = 0;
+        piece_checksum(&object(1100000, 1100000), &mut next, &mut steps);
+        assert_eq!(next, 12);
+        let expected = |x, y, instance, piece, width, height, mirrored| {
+            object_checksum(instance, piece, Point::new(x, y), Point::new(width, height), mirrored, 1100000)
+        };
+        // The first front fence, and the chicken coop at the habitat's corner.
+        assert_eq!(format!("{:?}", &steps[..8]), format!("{:?}", expected(1024, 1535, 1200000, 1200000, 1, 0, true)));
+        assert_eq!(format!("{:?}", &steps[88..]), format!("{:?}", expected(0, 0, 1200011, 1200002, 1, 1, false)));
+    }
+
     fn herd(habitat: u32, animal: u32, positions: &[(i32, i32)]) -> (Habitat, Vec<Animal>) {
         let mut habitat = Habitat::load(&object(1100000, habitat)).unwrap();
         let animals = positions.iter().zip(1300000..).map(|(&(x, y), instance)| {

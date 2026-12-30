@@ -20,10 +20,18 @@ pub(super) struct Truck {
 }
 
 impl Truck {
-    /// A truck saved while away starts its return drive on load.
+    /// A truck saved while away drives on from the start of that leg.
     pub fn load(saved_state: i64) -> Self {
-        Self { state: if matches!(saved_state, 2 | 3) { State::Returning } else { State::Parked }, ticks: 0 }
+        let state = match saved_state {
+            2 => State::Leaving,
+            3 => State::Returning,
+            _ => State::Parked,
+        };
+        Self { state, ticks: 0 }
     }
+
+    /// Where the truck stands on the driveway.
+    pub fn parked() -> Point { OUT[0].scaled(512, 1) }
 
     pub fn leave(&mut self) {
         *self = Self { state: State::Leaving, ticks: 0 };
