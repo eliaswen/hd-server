@@ -286,7 +286,7 @@ hd-server --benchmark benchmarks/turns.json --benchmark-runs 3 --benchmark-json 
 The packages and archives ship the file beside the binary, as
 `/usr/share/hd-server/benchmarks/turns.json` from the deb and rpm packages
 and `benchmarks/turns.json` in the tarballs. CI replays it on every push to
-master with the release build, fails when a scenario stops early, puts the
+master with the Linux x86_64 binary it built, fails when a scenario stops early, puts the
 figures into the release notes next to the previous release's and attaches
 the report to the release as `hd-server-<version>-benchmark.json`.
 
