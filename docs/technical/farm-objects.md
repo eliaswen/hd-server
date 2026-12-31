@@ -216,7 +216,8 @@ booster. The client saves `BoosterID` only when a booster is present
 Rose (Caretaker) and Ernest (Miller) have session-local character state in
 class 181. The client adds any missing characters on its first tick, even
 below the helpers' unlock level. Saved characters keep their farm-list order;
-missing ones are appended Miller first, then Caretaker. Character positions,
+missing ones are appended Miller first, then Caretaker. A character the client
+adds starts at position (0, 0), a saved one in the middle of its tile. Positions,
 paths, idle timers and the reappearance flag reset on every farm load and
 are never written into the saved home.
 

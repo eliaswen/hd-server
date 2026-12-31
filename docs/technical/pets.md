@@ -84,6 +84,12 @@ Where a pet can go depends on the footprints of all objects, the bought land and
 the terrain. When the grid changes, every running pet with a goal picks a new
 target, which costs four draws. A pet without a goal keeps its target.
 
+On its first tick the client adds every fixed object the save lacks, and each one
+changes the grid. The dock (56) and class 40 come before the animal spawner's first
+draw, the others after it (`0x5291d0`). The town request board (157) is only added
+when the farm has the repaired railcar 13000001, which sets `IsTrainRepaired` as it
+loads (`0x39d226`, `0x320290`).
+
 | Event | Grid changes |
 |---|---|
 | Plant a crop (1), clear a harvested field (23) | 2 |
