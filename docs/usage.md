@@ -265,6 +265,29 @@ the server is stopped, preferably on a blocking worker.
   The personal train's trips and sanctuary rewards are not. Returning home
   reloads the farm.
 
+## Mobile farm profiles (library)
+
+With the server stopped, set `Options::hd_mobile = true` and use
+`mobile_farms()`, `mobile_create_farm()`, or `mobile_duplicate_farm(id)`.
+These methods use the configured storage and resources and require exclusive
+access to the store. Opening the store may flush pending gifts, as on normal
+server startup; listing is therefore not guaranteed to be read-only. A summary
+contains `id`, game `name` (possibly null),
+`level`, `coins`, `diamonds` and `created_at`; credentials are never returned.
+New farms use the same starter and options as server startup. Copies have new
+credentials and copy the farm, but not social membership or turn history;
+pending outgoing gifts are not duplicated.
+
+Set `Options::hd_mobile_farm = Some(id)` before `Server::start` to select an
+account; `None` selects account 1. IDs must be nonzero and fit a signed 64-bit
+integer. An absent account is created on first login. This is library-only and
+requires `hd_mobile`; ordinary CLI login is unchanged. The app should persist
+profile labels, the selected ID, and archived IDs in its own settings. Archiving
+only hides a profile in the app; the server does not delete any account. Stop
+and await the server before managing or switching profiles, and do not open a
+second server or store concurrently. The embedding app must coordinate that
+exclusivity, including across processes.
+
 ## Logs
 
 The log level is chosen by `--log-level`, then `log_level` in the TOML, then
