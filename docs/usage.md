@@ -213,6 +213,34 @@ For PostgreSQL, set `storage_backend = "postgres"`. See
 [Saved games](storage-redesign.md) for the editable JSON format, database setup,
 migration and backups.
 
+### Offline save migration
+
+Stop the server and back up the source first. With the destination selected by
+`--storage-backend`, file saves can be imported into SQLite as before:
+
+```sh
+hd-server --storage-backend sqlite --sqlite-file new/accounts.sqlite3 --migrate-saves-from old/accounts.json
+```
+
+To export SQLite to editable JSON, use a **new, nonexistent destination directory**:
+
+```sh
+hd-server --storage-backend file --accounts-file new-json/accounts.json --migrate-saves-from-sqlite old/accounts.sqlite3
+```
+
+Both commands require valid resources and verify the imported state. The SQLite
+export holds an exclusive source lock, requires the current database schema and
+never replaces an existing destination directory. Atomic directory publication
+requires Linux or Android and filesystem support for `renameat2(RENAME_NOREPLACE)`;
+on other platforms or unsupported filesystems it fails without replacing a target.
+Empty valid saves export zero accounts. If the final directory sync fails after
+publication, the command returns an error but the verified directory may exist.
+Keep the original until the new storage has been checked and backed up.
+From Rust, configure `Options.storage_backend = Some(BackendKind::File)` and
+`Options.accounts_file`, then call `options.migrate_saves_from_sqlite(source_path)`;
+it returns `Result<usize>` with the verified account count. Call it only while
+the server is stopped, preferably on a blocking worker.
+
 - New accounts get a starter farm generated from `resources/`. Legacy
   file saves are read automatically and use the new format on their next write.
 - Login checks the account ID and token the client stores. A wrong token, or
