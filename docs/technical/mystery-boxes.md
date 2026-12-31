@@ -1,6 +1,6 @@
 # Mystery box replay
 
-Home-farm commands 46, 44, 45 and 48 replay the client-derived lifecycle.
+Home-farm and own-town commands 46, 44, 45 and 48 replay the client-derived lifecycle.
 The spawn RNG schedule is based on client analysis and compared with recorded
 client RNG states and turn checksums at levels 7, 8 and 10. Reward selection,
 lock handling and threshold redraws on removal retain unverified client behavior.
@@ -58,8 +58,8 @@ the home threshold once from the shared world RNG between ticks, using the new
 `LastOpened` value. Command 48 has no known shared RNG draw. These redraws and
 placement on unlocked expansions still need live-client verification. Both
 home and friend cooldown timer keys advance with ordinary replay and offline
-elapsed time; they are removed on expiry. Friend opening commands and town
-crate selection are still unresolved.
+elapsed time; they are removed on expiry. Friend opening commands remain
+unresolved.
 
 Ordinary item and voucher rewards use avatar inventory. Coin rewards use
 `max(1, DiamondsToCoinsRate(level) * GoodAmount / 100)` and the server's existing
@@ -92,3 +92,33 @@ behavior after reload, duplicate
 turns, deferred delivery, lock extremes and the free policy, insufficient
 funds, discard, storage filtering and special reward retention. No proprietary
 resource rows or client captures are embedded in tests.
+
+Own-town crates use the same class-53 lifecycle and weighted picker, selecting
+`train` rows in CSV order with `ReputationUnlockLevel` at or below the player's
+reputation. The client filter at `0x234878` compares both level gates and checks
+that the current mode contains the row's mode. The town uses
+`MysteryCrateRandomSeed` (1900124), selected by `0x1c42ec` for modes 6–8;
+`0x17ba92` advances and saves that seed. Farm rewards continue to use 1900094.
+Storage eligibility uses the player's farm inventory and capacity even while
+playing in town. The existing per-good feature-gate limitations still apply.
+
+The town's class-54 spawner and `OpenedBoxTimer` live in the saved town map,
+independently of the farm's spawner. The shared lock path `0x1ddaaa` reads the
+current world's spawner via `0x6d394a`; `0x3f3baa` returns elapsed seconds from
+its 24-hour cooldown. Town turns and offline catch-up advance that cooldown.
+The server accepts the instance supplied in command 46, then supports opening,
+taking or discarding it. Timing and placement of town crates and the town world
+RNG are not reproduced. Every town lock check records this partial coverage;
+the ambiguous 1–16-hour band uses the existing free policy and never charges
+diamonds. At the confirmed extremes, only a locked crate costs diamonds.
+
+Town preparations are saved separately as `PendingTownMysteryOpenings`,
+including the prepared reward, price and signed private RNG state. A fresh town
+replay can resume command 48 from that record, credit and charge once, advance
+the town seed, and remove the record. It does not automatically pay interrupted
+preparations on reconnect. Farm pending records retain their existing recovery
+behavior. Town regression tests exercise one-turn 46/44/48, save/reload between
+44 and 48, duplicate takes, insufficient funds, discard, reputation filtering,
+seed isolation and cooldown expiry. The first-visitor fix also replays the
+recorded town entry through the Grocery upgrade without rejection. Neither fix
+has been live-tested on a real client.

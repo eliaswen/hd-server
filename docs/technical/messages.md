@@ -170,11 +170,25 @@ Services, construction and the visitor train go on from there at the next entry.
   rank sets the wait and the number of passengers. A broken station gets no train.
 - Visitors (131) leave the stopped train until the Town Hall's capacity (stat
   1900117) is reached. Stat 1900118 counts the visitors in town.
+- The sanctuary bookstand (189) starts broken at tile (34, 3). Command 4 repairs
+  it for 10000 coins; construction takes four hours. Seen in telemetry from a
+  real client (2026-12-31). Sanctuary animals and their houses are not handled.
 - What a visitor asks for comes from `ServiceRandomizer` in the spawner
   (13200000). An unset seed is the clock of message 26650. A new visitor draws
   services, goods, a bonus and sometimes a sanctuary animal. A leaving visitor
   draws one service and a bonus that nobody sees (`0x5339aa`), which moves the
   generator on for the next visitors.
+- Command 145 retains its tutorial row. For the SendGrocery tutorial, the
+  client replaces the selected service's goods with one Wheat and one Egg
+  (`0x31265a` → `0x4b9f60`) and marks its speed-up free. No service RNG draw
+  is consumed. Collection reaches reputation level 2, whose table rewards
+  include the tools for the first Grocery slot upgrade. The recorded first
+  town entry through that upgrade replays without rejection after this fix;
+  normal visitor request vectors are unchanged.
+- Commands 46, 44, 48 and 45 handle [town mystery crates](mystery-boxes.md),
+  using town reward rows, a separate seed and a spawner saved in the town.
+  Crate cooldowns advance during town turns and offline catch-up. Town world
+  RNG and ambiguous lock outcomes remain partial.
 - The client times visitors leaving the train and the town with its world
   generator, which the server does not follow. It uses average times. When an
   arrival and a departure are close together, the order can differ, and later
