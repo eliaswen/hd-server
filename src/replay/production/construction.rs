@@ -23,6 +23,7 @@ impl Replay {
             12400001 => (12400000, "Neighborhood", "neighborhood building"),
             13000001 => (13000000, "Train", "railcar station"),
             13900001 if self.is_town() => (13900000, "PersonalTrain", "personal train"),
+            18900001 if self.is_town() => (18900000, "Sanctuary", "sanctuary bookstand"),
             _ => anyhow::bail!("unsupported fixed building repair"),
         };
         let class = broken_id / 100000;

@@ -24,6 +24,7 @@ const TRAIN: u32 = 13500000;
 const STATION: u32 = 13700000;
 const HALL: u32 = 13800000;
 const PERSONAL_TRAIN: u32 = 13900001;
+const BOOKSTAND: u32 = 18900001;
 
 // Train states.
 const AWAY: u64 = 1;
@@ -149,6 +150,7 @@ pub(super) fn add_fixed_objects(home: &mut HomeData) -> Result<()> {
             "Passengers": number(station, "NPCTrainMinPassengers")?}),
         json!({"ID": STATION, "X": 19, "Y": 16, "BrokenParts": vec![true; number(station, "BrokenPartCount")? as usize]}),
         json!({"ID": 13900000, "X": 27, "Y": 18, "State": 6}),
+        json!({"ID": 18900000, "X": 34, "Y": 3}),
     ];
     let objects = home.replay_state[DOCUMENT]["Objects"].as_array_mut().context("town has no Objects array")?;
     for object in fixed {
@@ -509,10 +511,10 @@ impl Replay {
         };
         let value = |i| int(fields, i);
         match *command_type {
-            // The personal train's repair is not in the farm's list of repairs.
-            4 if value(0)? == PERSONAL_TRAIN as i32 => {
+            // Repairs that are not in the farm's list of repairs.
+            4 if [PERSONAL_TRAIN, BOOKSTAND].contains(&(value(0)? as u32)) => {
                 let mirrored = fields.get(4) == Some(&json!(true));
-                self.repair_fixed_building(home, PERSONAL_TRAIN, value(1)?, value(2)?, value(3)?, mirrored)?;
+                self.repair_fixed_building(home, value(0)? as u32, value(1)?, value(2)?, value(3)?, mirrored)?;
             }
             3 | 4 | 11 | 16 | 18..=20 | 30..=32 | 36 | 37 | 39 | 52 | 53 | 90 | 93 => {
                 self.run_schema_command(home, *command_type, fields)?;

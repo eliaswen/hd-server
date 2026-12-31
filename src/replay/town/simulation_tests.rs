@@ -1,6 +1,7 @@
 //! Playing in the own town, with a reload after every step.
 use super::*;
 use crate::replay::tests::schema_command;
+use simulation::add_fixed_objects;
 
 const HOUR: u64 = 3_600_000;
 
@@ -148,6 +149,33 @@ fn upgrades_cost_tools_and_are_saved() {
     let building = &all(&home, 134)[0];
     assert_eq!((&building["ServiceSlots"], &building["Rank"]), (&json!(1), &json!(2)));
     assert!(tools.iter().map(|id| home.avatar_stats[id]).sum::<u32>() < 45);
+}
+
+/// The command a real client sent, for a town saved without a bookstand.
+#[test]
+fn the_sanctuary_bookstand_is_repaired_and_saved() {
+    let mut home = town();
+    assert!(all(&home, 189).is_empty());
+    add_fixed_objects(&mut home).unwrap();
+    let repair = [18900001, 18900000, 34 * 512, 3 * 512, 0, 0];
+    let coins = home.avatar_stats[&1900000];
+    play(&mut home, 4, &repair).unwrap();
+    assert_eq!(home.avatar_stats[&1900000], coins - 10_000);
+    assert!(all(&home, 189).is_empty());
+    // The construction site stands in for the bookstand at the next entry.
+    add_fixed_objects(&mut home).unwrap();
+    assert!(all(&home, 189).is_empty());
+    let site = &all(&home, 21)[0];
+    assert_eq!((&site["TargetData"], &site["X"], &site["Y"]), (&json!(18900001), &json!(34), &json!(3)));
+    refused(&mut home, 17, &[2100000], "not finished");
+    let (diamonds, xp) = (home.avatar_stats[&1900001], home.avatar_stats.get(&1900003).copied().unwrap_or(0));
+    play(&mut home, 16, &[2100000]).unwrap();
+    assert_eq!(home.avatar_stats[&1900001], diamonds - 21);
+    play(&mut home, 17, &[2100000]).unwrap();
+    assert_eq!(home.avatar_stats[&1900003], xp + 11);
+    add_fixed_objects(&mut home).unwrap();
+    assert_eq!(all(&home, 189), [json!({"ID": 18900001, "X": 34, "Y": 3})]);
+    refused(&mut home, 4, &repair, "already repaired");
 }
 
 #[test]
