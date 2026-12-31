@@ -53,11 +53,11 @@
 41 = { name = "Collect pending truck reward", progress = 95, note = "Ordinary payout is collected exactly once without resetting travel; arrival does not pay automatically. Pays the voucher of a special order. Other payout modifiers remain unmodelled" }
 42 = { name = "tap ambient animal", progress = 100 }
 43 = { name = "Decline visitor deal", progress = 100 }
-44 = { name = "Open mystery box", progress = 70, note = "Home reward preparation, coin conversion, free-open cooldown and world RNG threshold redraw; redraw needs live verification, special storage and exact eligibility unresolved" }
-45 = { name = "Discard mystery box", progress = 65, note = "Home discard removes box and redraws world RNG spawn threshold; redraw needs live verification, friend/town flow unresolved" }
-46 = { name = "Check mystery box lock", progress = 50, note = "Home spawn timing and placement predicted in world RNG; private reward selection and ambiguous lock draw replay, with free-lock policy and warning" }
+44 = { name = "Open mystery box", progress = 70, note = "Home and town reward preparation, coin conversion and separate free-open cooldowns. Town uses train rows and seed 1900124. Exact eligibility and town world RNG remain partial; no live town check." }
+45 = { name = "Discard mystery box", progress = 65, note = "Home and town discard remove the box without reward and preserve the cooldown. Home threshold redraw needs live verification; friend flow unresolved." }
+46 = { name = "Check mystery box lock", progress = 50, note = "Home spawn timing and placement predicted in world RNG. Town uses reputation-gated train rows and a separate seed. Town world RNG remains partial; ambiguous locks use the free policy with warnings." }
 47 = { name = "Buy from AI roadside shop", progress = 90, note = "Generated goods, quantities and DumbValue prices; debit cash, credit item and set mask atomically in loaded Greg visits. Duplicate, day, balance and avatar-rank storage capacity checks implemented. A real client sends it during Greg visits; visit turns carry no checksum prediction, so purchase parity is unverified. Missing coins can be bought for it (command 39)." }
-48 = { name = "Take mystery box reward", progress = 65, note = "Home diamond spend, ordinary reward delivery and seed advance; booster/puzzle entitlements retained pending client storage format" }
+48 = { name = "Take mystery box reward", progress = 65, note = "Home and town diamond spend, reward delivery and separate seed advance. Town pending takes survive reload and pay once. Exact eligibility and special storage remain partial; no live town check." }
 49 = { name = "set app-rating prompt state", progress = 80, note = "Saved as an avatar stat" }
 50 = { name = "spawn ambient animal (butterfly/bird)", progress = 95, note = "Row draw, goal and movement are followed in the RNG prediction; frog effect flag ignored" }
 51 = { name = "claim achievement reward", progress = 85, note = "Map-0 completion and claimed cells persist; claims require state 1, grant XP/diamonds once and retain score through FBScore. Decoration/custom rewards remain unresolved. Claims from a real client replayed in clean turns" }
@@ -152,9 +152,9 @@
 140 = { name = "Town visitor: select or send away", progress = 75, note = "Own town only. Selecting is accepted without effect. Not tested live." }
 141 = { name = "—", progress = 0 }
 142 = { name = "Town visitor: serve", progress = 80, note = "Own town only. Takes the goods and starts the service. Not tested live." }
-143 = { name = "Town service speed up", progress = 80, note = "Charges diamonds and finishes the service. Not tested live." }
+143 = { name = "Town service speed up", progress = 80, note = "Charges diamonds and finishes the service; tutorial services are free. Recorded tutorial sequence replays locally; fix not tested live." }
 144 = { name = "Collect town service", progress = 75, note = "Pays coins, XP, reputation and the last service's bonus. Sanctuary animal rewards are missing. Not tested live." }
-145 = { name = "Town visitor: send to a building", progress = 80, note = "Queues the visitor for one of their services. Not tested live." }
+145 = { name = "Town visitor: send to a building", progress = 80, note = "Queues a service; tutorial assignment replaces goods with Wheat and Egg and makes speed-up free. Recorded first-town sequence through Grocery upgrade replays without rejection. No live verification of the fix." }
 146 = { name = "Passenger train speed up", progress = 80, note = "Charges diamonds and lets the visitor train arrive. Not tested live." }
 147 = { name = "Town visitor: send away from a building", progress = 80, note = "Only before the service starts. Not tested live." }
 148 = { name = "Neighborhood get visitor", progress = 0 }

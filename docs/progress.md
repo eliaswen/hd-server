@@ -150,7 +150,7 @@ Research: the effect of **161** command types is known with high certainty and *
 | Lure fishing and fishing-book rewards | ![90%](progress/percent/90.svg) | Signed RNG seeds reproduce client-oracle catches. Persists cooldowns, personal bests, trophy rewards and Derby weight progress. Fishing events remain unmodeled. Catches and trophies matched the live client (2026-12-28). |
 | Net fishing | ![85%](progress/percent/85.svg) | Placement saves deterministic drops and collection enforces shared storage capacity. Ordered drops match the supplied client-oracle vectors. |
 | Lobster and duck production | ![85%](progress/percent/85.svg) | Traps fill habitat slots. Animal growth, harvesting, removal, timed upgrades and their charges persist. Live-tested (2026-12-28), except the duck salon upgrade. |
-| Town visitors and service buildings | ![65%](progress/percent/65.svg) | In the own town, arrivals, requests, services, collection, reputation, bonuses, construction and upgrades persist and match the client's code offline, except when an arrival and a departure nearly coincide. Other towns are view-only. No live check yet. Sanctuary rewards and town requests are missing. |
+| Town visitors and service buildings | ![65%](progress/percent/65.svg) | In the own town, arrivals, requests, services, collection, reputation, bonuses, construction and upgrades persist and match the client's code offline, except when an arrival and a departure nearly coincide. Other towns are view-only. Tutorial assignment, free speed-up, level-2 tools and the Grocery upgrade replay the recorded first-town sequence locally. Fix not live-tested. Sanctuary rewards and town requests are missing. |
 | Town trains | ![45%](progress/percent/45.svg) | The visitor train's schedule, passengers, speed-up and station upgrades persist. The personal train can be repaired, but its trips and visitors shared with other players are not implemented. No live check yet. |
 
 ## Social and cooperative play
@@ -174,7 +174,7 @@ Research: the effect of **161** command types is known with high certainty and *
 | Feature | Progress | Notes |
 | --- | :---: | --- |
 | Home-farm mystery boxes | ![65%](progress/percent/65.svg) | Home spawn timing and placement RNG match recorded fixtures; reward generation and collection exist. Threshold redraws and unlocked-land placement need live verification; lock RNG, eligibility and special reward storage remain approximate. |
-| Mystery boxes on visited farms and in town | ![5%](progress/percent/5.svg) | Friend/town collection flows are unresolved. |
+| Mystery boxes on visited farms and in town | ![5%](progress/percent/5.svg) | Own-town 46/44/48 and discard use reputation-gated train rows, seed 1900124 and a separate saved cooldown. Pending takes survive reload and pay once. Town world RNG, exact eligibility and special storage remain partial; friend collection unresolved. No live verification. |
 | Wheel of Fortune | ![85%](progress/percent/85.svg) | Daily visit, prizes, free and bought spins, jackpots and payouts follow the client's code and persist. Spins and payouts matched a live client's checksums (2026-12-28). Boosters are kept only in metadata, and event wheels are missing. |
 | Timed events and event rewards | ![0%](progress/percent/0.svg) | No active schedule, participation, personal/global objectives, special payout rules, score settlement or reward delivery. |
 | Movie-ticket and daily rewards | ![0%](progress/percent/0.svg) | No complete claim, eligibility or repeat-claim protection flow. |

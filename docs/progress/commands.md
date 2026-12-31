@@ -64,11 +64,11 @@ Percentages estimate replay implementation; ➖ means never sent (excluded). Res
 | 41 | Collect pending truck reward | ![95%](percent/95.svg) | High | Ordinary payout is collected exactly once without resetting travel; arrival does not pay automatically. Pays the voucher of a special order. Other payout modifiers remain unmodelled |
 | 42 | tap ambient animal | ![100%](percent/100.svg) | Medium | |
 | 43 | Decline visitor deal | ![100%](percent/100.svg) | High | |
-| 44 | Open mystery box | ![70%](percent/70.svg) | High | Home reward preparation, coin conversion, free-open cooldown and world RNG threshold redraw; redraw needs live verification, special storage and exact eligibility unresolved |
-| 45 | Discard mystery box | ![65%](percent/65.svg) | High | Home discard removes box and redraws world RNG spawn threshold; redraw needs live verification, friend/town flow unresolved |
-| 46 | Check mystery box lock | ![50%](percent/50.svg) | High | Home spawn timing and placement predicted in world RNG; private reward selection and ambiguous lock draw replay, with free-lock policy and warning |
+| 44 | Open mystery box | ![70%](percent/70.svg) | High | Home and town reward preparation, coin conversion and separate free-open cooldowns. Town uses train rows and seed 1900124. Exact eligibility and town world RNG remain partial; no live town check. |
+| 45 | Discard mystery box | ![65%](percent/65.svg) | High | Home and town discard remove the box without reward and preserve the cooldown. Home threshold redraw needs live verification; friend flow unresolved. |
+| 46 | Check mystery box lock | ![50%](percent/50.svg) | High | Home spawn timing and placement predicted in world RNG. Town uses reputation-gated train rows and a separate seed. Town world RNG remains partial; ambiguous locks use the free policy with warnings. |
 | 47 | Buy from AI roadside shop | ![90%](percent/90.svg) | Medium | Generated goods, quantities and DumbValue prices; debit cash, credit item and set mask atomically in loaded Greg visits. Duplicate, day, balance and avatar-rank storage capacity checks implemented. A real client sends it during Greg visits; visit turns carry no checksum prediction, so purchase parity is unverified. Missing coins can be bought for it (command 39). |
-| 48 | Take mystery box reward | ![65%](percent/65.svg) | High | Home diamond spend, ordinary reward delivery and seed advance; booster/puzzle entitlements retained pending client storage format |
+| 48 | Take mystery box reward | ![65%](percent/65.svg) | High | Home and town diamond spend, reward delivery and separate seed advance. Town pending takes survive reload and pay once. Exact eligibility and special storage remain partial; no live town check. |
 | 49 | set app-rating prompt state | ![80%](percent/80.svg) | Medium | Saved as an avatar stat |
 | 50 | spawn ambient animal (butterfly/bird) | ![95%](percent/95.svg) | High | Row draw, goal and movement are followed in the RNG prediction; frog effect flag ignored |
 | 51 | claim achievement reward | ![85%](percent/85.svg) | High | Map-0 completion and claimed cells persist; claims require state 1, grant XP/diamonds once and retain score through FBScore. Decoration/custom rewards remain unresolved. Claims from a real client replayed in clean turns |
@@ -163,9 +163,9 @@ Percentages estimate replay implementation; ➖ means never sent (excluded). Res
 | 140 | Town visitor: select or send away | ![75%](percent/75.svg) | High | Own town only. Selecting is accepted without effect. Not tested live. |
 | 141 | — | ![0%](percent/0.svg) | Low | |
 | 142 | Town visitor: serve | ![80%](percent/80.svg) | High | Own town only. Takes the goods and starts the service. Not tested live. |
-| 143 | Town service speed up | ![80%](percent/80.svg) | High | Charges diamonds and finishes the service. Not tested live. |
+| 143 | Town service speed up | ![80%](percent/80.svg) | High | Charges diamonds and finishes the service; tutorial services are free. Recorded tutorial sequence replays locally; fix not tested live. |
 | 144 | Collect town service | ![75%](percent/75.svg) | High | Pays coins, XP, reputation and the last service's bonus. Sanctuary animal rewards are missing. Not tested live. |
-| 145 | Town visitor: send to a building | ![80%](percent/80.svg) | High | Queues the visitor for one of their services. Not tested live. |
+| 145 | Town visitor: send to a building | ![80%](percent/80.svg) | High | Queues a service; tutorial assignment replaces goods with Wheat and Egg and makes speed-up free. Recorded first-town sequence through Grocery upgrade replays without rejection. No live verification of the fix. |
 | 146 | Passenger train speed up | ![80%](percent/80.svg) | High | Charges diamonds and lets the visitor train arrive. Not tested live. |
 | 147 | Town visitor: send away from a building | ![80%](percent/80.svg) | High | Only before the service starts. Not tested live. |
 | 148 | Neighborhood get visitor | ![0%](percent/0.svg) | Medium | |

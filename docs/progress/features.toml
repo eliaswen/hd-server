@@ -371,7 +371,7 @@ note = "Traps fill habitat slots. Animal growth, harvesting, removal, timed upgr
 [[section.feature]]
 name = "Town visitors and service buildings"
 progress = 65
-note = "In the own town, arrivals, requests, services, collection, reputation, bonuses, construction and upgrades persist and match the client's code offline, except when an arrival and a departure nearly coincide. Other towns are view-only. No live check yet. Sanctuary rewards and town requests are missing."
+note = "In the own town, arrivals, requests, services, collection, reputation, bonuses, construction and upgrades persist and match the client's code offline, except when an arrival and a departure nearly coincide. Other towns are view-only. Tutorial assignment, free speed-up, level-2 tools and the Grocery upgrade replay the recorded first-town sequence locally. Fix not live-tested. Sanctuary rewards and town requests are missing."
 
 [[section.feature]]
 name = "Town trains"
@@ -447,7 +447,7 @@ note = "Home spawn timing and placement RNG match recorded fixtures; reward gene
 [[section.feature]]
 name = "Mystery boxes on visited farms and in town"
 progress = 5
-note = "Friend/town collection flows are unresolved."
+note = "Own-town 46/44/48 and discard use reputation-gated train rows, seed 1900124 and a separate saved cooldown. Pending takes survive reload and pay once. Town world RNG, exact eligibility and special storage remain partial; friend collection unresolved. No live verification."
 
 [[section.feature]]
 name = "Wheel of Fortune"
