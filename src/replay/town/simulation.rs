@@ -547,11 +547,13 @@ impl Replay {
                 let place = usize::try_from(value(0)?)?;
                 let (left, total) = self.service_left(building, place)?.context("service is not running")?;
                 let price = number(definition(data_id(&self.objects[building].value))?, "InstantCompleteService")?;
-                speed_up(home, price, left, total)?;
+                if self.objects[building].value["ServiceList"]["Services"][place]["TutorialInstantCompletePrice"] != true {
+                    speed_up(home, price, left, total)?;
+                }
                 self.finish_service(building, value(0)?, true)?;
             }
             144 => self.collect_service(home, value(0)?, value(1)?)?,
-            145 => self.assign_visitor(home, value(0)?, value(1)?)?,
+            145 => self.assign_visitor(home, value(0)?, value(1)?, value(2)?)?,
             146 => {
                 let (station, train) = (self.town_object(STATION)?, self.town_object(TRAIN)?);
                 ensure!(self.objects[train].value["State"] == AWAY, "the train is not away");
@@ -577,12 +579,24 @@ impl Replay {
     }
 
     /// Queues a visitor at the building for one of their services.
-    fn assign_visitor(&mut self, home: &mut HomeData, instance: i32, service: i32) -> Result<()> {
+    fn assign_visitor(&mut self, home: &mut HomeData, instance: i32, service: i32, tutorial: i32) -> Result<()> {
         let visitor = self.visitor(home, instance)?;
         let value = &self.objects[visitor].value;
         ensure!(!at_building(value), "visitor is already at a building");
         let wanted = &value["PassengerServices"][usize::try_from(service)?];
         ensure!(wanted["Completed"] == false, "no such open request");
+        if tutorial >= 0 {
+            let row = definition(u32::try_from(tutorial)?)?;
+            ensure!(tutorial / 100000 == 36 && row["Mode"] == "train" && row["Action"] == "SendGrocery",
+                "invalid town service tutorial");
+            // Command 145 calls 0x4b9f60 for a tutorial service: replace
+            // the generated goods with one Wheat and one Egg, without draws.
+            let goods = [crate::game::starter::resolve("Wheat")?.0, crate::game::starter::resolve("Egg")?.0];
+            let wanted = &mut self.objects[visitor].value["PassengerServices"][service as usize];
+            wanted["RequiredGoods"] = json!(goods);
+            wanted["RequiredGoodAmounts"] = json!([1, 1]);
+        }
+        let wanted = &self.objects[visitor].value["PassengerServices"][service as usize];
         let building = self.town_object(u32::try_from(wanted["ServiceBuildingData"].as_u64().context("request has no building")?)?)?;
         let object = &mut self.objects[building].value;
         let slots = number(rows(data_id(object))?.get(index(object, "ServiceSlots") as usize).context("service slots out of range")?, "ServiceSlots")?;
@@ -590,7 +604,7 @@ impl Replay {
         let id = data_id(object);
         let queue = object["ServiceList"]["Services"].as_array_mut().context("invalid service queue")?;
         ensure!(queue.len() < slots as usize, "the building's queue is full");
-        queue.push(json!({"ID": id, "Started": false, "TutorialInstantCompletePrice": false, "EventSpeedUp": false}));
+        queue.push(json!({"ID": id, "Started": false, "TutorialInstantCompletePrice": tutorial >= 0, "EventSpeedUp": false}));
         let place = queue.len() as i64 - 1;
         let value = &mut self.objects[visitor].value;
         set_index(value, TARGET, i64::from(service));

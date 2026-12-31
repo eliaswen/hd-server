@@ -183,3 +183,49 @@ fn commands_of_other_areas_are_refused() {
     let mut home = town();
     refused(&mut home, 1, &[400000, 400001], "unsupported in the town");
 }
+
+#[test]
+fn tutorial_service_replaces_goods_and_pays_for_the_grocery_upgrade() {
+    let mut home = town();
+    let_visitors_off(&mut home);
+    // A synthetic first visitor whose generated goods need the tutorial override.
+    let visitors = home.replay_state[DOCUMENT]["Objects"].as_array_mut().unwrap();
+    let visitor = visitors.iter_mut().filter(|v| v["ID"].as_u64().unwrap() / 100000 == 131).nth(2).unwrap();
+    visitor["PassengerServices"][0]["ServiceBuildingData"] = json!(13400000);
+    let building = 13400000;
+    let tutorial = named_data_rows(&tables()["tutorials"]).position(|r| r["Action"] == "SendGrocery").unwrap() as i32 + 3600000;
+    let wheat = crate::game::starter::resolve("Wheat").unwrap().0;
+    let egg = crate::game::starter::resolve("Egg").unwrap().0;
+    home.avatar_stats.extend([(wheat, 1), (egg, 0)]);
+    let seed = all(&home, 132)[0]["ServiceRandomizer"].clone();
+    let other_requests: Vec<_> = all(&home, 131)[..2].iter().map(|v| v["PassengerServices"].clone()).collect();
+    play(&mut home, 145, &[13100002, 0, tutorial]).unwrap();
+    assert_eq!(service(&all(&home, 131)[2], 0).1, [(wheat, 1), (egg, 1)]);
+    assert_eq!(all(&home, 132)[0]["ServiceRandomizer"], seed);
+    assert_eq!(all(&home, 131)[..2].iter().map(|v| v["PassengerServices"].clone()).collect::<Vec<_>>(), other_requests);
+    let mut replay = Replay::new_town(&home).unwrap();
+    let bytes = crate::replay::tests::turn(1, &[vec![142, 0, building as u32, 1]]);
+    let notes = replay.apply_town(&mut home, &EndClientTurn::parse(&bytes).unwrap(), &bytes);
+    assert!(notes.iter().any(|note| note.kind == NoteKind::Rejected));
+    assert_eq!(home.avatar_stats[&wheat], 1);
+    // The recorded client buys the missing Egg with town service context -57.
+    let mut replay = Replay::new_town(&home).unwrap();
+    replay.town_command(&mut home, &schema_command(39, vec![json!([[egg, 1]]), json!(-57), json!(-1), json!(-1), json!(0)])).unwrap();
+    replay.save_town(&mut home, 1_000_000);
+    play(&mut home, 142, &[0, building]).unwrap();
+    assert_eq!((home.avatar_stats[&wheat], home.avatar_stats[&egg]), (0, 0));
+    let diamonds = home.avatar_stats[&1900001];
+    play(&mut home, 143, &[0, building]).unwrap();
+    assert_eq!(home.avatar_stats[&1900001], diamonds);
+    let cash = home.avatar_stats[&1900000];
+    play(&mut home, 144, &[building, 0]).unwrap();
+    assert!(home.avatar_stats[&1900000] > cash);
+    assert_eq!(home.avatar_stats[&REPUTATION_LEVEL], 2);
+    let tools: Vec<_> = ["Bolt", "Duct Tape", "Stone Block"].map(|name| crate::game::starter::resolve(name).unwrap().0).into();
+    for &tool in &tools { assert!(home.avatar_stats[&tool] >= 1); }
+    let before: Vec<_> = tools.iter().map(|id| home.avatar_stats[id]).collect();
+    play(&mut home, 11, &[building, 1]).unwrap();
+    assert_eq!(all(&home, 134)[0]["ServiceSlots"], 1);
+    for (&tool, count) in tools.iter().zip(before) { assert_eq!(home.avatar_stats[&tool], count - 1); }
+    refused(&mut home, 144, &[building, 0], "no visitor for this service");
+}
