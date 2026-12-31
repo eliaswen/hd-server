@@ -9,6 +9,85 @@ use crate::storage::{
 };
 
 #[test]
+fn sqlite_to_file_round_trip_preserves_archive() {
+    let (root, home, social) = source();
+    let database_file = root.join("sqlite/accounts.sqlite3");
+    StorageConfig::Sqlite { database_file: database_file.clone() }
+        .migrate_from_file(root.join("accounts.json")).unwrap();
+    let mut sqlite = SqliteBackend::open(&database_file).unwrap();
+    let second = Account { id: 2, pass_token: "another-token".into(), created_at: "2026-02-01".into() };
+    let mut second_farm = sqlite.load_farm(PLAYER).unwrap();
+    second_farm.player.name = Some("Second farm".into());
+    sqlite.save_account(&second, &second_farm).unwrap();
+    sqlite.commit_turn(2, None, &TurnRecord(json!({"turn": 999})), None).unwrap();
+    let before = sqlite.archive().unwrap();
+    drop(sqlite);
+    let source_bytes = fs::read(&database_file).unwrap();
+    let output = root.join("export/accounts.json");
+    assert_eq!(super::super::migration::from_sqlite(database_file.clone(),
+        StorageConfig::File { accounts_file: output.clone() }).unwrap(), 2);
+    assert_eq!(fs::read(&database_file).unwrap(), source_bytes);
+    let copied = super::super::file::FileBackend::open(output.clone()).unwrap();
+    assert_eq!(copied.account(2).unwrap(), Some(second));
+    assert_eq!(copied.load_farm(2).unwrap(), second_farm);
+    assert_eq!(copied.read_turns(2, None).unwrap(), vec![TurnRecord(json!({"turn": 999}))]);
+    assert_eq!(copied.reset_times().unwrap(), before.resets);
+    drop(copied);
+    let store = StorageConfig::File { accounts_file: output }.open(initial()).unwrap();
+    verify_backend(&store, &home, &social);
+    drop(store);
+    assert!(database_file.is_file());
+    fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
+fn sqlite_export_empty_invalid_occupied_and_locked() {
+    let (root, _, _) = source();
+    let db = root.join("empty.sqlite3");
+    drop(SqliteBackend::open(&db).unwrap());
+    let export = |path: &Path, name: &str| super::super::migration::from_sqlite(
+        path.to_owned(), StorageConfig::File { accounts_file: root.join(name).join("accounts.json") });
+    assert_eq!(export(&db, "empty-export").unwrap(), 0);
+    let empty = super::super::file::FileBackend::open(root.join("empty-export/accounts.json")).unwrap();
+    assert!(empty.accounts().unwrap().is_empty());
+    drop(empty);
+    assert!(export(&root.join("missing"), "missing-export").is_err());
+    let invalid = root.join("invalid.sqlite3");
+    fs::write(&invalid, b"not a database").unwrap();
+    assert!(export(&invalid, "invalid-export").is_err());
+    assert_eq!(fs::read(&invalid).unwrap(), b"not a database");
+    fs::create_dir(root.join("occupied")).unwrap();
+    fs::write(root.join("occupied/marker"), b"keep").unwrap();
+    assert!(export(&db, "occupied").is_err());
+    assert_eq!(fs::read(root.join("occupied/marker")).unwrap(), b"keep");
+    let locked = SqliteBackend::open(&db).unwrap();
+    assert!(export(&db, "locked-export").is_err());
+    assert!(!root.join("locked-export").exists());
+    drop(locked);
+    assert!(!root.join("invalid-export").exists());
+    fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
+fn concurrent_exports_never_replace_destination() {
+    let (root, _, _) = source();
+    let first = root.join("first.sqlite3");
+    let second = root.join("second.sqlite3");
+    drop(SqliteBackend::open(&first).unwrap());
+    drop(SqliteBackend::open(&second).unwrap());
+    let output = root.join("race/accounts.json");
+    let threads: Vec<_> = [first, second].into_iter().map(|source| {
+        let output = output.clone();
+        std::thread::spawn(move || super::super::migration::from_sqlite(source,
+            StorageConfig::File { accounts_file: output }))
+    }).collect();
+    let successes = threads.into_iter().map(|thread| thread.join().unwrap()).filter(|result| result.is_ok()).count();
+    assert_eq!(successes, 1);
+    assert!(output.is_file());
+    fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
 fn legacy_coin_counter_is_migrated_once() {
     let (root, _, _) = source();
     let database_file = root.join("accounts.sqlite3");

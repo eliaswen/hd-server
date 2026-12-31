@@ -29,6 +29,12 @@ async fn main() -> Result<()> {
         return Ok(());
     }
 
+    if let Some(source) = options.migrate_saves_from_sqlite.take() {
+        let count = tokio::task::spawn_blocking(move || options.migrate_saves_from_sqlite(source)).await??;
+        println!("Migrated and verified {count} accounts.");
+        return Ok(());
+    }
+
     if let Some(path) = options.write_benchmark.take() {
         hd_server::benchmark::write(&options, &path, (options.benchmark_secs > 0.0).then_some(options.benchmark_secs))?;
         return Ok(());

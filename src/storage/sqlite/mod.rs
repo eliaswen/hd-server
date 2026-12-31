@@ -34,6 +34,33 @@ pub(super) struct SqliteBackend {
 }
 
 impl SqliteBackend {
+    /// Open an existing database without initializing or upgrading it.
+    pub(super) fn open_export(path: &Path) -> Result<Self> {
+        ensure!(path.is_file(), "SQLite source does not exist: {}", path.display());
+        let db = Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_WRITE | OpenFlags::SQLITE_OPEN_NO_MUTEX)?;
+        db.busy_timeout(Duration::from_secs(1))?;
+        db.execute_batch("PRAGMA locking_mode = EXCLUSIVE; BEGIN EXCLUSIVE;")
+            .context("acquiring exclusive SQLite source lock")?;
+        let application: i32 = db.pragma_query_value(None, "application_id", |row| row.get(0))?;
+        let version: u32 = db.pragma_query_value(None, "user_version", |row| row.get(0))?;
+        ensure!(application == APPLICATION_ID && version as usize == SCHEMA.len(),
+            "SQLite source is not a current hd-server save database");
+        let integrity: String = db.query_row("PRAGMA integrity_check", [], |row| row.get(0))?;
+        ensure!(integrity == "ok", "SQLite source integrity check failed: {integrity}");
+        let violations = db.prepare("PRAGMA foreign_key_check")?.query([])?.next()?.is_some();
+        ensure!(!violations, "SQLite source has foreign key violations");
+        Ok(Self { db })
+    }
+
+    pub(super) fn archive(&self) -> Result<Archive> {
+        let accounts = self.accounts()?.into_iter().map(|account| {
+            ensure!(account.id > 0 && !account.pass_token.is_empty(), "invalid stored account");
+            let id = account.id;
+            Ok(ArchiveAccount { account, farm: self.load_farm(id)?, turns: read_turns(&self.db, db_id(id), -1)? })
+        }).collect::<Result<Vec<_>>>()?;
+        Ok(Archive { accounts, neighborhoods: self.load_neighborhoods()?, resets: reset_times(&self.db)? })
+    }
+
     pub fn open(path: &Path) -> Result<Self> {
         Self::open_database(path)
             .with_context(|| format!("opening SQLite save database {}", path.display()))

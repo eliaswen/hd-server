@@ -59,6 +59,10 @@ impl StorageConfig {
     pub(crate) fn migrate_from_file(self, source: PathBuf) -> Result<usize> {
         migration::from_file(source, self)
     }
+
+    pub(crate) fn migrate_from_sqlite(self, source: PathBuf) -> Result<usize> {
+        migration::from_sqlite(source, self)
+    }
 }
 
 /// Persistence operations used by Store. A backend exclusively owns its save

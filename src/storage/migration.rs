@@ -18,6 +18,42 @@ use super::{
 };
 use crate::{game::neighborhood::Neighborhoods, protocol::Message};
 
+#[cfg(target_os = "linux")]
+fn publish_new_directory(source: &Path, destination: &Path) -> Result<()> {
+    use std::{ffi::CString, os::unix::ffi::OsStrExt};
+    unsafe extern "C" {
+        fn renameat2(olddirfd: i32, oldpath: *const std::ffi::c_char, newdirfd: i32, newpath: *const std::ffi::c_char, flags: u32) -> i32;
+    }
+    let source = CString::new(source.as_os_str().as_bytes())?;
+    let destination = CString::new(destination.as_os_str().as_bytes())?;
+    // RENAME_NOREPLACE makes the existence check and publication atomic.
+    let result = unsafe { renameat2(-100, source.as_ptr(), -100, destination.as_ptr(), 1) };
+    if result != 0 { return Err(std::io::Error::last_os_error().into()); }
+    Ok(())
+}
+
+// Android's renameat2 libc wrapper is unavailable before API 28. syscall is
+// available on the app's API 23 minimum and returns ENOSYS on older kernels.
+#[cfg(all(target_os = "android", any(target_arch = "aarch64", target_arch = "arm", target_arch = "x86", target_arch = "x86_64")))]
+fn publish_new_directory(source: &Path, destination: &Path) -> Result<()> {
+    use std::{ffi::CString, os::unix::ffi::OsStrExt};
+    unsafe extern "C" { fn syscall(number: std::ffi::c_long, ...) -> std::ffi::c_long; }
+    #[cfg(target_arch = "aarch64")] const RENAMEAT2: std::ffi::c_long = 276;
+    #[cfg(target_arch = "arm")] const RENAMEAT2: std::ffi::c_long = 382;
+    #[cfg(target_arch = "x86")] const RENAMEAT2: std::ffi::c_long = 353;
+    #[cfg(target_arch = "x86_64")] const RENAMEAT2: std::ffi::c_long = 316;
+    let source = CString::new(source.as_os_str().as_bytes())?;
+    let destination = CString::new(destination.as_os_str().as_bytes())?;
+    let result = unsafe { syscall(RENAMEAT2, -100i32, source.as_ptr(), -100i32, destination.as_ptr(), 1u32) };
+    if result != 0 { return Err(std::io::Error::last_os_error().into()); }
+    Ok(())
+}
+
+#[cfg(not(any(target_os = "linux", all(target_os = "android", any(target_arch = "aarch64", target_arch = "arm", target_arch = "x86", target_arch = "x86_64")))))]
+fn publish_new_directory(_source: &Path, _destination: &Path) -> Result<()> {
+    anyhow::bail!("atomic no-replace directory publication is unsupported on this platform")
+}
+
 #[derive(PartialEq, Eq)]
 pub(super) struct ArchiveAccount {
     pub account: Account,
@@ -80,6 +116,17 @@ pub(super) fn from_file(path: PathBuf, destination: StorageConfig) -> Result<usi
     Ok(count)
 }
 
+pub(super) fn from_sqlite(path: PathBuf, destination: StorageConfig) -> Result<usize> {
+    let StorageConfig::File { accounts_file } = destination else {
+        anyhow::bail!("SQLite export requires a file destination");
+    };
+    let source = SqliteBackend::open_export(&path)?;
+    let data = source.archive()?;
+    let count = data.accounts.len();
+    write_file(&accounts_file, &data)?;
+    Ok(count)
+}
+
 pub(super) fn verify_farm(source: &Farm, loaded: Farm) -> Result<()> {
     ensure!(
         *source == loaded,
@@ -113,7 +160,9 @@ fn write_file(accounts_file: &Path, data: &Archive) -> Result<()> {
         .filter(|path| !path.as_os_str().is_empty())
         .unwrap_or(Path::new("."));
     fs::create_dir_all(parent)?;
-    let stage = parent.join(format!(".hd-storage-import-{}", std::process::id()));
+    static NEXT_STAGE: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+    let stage = parent.join(format!(".hd-storage-import-{}-{}", std::process::id(),
+        NEXT_STAGE.fetch_add(1, std::sync::atomic::Ordering::Relaxed)));
     fs::create_dir(&stage)
         .with_context(|| format!("creating migration staging directory {}", stage.display()))?;
     let result = (|| {
@@ -134,7 +183,7 @@ fn write_file(accounts_file: &Path, data: &Archive) -> Result<()> {
             !destination.try_exists()?,
             "destination directory appeared during migration"
         );
-        fs::rename(&stage, destination)?;
+        publish_new_directory(&stage, destination)?;
         fs::File::open(parent)?.sync_all()?;
         Ok(())
     })();

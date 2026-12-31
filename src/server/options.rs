@@ -48,8 +48,11 @@ pub struct Options {
     #[arg(long)]
     pub postgres_connection_file: Option<PathBuf>,
     /// Verify and migrate a stopped server's file saves into the configured empty destination.
-    #[arg(long, value_name = "SOURCE_ACCOUNTS_FILE")]
+    #[arg(long, value_name = "SOURCE_ACCOUNTS_FILE", conflicts_with = "migrate_saves_from_sqlite")]
     pub migrate_saves_from: Option<PathBuf>,
+    /// Verify and export a stopped server's SQLite saves to a new file directory.
+    #[arg(long, value_name = "SOURCE_SQLITE_FILE")]
+    pub migrate_saves_from_sqlite: Option<PathBuf>,
     /// Replay the turns a benchmark file holds instead of serving, and time
     /// them; see --write-benchmark. Replays with --resources-dir and logs
     /// at `off` unless --log-level or RUST_LOG says otherwise.
@@ -128,12 +131,12 @@ pub struct Options {
     /// account, whatever ID and token it presents.
     #[arg(skip)]
     pub hd_mobile: bool,
-    /// Library only: hd-mobile version to include in custom client notices.
-    #[arg(skip)]
-    pub hd_mobile_version: Option<String>,
     /// Library only: selected hd-mobile account (default 1).
     #[arg(skip)]
     pub hd_mobile_farm: Option<u64>,
+    /// Library only: hd-mobile version to include in custom client notices.
+    #[arg(skip)]
+    pub hd_mobile_version: Option<String>,
     /// Library only: accept clients from exactly this hd-patcher version
     /// (major, minor, patch), and never look up the latest release. For apps
     /// that patch the client themselves. Used only with `hd_mobile`; ignored
@@ -251,9 +254,6 @@ pub struct Options {
 }
 
 impl Options {
-    pub(super) fn storage_config(&self) -> Result<storage::StorageConfig> {
-        let backend = self.storage_backend.as_ref().context(
-            "storage backend is required; set storage_backend in TOML or pass --storage-backend",
     pub(super) fn mobile_farm_id(&self) -> Result<u64> {
         ensure!(self.hd_mobile || self.hd_mobile_farm.is_none(), "hd_mobile_farm requires hd_mobile");
         let id = self.hd_mobile_farm.unwrap_or(1);
@@ -261,6 +261,9 @@ impl Options {
         Ok(id)
     }
 
+    pub(super) fn storage_config(&self) -> Result<storage::StorageConfig> {
+        let backend = self.storage_backend.as_ref().context(
+            "storage backend is required; set storage_backend in TOML or pass --storage-backend",
         )?;
         match backend {
             storage::BackendKind::File => Ok(storage::StorageConfig::File {
@@ -290,6 +293,17 @@ impl Options {
         data::resource_data::configure(self.resources_dir.clone())?;
         parse_resources(&self.resources_dir)?;
         storage.migrate_from_file(source)
+    }
+
+    /// Export a stopped SQLite save to the configured file destination.
+    /// Returns the number of accounts after full read-back verification.
+    pub fn migrate_saves_from_sqlite(&self, source: PathBuf) -> Result<usize> {
+        let storage = self.storage_config()?;
+        ensure!(matches!(storage, storage::StorageConfig::File { .. }), "SQLite export requires a file destination");
+        check_resources(&self.resources_dir)?;
+        data::resource_data::configure(self.resources_dir.clone())?;
+        parse_resources(&self.resources_dir)?;
+        storage.migrate_from_sqlite(source)
     }
 
     /// Refuse settings that turn telemetry off without a confirmation.
