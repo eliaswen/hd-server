@@ -18,7 +18,10 @@ fn objects(v: &Value) -> Vec<Object> {
 }
 
 fn grid(farm: &Value) -> Grid {
-    let g = Grid::build(&objects(&farm["objects"]), &farm["expansions"], STARTUP_FIXED, None, false);
+    let objects = objects(&farm["objects"]);
+    let railcar = objects.iter().any(|o| o.value["ID"] == 13000001);
+    let fixed = STARTUP_FIXED.into_iter().filter(|&kind| railcar || kind != TOWN_REQUEST_BOARD);
+    let g = Grid::build(&objects, &farm["expansions"], fixed, None, false);
     let walk: Vec<String> = g.walk.chunks(WIDTH as usize)
         .map(|r| r.iter().map(|&b| if b { '1' } else { '0' }).collect()).collect();
     assert_eq!(json!(walk), farm["walk"], "farm {}", farm["id"]);

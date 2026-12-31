@@ -190,6 +190,8 @@ pub(super) struct World {
     pub mailbox: Option<mailbox::Mailbox>,
     pub reputation: u32,
     own_farm: bool,
+    /// The repaired railcar puts the town request board on the farm (0x39d226).
+    railcar_repaired: bool,
     builder: Option<builder::Builder>,
     helpers: helpers::Helpers,
     helper_inputs: [helpers::HelperInput; 2],
@@ -243,7 +245,8 @@ impl World {
             wheel: wheel::Wheel::load(objects.iter().map(|o| &o.value)),
             wheel_player: wheel::Player { level, needs_keys: wheel::needs_keys(bits) },
             mailbox: mailbox::Mailbox::find(objects, level), reputation: 0,
-            own_farm, builder: None, editing: false, box_away: false,
+            own_farm, railcar_repaired: own_farm && objects.iter().any(|o| o.value["ID"] == 13000001),
+            builder: None, editing: false, box_away: false,
             helpers: helpers::Helpers::load(objects), helper_inputs: Default::default(),
         };
         world.number_ambient();
@@ -649,6 +652,8 @@ impl World {
     /// the house and its work before class 181 makes its slow decisions.
     pub(in crate::replay) fn begin_step(&mut self) {
         if self.tick == 0 {
+            let (early, late) = pets::STARTUP_FIXED.split_at(pets::BEFORE_SPAWNER);
+            for &kind in early { self.pets.add_fixed(kind, &self.pet_land, &mut self.rng); }
             self.spawner.roll = self.rng.draw(100);
             self.spawner.rebuild(&self.landmarks, &mut self.rng);
             self.visitors.redraw(&mut self.rng);
@@ -656,7 +661,7 @@ impl World {
                 self.mystery.redraw(true, &mut self.rng);
                 self.rng.draw(box_time(true, true).1);
             }
-            for kind in pets::STARTUP_FIXED {
+            for &kind in late {
                 if kind == 74 && self.wheel.is_none() && self.wheel_unlocked() {
                     self.wheel = Some(wheel::Wheel::new(self.clock, false, self.wheel_player, &mut self.rng));
                 }
@@ -664,6 +669,7 @@ impl World {
                     71 => self.wheel_player.level >= 14,
                     91 => self.wheel_player.level >= 15,
                     74 => self.wheel.is_some(),
+                    pets::TOWN_REQUEST_BOARD => self.railcar_repaired,
                     _ => true,
                 };
                 if kind == 91 && enabled && self.own_farm && self.mailbox.is_none() {
@@ -884,6 +890,30 @@ mod command_tests {
         let spawned = world.ambient.last().unwrap();
         assert_eq!(spawned.position, Point::new(9186, 5090));
         assert_eq!(spawned.heading, Point::new(-9186, -5090).angle() * 8);
+    }
+
+    /// The client replans a walking pet for every fixed object it adds on tick
+    /// 1. Two of them come before the first draw of the animal spawner, and a
+    /// repaired railcar adds the town request board.
+    #[test]
+    fn startup_objects_replan_walking_pets_in_client_order() {
+        let first_tick = |railcar: bool, own_farm: bool| {
+            let mut objects = vec![
+                object(7900000, json!({"ID":7900001,"X":24,"Y":28,"Bowls":[false,false,false]})),
+                object(7800000, json!({"ID":7800000,"X":30,"Y":30,"Habitat":0,"State":4,"SubState":3,
+                    "T":{"StartSeconds":3600,"TicksLeft":50000}})),
+            ];
+            if railcar { objects.push(object(13000000, json!({"ID":13000001,"X":20,"Y":42}))); }
+            let mut world = World::load(&objects, 1, 13, 25, &json!({"80":[-1,-1,-1,-1,-1,-1,-1,-1]}), own_farm);
+            super::super::rng::TEST_DRAWS.with(|draws| *draws.borrow_mut() = Some(Vec::new()));
+            world.begin_step();
+            super::super::rng::TEST_DRAWS.with(|draws| draws.borrow_mut().take().unwrap())
+        };
+        // Each replan draws a tile, a time and two offsets.
+        let broken = first_tick(false, true);
+        assert_eq!(broken.iter().position(|&bound| bound == 100), Some(2 * 4), "{broken:?}");
+        assert_eq!(first_tick(true, true).len(), broken.len() + 4);
+        assert_eq!(first_tick(true, false).len(), first_tick(false, false).len());
     }
 
     #[test]

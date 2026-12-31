@@ -9,7 +9,11 @@ pub(super) use path::Path;
 use serde_json::json;
 use std::sync::Arc;
 
-pub(super) const STARTUP_FIXED: [u32; 12] = [56, 40, 71, 91, 74, 103, 124, 204, 163, 174, 175, 223];
+/// Fixed objects the client adds on its first tick when the save lacks them, in
+/// that order (0x5291d0). The first two come before the animal spawner.
+pub(super) const STARTUP_FIXED: [u32; 13] = [56, 40, 71, 91, 74, 103, 124, TOWN_REQUEST_BOARD, 204, 163, 174, 175, 223];
+pub(super) const BEFORE_SPAWNER: usize = 2;
+pub(super) const TOWN_REQUEST_BOARD: u32 = 157;
 
 const IDLE: i32 = 0;
 const MOVE: i32 = 1;

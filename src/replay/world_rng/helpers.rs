@@ -61,11 +61,11 @@ struct Character {
 }
 
 impl Character {
-    fn new(kind: usize, objects: &[Object]) -> Self {
+    fn new(kind: usize, pos: Point, objects: &[Object]) -> Self {
         let home = objects.iter().find(|o| o.value["ID"] == 1000000).and_then(rect)
             .unwrap_or(Rect { corner: Point::new(15, 14), size: Point::new(4, 4), instance: 1000000 });
         let spec = definition(18100000 + kind as u32).expect("helper character definition");
-        Self { kind, spec, pos: Point::new(256, 256), mode: 0, idle: 0, stay: 0,
+        Self { kind, spec, pos, mode: 0, idle: 0, stay: 0,
             reappear: false, path: Path::default(), home, targets: targets(kind, objects), target: None }
     }
 
@@ -186,8 +186,12 @@ impl Helpers {
             let id = object.value["ID"].as_u64().unwrap_or(0);
             if (18100000..=18100001).contains(&id) { order.push((id - 18100000) as usize); }
         }
+        let saved = order.len();
         for kind in [1, 0] { if !order.contains(&kind) { order.push(kind); } }
-        Self { characters: order.into_iter().map(|kind| Character::new(kind, objects)).collect() }
+        // Loading puts a saved character on the middle of its tile. One that
+        // the client creates (0x6726f8) starts at the very corner of the map.
+        let start = |i| if i < saved { Point::new(256, 256) } else { Point::default() };
+        Self { characters: order.into_iter().enumerate().map(|(i, kind)| Character::new(kind, start(i), objects)).collect() }
     }
 
     pub fn update_objects(&mut self, objects: &[Object]) {
@@ -238,6 +242,13 @@ mod tests {
         assert_eq!(kinds(&[]), [1, 0]);
         assert_eq!(kinds(&[object(18100000)]), [0, 1]);
         assert_eq!(kinds(&[object(18100001), object(18100000)]), [1, 0]);
+    }
+
+    #[test]
+    fn created_characters_start_at_the_map_corner() {
+        let starts = |objects: &[Object]| Helpers::load(objects).characters.iter().map(|c| (c.kind, c.pos.x, c.pos.y)).collect::<Vec<_>>();
+        assert_eq!(starts(&[]), [(1, 0, 0), (0, 0, 0)]);
+        assert_eq!(starts(&[object(18100000)]), [(0, 256, 256), (1, 0, 0)]);
     }
 
     #[test]
@@ -308,7 +319,7 @@ mod tests {
             let land = json!([]);
             let mut rng = LogicRandom::new(0);
             let mut area = pets::Area::load(&objects, &land, &mut rng, true);
-            for kind in pets::STARTUP_FIXED.into_iter().filter(|kind| !matches!(kind, 71 | 91)) { area.add_fixed(kind, &land, &mut rng); }
+            for kind in pets::STARTUP_FIXED.into_iter().filter(|&kind| !matches!(kind, 71 | 91 | pets::TOWN_REQUEST_BOARD)) { area.add_fixed(kind, &land, &mut rng); }
             let mut helpers = Helpers::load(&objects);
             let house = &trace["config"]["house"];
             let mut inputs = [HelperInput::default(); 2];
