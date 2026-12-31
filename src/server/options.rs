@@ -131,6 +131,9 @@ pub struct Options {
     /// Library only: hd-mobile version to include in custom client notices.
     #[arg(skip)]
     pub hd_mobile_version: Option<String>,
+    /// Library only: selected hd-mobile account (default 1).
+    #[arg(skip)]
+    pub hd_mobile_farm: Option<u64>,
     /// Library only: accept clients from exactly this hd-patcher version
     /// (major, minor, patch), and never look up the latest release. For apps
     /// that patch the client themselves. Used only with `hd_mobile`; ignored
@@ -251,6 +254,13 @@ impl Options {
     pub(super) fn storage_config(&self) -> Result<storage::StorageConfig> {
         let backend = self.storage_backend.as_ref().context(
             "storage backend is required; set storage_backend in TOML or pass --storage-backend",
+    pub(super) fn mobile_farm_id(&self) -> Result<u64> {
+        ensure!(self.hd_mobile || self.hd_mobile_farm.is_none(), "hd_mobile_farm requires hd_mobile");
+        let id = self.hd_mobile_farm.unwrap_or(1);
+        ensure!(id > 0 && id <= i64::MAX as u64, "mobile farm ID must be between 1 and i64::MAX");
+        Ok(id)
+    }
+
         )?;
         match backend {
             storage::BackendKind::File => Ok(storage::StorageConfig::File {

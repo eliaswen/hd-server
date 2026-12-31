@@ -3,6 +3,7 @@
 //! runs the server in-process).
 
 mod listen;
+mod mobile;
 mod options;
 mod replies;
 pub(crate) mod startup;
@@ -10,6 +11,7 @@ pub(crate) mod startup;
 mod tests;
 
 pub use options::{Options, TutorialMode};
+pub use mobile::FarmSummary;
 pub use startup::{console_filter, public_key};
 
 use std::sync::Arc;
@@ -48,6 +50,7 @@ impl Server {
     /// the listeners and start serving on the current Tokio runtime.
     pub async fn start(options: Options) -> Result<Self> {
         let args = options;
+        let mobile_farm = args.mobile_farm_id()?;
         args.check_telemetry()?;
         let storage = args.storage_config()?;
         let admin = if args.admin && !args.no_admin {
@@ -84,6 +87,7 @@ impl Server {
         let store = Arc::new(tokio::task::spawn_blocking(move || storage.open(initial_home)).await??);
         store.set_account_recovery(args.recover_accounts);
         store.set_hd_mobile(args.hd_mobile);
+        store.set_hd_mobile_farm(mobile_farm)?;
         if args.hd_mobile {
             tracing::warn!("hd-mobile mode: every client shares one account and credentials are not checked");
         }

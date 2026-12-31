@@ -43,7 +43,7 @@ pub use content_update::{ContentUpdateOptions, RecommendedPatches};
 pub use net::admin::AdminToken;
 pub use net::connection::ServerStatus;
 pub use protocol::messages::LoginOkTail;
-pub use server::{Options, Server, TutorialMode, console_filter, public_key};
+pub use server::{FarmSummary, Options, Server, TutorialMode, console_filter, public_key};
 pub use game::home::HomeData;
 pub use telemetry::TelemetryOptions;
 pub use storage::{BackendKind, Balance, PlayerProgress, StorageConfig, Store};

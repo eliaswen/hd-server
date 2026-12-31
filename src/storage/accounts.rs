@@ -8,7 +8,7 @@ use std::{
     collections::HashMap,
     sync::{
         Mutex, MutexGuard,
-        atomic::{AtomicBool, Ordering},
+        atomic::{AtomicBool, AtomicU64, Ordering},
     },
 };
 
@@ -48,6 +48,7 @@ pub struct Store {
     pub(super) reservations: Mutex<super::market::Reservations>,
     recover_accounts: AtomicBool,
     hd_mobile: AtomicBool,
+    hd_mobile_farm: AtomicU64,
     /// Dropped, waking the game that holds the receiver, when another signs in.
     hd_mobile_session: Mutex<Option<oneshot::Sender<()>>>,
     /// Why each kicked account was disconnected, until its next login shows it.
@@ -80,6 +81,7 @@ impl Store {
             reservations: Mutex::new(Default::default()),
             recover_accounts: AtomicBool::new(false),
             hd_mobile: AtomicBool::new(false),
+            hd_mobile_farm: AtomicU64::new(HD_MOBILE_ACCOUNT_ID),
             hd_mobile_session: Mutex::new(None),
             kick_notices: Mutex::new(HashMap::new()),
         })
@@ -102,6 +104,12 @@ impl Store {
     /// token it presents. Off by default.
     pub fn set_hd_mobile(&self, enabled: bool) {
         self.hd_mobile.store(enabled, Ordering::Relaxed);
+    }
+
+    pub(crate) fn set_hd_mobile_farm(&self, id: u64) -> Result<()> {
+        ensure!(id > 0 && id <= i64::MAX as u64, "mobile farm ID must be between 1 and i64::MAX");
+        self.hd_mobile_farm.store(id, Ordering::Relaxed);
+        Ok(())
     }
 
     /// Make the caller the only signed-in game in hd-mobile mode, displacing the
@@ -203,16 +211,55 @@ impl Store {
     /// its farm and token.
     fn hd_mobile_login(&self) -> Result<Account> {
         let mut backend = self.lock()?;
-        if let Some(account) = backend.account(HD_MOBILE_ACCOUNT_ID)? {
+        let id = self.hd_mobile_farm.load(Ordering::Relaxed);
+        if let Some(account) = backend.account(id)? {
             return Ok(account);
         }
         let account = Account {
-            id: HD_MOBILE_ACCOUNT_ID,
+            id,
             pass_token: new_pass_token()?,
             created_at: chrono::Utc::now().to_rfc3339(),
         };
         backend.save_account(&account, &self.initial)?;
         Ok(account)
+    }
+
+    fn mobile_summary(backend: &dyn Backend, account: &Account) -> Result<crate::server::FarmSummary> {
+        let (name, _) = backend.player_identity(account.id)?;
+        let progress = backend.progress(account.id)?;
+        Ok(crate::server::FarmSummary {
+            id: account.id, name, level: progress.level, coins: progress.coins,
+            diamonds: progress.diamonds, created_at: account.created_at.clone(),
+        })
+    }
+
+    pub(crate) fn mobile_summaries(&self) -> Result<Vec<crate::server::FarmSummary>> {
+        let backend = self.lock()?;
+        backend.accounts()?.iter().map(|account| Self::mobile_summary(&**backend, account)).collect()
+    }
+
+    pub(crate) fn mobile_create(&self) -> Result<crate::server::FarmSummary> {
+        let mut backend = self.lock()?;
+        let id = backend.next_account_id()?;
+        ensure!(id > 0 && id <= i64::MAX as u64, "mobile farm IDs exhausted");
+        let account = Account { id, pass_token: new_pass_token()?, created_at: chrono::Utc::now().to_rfc3339() };
+        backend.save_account(&account, &self.initial)?;
+        Self::mobile_summary(&**backend, &account)
+    }
+
+    pub(crate) fn mobile_duplicate(&self, source: u64) -> Result<crate::server::FarmSummary> {
+        let mut backend = self.lock()?;
+        ensure!(backend.account(source)?.is_some(), "account {source} not found");
+        let mut farm = backend.load_farm(source)?;
+        // A queued delivery belongs to the original account, not its copy.
+        if let Some(state) = farm.replay.extensions.as_object_mut() {
+            state.remove(crate::replay::gifts::OUTBOX);
+        }
+        let id = backend.next_account_id()?;
+        ensure!(id > 0 && id <= i64::MAX as u64, "mobile farm IDs exhausted");
+        let account = Account { id, pass_token: new_pass_token()?, created_at: chrono::Utc::now().to_rfc3339() };
+        backend.save_account(&account, &farm)?;
+        Self::mobile_summary(&**backend, &account)
     }
 
     pub fn list(&self) -> Result<Value> {
@@ -906,6 +953,45 @@ mod tests {
             518
         );
         assert_eq!(store.list().unwrap().as_array().unwrap().len(), 1);
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn mobile_farm_copy_has_fresh_credentials_and_summary() {
+        let (store, dir) = test_store("mobile-copy");
+        store.set_hd_mobile(true);
+        let source = store.login(&[0; 12]).unwrap();
+        let mut home = store.home(source.id).unwrap();
+        home.farm_name = Some("Orchard".into());
+        home.avatar_stats.extend([(1900000, 123), (1900001, 45), (1900002, 8)]);
+        store.replace_home(source.id, home.clone()).unwrap();
+        let copy = store.mobile_duplicate(source.id).unwrap();
+        assert_ne!(copy.id, source.id);
+        assert_ne!(store.lock().unwrap().account(copy.id).unwrap().unwrap().pass_token, source.pass_token);
+        assert_eq!((copy.name.as_deref(), copy.level, copy.coins, copy.diamonds), (Some("Orchard"), 8, 123, 45));
+        assert_eq!(store.home(source.id).unwrap(), home);
+        assert_eq!(store.mobile_summaries().unwrap().len(), 2);
+        let fresh = store.mobile_create().unwrap();
+        assert_ne!(fresh.id, copy.id);
+        assert_eq!(store.home(fresh.id).unwrap(), HomeData::default());
+        assert!(store.mobile_duplicate(999).is_err());
+        drop(store);
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn hd_mobile_selected_farm_is_used_and_created() {
+        let (store, dir) = test_store("mobile-selected");
+        store.set_hd_mobile(true);
+        store.set_hd_mobile_farm(42).unwrap();
+        let selected = store.login(&[0; 12]).unwrap();
+        assert_eq!(selected.id, 42);
+        assert_eq!(store.login(&[0; 12]).unwrap(), selected);
+        store.set_hd_mobile_farm(1).unwrap();
+        assert_eq!(store.login(&[0; 12]).unwrap().id, 1);
+        assert!(store.set_hd_mobile_farm(0).is_err());
+        assert!(store.set_hd_mobile_farm(u64::MAX).is_err());
+        drop(store);
         fs::remove_dir_all(dir).unwrap();
     }
 
