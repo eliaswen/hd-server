@@ -337,7 +337,7 @@ impl Replay {
     fn advance(&mut self, home: &mut HomeData, ticks: u64, units: u64) -> Result<()> {
         for i in 0..self.objects.len() {
             match class(&self.objects[i].value) {
-                21 => timers::advance_object(&mut self.objects[i].value, units, &mut mastery::Progress::default()),
+                21 | 54 => timers::advance_object(&mut self.objects[i].value, units, &mut mastery::Progress::default()),
                 134 => {
                     let mut place = 0;
                     while let Some(entry) = self.objects[i].value.pointer_mut("/ServiceList/Services").and_then(|list| list.get_mut(place)) {
@@ -499,6 +499,13 @@ impl Replay {
         for key in ["Bits", "PendingDrops"] {
             if !self.extra[key].is_null() { home.replay_state[key] = self.extra[key].clone(); }
         }
+        for key in [mystery::TOWN_OPENINGS, "PendingMysteryRewards"] {
+            if let Some(value) = self.extra.get(key) {
+                home.replay_state[key] = value.clone();
+            } else if let Some(metadata) = home.replay_state.as_object_mut() {
+                metadata.remove(key);
+            }
+        }
     }
 
     pub(in crate::replay) fn town_command(&mut self, home: &mut HomeData, command: &TurnCommand) -> Result<()> {
@@ -529,6 +536,7 @@ impl Replay {
             }
             // Ambient animals and taps.
             42 | 50 | 141 => {}
+            44..=46 | 48 => self.mystery_command(home, *command_type, value(0)?)?,
             140 => {
                 let i = self.visitor(home, value(0)?)?;
                 match value(1)? {

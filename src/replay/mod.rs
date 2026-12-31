@@ -185,7 +185,7 @@ impl Replay {
             greg_visit: None,
             lake: lake.then(Default::default),
             town: town.then(|| town::Run::new(home.clock)),
-            mystery: mystery::Mystery::load(home),
+            mystery: mystery::Mystery::load(home, town),
             extra: home.replay_state.clone(),
             warnings: Vec::new(),
             order_board_unlocked: home.order_board_unlocked,

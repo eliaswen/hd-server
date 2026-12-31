@@ -1,23 +1,36 @@
-//! Home-farm mystery boxes. Reward draws use the private spawner RNG; lock
+//! Farm mystery boxes and town crates. Reward draws use the private spawner RNG; lock
 //! draws use the shared world RNG. The middle lock band is free by policy
 //! while command-driven RNG parity is incomplete.
 use super::*;
 
 const SEED: u32 = 1900094;
+const TOWN_SEED: u32 = 1900124;
+pub(super) const TOWN_OPENINGS: &str = "PendingTownMysteryOpenings";
 const DAY: u32 = 86400;
 
 #[derive(Clone, Debug)]
 pub(super) struct Mystery {
     rng: Random,
+    seed: u32,
     pending: BTreeMap<u32, Value>,
     retired: BTreeSet<u32>,
 }
 impl Mystery {
-    pub(super) fn load(home: &HomeData) -> Self {
+    pub(super) fn load(home: &HomeData, town: bool) -> Self {
+        let seed = if town { TOWN_SEED } else { SEED };
+        let mut pending = BTreeMap::new();
+        if town {
+            for entry in home.replay_state[TOWN_OPENINGS].as_array().into_iter().flatten() {
+                if let Some(instance) = entry["Instance"].as_u64().and_then(|id| u32::try_from(id).ok()) {
+                    pending.insert(instance, entry["Reward"].clone());
+                }
+            }
+        }
         Self {
             // Without a saved seed the client takes the farm clock (0x488488).
-            rng: Random(home.avatar_stats.get(&SEED).copied().filter(|seed| *seed != 0).unwrap_or(home.clock) as i32),
-            pending: BTreeMap::new(),
+            rng: Random(home.avatar_stats.get(&seed).copied().filter(|seed| *seed != 0).unwrap_or(home.clock) as i32),
+            seed,
+            pending,
             retired: BTreeSet::new(),
         }
     }
@@ -39,9 +52,9 @@ impl Random {
         self.0 = x;
         x.wrapping_abs() % max
     }
-    fn save_seed(&mut self, home: &mut HomeData) {
+    fn save_seed(&mut self, home: &mut HomeData, seed: u32) {
         self.draw(10);
-        home.avatar_stats.insert(SEED, self.0.wrapping_abs() as u32);
+        home.avatar_stats.insert(seed, self.0.wrapping_abs() as u32);
     }
 }
 
@@ -60,11 +73,12 @@ fn feature(home: &HomeData, name: &str) -> Result<bool> {
         .is_some_and(|s| s.eq_ignore_ascii_case("true"))
         && level >= number(row, "UnlockLevel")?)
 }
-fn eligible(home: &HomeData, row: &Row) -> Result<bool> {
+fn eligible(home: &HomeData, row: &Row, town: bool) -> Result<bool> {
     let level = home.avatar_stats.get(&1900002).copied().unwrap_or(1);
-    if !"home".contains(row.get("Mode").context("mystery-box mode missing")?)
+    let reputation = if town { home.avatar_stats.get(&1900105).copied().unwrap_or(1) } else { 0 };
+    if !(if town { "train" } else { "home" }).contains(row.get("Mode").context("mystery-box mode missing")?)
         || level < number(row, "UnlockLevel")?
-        || number(row, "ReputationUnlockLevel")? > 0
+        || number(row, "ReputationUnlockLevel")? > reputation
     {
         return Ok(false);
     }
@@ -124,14 +138,15 @@ impl Replay {
             .get("mystery_boxes")
             .context("mystery_boxes table missing; regenerate resources")?;
         let mut snapshot = home.clone();
-        self.save_objects(&mut snapshot);
+        // Storage belongs to the farm, including when a town crate is picked.
+        if !self.is_town() { self.save_objects(&mut snapshot); }
         let mut candidates = Vec::new();
         for (index, row) in rows
             .iter()
             .filter(|r| r.get("Name").is_some_and(|s| !s.is_empty()))
             .enumerate()
         {
-            if eligible(&snapshot, row)? {
+            if eligible(&snapshot, row, self.is_town())? {
                 candidates.push((index, row));
             }
         }
@@ -141,7 +156,7 @@ impl Replay {
         )?;
         let (row_index, row) = candidates[index];
         let (good, _) = reward(&row["GoodReward"])?;
-        self.mystery.rng.save_seed(home);
+        self.mystery.rng.save_seed(home, self.mystery.seed);
         // Instance IDs come from the client, not the chosen data row.
         self.objects.push(Object {
             instance,
@@ -165,6 +180,7 @@ impl Replay {
     ) -> Result<()> {
         let instance = u32::try_from(id)?;
         ensure!(instance / 100000 == 53, "mystery box required");
+        let openings_key = if self.is_town() { TOWN_OPENINGS } else { "PendingMysteryOpenings" };
         if kind == 48 {
             let pending = self
                 .mystery
@@ -179,7 +195,12 @@ impl Replay {
                 .context("missing box amount")? as u32;
             let cost = pending["DiamondCostToTake"].as_u64().unwrap_or(0) as u32;
             spend_diamonds(&mut home.avatar_stats, cost)?;
-            if let Some(openings) = self.extra["PendingMysteryOpenings"].as_array_mut() {
+            if self.is_town() {
+                if let Some(state) = pending["RewardRandomState"].as_i64() {
+                    self.mystery.rng = Random(state as i32);
+                }
+            }
+            if let Some(openings) = self.extra[openings_key].as_array_mut() {
                 if let Some(index) = openings.iter().rposition(|p| p["Instance"] == instance) {
                     openings.remove(index);
                 }
@@ -187,7 +208,7 @@ impl Replay {
                     self.extra
                         .as_object_mut()
                         .unwrap()
-                        .remove("PendingMysteryOpenings");
+                        .remove(openings_key);
                 }
             }
             if good / 100000 == 17 {
@@ -206,7 +227,7 @@ impl Replay {
             } else {
                 grant(&mut home.avatar_stats, good, amount)?;
             }
-            self.mystery.rng.save_seed(home);
+            self.mystery.rng.save_seed(home, self.mystery.seed);
             return Ok(());
         }
         if kind == 46 && self.position(id).is_err() {
@@ -215,6 +236,9 @@ impl Replay {
         let i = self.position(id)?;
         let spawner = self.mystery_spawner()?;
         if kind == 46 {
+            if self.is_town() {
+                self.unknown("town mystery-box spawn timing, placement and lock RNG are not synchronized; ambiguous lock rolls are free");
+            }
             let mut expected = 0;
             for world in &mut self.worlds {
                 expected += usize::from(world.mystery_checked());
@@ -295,12 +319,15 @@ impl Replay {
             }
             pending["GoodGlobalIdToReward"] = json!(good);
             pending["GoodAmountToReward"] = json!(amount);
-            // Keep a durable recovery record if the session ends between
-            // prepare and take. Instance numbers cannot be resumed on reload.
-            if !self.extra["PendingMysteryOpenings"].is_array() {
-                self.extra["PendingMysteryOpenings"] = json!([]);
+            // Town openings can resume at 48 after reload. Farm recovery
+            // records retain their existing manual-recovery behavior.
+            if self.is_town() {
+                pending["RewardRandomState"] = json!(self.mystery.rng.0);
             }
-            self.extra["PendingMysteryOpenings"]
+            if !self.extra[openings_key].is_array() {
+                self.extra[openings_key] = json!([]);
+            }
+            self.extra[openings_key]
                 .as_array_mut()
                 .unwrap()
                 .push(json!({"Instance":instance,"Reward":pending}));
@@ -574,10 +601,10 @@ mod tests {
     fn storage_filter_and_special_reward_entitlement() {
         let mut home = home();
         let row = &tables()["mystery_boxes"][0];
-        assert!(eligible(&home, row).unwrap());
+        assert!(eligible(&home, row, false).unwrap());
         let good = reward("Bolt").unwrap().0;
         home.avatar_stats.insert(good, 50);
-        assert!(!eligible(&home, row).unwrap());
+        assert!(!eligible(&home, row, false).unwrap());
         let special = reward("FasterBoats_lv1").unwrap().0;
         saved_box(&mut home, special, 1);
         let mut replay = Replay::new(&home).unwrap();
@@ -596,4 +623,185 @@ mod tests {
             Some(&json!([{"LogicBoosterDataGlobalID":special}])));
         assert!(!home.avatar_stats.contains_key(&special));
     }
+}
+
+#[cfg(test)]
+mod town_tests {
+    use super::*;
+
+    fn home() -> HomeData {
+        let mut home = crate::game::starter::new_home().unwrap();
+        home.avatar_stats.insert(SEED, 7919);
+        home.avatar_stats.extend([(1900002, 34), (1900105, 3), (TOWN_SEED, 12345)]);
+        home.replay_state[town::DOCUMENT] = json!({"Objects": [
+            {"ID": 13800000}, {"ID": 13700000, "BrokenParts": [true]},
+            {"ID": 13500000, "State": 1, "Passengers": 3}
+        ]});
+        home
+    }
+
+    fn command(replay: &mut Replay, home: &mut HomeData, tick: u32, kinds: &[u32]) -> Vec<ReplayNote> {
+        let commands = kinds.iter().map(|kind| vec![*kind, 5300000, tick]).collect::<Vec<_>>();
+        let bytes = super::super::tests::turn(tick, &commands);
+        replay.apply_town(home, &EndClientTurn::parse(&bytes).unwrap(), &bytes)
+    }
+
+    fn checked(notes: &[ReplayNote]) {
+        assert!(notes.iter().all(|note| note.kind == NoteKind::Partial), "{notes:?}");
+    }
+
+    fn saved_box(home: &mut HomeData) -> u32 {
+        let good = reward("Bolt").unwrap().0;
+        home.replay_state[town::DOCUMENT]["Objects"].as_array_mut().unwrap().push(json!({
+            "ID": 5300000, "GoodGlobalId": good, "GoodAmount": 2, "DiamondCost": 5
+        }));
+        good
+    }
+
+    #[test]
+    fn town_crates_use_town_rows_reputation_and_seed() {
+        for seed in [1, 12345, 7919, 1234567] {
+            let mut home = home();
+            home.avatar_stats.insert(TOWN_SEED, seed);
+            let farm = home.c.clone();
+            let farm_seed = home.avatar_stats[&SEED];
+            let candidates: Vec<_> = named_data_rows(&tables()["mystery_boxes"])
+                .filter(|row| eligible(&home, row, true).unwrap()).collect();
+            assert!(!candidates.is_empty());
+            assert!(candidates.iter().all(|row| row["Mode"] == "train" && number(row, "ReputationUnlockLevel").unwrap() <= 3));
+            let mut rng = Random(seed as i32);
+            let row = candidates[pick(&mut rng, &candidates).unwrap()];
+            let expected = reward(&row["GoodReward"]).unwrap().0;
+            rng.save_seed(&mut home.clone(), TOWN_SEED);
+            let mut replay = Replay::new_town(&home).unwrap();
+            checked(&command(&mut replay, &mut home, 1, &[46]));
+            assert_eq!(replay.objects[replay.position(5300000).unwrap()].value["GoodGlobalId"], expected);
+            assert_eq!(home.avatar_stats[&TOWN_SEED], rng.0.wrapping_abs() as u32);
+            assert_eq!(home.avatar_stats[&SEED], farm_seed);
+            assert_eq!(home.c, farm);
+        }
+        let mut home = home();
+        home.avatar_stats.insert(1900105, 2);
+        assert!(named_data_rows(&tables()["mystery_boxes"]).all(|row| !eligible(&home, row, true).unwrap()));
+        let mut replay = Replay::new_town(&home).unwrap();
+        let before = home.avatar_stats.clone();
+        let notes = command(&mut replay, &mut home, 1, &[46]);
+        assert!(notes.iter().any(|note| note.kind == NoteKind::Rejected));
+        assert_eq!(home.avatar_stats, before);
+    }
+
+    #[test]
+    fn town_opening_survives_reload_and_pays_once() {
+        for locked in [false, true] {
+            let mut home = home();
+            let good = saved_box(&mut home);
+            home.avatar_stats.insert(good, 0);
+            home.avatar_stats.insert(1900001, 20);
+            home.replay_state["PendingMysteryOpenings"] = json!([{"Instance":5300099}]);
+            if locked {
+                home.replay_state[town::DOCUMENT]["Objects"].as_array_mut().unwrap()
+                    .push(json!({"ID":5400000,"OpenedBoxTimer":timers::new(DAY)}));
+            }
+            let farm_seed = home.avatar_stats[&SEED];
+            let mut replay = Replay::new_town(&home).unwrap();
+            checked(&command(&mut replay, &mut home, 1, &[46, 44]));
+            assert_eq!(home.avatar_stats[&good], 0);
+            assert_eq!(home.avatar_stats[&1900001], 20);
+            let pending = home.replay_state[TOWN_OPENINGS].clone();
+            assert_eq!(pending[0]["Reward"]["DiamondCostToTake"], if locked { 5 } else { 0 });
+            // Exercise the serialized account state, then construct a fresh replay.
+            home = serde_json::from_slice(&serde_json::to_vec(&home).unwrap()).unwrap();
+            let mut replay = Replay::new_town(&home).unwrap();
+            checked(&command(&mut replay, &mut home, 2, &[48]));
+            assert_eq!(home.avatar_stats[&good], 2);
+            assert_eq!(home.avatar_stats[&1900001], if locked { 15 } else { 20 });
+            assert_eq!(home.avatar_stats[&SEED], farm_seed);
+            assert!(home.replay_state.get(TOWN_OPENINGS).is_none());
+            assert_eq!(home.replay_state["PendingMysteryOpenings"], json!([{"Instance":5300099}]));
+            let mut replay = Replay::new_town(&home).unwrap();
+            assert!(command(&mut replay, &mut home, 1, &[48]).iter().any(|n| n.kind == NoteKind::Rejected));
+            assert_eq!(home.avatar_stats[&good], 2);
+            let saved = home.replay_state[town::SAVED_AT].as_u64().unwrap();
+            town::catch_up(&mut home, saved + 86_400_000).unwrap();
+            let spawner = home.replay_state[town::DOCUMENT]["Objects"].as_array().unwrap().iter().find(|o| o["ID"] == 5400000).unwrap();
+            assert!(spawner.get("OpenedBoxTimer").is_none());
+        }
+    }
+
+    #[test]
+    fn town_crates_open_together_discard_and_roll_back_unaffordable_opens() {
+        let mut home = home();
+        let good = saved_box(&mut home);
+        home.avatar_stats.insert(good, 0);
+        let mut replay = Replay::new_town(&home).unwrap();
+        checked(&command(&mut replay, &mut home, 1, &[46, 44, 48]));
+        assert_eq!(home.avatar_stats[&good], 2);
+        assert!(home.replay_state.get(TOWN_OPENINGS).is_none());
+        let notes = command(&mut replay, &mut home, 1, &[46, 44, 48]);
+        assert_eq!(notes[0].kind, NoteKind::Duplicate);
+        assert_eq!(home.avatar_stats[&good], 2);
+
+        let mut home = self::home();
+        let good = saved_box(&mut home);
+        home.avatar_stats.insert(good, 0);
+        home.avatar_stats.insert(1900001, 0);
+        home.avatar_stats.insert(crate::game::home::FREE_DIAMONDS, 0);
+        home.replay_state[town::DOCUMENT]["Objects"].as_array_mut().unwrap()
+            .push(json!({"ID":5400000,"OpenedBoxTimer":timers::new(DAY)}));
+        let mut replay = Replay::new_town(&home).unwrap();
+        checked(&command(&mut replay, &mut home, 1, &[46]));
+        assert!(command(&mut replay, &mut home, 2, &[44]).iter().any(|n| n.kind == NoteKind::Rejected));
+        assert!(home.replay_state.get(TOWN_OPENINGS).is_none());
+        assert!(replay.position(5300000).is_ok());
+        checked(&command(&mut replay, &mut home, 3, &[45]));
+        assert!(replay.position(5300000).is_err());
+        assert_eq!(home.avatar_stats[&good], 0);
+        let replay = Replay::new_town(&home).unwrap();
+        let spawner = &replay.objects[replay.objects.iter().position(|o| o.value["ID"] == 5400000).unwrap()].value;
+        assert_eq!(spawner["LastOpened"], false);
+        assert!(timers::remaining(&spawner["OpenedBoxTimer"]) > 0);
+    }
+
+    #[test]
+    fn town_ambiguous_locks_are_partial_and_free() {
+        for (hours, locked) in [(0, true), (2, false), (18, false)] {
+            let mut home = crate::game::starter::new_home().unwrap();
+            home.avatar_stats.extend([(1900002, 34), (1900001, 20)]);
+            let good = reward("Bolt").unwrap().0;
+            home.replay_state[town::DOCUMENT] = json!({"Objects": [
+                {"ID":13700000,"BrokenParts":[true]},
+                {"ID":5300000,"GoodGlobalId":good,"GoodAmount":1,"DiamondCost":5},
+                {"ID":5400000,"OpenedBoxTimer":timers::new(DAY-hours*3600)}
+            ]});
+            let mut replay = Replay::new_town(&home).unwrap();
+            let bytes = super::super::tests::turn(1, &[vec![46,5300000,1],vec![44,5300000,1],vec![48,5300000,1]]);
+            let notes = replay.apply_town(&mut home, &EndClientTurn::parse(&bytes).unwrap(), &bytes);
+            assert!(notes.iter().all(|n| n.kind == NoteKind::Partial), "{notes:?}");
+            assert!(notes.iter().any(|n| n.contains("town mystery-box")));
+            if hours == 2 { assert!(notes.iter().any(|n| n.contains("ambiguous"))); }
+            assert_eq!(home.avatar_stats[&1900001], if locked {15} else {20});
+        }
+    }
+
+    #[test]
+    fn town_prepared_voucher_keeps_signed_rng_across_reload() {
+        let mut home = home();
+        let voucher = reward("Voucher").unwrap().0;
+        home.replay_state[town::DOCUMENT]["Objects"].as_array_mut().unwrap().push(json!({
+            "ID":5300000,"GoodGlobalId":voucher,"GoodAmount":1,"DiamondCost":5
+        }));
+        let mut replay = Replay::new_town(&home).unwrap();
+        checked(&command(&mut replay, &mut home, 1, &[46, 44]));
+        assert!(replay.mystery.rng.0 < 0);
+        let pending = &home.replay_state[TOWN_OPENINGS][0]["Reward"];
+        let good = pending["GoodGlobalIdToReward"].as_u64().unwrap() as u32;
+        let before = home.avatar_stats.get(&good).copied().unwrap_or(0);
+        let mut rng = replay.mystery.rng.clone();
+        rng.save_seed(&mut home.clone(), TOWN_SEED);
+        let mut replay = Replay::new_town(&home).unwrap();
+        checked(&command(&mut replay, &mut home, 1, &[48]));
+        assert_eq!(home.avatar_stats[&good], before + 1);
+        assert_eq!(home.avatar_stats[&TOWN_SEED], rng.0.wrapping_abs() as u32);
+    }
+
 }
